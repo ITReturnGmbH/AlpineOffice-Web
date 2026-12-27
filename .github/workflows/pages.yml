@@ -461,3 +461,5 @@ jobs:
 # Recheck editable caption persistence.
 
 # Recheck distinct PDF comparison accessible labels and extracted layout whitespace.
+
+# Recheck exact accessible canvas label.
