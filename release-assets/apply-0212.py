@@ -24,7 +24,7 @@ replace('`serviceWorker`in navigator&&navigator.serviceWorker.register','!window
 js.write_text(s)
 css.write_text(css.read_text()+'''
 @media screen{
-.alp-image-details{position:absolute;top:-33px;left:calc(50% + 33px);width:28px;height:28px;pointer-events:auto;background:white;color:#1976d4;border:1px solid #1976d4;border-radius:4px;padding:0;touch-action:none}
+.alp-image-selection .alp-image-details{position:absolute;top:calc(100% + 12px);left:calc(50% - 14px);right:auto;bottom:auto;z-index:4;width:28px;min-width:28px;height:28px;min-height:28px;max-height:28px;pointer-events:auto;background:white;color:#1976d4;border:1px solid #1976d4;border-radius:4px;padding:0;touch-action:none}
 .alp-image-guide-x,.alp-image-guide-y{position:absolute;z-index:9;pointer-events:none;background:#168ae0;opacity:.85}
 .alp-image-guide-x{top:0;bottom:0;width:1px}.alp-image-guide-y{left:0;right:0;height:1px}
 .alp-image-guide-x[hidden],.alp-image-guide-y[hidden]{display:none}
