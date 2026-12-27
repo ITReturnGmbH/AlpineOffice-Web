@@ -465,3 +465,5 @@ jobs:
 # Recheck exact accessible canvas label.
 
 # Revalidate preservation of foreign registry values on uninstall.
+
+# Revalidate update completion with direct active-worker handshake.
