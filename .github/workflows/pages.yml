@@ -467,3 +467,5 @@ jobs:
 # Revalidate preservation of foreign registry values on uninstall.
 
 # Revalidate update completion with direct active-worker handshake.
+
+# QA: version-specific navigation and offline reload, plus native uninstall safety.
