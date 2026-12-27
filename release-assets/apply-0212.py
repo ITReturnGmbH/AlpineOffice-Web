@@ -8,6 +8,13 @@ def replace(a,b):
  s=s.replace(a,b)
 replace('yn=`0.2.11`','yn=`0.2.12`')
 replace('./alpinepdf-0211.js','./alpinepdf-0212.js')
+# Confirm completion directly with the worker controlling this tab (not stale registration state).
+replace('const sw=navigator.serviceWorker;let timer,interval,listener;', 'const sw=navigator.serviceWorker;let timer,interval,listener,controllerListener;')
+replace('const query=()=>{for(const worker of [registration.installing,registration.waiting,registration.active])worker?.postMessage({type:"ALP_UPDATE_STATUS"})};', '''const query=async()=>{try{const current=await sw.getRegistration();for(const worker of [current?.installing,current?.waiting,current?.active])worker?.postMessage({type:"ALP_UPDATE_STATUS"});const controller=sw.controller;if(controller){const channel=new MessageChannel(),timeout=setTimeout(()=>channel.port1.close(),5000);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();const d=event.data;if(controller===sw.controller&&d?.type==="ALP_UPDATE_PROGRESS"&&d.version===targetVersion&&d.phase==="ready"&&d.total>0&&d.completed===d.total)resolve()};controller.postMessage({type:"ALP_UPDATE_STATUS"},[channel.port2])}}catch{}};controllerListener=query;sw.addEventListener("controllerchange",controllerListener);''')
+replace('if(data.phase==="ready"&&data.completed===data.total&&ev.source===registration.active&&registration.active?.state==="activated")resolve();','if(data.phase==="ready"&&data.completed===data.total)query();')
+# avoid a query storm from status messages: only query on interval/controllerchange, not on every ready message
+replace('if(data.phase==="ready"&&data.completed===data.total)query();','')
+replace('if(listener)sw?.removeEventListener("message",listener)','if(listener)sw?.removeEventListener("message",listener);if(controllerListener)sw?.removeEventListener("controllerchange",controllerListener)')
 # Native launch: only main-process-selected files, always route through existing checked importer.
 replace('Bn(),yr();if("launchQueue" in window)', '''Bn(),yr();if(window.alpineDesktop){let alpDesktopChain=Promise.resolve();const receive=()=>{alpDesktopChain=alpDesktopChain.then(async()=>{for(const entry of await window.alpineDesktop.takeFiles()){try{if(entry.error)throw Error(entry.name+": "+entry.error);await Xn(new File([entry.data],entry.name,{type:"application/octet-stream"}))}catch(err){Z(err.message||"Datei konnte nicht geöffnet werden.")}}}).catch(err=>Z(err.message))};window.alpineDesktop.onFiles(receive);receive()}if("launchQueue" in window)''')
 replace('if(move){image.style.left=css(offset(d.left+dx));image.style.top=css(offset(d.top+dy))}', 'if(move){const [sx,sy]=alpSnapImage(image,d,dx,dy,ev.altKey);image.style.left=css(offset(d.left+sx));image.style.top=css(offset(d.top+sy))}')
@@ -51,6 +58,9 @@ for p in (js,css):p.rename(p.with_name(renames[p.name]))
 v=sw.read_text();v=re.sub(r"(const cacheName = prefix \+ ')[^']+(')",lambda m:m[1]+"pages-0212-"+hashlib.sha256((s+(assets/'alpinepdf-0212.js').read_text()).encode()).hexdigest()[:10]+m[2],v)
 assert v.count("releaseVersion = '0.2.11'")==1
 v=v.replace("releaseVersion = '0.2.11'","releaseVersion = '0.2.12'")
+oldstatus="event.source?.postMessage({...progress,completed,phase:completed===files.length?'ready':'downloading'});"
+assert v.count(oldstatus)==1
+v=v.replace(oldstatus,"const reply={...progress,completed,phase:completed===files.length?'ready':'downloading'};if(event.ports?.[0])event.ports[0].postMessage(reply);else event.source?.postMessage(reply);")
 m=re.search(r'const files = (\[.*?\]);',v);files=sorted(set(json.loads(m[1])+['assets/alpinepdf-0212.js']));v=v[:m.start(1)]+json.dumps(files)+v[m.end(1):];sw.write_text(v)
 for f in files:assert (root/f).is_file(),f
 print('0.2.12: Windows launch bridge, Writer guides and additional PDF workflows')
