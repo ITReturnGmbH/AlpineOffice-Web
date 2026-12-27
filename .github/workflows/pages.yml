@@ -459,3 +459,5 @@ jobs:
 # Recheck accessibility controls positioned below selected images.
 
 # Recheck editable caption persistence.
+
+# Recheck distinct PDF comparison accessible labels and extracted layout whitespace.
