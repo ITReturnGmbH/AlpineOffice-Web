@@ -455,3 +455,5 @@ jobs:
 # Verify edited address lines whether recognized individually or as a regular paragraph.
 
 # Revalidate native imports and keep Start ribbon compact.
+
+# Recheck accessibility controls positioned below selected images.
