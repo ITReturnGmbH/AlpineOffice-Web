@@ -457,3 +457,5 @@ jobs:
 # Revalidate native imports and keep Start ribbon compact.
 
 # Recheck accessibility controls positioned below selected images.
+
+# Recheck editable caption persistence.
