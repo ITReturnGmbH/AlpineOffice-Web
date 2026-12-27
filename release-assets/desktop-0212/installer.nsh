@@ -15,8 +15,6 @@
     DeleteRegValue HKCU "Software\Classes\.${EXT}" ""
   ${EndIf}
   DeleteRegValue HKCU "Software\Classes\.${EXT}\OpenWithProgids" "AlpineOffice.${ID}"
-  DeleteRegKey /ifempty HKCU "Software\Classes\.${EXT}\OpenWithProgids"
-  DeleteRegKey /ifempty HKCU "Software\Classes\.${EXT}"
   DeleteRegKey HKCU "Software\Classes\AlpineOffice.${ID}"
 !macroend
 !macro customInstall
