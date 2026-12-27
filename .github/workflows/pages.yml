@@ -279,43 +279,136 @@ jobs:
           node --check site/dist/assets/alpinepdf-0211.js
           node --check site/dist/assets/pdf-pro-0211.js
           node --check site/dist/sw.js
+      - name: Add desktop launch, Writer guides and professional PDF workflows
+        run: |
+          python3 release-assets/apply-0212.py site/dist release-assets
+          node --check site/dist/assets/index-*-0212.js
+          node --check site/dist/assets/alpinepdf-0212.js
+          node --check site/dist/sw.js
       - name: Test PDF extended editing, signatures, forms, languages and navigation
         run: |
           npm install --no-save --no-package-lock playwright-core@1.51.1 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME_PATH"
-          node release-assets/qa-native-0211.cjs site/dist
-          sed 's/0\.2\.9/0.2.11/g' release-assets/qa-pdf-0209.cjs > release-assets/qa-pdf-0211.cjs
-          python3 -c "from pathlib import Path; p=Path('release-assets/qa-pdf-0211.cjs'); p.write_text(p.read_text().replace(\"console.log('QA SUMMARY '\",Path('release-assets/qa-pro-0211.inc').read_text()+chr(10)+\"console.log('QA SUMMARY '\"))"
-          QA_ONLY='0.2.11 PDF' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Empfängerblock' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Professionelle PDF-Objekte' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Gemischt formatierter Textblock' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Direkte Bildfunktionen' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Skalierter PDF-Text' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Gemischte PDF-Textobjekte' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='PDF-Navigation: Hierarchie' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='PDF-Seiten mit Ebenen' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Ebenen-Seitenkopie' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='PDF-Formular direkt' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='XFDF XML-Sicherheit' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='PDF-Ebenen' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Schwärzung mit neuer' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Dunkelmodus Kontrast' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='PDF/A durchsuchbar' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Update-Center' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='OCR Unicode und Tabellenerkennung' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Sprachen und Originalflaggen' node release-assets/qa-pdf-0211.cjs site/dist
-          QA_ONLY='Bearbeitbare Office-Rekonstruktion' node release-assets/qa-pdf-0211.cjs site/dist
-          node release-assets/qa-pdf-0211.cjs site/dist
+          node release-assets/qa-native-0212.cjs site/dist
+          sed 's/0\.2\.9/0.2.12/g' release-assets/qa-pdf-0209.cjs > release-assets/qa-pdf-0212.cjs
+          python3 -c "from pathlib import Path; p=Path('release-assets/qa-pdf-0212.cjs'); p.write_text(p.read_text().replace(\"console.log('QA SUMMARY '\",Path('release-assets/qa-pro-0211.inc').read_text()+chr(10)+Path('release-assets/qa-pro-0212.inc').read_text()+chr(10)+\"console.log('QA SUMMARY '\"))"
+          QA_ONLY='0.2.12 PDF' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='0.2.11 PDF' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Empfängerblock' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Professionelle PDF-Objekte' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Gemischt formatierter Textblock' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Direkte Bildfunktionen' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Skalierter PDF-Text' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Gemischte PDF-Textobjekte' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='PDF-Navigation: Hierarchie' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='PDF-Seiten mit Ebenen' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Ebenen-Seitenkopie' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='PDF-Formular direkt' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='XFDF XML-Sicherheit' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='PDF-Ebenen' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Schwärzung mit neuer' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Dunkelmodus Kontrast' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='PDF/A durchsuchbar' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Update-Center' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='OCR Unicode und Tabellenerkennung' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Sprachen und Originalflaggen' node release-assets/qa-pdf-0212.cjs site/dist
+          QA_ONLY='Bearbeitbare Office-Rekonstruktion' node release-assets/qa-pdf-0212.cjs site/dist
+          node release-assets/qa-pdf-0212.cjs site/dist
       - name: Independently validate PDF/A-2b with veraPDF
         timeout-minutes: 3
         run: bash release-assets/validate-pdfa-0201.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-web-0212
+          path: site/dist
+          retention-days: 7
+          if-no-files-found: error
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-web-0212
+          path: release-assets/desktop-0212/dist
+      - name: Build Windows x64 installer
+        working-directory: release-assets/desktop-0212
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          python prepare-icons.py
+          npm install --save-dev --save-exact electron@latest electron-builder@26.0.12 playwright-core@latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win nsis --x64 --publish never --config.directories.output=desktop-output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path desktop-output/AlpineOffice-Setup-0.2.12.exe)) { throw "Installer fehlt" }
+      - name: Install, validate file associations and double-click import, uninstall
+        working-directory: release-assets/desktop-0212
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item 'HKCU:\Software\Classes\.acalc' -Force | Out-Null
+          Set-Item 'HKCU:\Software\Classes\.acalc' 'AlpineQA.Existing'
+          $install = Start-Process (Resolve-Path 'desktop-output/AlpineOffice-Setup-0.2.12.exe') -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter AlpineOffice.exe -Recurse -File | Select-Object -First 1
+          if (!$exe) { throw "AlpineOffice.exe fehlt" }
+          foreach ($kind in @('Writer','Calc','Slides','Notes','PDF','Draw')) {
+            $ext = '.a' + $kind.ToLowerInvariant()
+            $prog = "AlpineOffice.$kind"
+            $key = Get-Item "HKCU:\Software\Classes\$prog\DefaultIcon"
+            $icon = $key.GetValue('').Split(',')[0]
+            if (!(Test-Path $icon)) { throw "Icon fehlt: $kind" }
+            $command = (Get-Item "HKCU:\Software\Classes\$prog\shell\open\command").GetValue('')
+            if (!$command.Contains($exe.FullName) -or !$command.Contains('"%1"')) { throw "Öffnen-Befehl fehlt: $kind" }
+            if ((Get-Item "HKCU:\Software\Classes\$ext\OpenWithProgids").GetValueNames() -notcontains $prog) { throw "Dateizuordnung fehlt: $kind" }
+          }
+          if ((Get-Item 'HKCU:\Software\Classes\.acalc').GetValue('') -ne 'AlpineQA.Existing') { throw 'Bestehende Standardzuordnung überschrieben' }
+          node qa-desktop.cjs $exe.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $uninstaller = Get-ChildItem $exe.DirectoryName -Filter 'Uninstall*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller fehlt' }
+          $uninstall = Start-Process $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw 'Uninstaller fehlgeschlagen' }
+          if (Test-Path 'HKCU:\Software\Classes\AlpineOffice.Writer') { throw 'Dateizuordnung nicht entfernt' }
+          if ((Get-Item 'HKCU:\Software\Classes\.acalc').GetValue('') -ne 'AlpineQA.Existing') { throw 'Fremde Dateizuordnung entfernt' }
+          Write-Host 'QA PASS Windows install, six file icons, associations, existing default and uninstall'
+          $hash = (Get-FileHash desktop-output/AlpineOffice-Setup-0.2.12.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  AlpineOffice-Setup-0.2.12.exe" | Set-Content -Encoding ascii desktop-output/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-0212
+          path: |
+            release-assets/desktop-0212/desktop-output/AlpineOffice-Setup-0.2.12.exe
+            release-assets/desktop-0212/desktop-output/SHA256.txt
+          if-no-files-found: error
+          retention-days: 14
+  assemble:
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-web-0212
+          path: site/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-0212
+          path: site/dist/downloads
+      - run: |
+          cd site/dist/downloads
+          sha256sum --check SHA256.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
   deploy:
-    needs: build
+    needs: assemble
     runs-on: ubuntu-latest
     permissions:
       pages: write
