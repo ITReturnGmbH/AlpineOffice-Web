@@ -4,6 +4,9 @@ on:
     branches: ['experimental/libreoffice-030']
     paths: ['libreoffice-lab/**', '.github/workflows/libreoffice-lab.yml']
   workflow_dispatch:
+concurrency:
+  group: alpineoffice-libreoffice-lab
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -21,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Install pinned engine and build experimental browser shell
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
           du -h dist/wasm/*
           python fixture.py
