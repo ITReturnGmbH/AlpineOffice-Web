@@ -37,37 +37,84 @@ async function open(file){if(!file)return;const format=file.name.split('.').pop(
  status('Dokument wird lokal geladen …');const data=new Uint8Array(await file.arrayBuffer());const next=await inspect(data,format);
  state.original=copy(data);state.bytes=copy(data);state.name=file.name;state.format=format;show(next);status('Dokument geöffnet. Originaldatei bleibt unverändert.');
 }
-// Verify actual Office XML independently of the rendering/conversion engine.
-async function extract(data,format=state.format){
+// Independent Office XML verification. Search is literal and case sensitive.
+const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const ODF='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+const OFFICE='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
+const XML='http://www.w3.org/XML/1998/namespace';
+async function readPackage(data,format){
  const zip=await JSZip.loadAsync(data);const name=format==='docx'?'word/document.xml':'content.xml';
  const entry=zip.file(name);if(!entry)throw Error('Office-Datei enthält keinen Dokumenttext.');
  const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml');
  if(xml.querySelector('parsererror'))throw Error('Dokument-XML ist ungültig.');
- const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main',odf='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
- if(format==='docx')return [...xml.getElementsByTagNameNS(word,'p')].map(p=>[...p.getElementsByTagNameNS(word,'t')].map(t=>t.textContent).join('')).join('\n');
- const body=xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0];
- if(!body)throw Error('Kein ODF-Textkörper.');
- const flatten=node=>{if(node.nodeType===3)return node.nodeValue;if(node.namespaceURI===odf){if(node.localName==='s')return ' '.repeat(Math.min(10000,Number(node.getAttributeNS(odf,'c'))||1));if(node.localName==='tab')return '\t';if(node.localName==='line-break')return '\n';}return [...node.childNodes].map(flatten).join('');};
- return [...body.getElementsByTagNameNS(odf,'*')].filter(n=>['p','h'].includes(n.localName)).map(flatten).join('\n');
+ const body=xml.getElementsByTagNameNS(format==='docx'?WORD:OFFICE,format==='docx'?'body':'text')[0];
+ if(!body)throw Error('Kein Dokumenttextkörper.');
+ const paragraphs=[...body.getElementsByTagNameNS(format==='docx'?WORD:ODF,'*')].filter(n=>format==='docx'?n.localName==='p':['p','h'].includes(n.localName));
+ return {zip,name,xml,paragraphs};
+}
+function flatten(node,format){
+ if(node.nodeType===3)return format==='odt'||(node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='t')?node.nodeValue:'';
+ if(node.namespaceURI===WORD){if(node.localName==='tab')return '\t';if(['br','cr'].includes(node.localName))return '\n';}
+ if(node.namespaceURI===ODF){if(node.localName==='s')return ' '.repeat(Math.min(10000,Number(node.getAttributeNS(ODF,'c'))||1));if(node.localName==='tab')return '\t';if(node.localName==='line-break')return '\n';}
+ return [...node.childNodes].map(n=>flatten(n,format)).join('');
+}
+async function extract(data,format=state.format){
+ const pkg=await readPackage(data,format);
+ return pkg.paragraphs.map(p=>flatten(p,format)).join('\n');
+}
+// LibreOffice may add a mandatory empty paragraph after a final table.
+// Ignore at most one terminal newline ONLY when comparing cross-format exports.
+function equivalent(a,b){return a===b||a===b+'\n'||b===a+'\n';}
+function count(text,find){return text.split(find).length-1;}
+// Narrow fallback adapter: modifies only plain text nodes, not layout, styles,
+// embedded files, fields or other package members. Never flatten mixed runs.
+async function replacePlain(data,format,find,replacement){
+ const {zip,name,xml,paragraphs}=await readPackage(data,format);
+ if(Object.keys(zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');
+ const before=paragraphs.map(p=>flatten(p,format)).join('\n');
+ const expected=before.split(find).join(replacement);
+ let changes=0;
+ for(const p of paragraphs){
+  const nodes=[];
+  if(format==='docx'){
+   // Reject tracked changes and complex fields in affected paragraphs.
+   if([...p.getElementsByTagNameNS(WORD,'*')].some(n=>['ins','del','moveFrom','moveTo','fldChar','fldSimple','instrText','drawing','sdt'].includes(n.localName)))continue;
+   for(const t of p.getElementsByTagNameNS(WORD,'t'))if(t.childNodes.length===1&&t.firstChild.nodeType===3)nodes.push(t.firstChild);
+  }else{
+   // Only plain paragraphs/spans, no links, fields, nested notes or annotations.
+   const collect=n=>{for(const child of n.childNodes){if(child.nodeType===3)nodes.push(child);else if(child.namespaceURI===ODF&&child.localName==='span')collect(child);}};
+   collect(p);
+  }
+  for(const node of nodes){
+   const old=node.nodeValue, hits=count(old,find);if(!hits)continue;
+   const value=old.split(find).join(replacement);
+   if(format==='odt'&&(/(^ | $| {2,}|[\t\r\n])/.test(value)))throw Error('Dieser ODT-Text benötigt eine komplexe Leerzeichenformatierung.');
+   node.nodeValue=value;
+   if(format==='docx'&&(/^\s|\s$/.test(value)))node.parentNode.setAttributeNS(XML,'xml:space','preserve');
+   changes+=hits;
+  }
+ }
+ if(!changes||changes!==count(before,find)||paragraphs.map(p=>flatten(p,format)).join('\n')!==expected)throw Error('Der Suchtext liegt teilweise in komplexen Feldern oder mehreren Formatierungsblöcken. Keine Änderung gespeichert.');
+ zip.file(name,new XMLSerializer().serializeToString(xml),{compression:'DEFLATE'});
+ const modified=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+ if(await extract(modified,format)!==expected)throw Error('Die Änderung konnte nicht verifiziert werden.');
+ return modified;
 }
 async function replace(){
  const find=$('find').value,replacement=$('replacement').value;
- if(!find||find===replacement||/[\r\n]/.test(find+replacement))throw Error('Einen anderen, einzeiligen Text eingeben.');
- status('Text wird mit LibreOffice in einer Kopie ersetzt …');
- const before=await extract(state.bytes);if(!before.includes(find))throw Error('Der exakte Suchtext wurde nicht gefunden.');
- const result=await state.engine.editText(copy(state.bytes),{inputFormat:state.format},{findText:find,replaceText:replacement});
- if(!result.success||!result.modifiedDocument?.length)throw Error('LibreOffice konnte die Änderung nicht speichern.');
- const after=await extract(result.modifiedDocument);
- if(after!==before.split(find).join(replacement))throw Error('Die Änderung konnte nicht eindeutig verifiziert werden. Original und bisherige Kopie bleiben erhalten.');
- const next=await inspect(result.modifiedDocument,state.format,state.page);
- state.bytes=copy(result.modifiedDocument);show(next);status('Textänderung in Kopie verifiziert.');
+ if(!find||find===replacement||/[\r\n\t]/.test(find+replacement))throw Error('Einen anderen, einzeiligen Text eingeben.');
+ status('Text wird formatbewahrend in einer Kopie ersetzt …');
+ // Explicitly use our narrow adapter until upstream native edit is reliable.
+ const modified=await replacePlain(state.bytes,state.format,find,replacement);
+ const next=await inspect(modified,state.format,state.page);
+ state.bytes=copy(modified);show(next);status('Textänderung in Kopie verifiziert (AlpineOffice-Adapter).');
 }
 async function save(format){status('Export wird lokal erstellt …');
  const mime={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',odt:'application/vnd.oasis.opendocument.text'};
  const r=format===state.format?{data:copy(state.bytes),filename:state.name,mimeType:mime[format]}:await state.engine.convert(copy(state.bytes),{inputFormat:state.format,outputFormat:format},state.name);
  if(!r.data?.length)throw Error('Leere Ausgabedatei.');
- if(format==='docx'||format==='odt'){const expected=await extract(state.bytes,state.format),actual=await extract(r.data,format);if(expected!==actual)throw Error('Der exportierte Text weicht von der Arbeitskopie ab. Kein Download erstellt.');}
- const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
+ if(format==='docx'||format==='odt'){const expected=await extract(state.bytes,state.format),actual=await extract(r.data,format);if(!(format===state.format?expected===actual:equivalent(expected,actual)))throw Error('Der exportierte Text weicht von der Arbeitskopie ab. Kein Download erstellt.');}
+ const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=state.name.replace(/\.[^.]+$/,'')+'-Arbeitskopie.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
 $('init').onclick=()=>task(start);$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';task(()=>open(f));};
 $('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
 $('prev').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page-1)));
