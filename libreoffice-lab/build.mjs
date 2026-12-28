@@ -36,6 +36,32 @@ alpineReplaceAt(page,fx,fy,expected,replacement){
   l.flushCallbacks(p);return {success:true};
  }catch(e){return {success:false,error:"Native point paste: "+String(e)}}
 }
+alpineAppendText(text,empty){
+ try{
+  if(this.getDocumentType()!=="writer"||typeof text!=="string"||!text||text.length>2000||/[\\r\\n\\t]/.test(text))return {success:false,error:"Unsupported append text"};
+  const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
+  l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  if(!empty)l.postUnoCommand(p,".uno:InsertPara");
+  if(!l.paste(p,"text/plain;charset=utf-8",text))return {success:false,error:"Native paste rejected"};
+  l.flushCallbacks(p);return {success:true};
+ }catch(e){return {success:false,error:"Native append: "+String(e)}}
+}
+alpineFormatText(expected,offset,format){
+ try{
+  if(this.getDocumentType()!=="writer"||!expected||expected.length>500||!Number.isInteger(offset)||offset<0||offset>3000||/[\\r\\n\\t]/.test(expected))return {success:false,error:"Unsupported format selection"};
+  const command={bold:".uno:Bold",italic:".uno:Italic",underline:".uno:Underline"}[format];
+  if(!command)return {success:false,error:"Unsupported formatting"};
+  const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
+  l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
+  for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
+  l.flushCallbacks(p);
+  if(l.getTextSelection(p,"text/plain;charset=utf-8")!==expected)return {success:false,error:"Native formatting selection mismatch"};
+  l.postUnoCommand(p,command);l.flushCallbacks(p);return {success:true};
+ }catch(e){return {success:false,error:"Native formatting: "+String(e)}}
+}
 alpineReplaceFirst(expected,replacement,offset=0){
  try {
   if(this.getDocumentType()!=="writer" || typeof expected!=="string" || typeof replacement!=="string" || !expected || expected.length>500 || replacement.length>2000 || /[\\r\\n\\t]/.test(expected+replacement))return {success:false,error:"Unsupported native selection"};
