@@ -34,6 +34,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='original.docx'||document.querySelector('#status').textContent.startsWith('Fehler:'));
  assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
  console.log('PASS native DOCX import');
+ await page.getByRole('button',{name:'Native Bearbeitung prüfen',exact:true}).click();
+ await page.waitForFunction(()=>/^(Native Editor-Sitzung|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/erfolgreich gelesen/);
+ console.log('PASS native editor session structure and close');
  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
