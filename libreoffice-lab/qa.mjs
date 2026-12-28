@@ -5,7 +5,7 @@ const out='qa-output';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const failures=[];
 try{
- const page=await browser.newPage({acceptDownloads:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(180000);
+ const page=await browser.newPage({acceptDownloads:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(45000);
  page.on('pageerror',e=>console.error('Page error',e.message));
  page.on('requestfailed',r=>console.error('Failed asset',r.url(),r.failure()?.errorText));
  page.on('console',m=>{if(m.type()==='error')console.error('Browser error',m.text().slice(0,500));});
@@ -180,15 +180,17 @@ try{
  assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
  await page.getByRole('button',{name:'Dokumenttext kopieren',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumenttext kopiert.');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumenttext kopiert.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Dokumenttext kopiert.');
  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Absatz 150/);
  console.log('PASS real clipboard text');
  await page.emulateMedia({colorScheme:'dark'});
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()),'#1b2e40');
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()),'#e7f1fc');
  await page.emulateMedia({colorScheme:'light'});console.log('PASS dark mode palette');
+ for(const width of [390,768,1024,1440]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Viewport '+width);}
+ await page.setViewportSize({width:1200,height:850});console.log('PASS phone, tablet and desktop viewport widths');
  await page.getByRole('button',{name:'Arbeitskopie sichern',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('#status').textContent==='Arbeitskopie lokal gesichert.');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Arbeitskopie lokal gesichert.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Arbeitskopie lokal gesichert.');
  await page.context().setOffline(true);await download('PDF','warm-offline.pdf');await page.context().setOffline(false);
  console.log('PASS initialized engine exports while offline');
  await page.reload();await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
@@ -199,7 +201,7 @@ try{
  assert.match(await page.locator('#status').innerText(),/Lokale Sicherung geöffnet/);
  await download('ODT','recovered.odt');assert.deepEqual(await readFile(out+'/recovered.odt'),await readFile(out+'/multipage.odt'));
  await page.getByRole('button',{name:'Sicherung löschen',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Lokale Sicherung gelöscht.');
  await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
  console.log('PASS local backup survives reload, exact restoration, and deletion');
  if(failures.length)throw Error(failures.join('\n'));
