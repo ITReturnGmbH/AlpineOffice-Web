@@ -1,0 +1,48 @@
+name: LibreOffice WASM Lab (no deployment)
+on:
+  push:
+    branches: ['experimental/libreoffice-030']
+    paths: ['libreoffice-lab/**', '.github/workflows/libreoffice-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-browser:
+    if: github.ref == 'refs/heads/experimental/libreoffice-030'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: libreoffice-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned engine and build experimental browser shell
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          du -h dist/wasm/*
+          python fixture.py
+      - name: Test real LibreOffice WASM in Chromium
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_PATH"
+          node serve.mjs > server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          npm test
+      - name: Independently verify document and table structures
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          python verify.py
+      - name: Upload synthetic test outputs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpineoffice-lab-synthetic-qa
+          path: libreoffice-lab/qa-output/
+          retention-days: 7
+          if-no-files-found: warn
