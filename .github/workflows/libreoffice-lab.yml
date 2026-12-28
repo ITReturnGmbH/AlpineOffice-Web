@@ -40,6 +40,7 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           npm test
       - name: Independently verify document and table structures
+        if: always()
         run: |
           command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           python verify.py
