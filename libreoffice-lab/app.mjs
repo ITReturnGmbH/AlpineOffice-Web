@@ -2,7 +2,21 @@ import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-conver
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
 const state={engine:null,original:null,bytes:null,name:'',format:'',page:0,count:0,busy:false};
+const undoStack=[],redoStack=[];
+const historyBar=document.createElement('div');
+historyBar.className='exports';
+for(const [id,label] of [['undo','Rückgängig'],['redo','Wiederholen']]){
+ const b=document.createElement('button');b.id=id;b.textContent=label;b.disabled=true;historyBar.append(b);
+}
+$('reset').before(historyBar);
+function remember(){undoStack.push(copy(state.bytes));if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
+async function travel(from,to){
+ if(!from.length)return;
+ const target=from[from.length-1],next=await inspect(target,state.format,state.page);
+ to.push(copy(state.bytes));from.pop();state.bytes=copy(target);show(next);status('Dokumentstand wiederhergestellt.');
+}
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
   for(const el of document.querySelectorAll('[data-format]'))el.disabled=state.busy||!doc;
@@ -35,7 +49,7 @@ function show(next){state.count=next.count;state.page=next.index;
 async function open(file){if(!file)return;const format=file.name.split('.').pop().toLowerCase();
  if(!['docx','odt'].includes(format)||!file.size||file.size>30*1024*1024)throw Error('Bitte eine DOCX- oder ODT-Datei bis 30 MB auswählen.');
  status('Dokument wird lokal geladen …');const data=new Uint8Array(await file.arrayBuffer());const next=await inspect(data,format);
- state.original=copy(data);state.bytes=copy(data);state.name=file.name;state.format=format;show(next);status('Dokument geöffnet. Originaldatei bleibt unverändert.');
+ undoStack.length=0;redoStack.length=0;state.original=copy(data);state.bytes=copy(data);state.name=file.name;state.format=format;show(next);status('Dokument geöffnet. Originaldatei bleibt unverändert.');
 }
 // Independent Office XML verification. Search is literal and case sensitive.
 const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -107,7 +121,7 @@ async function replace(){
  // Explicitly use our narrow adapter until upstream native edit is reliable.
  const modified=await replacePlain(state.bytes,state.format,find,replacement);
  const next=await inspect(modified,state.format,state.page);
- state.bytes=copy(modified);show(next);status('Textänderung in Kopie verifiziert (AlpineOffice-Adapter).');
+ remember();state.bytes=copy(modified);show(next);status('Textänderung in Kopie verifiziert (AlpineOffice-Adapter).');
 }
 async function save(format){status('Export wird lokal erstellt …');
  const mime={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',odt:'application/vnd.oasis.opendocument.text'};
@@ -116,7 +130,14 @@ async function save(format){status('Export wird lokal erstellt …');
  if(format==='docx'||format==='odt'){const expected=await extract(state.bytes,state.format),actual=await extract(r.data,format);if(!(format===state.format?expected===actual:equivalent(expected,actual)))throw Error('Der exportierte Text weicht von der Arbeitskopie ab. Kein Download erstellt.');}
  const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=state.name.replace(/\.[^.]+$/,'')+'-Arbeitskopie.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
 $('init').onclick=()=>task(start);$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';task(()=>open(f));};
-$('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
+$('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);remember();state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
 $('prev').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page-1)));
 $('next').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page+1)));
+$('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
+$('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,[contenteditable]'))return;
+ const key=e.key.toLowerCase();
+ if(key==='z'||key==='y'){e.preventDefault();const redo=key==='y'||e.shiftKey;task(()=>redo?travel(redoStack,undoStack):travel(undoStack,redoStack));}
+});
 document.querySelectorAll('[data-format]').forEach(el=>el.onclick=()=>task(()=>save(el.dataset.format)));controls();
