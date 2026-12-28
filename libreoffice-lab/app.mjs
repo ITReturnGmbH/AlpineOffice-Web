@@ -33,21 +33,22 @@ nativeEdit.disabled=true;$('reset').before(nativeEdit);
 nativeEdit.onclick=()=>task(async()=>{
  const replacement=$('replacement').value;
  if(!replacement||/[\r\n\t]/.test(replacement))throw Error('Bitte einen einzeiligen Ersatztext eingeben.');
- const before=await extract(state.bytes);
- const paragraphs=before.split('\n');
- if(!paragraphs[0]||paragraphs[0]===replacement)throw Error('Erster Absatz muss geändert werden.');
+ const pkg=await readPackage(state.bytes,state.format);
+ if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');
+ const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format)),first=paragraphs[0],before=paragraphs.join('\n');
+ if(!first||/[\r\n\t]/.test(first)||first===replacement||count(before,first)!==1)throw Error('Erster Absatz muss eindeutig und einzeilig sein.');
+ // Compare untouched paragraph content and basic object counts after the native save.
+ const signature=p=>[...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');
  paragraphs[0]=replacement;
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
- let modified;
+ let modified,result;
  try{
-  const result=await editor.replaceParagraph(0,replacement);
-  if(!result||result.success===false)throw Error('Native Absatzänderung fehlgeschlagen: '+JSON.stringify(result??null).slice(0,1200));
-  const saved=await editor.save();
-  if(saved instanceof Uint8Array||saved instanceof ArrayBuffer)modified=copy(saved);
-  else if(saved?.data instanceof Uint8Array||saved?.data instanceof ArrayBuffer)modified=copy(saved.data);
-  else throw Error('Native Speicherung lieferte keine Dateidaten.');
- }finally{await editor.close();}
- if(await extract(modified)!==paragraphs.join('\n'))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
+  result=await editor.findAndReplaceAll(first,replacement,{caseSensitive:true});
+  await editor.flushAndPollState();
+ }finally{modified=await editor.close();}
+ if(!modified?.length)throw Error('Native Speicherung lieferte keine Dateidaten.');
+ const after=await readPackage(modified,state.format);
+ if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==paragraphs.join('\n')||signature(after)!==signature(pkg))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert. '+JSON.stringify(result??null).slice(0,600));
  const next=await inspect(modified,state.format,state.page);
  remember();state.bytes=copy(modified);show(next);
  status('Native Absatzänderung verifiziert.');
