@@ -91,6 +91,62 @@ inline.onsubmit=e=>{e.preventDefault();if(!pendingPoint)return;const {point,word
  task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');});
 };
 inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
+// A new document is an ordinary minimal ODT package, not an app-specific file.
+const newDoc=document.createElement('button');newDoc.textContent='Neues Textdokument';newDoc.disabled=true;$('init').after(newDoc);
+newDoc.onclick=()=>task(async()=>{
+ const zip=new JSZip();
+ zip.file('mimetype','application/vnd.oasis.opendocument.text',{compression:'STORE'});
+ zip.file('content.xml','<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"><office:body><office:text><text:p/></office:text></office:body></office:document-content>');
+ zip.file('META-INF/manifest.xml','<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
+ const bytes=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+ await open(new File([bytes],'Textdokument.odt',{type:'application/vnd.oasis.opendocument.text'}));status('Neues Textdokument erstellt.');
+});
+const append=document.createElement('button');append.textContent='Text am Ende einfügen';append.disabled=true;nativeLiteral.after(append);
+async function nativeTransform(method,args,expected,verify){
+ const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
+ const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ let result,modified;try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}finally{modified=await editor.close();}
+ if(!result?.success||!modified?.length)throw Error('Native Operation fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
+ const after=await readPackage(modified,state.format);
+ if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||objectSignature(after)!==objectSignature(pkg)||!verify(pkg,after))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
+ const next=await inspect(modified,state.format,state.page);remember();state.bytes=copy(modified);show(next);
+}
+append.onclick=()=>task(async()=>{
+ const value=$('replacement').value;if(!value||/[\r\n\t]/.test(value))throw Error('Bitte Text unter Ersetzen durch eingeben.');
+ const before=await extract(state.bytes);
+ await nativeTransform('alpineAppendText',[value,before===''],before?before+'\n'+value:value,()=>true);
+ status('Native Texteingabe verifiziert.');
+});
+// Direct DOCX run properties, verified only where the literal maps to plain runs.
+function flags(pkg,find,kind){
+ const p=pkg.paragraphs.find(p=>flatten(p,'docx').includes(find));if(!p)throw Error('Text nicht in einfachem Absatz gefunden.');
+ const whole=flatten(p,'docx'),offset=whole.indexOf(find),key={bold:'b',italic:'i',underline:'u'}[kind],seq=[];
+ let reconstructed='';
+ for(const t of p.getElementsByTagNameNS(WORD,'t')){
+  const run=t.parentElement;if(!run||run.localName!=='r')throw Error('Komplexer Textblock.');
+  const prop=[...run.children].find(n=>n.localName==='rPr')?.getElementsByTagNameNS(WORD,key)[0];
+  const val=prop?.getAttributeNS(WORD,'val');const on=!!prop&&!['false','0','off','none'].includes(val);
+  reconstructed+=t.textContent;for(let i=0;i<t.textContent.length;i++)seq.push(on);
+ }
+ if(reconstructed!==whole)throw Error('Komplexe Absatzstruktur.');
+ return seq.slice(offset,offset+find.length);
+}
+const fmtBar=document.createElement('div');fmtBar.className='exports';
+for(const [kind,label] of [['bold','Fett'],['italic','Kursiv'],['underline','Unterstrichen']]){
+ const b=document.createElement('button');b.textContent=label;b.dataset.nativeFormat=kind;b.disabled=true;fmtBar.append(b);
+ b.onclick=()=>task(async()=>{
+  if(state.format!=='docx')throw Error('Native Formatprüfung hier zunächst für DOCX.');
+  const find=$('find').value,before=await extract(state.bytes);
+  if(!find||/[\r\n\t]/.test(find)||count(before,find)!==1)throw Error('Bitte eindeutigen Text unter Text suchen eingeben.');
+  const pkg=await readPackage(state.bytes,state.format),prior=flags(pkg,find,kind);
+  if(!prior.length||!prior.every(x=>x===prior[0]))throw Error('Gemischte Formatierung noch nicht unterstützt.');
+  await nativeTransform('alpineFormatText',[find,[...before.slice(0,before.indexOf(find))].length,kind],before,(_,after)=>{
+   const next=flags(after,find,kind);return next.length===prior.length&&next.every(x=>x===!prior[0]);
+  });
+  status('Native Schriftformatierung verifiziert.');
+ });
+}
+append.after(fmtBar);
 // Viewing tools do not mutate the document.
 let zoom=100;
 const viewTools=document.createElement('div');viewTools.className='view-tools';
@@ -101,7 +157,7 @@ $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').s
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
- nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;
+ nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
  $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
