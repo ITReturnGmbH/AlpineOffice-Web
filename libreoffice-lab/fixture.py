@@ -1,0 +1,10 @@
+from zipfile import ZipFile, ZIP_STORED, ZIP_DEFLATED
+from pathlib import Path
+p=Path('qa-output');p.mkdir(exist_ok=True)
+content='''<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2"><office:automatic-styles><style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style></office:automatic-styles><office:body><office:text><text:p><text:span text:style-name="B">AlpineOffice Test</text:span></text:p><text:p>Empfaenger MUS TER.</text:p><text:p>Unveraenderter Absatz.</text:p><table:table table:name="Test"><table:table-column table:number-columns-repeated="2"/><table:table-row><table:table-cell office:value-type="string"><text:p>Artikel</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Menge 12</text:p></table:table-cell></table:table-row></table:table></office:text></office:body></office:document-content>'''
+manifest='''<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>'''
+with ZipFile(p/'fixture.odt','w') as z:
+ z.writestr('mimetype','application/vnd.oasis.opendocument.text',compress_type=ZIP_STORED)
+ z.writestr('content.xml',content,compress_type=ZIP_DEFLATED)
+ z.writestr('META-INF/manifest.xml',manifest,compress_type=ZIP_DEFLATED)
