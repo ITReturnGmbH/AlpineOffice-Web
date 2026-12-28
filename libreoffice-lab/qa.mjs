@@ -165,5 +165,42 @@ try{
   console.log('PASS new document and native Unicode paragraph creation');
  }catch(e){failures.push('Native create and append: '+e.message);console.error('FAIL '+failures.at(-1));}
 
+ // Insert real PNG into the newly created native ODT.
+ try{
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=24;const x=c.getContext('2d');x.fillStyle='#1769b2';x.fillRect(0,0,32,24);x.fillStyle='#ffffff';x.fillRect(8,6,16,12);return c.toDataURL('image/png').split(',')[1];});
+  await page.locator('#native-image').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>/^(Natives Bild eingefügt|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Natives Bild eingefügt/);
+  await download('ODT','native-image.odt');await download('DOCX','native-image.docx');await download('PDF','native-image.pdf');
+  console.log('PASS native PNG insertion and ODT DOCX PDF output');
+ }catch(e){failures.push('Native image: '+e.message);console.error('FAIL '+failures.at(-1));}
+ // Use a known valid document regardless of the previous image gate.
+ await page.locator('#file').setInputFiles(out+'/multipage.odt');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+ await page.getByRole('button',{name:'Dokumenttext kopieren',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumenttext kopiert.');
+ assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Absatz 150/);
+ console.log('PASS real clipboard text');
+ await page.emulateMedia({colorScheme:'dark'});
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()),'#1b2e40');
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()),'#e7f1fc');
+ await page.emulateMedia({colorScheme:'light'});console.log('PASS dark mode palette');
+ await page.getByRole('button',{name:'Arbeitskopie sichern',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Arbeitskopie lokal gesichert.');
+ await page.context().setOffline(true);await download('PDF','warm-offline.pdf');await page.context().setOffline(false);
+ console.log('PASS initialized engine exports while offline');
+ await page.reload();await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/bereit/);
+ await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();
+ await page.waitForFunction(()=>/^(Lokale Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/Lokale Sicherung geöffnet/);
+ await download('ODT','recovered.odt');assert.deepEqual(await readFile(out+'/recovered.odt'),await readFile(out+'/multipage.odt'));
+ await page.getByRole('button',{name:'Sicherung löschen',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.');
+ await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+ console.log('PASS local backup survives reload, exact restoration, and deletion');
  if(failures.length)throw Error(failures.join('\n'));
 }finally{await browser.close();}
