@@ -79,3 +79,26 @@ for i in range(1,151):assert f'Absatz {i:03d}' in large_pdf,i
 assert 'Menge 12' in large_pdf
 assert (p/'multipage.odt').read_bytes()==(p/'after-invalid.odt').read_bytes()
 print('PASS independent multipage PDF text and invalid import recovery')
+
+with ZipFile(p/'native-format.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ assert paras(root)==paras(old),'Native format changed document text'
+ recipient=list(root.iter(w+'p'))[1]
+ hits=[r for r in recipient.iter(w+'r') if 'MUS TER' in ''.join(t.text or '' for t in r.iter(w+'t'))]
+ assert hits,'Formatted run not found'
+ for run in hits:
+  for key in ('b','i','u'):
+   prop=run.find(f'{w}rPr/{w}{key}')
+   assert prop is not None and prop.get(w+'val','1') not in ('0','false','off','none'),key
+print('PASS independent real DOCX bold italic underline properties')
+expected=['Neuer Text – Österreich','Zweiter Absatz mit Umlauten: äöü']
+with ZipFile(p/'created.odt') as z:
+ root=ET.fromstring(z.read('content.xml'))
+ t='{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+ assert [''.join(n.itertext()) for n in root.iter(t+'p')]==expected
+with ZipFile(p/'created.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ assert paras(root)==expected
+text=check_output(['pdftotext',str(p/'created.pdf'),'-']).decode()
+assert all(line in text for line in expected)
+print('PASS independent new ODT DOCX PDF Unicode text')
