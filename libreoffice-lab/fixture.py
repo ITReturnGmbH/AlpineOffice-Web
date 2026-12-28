@@ -8,3 +8,10 @@ with ZipFile(p/'fixture.odt','w') as z:
  z.writestr('mimetype','application/vnd.oasis.opendocument.text',compress_type=ZIP_STORED)
  z.writestr('content.xml',content,compress_type=ZIP_DEFLATED)
  z.writestr('META-INF/manifest.xml',manifest,compress_type=ZIP_DEFLATED)
+
+# A true multipage file with unique paragraph markers and an intact final table.
+large=content.replace('<text:p>Unveraenderter Absatz.</text:p>','<text:p>Unveraenderter Absatz.</text:p>'+''.join(f'<text:p>Absatz {i:03d} – AlpineOffice Mehrseitentest. Dies ist ein neutraler Testtext für die Seitennavigation und den PDF-Export.</text:p>' for i in range(1,151)))
+with ZipFile(p/'multipage.odt','w') as z:
+ z.writestr('mimetype','application/vnd.oasis.opendocument.text',compress_type=ZIP_STORED)
+ z.writestr('content.xml',large,compress_type=ZIP_DEFLATED)
+ z.writestr('META-INF/manifest.xml',manifest,compress_type=ZIP_DEFLATED)
