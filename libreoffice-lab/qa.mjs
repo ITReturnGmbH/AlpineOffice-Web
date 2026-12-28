@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 const out='qa-output';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const failures=[];
 try{
  const page=await browser.newPage({acceptDownloads:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(180000);
  page.on('pageerror',e=>console.error('Page error',e.message));
@@ -38,14 +39,17 @@ try{
  await page.waitForFunction(()=>/^(Native Editor-Sitzung|Fehler:)/.test(document.querySelector('#status').textContent));
  assert.match(await page.locator('#status').innerText(),/erfolgreich gelesen/);
  console.log('PASS native editor session structure and close');
+ try{
  await page.locator('#replacement').fill('Native AlpineWriter Probe');
  await page.getByRole('button',{name:'Ersten Absatz nativ ersetzen (Test)',exact:true}).click();
  await page.waitForFunction(()=>/^(Native Absatzänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
  assert.match(await page.locator('#status').innerText(),/Native Absatzänderung verifiziert/);
  await download('DOCX','native-edited.docx');
+ await download('PDF','native-edited.pdf');
+ console.log('PASS native paragraph replacement and verified save');
+ }catch(e){failures.push('Native DOCX edit: '+e.message);console.error('FAIL '+failures.at(-1));await download('DOCX','native-rejected.docx');assert.deepEqual(await readFile(out+'/native-rejected.docx'),await readFile(out+'/original.docx'));}
  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
- console.log('PASS native paragraph replacement and verified save');
  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
@@ -81,6 +85,11 @@ try{
  assert.match(await page.locator('#status').innerText(),/verifiziert/);
  await download('ODT','edited-direct.odt');await download('PDF','edited-direct.pdf');
  console.log('PASS direct ODT adapter edit and native PDF export');
+ await page.locator('#zoom').selectOption('150');assert.equal(await page.locator('#canvas').evaluate(c=>c.style.width),'1275px');
+ await page.locator('#zoom').selectOption('100');
+ await page.keyboard.press('Control+s');await page.waitForFunction(()=>document.querySelector('#status').textContent==='ODT exportiert.');
+ console.log('PASS zoom and keyboard save');
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS mobile-width layout');
+ if(failures.length)throw Error(failures.join('\n'));
 }finally{await browser.close();}
