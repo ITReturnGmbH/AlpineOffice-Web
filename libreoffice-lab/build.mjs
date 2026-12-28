@@ -12,13 +12,39 @@ if(!worker)throw Error('Browser worker missing');
 const vendor=await readFile(root+'/dist/'+worker,'utf8');
 const anchor=/getDocPtr\(\)\s*\{\s*return this\.docPtr;?\s*\}/g;
 if([...vendor.matchAll(anchor)].length!==1)throw Error('Pinned worker accessor changed; review native bridge');
-const bridge=`alpineReplaceFirst(expected,replacement){
+const bridge=`alpineSelectAt(page,fx,fy){
+ try{
+  if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid page position"};
+  const l=this.lok,p=this.docPtr;
+  l.setEditMode(p,1);l.resetSelection(p);
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return {success:false,error:"Page rectangle unavailable"};
+  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
+  l.postMouseEvent(p,0,x,y,2,1,0);l.postMouseEvent(p,1,x,y,2,1,0);l.flushCallbacks(p);
+  let selected=l.getTextSelection(p,"text/plain;charset=utf-8");
+  if(!selected){l.postUnoCommand(p,".uno:SelectWord");l.flushCallbacks(p);selected=l.getTextSelection(p,"text/plain;charset=utf-8");}
+  if(!selected||selected.length>500||/[\\r\\n\\t]/.test(selected))return {success:false,error:"No single text selection at position"};
+  return {success:true,data:{text:selected}};
+ }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
+}
+alpineReplaceAt(page,fx,fy,expected,replacement){
+ const r=this.alpineSelectAt(page,fx,fy);
+ if(!r.success||r.data.text!==expected)return {success:false,error:"Native point selection no longer matches"};
+ if(!replacement||replacement.length>2000||/[\\r\\n\\t]/.test(replacement))return {success:false,error:"Unsupported replacement"};
+ try{const l=this.lok,p=this.docPtr;
+  if(!l.paste(p,"text/plain;charset=utf-8",replacement))return {success:false,error:"Native paste rejected"};
+  l.flushCallbacks(p);return {success:true};
+ }catch(e){return {success:false,error:"Native point paste: "+String(e)}}
+}
+alpineReplaceFirst(expected,replacement,offset=0){
  try {
   if(this.getDocumentType()!=="writer" || typeof expected!=="string" || typeof replacement!=="string" || !expected || expected.length>500 || replacement.length>2000 || /[\\r\\n\\t]/.test(expected+replacement))return {success:false,error:"Unsupported native selection"};
+  if(!Number.isInteger(offset)||offset<0||offset>3000)return {success:false,error:"Native cursor offset exceeds preview limit"};
   const l=this.lok,p=this.docPtr;
   l.setEditMode(p,1);
   l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
   l.resetSelection(p);l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
   for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
