@@ -43,9 +43,9 @@ nativeEdit.onclick=()=>task(async()=>{
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let modified,result;
  try{
-  result=await editor.findAndReplaceAll(first,replacement,{caseSensitive:true});
-  await editor.flushAndPollState();
+  result=await state.engine._sendEditorOperation(editor.sessionId,'alpineReplaceFirst',[first,replacement]);
  }finally{modified=await editor.close();}
+ if(!result?.success)throw Error('Native Auswahl oder Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  if(!modified?.length)throw Error('Native Speicherung lieferte keine Dateidaten.');
  const after=await readPackage(modified,state.format);
  if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==paragraphs.join('\n')||signature(after)!==signature(pkg))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert. '+JSON.stringify(result??null).slice(0,600));
@@ -53,7 +53,15 @@ nativeEdit.onclick=()=>task(async()=>{
  remember();state.bytes=copy(modified);show(next);
  status('Native Absatzänderung verifiziert.');
 });
+// Viewing tools do not mutate the document.
+let zoom=100;
+const viewTools=document.createElement('div');viewTools.className='view-tools';
+viewTools.innerHTML='<label for="zoom">Zoom</label><select id="zoom"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select><button id="copytext" disabled>Dokumenttext kopieren</button>';
+document.querySelector('.pagebar').after(viewTools);
+$('zoom').onchange=()=>{zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
+$('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
@@ -177,6 +185,7 @@ $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,[contenteditable]'))return;
  const key=e.key.toLowerCase();
+ if(key==='s'&&state.bytes){e.preventDefault();task(()=>save(state.format));return;}
  if(key==='z'||key==='y'){e.preventDefault();const redo=key==='y'||e.shiftKey;task(()=>redo?travel(redoStack,undoStack):travel(undoStack,redoStack));}
 });
 document.querySelectorAll('[data-format]').forEach(el=>el.onclick=()=>task(()=>save(el.dataset.format)));controls();
