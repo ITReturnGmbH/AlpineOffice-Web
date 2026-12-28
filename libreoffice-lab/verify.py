@@ -60,3 +60,22 @@ else:
  assert (p/'native-rejected.docx').read_bytes()==(p/'original.docx').read_bytes()
  print('FAIL native edit rejected; independently verified original bytes preserved')
  raise SystemExit(1)
+
+for file,expected in [('native-literal.docx','Empfaenger Native Empfaenger.'),('native-inline.docx','AlpineDirekt')]:
+ check_doc(file,expected,True)
+ with ZipFile(p/file) as z:
+  root=ET.fromstring(z.read('word/document.xml'))
+  actual=paras(root)
+  expected_paras=paras(old)
+  if file=='native-literal.docx':
+   expected_paras[1]='Empfaenger Native Empfaenger.'
+   assert actual==expected_paras,file
+  else:
+   assert actual[0] in ('AlpineDirekt Test','AlpineOffice AlpineDirekt'),actual[0]
+   assert actual[1:]==expected_paras[1:],file
+ print('PASS independent native edit verification:',file)
+large_pdf=check_output(['pdftotext',str(p/'multipage.pdf'),'-']).decode()
+for i in range(1,151):assert f'Absatz {i:03d}' in large_pdf,i
+assert 'Menge 12' in large_pdf
+assert (p/'multipage.odt').read_bytes()==(p/'after-invalid.odt').read_bytes()
+print('PASS independent multipage PDF text and invalid import recovery')
