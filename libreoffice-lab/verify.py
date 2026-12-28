@@ -102,3 +102,20 @@ with ZipFile(p/'created.docx') as z:
 text=check_output(['pdftotext',str(p/'created.pdf'),'-']).decode()
 assert all(line in text for line in expected)
 print('PASS independent new ODT DOCX PDF Unicode text')
+
+with ZipFile(p/'native-image.odt') as z:
+ root=ET.fromstring(z.read('content.xml'))
+ assert [''.join(n.itertext()) for n in root.iter(t+'p')]==expected
+ assert sum(x.tag.endswith('}image') for x in root.iter())==1
+ assert any(n.startswith('Pictures/') and not n.endswith('/') and z.getinfo(n).file_size>0 for n in z.namelist())
+with ZipFile(p/'native-image.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ assert paras(root)==expected
+ assert len(list(root.iter(w+'drawing')))==1
+ assert any(n.startswith('word/media/') and not n.endswith('/') and z.getinfo(n).file_size>0 for n in z.namelist())
+assert len(check_output(['pdfimages','-list',str(p/'native-image.pdf')]).decode().splitlines())>2
+print('PASS independent embedded PNG in ODT DOCX and PDF image objects')
+warm=check_output(['pdftotext',str(p/'warm-offline.pdf'),'-']).decode()
+assert warm==large_pdf
+assert (p/'recovered.odt').read_bytes()==(p/'multipage.odt').read_bytes()
+print('PASS independent warm offline PDF and exact recovered ODT')
