@@ -15,7 +15,20 @@ async function travel(from,to){
  const target=from[from.length-1],next=await inspect(target,state.format,state.page);
  to.push(copy(state.bytes));from.pop();state.bytes=copy(target);show(next);status('Dokumentstand wiederhergestellt.');
 }
+const nativeButton=document.createElement('button');
+nativeButton.textContent='Native Bearbeitung prüfen';nativeButton.disabled=true;
+$('reset').before(nativeButton);
+nativeButton.onclick=()=>task(async()=>{
+ const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ try{
+  if(typeof editor.getStructure!=='function')throw Error('Editor-Proxy nicht verfügbar.');
+  const structure=await editor.getStructure();
+  if(!structure||structure.success===false)throw Error('Native Dokumentstruktur nicht verfügbar.');
+  status('Native Editor-Sitzung und Struktur erfolgreich gelesen. Keine Datei geändert.');
+ }finally{await editor.close();}
+});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ nativeButton.disabled=state.busy||!doc;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
