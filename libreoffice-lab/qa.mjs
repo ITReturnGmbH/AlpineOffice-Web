@@ -50,6 +50,39 @@ try{
  }catch(e){failures.push('Native DOCX edit: '+e.message);console.error('FAIL '+failures.at(-1));await download('DOCX','native-rejected.docx');assert.deepEqual(await readFile(out+'/native-rejected.docx'),await readFile(out+'/original.docx'));}
  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Native text in a later paragraph, using verified cursor movement.
+ try{
+  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Native Empfaenger');
+  await page.getByRole('button',{name:'Nativ ersetzen (Vorschau)',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Textänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Textänderung verifiziert/);
+  await download('DOCX','native-literal.docx');console.log('PASS native literal replacement in later paragraph');
+ }catch(e){failures.push('Native literal: '+e.message);console.error('FAIL '+failures.at(-1));}
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Locate the first rendered text line from the actual canvas pixels, then double click.
+ try{
+  const xy=await page.locator('#canvas').evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const dark=(x,y)=>{const k=(y*w+x)*4;return data[k]<100&&data[k+1]<100&&data[k+2]<100&&data[k+3]>200};
+   let top=-1,bottom=-1,left=w;
+   for(let y=10;y<h;y++){let n=0,min=w;for(let x=10;x<w-10;x++)if(dark(x,y)){n++;min=Math.min(min,x);}
+    if(n>=4){if(top<0)top=y;bottom=y;left=Math.min(left,min);}else if(top>=0&&y-bottom>4)break;}
+   if(top<0||left===w)throw Error('No text pixels found');
+   return {x:(left+8)*r.width/w,y:((top+bottom)/2)*r.height/h};
+  });
+  await page.locator('#canvas').dblclick({position:xy});
+  await page.waitForFunction(()=>!document.querySelector('#inline-edit').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'));
+  assert.equal(await page.locator('#inline-edit').isVisible(),true,await page.locator('#status').innerText());
+  const selected=await page.locator('#inline-text').inputValue();
+  assert.ok(['AlpineOffice','Test'].includes(selected),selected);
+  await page.locator('#inline-text').fill('AlpineDirekt');
+  await page.getByRole('button',{name:'Übernehmen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Seitenänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Seitenänderung verifiziert/);
+  await download('DOCX','native-inline.docx');console.log('PASS native on-page double-click word editing');
+ }catch(e){failures.push('Native page edit: '+e.message);console.error('FAIL '+failures.at(-1));}
+ if(await page.locator('#inline-edit').isVisible())await page.locator('#inline-cancel').click();
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
@@ -89,6 +122,20 @@ try{
  await page.locator('#zoom').selectOption('100');
  await page.keyboard.press('Control+s');await page.waitForFunction(()=>document.querySelector('#status').textContent==='ODT exportiert.');
  console.log('PASS zoom and keyboard save');
+ // Multi-page rendering and corrupt import must keep the last valid document.
+ await page.locator('#file').setInputFiles(out+'/multipage.odt');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ const total=Number((await page.locator('#pages').innerText()).split('/')[1]);assert.ok(total>2,'Expected a multipage document');
+ await page.locator('#next').click();await page.waitForFunction(()=>document.querySelector('#pages').textContent.startsWith('2 /'));
+ await page.locator('#prev').click();await page.waitForFunction(()=>document.querySelector('#pages').textContent.startsWith('1 /'));
+ await download('PDF','multipage.pdf');
+ await page.locator('#file').setInputFiles({name:'invalid.docx',mimeType:'application/octet-stream',buffer:Buffer.from('not a valid DOCX')});
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+ await download('ODT','after-invalid.odt');
+ assert.deepEqual(await readFile(out+'/after-invalid.odt'),await readFile(out+'/multipage.odt'));
+ console.log('PASS multipage navigation, PDF export and corrupt import protection');
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS mobile-width layout');
  if(failures.length)throw Error(failures.join('\n'));
