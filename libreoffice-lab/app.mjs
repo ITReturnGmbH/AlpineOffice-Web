@@ -1,4 +1,5 @@
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
+import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
 const state={engine:null,original:null,bytes:null,name:'',format:'',page:0,count:0,busy:false};
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
@@ -36,7 +37,19 @@ async function open(file){if(!file)return;const format=file.name.split('.').pop(
  status('Dokument wird lokal geladen …');const data=new Uint8Array(await file.arrayBuffer());const next=await inspect(data,format);
  state.original=copy(data);state.bytes=copy(data);state.name=file.name;state.format=format;show(next);status('Dokument geöffnet. Originaldatei bleibt unverändert.');
 }
-async function extract(data){const result=await state.engine.convert(copy(data),{inputFormat:state.format,outputFormat:'txt'},state.name);return new TextDecoder().decode(result.data).replace(/\r\n/g,'\n');}
+// Verify actual Office XML independently of the rendering/conversion engine.
+async function extract(data,format=state.format){
+ const zip=await JSZip.loadAsync(data);const name=format==='docx'?'word/document.xml':'content.xml';
+ const entry=zip.file(name);if(!entry)throw Error('Office-Datei enthält keinen Dokumenttext.');
+ const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml');
+ if(xml.querySelector('parsererror'))throw Error('Dokument-XML ist ungültig.');
+ const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main',odf='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+ if(format==='docx')return [...xml.getElementsByTagNameNS(word,'p')].map(p=>[...p.getElementsByTagNameNS(word,'t')].map(t=>t.textContent).join('')).join('\n');
+ const body=xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0];
+ if(!body)throw Error('Kein ODF-Textkörper.');
+ const flatten=node=>{if(node.nodeType===3)return node.nodeValue;if(node.namespaceURI===odf){if(node.localName==='s')return ' '.repeat(Math.min(10000,Number(node.getAttributeNS(odf,'c'))||1));if(node.localName==='tab')return '\t';if(node.localName==='line-break')return '\n';}return [...node.childNodes].map(flatten).join('');};
+ return [...body.getElementsByTagNameNS(odf,'*')].filter(n=>['p','h'].includes(n.localName)).map(flatten).join('\n');
+}
 async function replace(){
  const find=$('find').value,replacement=$('replacement').value;
  if(!find||find===replacement||/[\r\n]/.test(find+replacement))throw Error('Einen anderen, einzeiligen Text eingeben.');
@@ -49,8 +62,12 @@ async function replace(){
  const next=await inspect(result.modifiedDocument,state.format,state.page);
  state.bytes=copy(result.modifiedDocument);show(next);status('Textänderung in Kopie verifiziert.');
 }
-async function save(format){status('Export wird lokal erstellt …');const r=await state.engine.convert(copy(state.bytes),{inputFormat:state.format,outputFormat:format},state.name);
- if(!r.data?.length)throw Error('Leere Ausgabedatei.');const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
+async function save(format){status('Export wird lokal erstellt …');
+ const mime={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',odt:'application/vnd.oasis.opendocument.text'};
+ const r=format===state.format?{data:copy(state.bytes),filename:state.name,mimeType:mime[format]}:await state.engine.convert(copy(state.bytes),{inputFormat:state.format,outputFormat:format},state.name);
+ if(!r.data?.length)throw Error('Leere Ausgabedatei.');
+ if(format==='docx'||format==='odt'){const expected=await extract(state.bytes,state.format),actual=await extract(r.data,format);if(expected!==actual)throw Error('Der exportierte Text weicht von der Arbeitskopie ab. Kein Download erstellt.');}
+ const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
 $('init').onclick=()=>task(start);$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';task(()=>open(f));};
 $('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
 $('prev').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page-1)));
