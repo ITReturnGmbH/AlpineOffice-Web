@@ -41,7 +41,7 @@ nativeEdit.onclick=()=>task(async()=>{
  let modified;
  try{
   const result=await editor.replaceParagraph(0,replacement);
-  if(!result||result.success===false)throw Error('Native Absatzänderung fehlgeschlagen.');
+  if(!result||result.success===false)throw Error('Native Absatzänderung fehlgeschlagen: '+JSON.stringify(result??null).slice(0,1200));
   const saved=await editor.save();
   if(saved instanceof Uint8Array||saved instanceof ArrayBuffer)modified=copy(saved);
   else if(saved?.data instanceof Uint8Array||saved?.data instanceof ArrayBuffer)modified=copy(saved.data);
