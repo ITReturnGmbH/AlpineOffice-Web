@@ -19,7 +19,13 @@ try{
  assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
  const pixels=await page.locator('#canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===0&&v<100).length);
  assert.ok(pixels>100,'Rendered page should contain text');console.log('PASS native ODT rendering');
- async function download(format,filename){const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:format,exact:true}).click()]);await d.saveAs(out+'/'+filename);await page.waitForFunction(()=>!document.querySelector('[data-format="pdf"]').disabled);}
+ async function download(format,filename){
+  const download=page.waitForEvent('download',{timeout:45000});
+  await page.getByRole('button',{name:format,exact:true}).click();
+  const failure=page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:45000}).then(async()=>{throw Error(await page.locator('#status').innerText());});
+  const d=await Promise.race([download,failure]);await d.saveAs(out+'/'+filename);
+  await page.waitForFunction(()=>!document.querySelector('[data-format="pdf"]').disabled);
+ }
  await download('DOCX','original.docx');
  await download('PDF','original.pdf');
  assert.equal((await readFile(out+'/original.pdf')).subarray(0,5).toString(),'%PDF-');
@@ -33,11 +39,27 @@ try{
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
  assert.match(await page.locator('#status').innerText(),/verifiziert/);
  await download('DOCX','edited.docx');await download('ODT','edited.odt');await download('PDF','edited.pdf');
- console.log('PASS native edit and DOCX/ODT/PDF roundtrip');
+ console.log('PASS verified adapter edit and native DOCX/ODT/PDF roundtrip');
+ await page.locator('#find').fill('Nicht vorhanden');await page.locator('#replacement').fill('Fehler');
+ await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+ await download('DOCX','after-rejected.docx');
+ assert.deepEqual(await readFile(out+'/edited.docx'),await readFile(out+'/after-rejected.docx'));
+ console.log('PASS rejected edit preserves previous bytes');
  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  await download('DOCX','restored.docx');
+ assert.deepEqual(await readFile(out+'/original.docx'),await readFile(out+'/restored.docx'));
  console.log('PASS restore without modifying original file');
+ await page.locator('#file').setInputFiles(out+'/fixture.odt');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='fixture.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
+ await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
+ await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/verifiziert/);
+ await download('ODT','edited-direct.odt');await download('PDF','edited-direct.pdf');
+ console.log('PASS direct ODT adapter edit and native PDF export');
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS mobile-width layout');
 }finally{await browser.close();}
