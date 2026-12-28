@@ -36,6 +36,16 @@ alpineReplaceAt(page,fx,fy,expected,replacement){
   l.flushCallbacks(p);return {success:true};
  }catch(e){return {success:false,error:"Native point paste: "+String(e)}}
 }
+alpineInsertImage(bytes,mime){
+ try{
+  if(this.getDocumentType()!=="writer"||!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>5*1024*1024||!["image/png","image/jpeg"].includes(mime))return {success:false,error:"Unsupported image"};
+  const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
+  l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  if(!l.paste(p,mime,bytes))return {success:false,error:"Native image paste rejected"};
+  l.flushCallbacks(p);return {success:true};
+ }catch(e){return {success:false,error:"Native image insertion: "+String(e)}}
+}
 alpineAppendText(text,empty){
  try{
   if(this.getDocumentType()!=="writer"||typeof text!=="string"||!text||text.length>2000||/[\\r\\n\\t]/.test(text))return {success:false,error:"Unsupported append text"};
