@@ -83,6 +83,18 @@ try{
  }catch(e){failures.push('Native page edit: '+e.message);console.error('FAIL '+failures.at(-1));}
  if(await page.locator('#inline-edit').isVisible())await page.locator('#inline-cancel').click();
  await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ try{
+  await page.locator('#find').fill('MUS TER');
+  for(const name of ['Fett','Kursiv','Unterstrichen']){
+   await page.getByRole('button',{name,exact:true}).click();
+   await page.waitForFunction(()=>/^(Native Schriftformatierung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+   assert.match(await page.locator('#status').innerText(),/Native Schriftformatierung verifiziert/,name);
+   await page.waitForFunction(()=>!document.querySelector('[data-native-format="bold"]').disabled);
+  }
+  await download('DOCX','native-format.docx');
+  console.log('PASS native bold italic underline');
+ }catch(e){failures.push('Native formatting: '+e.message);console.error('FAIL '+failures.at(-1));}
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
@@ -138,5 +150,20 @@ try{
  console.log('PASS multipage navigation, PDF export and corrupt import protection');
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS mobile-width layout');
+ await page.setViewportSize({width:1200,height:850});
+ try{
+  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+  await page.waitForFunction(()=>/^(Neues Textdokument erstellt|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Neues Textdokument erstellt/);
+  for(const line of ['Neuer Text – Österreich','Zweiter Absatz mit Umlauten: äöü']){
+   await page.locator('#replacement').fill(line);
+   await page.getByRole('button',{name:'Text am Ende einfügen',exact:true}).click();
+   await page.waitForFunction(()=>/^(Native Texteingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+   assert.match(await page.locator('#status').innerText(),/Native Texteingabe verifiziert/);
+  }
+  await download('ODT','created.odt');await download('DOCX','created.docx');await download('PDF','created.pdf');
+  console.log('PASS new document and native Unicode paragraph creation');
+ }catch(e){failures.push('Native create and append: '+e.message);console.error('FAIL '+failures.at(-1));}
+
  if(failures.length)throw Error(failures.join('\n'));
 }finally{await browser.close();}
