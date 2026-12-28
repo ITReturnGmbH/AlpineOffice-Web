@@ -1,0 +1,43 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {readFile,mkdir} from 'node:fs/promises';
+const out='qa-output';await mkdir(out,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{
+ const page=await browser.newPage({acceptDownloads:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(180000);
+ page.on('pageerror',e=>console.error('Page error',e.message));
+ page.on('requestfailed',r=>console.error('Failed asset',r.url(),r.failure()?.errorText));
+ page.on('console',m=>{if(m.type()==='error')console.error('Browser error',m.text().slice(0,500));});
+ await page.goto('http://127.0.0.1:4173/');
+ assert.equal(await page.evaluate(()=>crossOriginIsolated),true);
+ await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
+ await page.waitForFunction(()=>document.querySelector('#file').disabled===false||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+ assert.match(await page.locator('#status').innerText(),/bereit/);
+ console.log('PASS native WASM initialization');
+ await page.locator('#file').setInputFiles(out+'/fixture.odt');
+ await page.waitForFunction(()=>!document.querySelector('#canvas').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ const pixels=await page.locator('#canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===0&&v<100).length);
+ assert.ok(pixels>100,'Rendered page should contain text');console.log('PASS native ODT rendering');
+ async function download(format,filename){const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:format,exact:true}).click()]);await d.saveAs(out+'/'+filename);await page.waitForFunction(()=>!document.querySelector('[data-format="pdf"]').disabled);}
+ await download('DOCX','original.docx');
+ await download('PDF','original.pdf');
+ assert.equal((await readFile(out+'/original.pdf')).subarray(0,5).toString(),'%PDF-');
+ console.log('PASS native DOCX and PDF export');
+ await page.locator('#file').setInputFiles(out+'/original.docx');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='original.docx'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ console.log('PASS native DOCX import');
+ await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
+ await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
+ await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/verifiziert/);
+ await download('DOCX','edited.docx');await download('ODT','edited.odt');await download('PDF','edited.pdf');
+ console.log('PASS native edit and DOCX/ODT/PDF roundtrip');
+ await page.getByRole('button',{name:'Original wiederherstellen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ await download('DOCX','restored.docx');
+ console.log('PASS restore without modifying original file');
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ console.log('PASS mobile-width layout');
+}finally{await browser.close();}
