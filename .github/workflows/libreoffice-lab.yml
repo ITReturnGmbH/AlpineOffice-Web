@@ -25,6 +25,8 @@ jobs:
       - name: Install pinned engine and build experimental browser shell
         run: |
           npm ci --no-audit --no-fund
+          node probe-native.mjs > native-api.txt
+          cat native-api.txt
           npm run build
           du -h dist/wasm/*
           python fixture.py
