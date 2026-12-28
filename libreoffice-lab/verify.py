@@ -33,3 +33,30 @@ for file,word in [('original.pdf','MUS TER'),('edited.pdf','Alpine AG'),('edited
  text=check_output(['pdftotext',str(p/file),'-']).decode()
  assert word in text and 'Unveraenderter Absatz.' in text and 'Menge 12' in text, file
 print('PASS independent OOXML, ODF, PDF text and table structure checks')
+
+native=p/'native-edited.docx'
+if native.exists():
+ check_doc('native-edited.docx','Native AlpineWriter Probe',True)
+ w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+ with ZipFile(p/'original.docx') as a,ZipFile(native) as b:
+  old=ET.fromstring(a.read('word/document.xml'))
+  new=ET.fromstring(b.read('word/document.xml'))
+  def paras(root):return [''.join(t.text or '' for t in para.iter(w+'t')) for para in root.iter(w+'p')]
+  expected=paras(old)
+  assert expected[0]=='AlpineOffice Test',expected
+  expected[0]='Native AlpineWriter Probe'
+  assert paras(new)==expected,'Native save altered unrelated paragraph content'
+  assert len(list(old.iter(w+'tbl')))==len(list(new.iter(w+'tbl'))),'Table count changed'
+  def bold(root):
+   first=next(root.iter(w+'p'))
+   return any(x.tag==w+'b' and x.get(w+'val','1') not in ('0','false','off') for x in first.iter())
+  assert bold(old)==bold(new),'Heading bold formatting changed'
+  assert len(list(old.iter(w+'drawing')))==len(list(new.iter(w+'drawing'))),'Image count changed'
+ native_pdf=check_output(['pdftotext',str(p/'native-edited.pdf'),'-']).decode()
+ assert 'Native AlpineWriter Probe' in native_pdf and 'AlpineOffice Test' not in native_pdf
+ assert 'Menge 12' in native_pdf and 'MUS TER' in native_pdf
+ print('PASS independent native DOCX text, heading format, tables, and searchable PDF')
+else:
+ assert (p/'native-rejected.docx').read_bytes()==(p/'original.docx').read_bytes()
+ print('FAIL native edit rejected; independently verified original bytes preserved')
+ raise SystemExit(1)
