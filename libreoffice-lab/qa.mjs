@@ -40,6 +40,15 @@ try{
  assert.match(await page.locator('#status').innerText(),/verifiziert/);
  await download('DOCX','edited.docx');await download('ODT','edited.odt');await download('PDF','edited.pdf');
  console.log('PASS verified adapter edit and native DOCX/ODT/PDF roundtrip');
+ await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+ await download('DOCX','undo.docx');
+ assert.deepEqual(await readFile(out+'/undo.docx'),await readFile(out+'/original.docx'));
+ await page.getByRole('button',{name:'Wiederholen',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+ await download('DOCX','redo.docx');
+ assert.deepEqual(await readFile(out+'/redo.docx'),await readFile(out+'/edited.docx'));
+ console.log('PASS undo and redo preserve exact document bytes');
  await page.locator('#find').fill('Nicht vorhanden');await page.locator('#replacement').fill('Fehler');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
