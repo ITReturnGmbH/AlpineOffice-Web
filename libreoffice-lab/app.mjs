@@ -30,39 +30,78 @@ nativeButton.onclick=()=>task(async()=>{
 const nativeEdit=document.createElement('button');
 nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
 nativeEdit.disabled=true;$('reset').before(nativeEdit);
-nativeEdit.onclick=()=>task(async()=>{
- const replacement=$('replacement').value;
- if(!replacement||/[\r\n\t]/.test(replacement))throw Error('Bitte einen einzeiligen Ersatztext eingeben.');
- const pkg=await readPackage(state.bytes,state.format);
- if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');
- const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format)),first=paragraphs[0],before=paragraphs.join('\n');
- if(!first||/[\r\n\t]/.test(first)||first===replacement||count(before,first)!==1)throw Error('Erster Absatz muss eindeutig und einzeilig sein.');
- // Compare untouched paragraph content and basic object counts after the native save.
- const signature=p=>[...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');
- paragraphs[0]=replacement;
+function objectSignature(p){return [...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');}
+function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
+async function nativeMutation(find,replacement,method,args){
+ if(!find||!replacement||find===replacement||/[\r\n\t]/.test(find+replacement))throw Error('Bitte einen geänderten einzeiligen Text eingeben.');
+ const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
+ const before=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+ if(count(before,find)!==1)throw Error('Der Text muss für die native Vorschau eindeutig sein.');
+ const expected=before.replace(find,()=>replacement);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let modified,result;
- try{
-  result=await state.engine._sendEditorOperation(editor.sessionId,'alpineReplaceFirst',[first,replacement]);
- }finally{modified=await editor.close();}
+ try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}
+ finally{modified=await editor.close();}
  if(!result?.success)throw Error('Native Auswahl oder Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  if(!modified?.length)throw Error('Native Speicherung lieferte keine Dateidaten.');
  const after=await readPackage(modified,state.format);
- if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==paragraphs.join('\n')||signature(after)!==signature(pkg))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert. '+JSON.stringify(result??null).slice(0,600));
+ if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||objectSignature(after)!==objectSignature(pkg))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);
  remember();state.bytes=copy(modified);show(next);
+}
+nativeEdit.onclick=()=>task(async()=>{
+ const pkg=await readPackage(state.bytes,state.format);
+ const first=pkg.paragraphs.length?flatten(pkg.paragraphs[0],state.format):'',replacement=$('replacement').value;
+ await nativeMutation(first,replacement,'alpineReplaceFirst',[first,replacement,0]);
  status('Native Absatzänderung verifiziert.');
 });
+const nativeLiteral=document.createElement('button');nativeLiteral.textContent='Nativ ersetzen (Vorschau)';nativeLiteral.disabled=true;
+$('replace').after(nativeLiteral);
+nativeLiteral.onclick=()=>task(async()=>{
+ const find=$('find').value,replacement=$('replacement').value;
+ const before=await extract(state.bytes);
+ const offset=before.indexOf(find);
+ if(offset<0)throw Error('Text nicht gefunden.');
+ await nativeMutation(find,replacement,'alpineReplaceFirst',[find,replacement,[...before.slice(0,offset)].length]);
+ status('Native Textänderung verifiziert.');
+});
+// Direct double-click editing uses the engine's exact selection in document coordinates.
+// Only a unique single-line word is accepted until selection ranges are fully tracked.
+const inline=document.createElement('form');inline.id='inline-edit';inline.className='inline-edit';inline.hidden=true;
+inline.innerHTML='<label for="inline-text">Text ändern</label><input id="inline-text" autocomplete="off"><button type="submit">Übernehmen</button><button type="button" id="inline-cancel">Abbrechen</button>';
+document.querySelector('.paper').append(inline);
+let pendingPoint=null;
+function closeInline(){inline.hidden=true;pendingPoint=null;}
+$('inline-cancel').onclick=closeInline;
+$('canvas').ondblclick=e=>{if(state.busy||!state.bytes)return;const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
+ const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
+ const position=[e.clientX-paper.left,e.clientY-paper.top];
+ task(async()=>{
+  closeInline();const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
+  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+  let result;try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineSelectAt',point);}finally{await editor.close();}
+  const word=result?.data?.text;
+  if(!result?.success||!word||count(await extract(state.bytes),word)!==1)throw Error('An dieser Stelle ist kein eindeutiges editierbares Wort erkannt.');
+  pendingPoint={point,word};$('inline-text').value=word;
+  inline.style.left=Math.max(0,Math.min(position[0],document.querySelector('.paper').clientWidth-260))+'px';inline.style.top=Math.max(0,position[1]-35)+'px';
+  inline.hidden=false;$('inline-text').focus();$('inline-text').select();status('Text direkt auf der Seite bearbeiten.');
+ });
+};
+inline.onsubmit=e=>{e.preventDefault();if(!pendingPoint)return;const {point,word}=pendingPoint,replacement=$('inline-text').value;
+ task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');});
+};
+inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
 // Viewing tools do not mutate the document.
 let zoom=100;
 const viewTools=document.createElement('div');viewTools.className='view-tools';
 viewTools.innerHTML='<label for="zoom">Zoom</label><select id="zoom"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select><button id="copytext" disabled>Dokumenttext kopieren</button>';
 document.querySelector('.pagebar').after(viewTools);
-$('zoom').onchange=()=>{zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
+$('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;
- nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;
+ nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;
+ $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
@@ -88,14 +127,14 @@ async function inspect(data,format,page=0){
  if(!preview.width||!preview.height||preview.data.length!==preview.width*preview.height*4)throw Error('Ungültige Seitenvorschau.');
  return {count,index,preview};
 }
-function show(next){state.count=next.count;state.page=next.index;
+function show(next){closeInline();state.count=next.count;state.page=next.index;
  const c=$('canvas');c.width=next.preview.width;c.height=next.preview.height;
  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(next.preview.data),c.width,c.height),0,0);
  c.hidden=false;$('empty').hidden=true;$('pages').textContent=(state.page+1)+' / '+state.count;$('filename').textContent=state.name;
 }
 async function open(file){if(!file)return;const format=file.name.split('.').pop().toLowerCase();
  if(!['docx','odt'].includes(format)||!file.size||file.size>30*1024*1024)throw Error('Bitte eine DOCX- oder ODT-Datei bis 30 MB auswählen.');
- status('Dokument wird lokal geladen …');const data=new Uint8Array(await file.arrayBuffer());const next=await inspect(data,format);
+ status('Dokument wird lokal geladen …');const data=new Uint8Array(await file.arrayBuffer());await readPackage(data,format);const next=await inspect(data,format);
  undoStack.length=0;redoStack.length=0;state.original=copy(data);state.bytes=copy(data);state.name=file.name;state.format=format;show(next);status('Dokument geöffnet. Originaldatei bleibt unverändert.');
 }
 // Independent Office XML verification. Search is literal and case sensitive.
