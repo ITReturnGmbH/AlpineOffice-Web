@@ -102,13 +102,13 @@ newDoc.onclick=()=>task(async()=>{
  await open(new File([bytes],'Textdokument.odt',{type:'application/vnd.oasis.opendocument.text'}));status('Neues Textdokument erstellt.');
 });
 const append=document.createElement('button');append.textContent='Text am Ende einfügen';append.disabled=true;nativeLiteral.after(append);
-async function nativeTransform(method,args,expected,verify){
+async function nativeTransform(method,args,expected,verify,objects=(a,b)=>objectSignature(a)===objectSignature(b)){
  const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let result,modified;try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}finally{modified=await editor.close();}
  if(!result?.success||!modified?.length)throw Error('Native Operation fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  const after=await readPackage(modified,state.format);
- if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||objectSignature(after)!==objectSignature(pkg)||!verify(pkg,after))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
+ if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||!objects(pkg,after)||!verify(pkg,after))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);remember();state.bytes=copy(modified);show(next);
 }
 append.onclick=()=>task(async()=>{
@@ -147,6 +147,52 @@ for(const [kind,label] of [['bold','Fett'],['italic','Kursiv'],['underline','Unt
  });
 }
 append.after(fmtBar);
+// Images are inserted at the document end. Drag/resize remains a later native task.
+const imageLabel=document.createElement('label');imageLabel.htmlFor='native-image';imageLabel.textContent='Bild am Dokumentende einfügen (PNG/JPEG)';
+const imageInput=document.createElement('input');imageInput.id='native-image';imageInput.type='file';imageInput.accept='image/png,image/jpeg';imageInput.disabled=true;
+fmtBar.after(imageLabel,imageInput);
+imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!file)return;task(async()=>{
+ if(file.size===0||file.size>5*1024*1024)throw Error('PNG/JPEG bis 5 MB wählen.');
+ const bytes=new Uint8Array(await file.arrayBuffer());let mime='';
+ if(bytes.length>8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))mime='image/png';
+ if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)mime='image/jpeg';
+ if(!mime)throw Error('Ungültiges PNG/JPEG.');
+ const before=await extract(state.bytes);
+ const imageTag=state.format==='docx'?'drawing':'image';
+ await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),(p,q)=>{
+  const old=objectSignature(p).split(',').filter(Boolean),next=objectSignature(q).split(',').filter(Boolean);
+  old.push(imageTag);return old.sort().join(',')===next.sort().join(',');
+ });
+ status('Natives Bild eingefügt und Dateistruktur verifiziert.');
+});};
+// A single opt-in local backup slot; no cloud transfer.
+const backupBar=document.createElement('div');backupBar.className='backup-tools';
+backupBar.innerHTML='<h2>Lokale Sicherung</h2><p class="note">Eine Arbeitskopie in diesem Browser sichern. Eine neue Sicherung ersetzt die vorherige; Browserdaten können gelöscht werden.</p><button id="backup-save" disabled>Arbeitskopie sichern</button><button id="backup-restore" disabled>Sicherung öffnen</button><button id="backup-delete" disabled>Sicherung löschen</button>';
+$('reset').after(backupBar);
+function backupDB(op,value){return new Promise((resolve,reject)=>{
+ const request=indexedDB.open('alpineoffice-writer-lab',1);
+ request.onupgradeneeded=()=>request.result.createObjectStore('drafts');
+ request.onerror=()=>reject(request.error);request.onblocked=()=>reject(Error('Lokale Sicherung wird in einem anderen Fenster verwendet.'));
+ request.onsuccess=()=>{
+  const db=request.result;const tx=db.transaction('drafts',op==='get'?'readonly':'readwrite'),store=tx.objectStore('drafts');
+  const req=op==='get'?store.get('working'):op==='put'?store.put(value,'working'):store.delete('working');
+  tx.oncomplete=()=>{db.close();resolve(req.result);};
+  tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||req.error||Error('Lokale Speicherung fehlgeschlagen.'));};
+ };
+});}
+$('backup-save').onclick=()=>task(async()=>{
+ await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)});
+ status('Arbeitskopie lokal gesichert.');
+});
+$('backup-restore').onclick=()=>task(async()=>{
+ const draft=await backupDB('get');
+ if(!draft||!['docx','odt'].includes(draft.format)||!(draft.bytes instanceof Uint8Array)||!(draft.original instanceof Uint8Array)||typeof draft.name!=='string')throw Error('Keine gültige lokale Sicherung.');
+ await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
+ const next=await inspect(draft.bytes,draft.format);
+ undoStack.length=0;redoStack.length=0;state.name=draft.name;state.format=draft.format;state.original=copy(draft.original);state.bytes=copy(draft.bytes);show(next);
+ status('Lokale Sicherung geöffnet.');
+});
+$('backup-delete').onclick=()=>task(async()=>{await backupDB('delete');status('Lokale Sicherung gelöscht.');});
 // Viewing tools do not mutate the document.
 let zoom=100;
 const viewTools=document.createElement('div');viewTools.className='view-tools';
@@ -156,6 +202,7 @@ const directHint=document.createElement('p');directHint.className='note';directH
 $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
  $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
