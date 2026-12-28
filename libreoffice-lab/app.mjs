@@ -27,8 +27,33 @@ nativeButton.onclick=()=>task(async()=>{
   status('Native Editor-Sitzung und Struktur erfolgreich gelesen. Keine Datei geändert.');
  }finally{await editor.close();}
 });
+const nativeEdit=document.createElement('button');
+nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
+nativeEdit.disabled=true;$('reset').before(nativeEdit);
+nativeEdit.onclick=()=>task(async()=>{
+ const replacement=$('replacement').value;
+ if(!replacement||/[\r\n\t]/.test(replacement))throw Error('Bitte einen einzeiligen Ersatztext eingeben.');
+ const before=await extract(state.bytes);
+ const paragraphs=before.split('\n');
+ if(!paragraphs[0]||paragraphs[0]===replacement)throw Error('Erster Absatz muss geändert werden.');
+ paragraphs[0]=replacement;
+ const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ let modified;
+ try{
+  const result=await editor.replaceParagraph(0,replacement);
+  if(!result||result.success===false)throw Error('Native Absatzänderung fehlgeschlagen.');
+  const saved=await editor.save();
+  if(saved instanceof Uint8Array||saved instanceof ArrayBuffer)modified=copy(saved);
+  else if(saved?.data instanceof Uint8Array||saved?.data instanceof ArrayBuffer)modified=copy(saved.data);
+  else throw Error('Native Speicherung lieferte keine Dateidaten.');
+ }finally{await editor.close();}
+ if(await extract(modified)!==paragraphs.join('\n'))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
+ const next=await inspect(modified,state.format,state.page);
+ remember();state.bytes=copy(modified);show(next);
+ status('Native Absatzänderung verifiziert.');
+});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
- nativeButton.disabled=state.busy||!doc;
+ nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
