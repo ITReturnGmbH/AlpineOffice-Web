@@ -38,6 +38,14 @@ try{
  await page.waitForFunction(()=>/^(Native Editor-Sitzung|Fehler:)/.test(document.querySelector('#status').textContent));
  assert.match(await page.locator('#status').innerText(),/erfolgreich gelesen/);
  console.log('PASS native editor session structure and close');
+ await page.locator('#replacement').fill('Native AlpineWriter Probe');
+ await page.getByRole('button',{name:'Ersten Absatz nativ ersetzen (Test)',exact:true}).click();
+ await page.waitForFunction(()=>/^(Native Absatzänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/Native Absatzänderung verifiziert/);
+ await download('DOCX','native-edited.docx');
+ await page.getByRole('button',{name:'Original wiederherstellen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ console.log('PASS native paragraph replacement and verified save');
  await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Alpine AG');
  await page.getByRole('button',{name:'In Kopie ersetzen'}).click();
  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
