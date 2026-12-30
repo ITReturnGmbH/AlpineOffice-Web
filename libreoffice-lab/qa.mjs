@@ -228,9 +228,14 @@ try{
   await page.waitForFunction(()=>/^(Native Texteingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Native Texteingabe verifiziert/);
   await download('ODT','autosave-original.odt');
-  await page.locator('#autosave-toggle').uncheck();
-  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
-  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+  // Simulate closing and reopening the browser tab: restore from IndexedDB,
+  // not from in-memory state. The opt-in switch must not silently turn on.
+  await page.reload();
+  assert.equal(await page.locator('#autosave-toggle').isChecked(),false);
+  await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+  assert.match(await page.locator('#status').innerText(),/bereit/);
+  assert.match(await page.locator('#autosave-state').innerText(),/Sicherung vorhanden/);
   await page.getByRole('button',{name:'Automatische Sicherung öffnen',exact:true}).click();
   await page.waitForFunction(()=>/^(Automatische Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Automatische Sicherung geöffnet/);
@@ -240,7 +245,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Automatische Sicherung gelöscht.');
   await page.getByRole('button',{name:'Automatische Sicherung öffnen',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
-  console.log('PASS opt-in automatic local recovery, exact data restoration and deletion');
+  console.log('PASS opt-in autosave survives browser reload, exact native recovery and deletion');
  }catch(e){failures.push('Opt-in autosave: '+e.message);console.error('FAIL '+failures.at(-1));}
  // Use a known valid document regardless of the previous image gate.
  await page.locator('#file').setInputFiles(out+'/multipage.odt');

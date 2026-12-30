@@ -288,7 +288,18 @@ async function start(){
  if(!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('Dieser Server benötigt COOP/COEP-Header. Der bestehende GitHub-Pages-Stand bleibt unverändert.');
  $('progress').hidden=false;$('progress').removeAttribute('value');
  const engine=new WorkerBrowserConverter({...paths(),browserWorkerJs:new URL('vendor/browser.worker.js',location.href).href,enableProgressTracking:true,onProgress(p){if(Number.isFinite(p.percent))$('progress').value=p.percent;status('LibreOffice: '+p.message);}});
- try{await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');}catch(e){try{await engine.destroy()}catch{}throw e;}finally{$('progress').hidden=true;}
+ try{
+  await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');
+  // A crash/reload does not erase the IndexedDB recovery slot. Let the user
+  // discover it without silently opening or overwriting their document.
+  try{
+   const saved=await backupDB('get',undefined,'autosave');
+   if(saved?.bytes instanceof Uint8Array&&saved.bytes.length)
+    $('autosave-state').textContent='Automatische Sicherung vorhanden – über „Automatische Sicherung öffnen“ wiederherstellen.';
+  }catch{
+   $('autosave-state').textContent='Status der lokalen Sicherung derzeit nicht verfügbar.';
+  }
+ }catch(e){try{await engine.destroy()}catch{}throw e;}finally{$('progress').hidden=true;}
 }
 async function inspect(data,format,page=0){
  const info=await state.engine.getDocumentInfo(copy(data),{inputFormat:format});
