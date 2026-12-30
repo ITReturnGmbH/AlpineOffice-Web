@@ -119,3 +119,15 @@ warm=check_output(['pdftotext',str(p/'warm-offline.pdf'),'-']).decode()
 assert warm==large_pdf
 assert (p/'recovered.odt').read_bytes()==(p/'multipage.odt').read_bytes()
 print('PASS independent warm offline PDF and exact recovered ODT')
+
+multi_expected=['Erster Absatz – Österreich','Zweiter Absatz: äöü ÄÖÜ','Dritter Absatz: AlpineOffice 0.3']
+with ZipFile(p/'multi-paragraph.odt') as z:
+ root=ET.fromstring(z.read('content.xml'))
+ assert [''.join(n.itertext()) for n in root.iter(t+'p')]==multi_expected
+with ZipFile(p/'multi-paragraph.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ assert paras(root)==multi_expected
+pdf_text=check_output(['pdftotext',str(p/'multi-paragraph.pdf'),'-']).decode()
+assert all(line in pdf_text for line in multi_expected)
+assert (p/'multi-paragraph-after-rejected.odt').read_bytes()==(p/'multi-paragraph.odt').read_bytes()
+print('PASS independent native multi-paragraph Unicode ODT DOCX PDF and rejected changes')

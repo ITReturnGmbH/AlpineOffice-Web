@@ -6,3 +6,5 @@
 .paper{position:relative}.paper canvas{cursor:text}.inline-edit{position:absolute;z-index:5;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;width:min(330px,100%);background:var(--panel);border:1px solid var(--accent);border-radius:8px;box-shadow:0 6px 20px #0003;padding:.5rem}.inline-edit[hidden]{display:none}.inline-edit label{width:100%;font-size:.8rem}.inline-edit input{flex:1;min-width:120px}.inline-edit button{font-size:.8rem;padding:.4rem}
 
 .backup-tools{display:grid;gap:.45rem}.backup-tools h2{margin:.65rem 0 0}.backup-tools button{width:100%}.exports{flex-wrap:wrap}.exports button{min-width:max-content}
+
+.backup-tools textarea{width:100%;min-width:0;max-width:100%;resize:vertical;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.65rem;line-height:1.45}.backup-tools textarea:focus-visible{outline:2px solid #2693ed;outline-offset:2px}

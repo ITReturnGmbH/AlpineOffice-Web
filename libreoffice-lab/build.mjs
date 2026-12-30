@@ -46,6 +46,22 @@ alpineInsertImage(bytes,mime){
   l.flushCallbacks(p);return {success:true};
  }catch(e){return {success:false,error:"Native image insertion: "+String(e)}}
 }
+alpineAppendParagraphs(lines,empty){
+ try{
+  if(this.getDocumentType()!=="writer"||!Array.isArray(lines)||lines.length<2||lines.length>15||typeof empty!=="boolean"||
+     lines.some(line=>typeof line!=="string"||!line.length||line.length>500||
+       [9,10,13].some(code=>line.includes(String.fromCharCode(code))))||
+     lines.reduce((total,line)=>total+line.length,0)>3000)return {success:false,error:"Unsupported paragraph input"};
+  const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
+  l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  for(let i=0;i<lines.length;i++){
+   if(!empty||i>0)l.postUnoCommand(p,".uno:InsertPara");
+   if(!l.paste(p,"text/plain;charset=utf-8",lines[i]))return {success:false,error:"Native paragraph paste rejected"};
+  }
+  l.flushCallbacks(p);return {success:true,data:{paragraphs:lines.length}};
+ }catch(e){return {success:false,error:"Native paragraph insertion: "+String(e)}}
+}
 alpineAppendText(text,empty){
  try{
   if(this.getDocumentType()!=="writer"||typeof text!=="string"||!text||text.length>2000||/[\\r\\n\\t]/.test(text))return {success:false,error:"Unsupported append text"};

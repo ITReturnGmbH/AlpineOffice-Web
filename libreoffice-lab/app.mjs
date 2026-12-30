@@ -133,6 +133,19 @@ append.onclick=()=>task(async()=>{
  await nativeTransform('alpineAppendText',[value,before===''],before?before+'\n'+value:value,()=>true);
  status('Native Texteingabe verifiziert.');
 });
+// Native bounded multi-paragraph input with an independently verified export.
+const paragraphTools=document.createElement('div');
+paragraphTools.className='backup-tools';
+paragraphTools.innerHTML='<h2>Mehrere Absätze schreiben (Vorschau)</h2><label for="paragraph-input">Neue Absätze (2–15 Zeilen)</label><textarea id="paragraph-input" rows="4" maxlength="3000" spellcheck="true" placeholder="Erster Absatz&#10;Zweiter Absatz"></textarea><button id="append-paragraphs" disabled>Absätze nativ einfügen</button><p class="note">Fügt mehrere Absätze am Dokumentende ein. Das Ergebnis wird vor der Übernahme unabhängig geprüft.</p>';
+append.after(paragraphTools);
+$('append-paragraphs').onclick=()=>task(async()=>{
+ const value=$('paragraph-input').value.replace(/\r\n?/g,'\n'),lines=value.split('\n');
+ if(lines.length<2||lines.length>15||lines.some(line=>!line||line.length>500)||value.length>3000)throw Error('Bitte 2 bis 15 nichtleere Absätze mit höchstens 500 Zeichen pro Absatz eingeben.');
+ const before=await extract(state.bytes),expected=before?before+'\n'+lines.join('\n'):lines.join('\n');
+ await nativeTransform('alpineAppendParagraphs',[lines,before===''],expected,()=>true);
+ $('paragraph-input').value='';
+ status('Native Mehrabsatzeingabe verifiziert.');
+});
 // Direct DOCX run properties, verified only where the literal maps to plain runs.
 function flags(pkg,find,kind){
  const p=pkg.paragraphs.find(p=>flatten(p,'docx').includes(find));if(!p)throw Error('Text nicht in einfachem Absatz gefunden.');
@@ -218,6 +231,7 @@ const directHint=document.createElement('p');directHint.className='note';directH
 $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;
  imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';

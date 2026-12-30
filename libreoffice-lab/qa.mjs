@@ -199,6 +199,26 @@ try{
   await download('ODT','native-image.odt');await download('DOCX','native-image.docx');await download('PDF','native-image.pdf');
   console.log('PASS native PNG insertion and ODT DOCX PDF output');
  }catch(e){failures.push('Native image: '+e.message);console.error('FAIL '+failures.at(-1));}
+ // Test a single native operation producing multiple Unicode paragraphs and valid exports.
+ try{
+  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+  await page.waitForFunction(()=>/^(Neues Textdokument erstellt|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Neues Textdokument erstellt/);
+  await page.locator('#paragraph-input').fill('Erster Absatz – Österreich\nZweiter Absatz: äöü ÄÖÜ\nDritter Absatz: AlpineOffice 0.3');
+  await page.getByRole('button',{name:'Absätze nativ einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Mehrabsatzeingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Mehrabsatzeingabe verifiziert/);
+  await download('ODT','multi-paragraph.odt');
+  await download('DOCX','multi-paragraph.docx');
+  await download('PDF','multi-paragraph.pdf');
+  await page.locator('#paragraph-input').fill('Nur ein Absatz');
+  await page.getByRole('button',{name:'Absätze nativ einfügen',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+  assert.match(await page.locator('#status').innerText(),/2 bis 15/);
+  await download('ODT','multi-paragraph-after-rejected.odt');
+  assert.deepEqual(await readFile(out+'/multi-paragraph-after-rejected.odt'),await readFile(out+'/multi-paragraph.odt'));
+  console.log('PASS native multi-paragraph Unicode input, exported files and rejected-change retention');
+ }catch(e){failures.push('Native multi-paragraph input: '+e.message);console.error('FAIL '+failures.at(-1));}
  // Use a known valid document regardless of the previous image gate.
  await page.locator('#file').setInputFiles(out+'/multipage.odt');
  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
