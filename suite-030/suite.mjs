@@ -1,3 +1,4 @@
+import {editTable,updateTable} from './slide-table.js';
 import {chartDialog,series} from './charts.js';
 import {noteTools} from './notes.js';
 import {editPicture,updatePicture} from './slide-image.js';
@@ -237,6 +238,7 @@ function pageHistory(ctx,view,tool){
  }
  const picture=tool('Folienbild',()=>{
   const current=pages[index];
+  if(current.table)return ctx.notice('Bitte die Tabelle zuerst in Text umwandeln.');
   editPicture(ctx,current,next=>{
    if(current!==pages[index]||!view.body.isConnected)return;
    if(next&&JSON.stringify(pages.map(page=>page===current?{...page,picture:next}:page)).length>3900000)
@@ -246,7 +248,8 @@ function pageHistory(ctx,view,tool){
    ctx.close();ctx.change();view.selectPage(index);
   });
  });
- view.toolbar.push(picture,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ const table=tool('Folientabelle',()=>editTable(ctx,pages[index],()=>view.selectPage(index)));
+ view.toolbar.push(picture,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();
 }
 
@@ -548,7 +551,7 @@ export function present030(ctx,pages,start,translate){
   index=target;
   const page=pages[index];
   title.textContent=page.title;body.textContent=page.text;
-  updatePicture(content,page);
+  updateTable(updatePicture(content,page),page);
   content.scrollTop=0;
   stage.style.backgroundColor=page.color;
   stage.style.color=slideInk(page.color);

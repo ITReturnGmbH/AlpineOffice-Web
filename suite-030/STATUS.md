@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Tabellen aus Calc in Slides
+
+Die native Folie speichert die Tabelle als tabulatorgetrennten Text mit einer zusätzlichen Darstellungsoption. Das vermeidet einen zweiten Datenbestand. Das Dialogfeld prüft fehlende Spalten, Überschriften und Größen vor der Übernahme. Bild und Tabelle schließen sich aus. Die [Bedienung und Grenzen](README.md) gelten für die native Folie. Eine allgemeine Bearbeitung importierter Tabellen ist offen.
+
+Lokales Chromium bestätigte eine abgelehnte unvollständige Zeile, Umwandlung zu Text, Rücknahme, erneutes Öffnen, Präsentation und HTML-, PPTX- und PDF-Ausgabe. python-pptx las sechs Tabellenzellen und die getrennte Notiz. Impress wandelte die PPTX-Datei unabhängig in ein PDF und eine ODP-Datei um. Beide PDF-Dateien enthielten dieselben sichtbaren Werte ohne Notiz. Das ODP-XML enthielt sechs Zellen mit identischen Zeichen einschließlich der führenden Null in „012“. 66 Node-Tests bestanden lokal.
+
 ### Browserprüfungen und Quellarchiv
 
 Der [Lauf für 03f068a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52841836203) bestätigte den Zeilenumbruch nach der zweiten Messung auch in Firefox und WebKit. Der [native Lauf für 491dbf8](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52842432291) bestätigte das Löschen von Wortbereichen und die Prüfung beider ODT-Dateien. Das [Quellarchiv](LICENSE-REVIEW.md#quellarchiv-für-browser-und-worker) für den Konverter ist lokal in Chromium abrufbar. 65 Node-Tests, der Abgleich der zwölf TypeScript-Dateien und der statische Start mit neuem ODT bestanden. Der vollständige Lizenznachweis bleibt offen.

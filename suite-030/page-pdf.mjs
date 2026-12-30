@@ -1,3 +1,4 @@
+import {tableRows} from './slide-table.js';
 import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {PDFDocument,rgb} from './es-CxuTjUz9.js';
@@ -64,7 +65,14 @@ export async function slidesPdf(title,slides){
    const page=pdf.addPage([960,540]);
    page.drawRectangle({x:0,y:0,width:960,height:540,color});
    textBlock(page,font,slide.title,34,112,38,ink);
-   textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840,slide.picture?.side==='left'?460:60);
+   if(slide.table){
+    const rows=tableRows(slide.text),width=840/rows[0].length;
+    rows.forEach((row,i)=>row.forEach((value,j)=>{
+     const x=60+j*width,top=160+i*56;
+     page.drawRectangle({x,y:540-top-56,width,height:56,borderColor:ink,borderWidth:1});
+     textBlock(page,font,value,top+6,44,i?16:18,ink,width-12,x+6);
+    }));
+   }else textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840,slide.picture?.side==='left'?460:60);
    if(slide.picture){
     const {x,y,width,height}=pictureBox(slide.picture);
     const image=await pdf.embedPng(slide.picture.data);

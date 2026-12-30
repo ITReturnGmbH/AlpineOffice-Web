@@ -1,3 +1,4 @@
+import {tableRows} from './slide-table.js';
 import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {positionPanel} from './slide-position.js';
@@ -42,7 +43,13 @@ export async function writePresentation(name,pages){
    options.w=6.1;
    if(page.picture.side==='left')options.x=460/72;
   }
-  slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
+  if(page.table){
+   const rows=tableRows(page.text);
+   slide.addTable(rows.map((row,i)=>row.map(text=>({text,options:{bold:!i}}))),{
+    x:0.8,y:2.25,w:11.7,rowH:0.72,fontSize:14,margin:0.06,autoPage:false,
+    color:options.color,fill:{color:page.color.slice(1)},border:{type:'solid',pt:1,color:options.color}
+   });
+  }else slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
   if(page.notes)slide.addNotes(page.notes);
  }
  const bytes=await deck.write({outputType:'uint8array'});

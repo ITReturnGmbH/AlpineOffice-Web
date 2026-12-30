@@ -145,16 +145,16 @@ patch('alpZoomLabel.className="alp-zoom-percent";','alpZoomLabel.className="alp-
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
 patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color),o.style.backgroundColor=t.color)')
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
-patch('i?typeof e.notes==`string`','i?validPicture(e.picture)&&typeof e.notes==`string`')
-patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updatePicture(o,t),o.style.color=slideInk(t.color)')
+patch('i?typeof e.notes==`string`','i?validTable(e)&&validPicture(e.picture)&&typeof e.notes==`string`')
+patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updateTable(updatePicture(o,t),t),o.style.color=slideInk(t.color)')
 patch('function _(e){c.splice(++l,0,e)', 'function _(e){if(i&&e.picture&&JSON.stringify([...c,e]).length>3900000)return s.notice("Zu viele Bilddaten für eine weitere Kopie.");c.splice(++l,0,e)')
-patch('an(e.text)+`</p></section>`','an(e.text)+`</p>`+pictureMarkup(e)+`</section>`')
-patch('section{padding:8vw;min-height:65vh;', 'section img{max-width:100%;max-height:55vh;object-fit:contain;place-self:center}'
+patch('`</h1><p>`+an(e.text)+`</p></section>`','`</h1>`+(e.table?tableElement(e).outerHTML:`<p>`+an(e.text)+`</p>`)+pictureMarkup(e)+`</section>`')
+patch('section{padding:8vw;min-height:65vh;', 'table{border-collapse:collapse;width:100%}td,th{padding:.35em;border:1px solid currentColor;overflow-wrap:anywhere}section img{max-width:100%;max-height:55vh;object-fit:contain;place-self:center}'
       '@media(min-width:601px),print{section:has(img){display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}'
       'section:has(.image-left){grid-template-columns:1fr 1.2fr}.image-left{grid-area:2/1}h1{grid-column:1/-1}p{overflow-wrap:anywhere}}'
       'section{padding:8vw;min-height:65vh;')
 patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
-      'c.map(t=>updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),i?t:{}))')
+      'c.map(t=>updateTable(updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),i?t:{}),i?t:{}))')
 # Preview may still open damaged sources. A PDF must never silently omit an
 # image that the browser could not decode. Check in document order.
 # Draw retains its existing vector schema with optional presentation fields.
@@ -221,7 +221,7 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
-code='import {extendStroke,objectTools} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -258,7 +258,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
+for name in ['suite','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -266,7 +266,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

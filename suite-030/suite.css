@@ -203,3 +203,6 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
   outline:2px dashed #1253a1;
   outline-offset:4px;
 }
+.slide textarea[hidden],.slide-content p[hidden] {display:none}
+.slide-table {width:100%;border-collapse:collapse;table-layout:fixed;color:inherit;font-size:clamp(.9rem,1.8vw,1.4rem)}
+.slide-table :is(td,th) {border:1px solid currentColor;text-align:left;padding:.3em;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;background:transparent}

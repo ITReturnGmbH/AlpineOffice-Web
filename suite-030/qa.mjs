@@ -866,6 +866,40 @@ try{
   await htmlPage.close();
   console.log('PASS Slides left image at half size in editor, presentation and HTML');
  }
+ phase='Slide table';
+ {
+  await start('Slides');
+  await label('Folientitel').fill('Reiseziele');
+  await label('Sprechernotizen').fill('Interne Tabelle');
+  const data='Ort\tGäste\nGraz\t012\n<A>\t17';
+  await label('Inhalt').fill(data);
+  await click('Folientabelle');
+  const input=label('Tabellendaten');
+  assert.equal(await input.inputValue(),data);
+  await input.fill('Ort\tGäste\nWien');
+  await click('Tabelle übernehmen');
+  await page.getByText(/Gleich viele Spalten je Zeile/).waitFor();
+  await input.fill(data+'\n');
+  await click('Tabelle übernehmen');
+  const cells=page.locator('.editor-stage .slide-table td');
+  assert.deepEqual(await cells.allTextContents(),['Graz','012','<A>','17']);
+  await click('Folientabelle');await click('In Text umwandeln');
+  assert.equal(await label('Inhalt').inputValue(),data);
+  await click('Rückgängig');
+  assert.equal(await cells.count(),4);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  await cells.first().waitFor();
+  await click('Präsentieren');
+  assert.equal(await page.locator('.present-dialog .slide-table th').count(),2);
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'table.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','table.pdf');
+  await click('Datei');await save('Folien (.html)','table.html');
+  const html=await readFile(root+'table.html','utf8');
+  assert.ok(html.includes('<table')&&html.includes('&lt;A&gt;')&&!html.includes('Interne Tabelle'));
+  console.log('PASS Slides table, incomplete row, undo, reload, presentation and three exports');
+ }
  phase='Draw';
  await start('Draw');
  await click('Rechteck');

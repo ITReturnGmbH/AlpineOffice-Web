@@ -468,6 +468,16 @@ elif argv[1]=='verify':
         assert [int(n) for n in re.findall(r'Absatz\s+(\d{4})',body)]==list(range(1,601))
         assert body.count('Österreich')==600 and body.strip().endswith('Schlussprüfung.')
     print('PASS 600 ordered markers and last edit in DOCX, ODT and PDF, pages',searchable.count('\f'))
+    tables=Presentation(root/'table.pptx')
+    assert len(tables.slides)==1
+    tab_slide=tables.slides[0]
+    tab,=[shape for shape in tab_slide.shapes if shape.has_table]
+    assert tab.left>0 and tab.top>0 and tab.left+tab.width<=tables.slide_width and tab.top+tab.height<=tables.slide_height
+    assert [[cell.text for cell in row.cells] for row in tab.table.rows]==[['Ort','Gäste'],['Graz','012'],['<A>','17']]
+    assert tab_slide.notes_slide.notes_text_frame.text=='Interne Tabelle'
+    visible=check_output(['pdftotext','-layout','-enc','UTF-8',root/'table.pdf','-']).decode().split()
+    assert visible==['Reiseziele','Ort','Gäste','Graz','012','<A>','17'],visible
+    print('PASS native PPTX table cells, notes, bounds and visible PDF contents')
     deck=Presentation(root/'picture.pptx')
     slide_pic=deck.slides[0]
     photo,=[s for s in slide_pic.shapes if s.shape_type==MSO_SHAPE_TYPE.PICTURE]
