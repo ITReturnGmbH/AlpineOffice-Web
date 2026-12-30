@@ -50,6 +50,18 @@ try{
  }catch(e){failures.push('Native DOCX edit: '+e.message);console.error('FAIL '+failures.at(-1));await download('DOCX','native-rejected.docx');assert.deepEqual(await readFile(out+'/native-rejected.docx'),await readFile(out+'/original.docx'));}
  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Verified insertion into a unique existing anchor; keep original intact on failure.
+ try{
+  await page.locator('#insert-anchor').fill('MUS TER');
+  await page.locator('#insert-value').fill(' Ergänzung');
+  await page.getByRole('button',{name:'Text nativ einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Texteinfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Texteinfügung verifiziert/);
+  await download('DOCX','native-insert-anchor.docx');
+  console.log('PASS native insertion after unique anchor');
+ }catch(e){failures.push('Native insertion after anchor: '+e.message);console.error('FAIL '+failures.at(-1));}
+ await page.getByRole('button',{name:'Original wiederherstellen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  // Native text in a later paragraph, using verified cursor movement.
  try{
   await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Native Empfaenger');
