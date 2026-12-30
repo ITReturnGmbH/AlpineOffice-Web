@@ -9,6 +9,23 @@
 - Slides und Draw exportierten lokal in Chromium ein zweitseitiges Foliendokument und eine Zeichnung als PDF. Poppler bestätigte die Textreihenfolge einschließlich Umlauten und Eurozeichen, den Ausschluss der Sprechernotizen, das Seitenformat und die Lage des gezeichneten Rechtecks. Offen bleiben umfangreiche Folien, echte Druckausgaben und Vektorexport.
 - Die Freigabe bleibt gesperrt. Weitere Schwerpunkte sind die gemeinsame Bearbeitungsoberfläche, Wiederherstellung bei Speicherfehlern, echte Bürodateien, Gerätetests und der Lizenznachweis.
 
+## Zwölf Voraussetzungen für die Freigabe
+
+| Nr. | Kriterium | Nachweis oder offene Arbeit |
+|---|---|---|
+| 1 | Vereinbarter Funktionsumfang | Offen laut [Matrix](MATRIX.md), insbesondere Calc-Formatierung und visuelle Folienbearbeitung |
+| 2 | Eine App mit sechs Modulen | Erfüllt im Entwicklungsbuild. Der Haupteditor und das optionale LibreOffice-Labor sind getrennt. |
+| 3 | Gestaltung nach AlpineWriter | Gemeinsame Oberfläche vorhanden. Menüband, Tastatur, Kontrast und Touch modulübergreifend abnehmen. |
+| 4 | Alle Pflichtprüfungen | Automatisierte Linux-Tests vorhanden. Geräte- und Plattformabnahme sowie umfassende Regressionstests fehlen. |
+| 5 | Keine kritischen Fehler | Wiederholte erfolgreiche Kaltstarts. Last, große Dateien und Einsatz unter den Headern des Zielservers offen. |
+| 6 | Kein reproduzierbarer Datenverlust | Prüfdaten nach Rückkehr und Notes nach Browserabsturz erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
+| 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
+| 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
+| 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. Komplexe Testdateien und Gegenprobe in Office-Anwendungen offen. |
+| 10 | Rückkehr | Synthetische Probe erfolgreich. Produktivartefakt, Cachewechsel und Wiederanlauf auf separatem Ziel prüfen. |
+| 11 | Release-Build | Ausstehend. Die bisherigen Builds sind Entwicklungsversionen. |
+| 12 | Veröffentlichungsdokumentation | Prüfbericht und Roadmap vorhanden. Endgültige Testergebnisse, Prüfsummen und Freigabeentscheidung fehlen. |
+
 ## Bestand und Reihenfolge
 
 1. **Stabilität und Daten**. Basis des Experiments ist 49c38c7. Der zu Beginn ausgewertete GitHub-Lauf 52764189584 für Calc und Slides war grün, 52764189709 scheiterte beim Chromium-Test. Keine Logfreigabe für den Einzeljob. Lokale Reproduktion zeigte eine unerfüllbare Statusprüfung nach Drag-and-drop sowie unabhängige sporadische Blockaden beim Start und beim ersten Dokumentzugriff. Erst die Wiederherstellung und mehrfache Kaltstarts stabilisieren. Keine Schreibaktion automatisch wiederholen.
@@ -22,7 +39,7 @@
 
 0.3.x dient der Kompatibilität zusätzlicher Office-Varianten und Geräte. Für 0.4 sind erweiterte Berechnungen, Diagramme, anspruchsvollere Layouts und Objektbearbeitung vorgesehen. Pivot, Master, Animationen und komplexe Vektorbearbeitung folgen nach stabiler Dateitreue. P2 ist keine zugesagte Unterstützung in 0.3.0.
 
-## Vorläufiger Prüfbericht für 0.3.0-alpha.1
+## Historischer Prüfbericht für 0.3.0-alpha.1
 
 Lokaler Stand bis c830a3a. [Anleitung und Formatgrenzen](README.md). Die Ergebnisse beziehen sich auf Testkopien und synthetische Dateien. Für keine Office-Formatfamilie ist vollständige Kompatibilität nachgewiesen.
 
@@ -89,3 +106,9 @@ Die GitHub-Prüfungen [Writer](https://github.com/ITReturnGmbH/AlpineOffice-Web/
 ## Abbruch einer Browserinstanz
 
 Zwei lokale Tests mit einem getrennten Chromium-Profil bestanden. Nach erfolgreicher manueller Sicherung in Notes und einer weiteren automatisch gespeicherten Änderung wurde der Browserprozess gezielt zum Absturz gebracht. Beim Neustart blieb die zuletzt gespeicherte Notiz mit derselben Dokument-ID erhalten. Die ältere Sicherung konnte unter einer neuen ID wiederhergestellt werden. Ungespeicherte Eingaben, Stromausfall, Speichermangel im echten Profil und andere Browser sind davon nicht abgedeckt.
+
+## Strukturierte Daten
+
+CSV und TSV übernehmen formelähnliche Eingaben jetzt als Text. Im lokalen Chromium-Test blieben eine Kennung mit führenden Nullen, eine 17-stellige Zahl als Text und ein Feld mit dem Inhalt `=1+2` erhalten. openpyxl bestätigte den Texttyp beim XLSX-Export und den Zahlentyp einer Menge. Der CSV-Export schützt potenziell ausführbare Felder mit einem sichtbaren Apostroph. Die Erkennung des Trennzeichens berücksichtigt auch ein ungeschütztes Semikolon in der Kopfzeile einer sonst kommagetrennten Datei. Mehrdeutige Dialekte und andere Zeichensätze bleiben eine Einschränkung.
+
+Die GitHub-Prüfung [f71e386](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52788807826) bestand einschließlich der Probe mit abgebrochenem Chromium-Prozess. Für [6169c2e](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52788501147) bestand die native Writer-Prüfung einschließlich Kaltstarts. Die nachfolgenden Änderungen betrafen die Web-Suite und die Testabdeckung.

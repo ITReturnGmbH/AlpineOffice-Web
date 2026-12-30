@@ -37,6 +37,10 @@ patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(
 patch('const data=await importOdt(await t.arrayBuffer())','const data=await importOdt(await writerBytes030(t,"content.xml"))')
 patch('r=await e(await t.arrayBuffer());r.html=G(r.html)','r=await e(await writerBytes030(t,"word/document.xml"));r.html=G(r.html)')
 patch('await Q(`calc`,n,e(await t.arrayBuffer())),Z(h(`XLSX als Kopie importiert.', 'if(!await openSheet030(t,n,e,Q))return;Z(h(`XLSX als Kopie importiert.')
+# Replace only the file import. The clipboard parser has different rules.
+begin=code.index('let r=await t.text();if(/\\.(csv|tsv)')
+end=code.index('if(/\\.txt$/i.test(t.name))',begin)
+patch(code[begin:end],r'if(/\.(csv|tsv)$/i.test(t.name))return Q(`calc`,n,await readDelimited(t));let r=await t.text();')
 # Retain the existing expression grammar and function implementations. Sheet
 # tokens are resolved lazily, so WENN and WENNFEHLER keep their semantics.
 patch('function j(e,t,n){let r=new Set', 'function j(e,t,n,sheets){if(sheets)return calculate030(sheets,e,t,ie,O);let r=new Set')
@@ -57,7 +61,7 @@ patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:inde
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
-code='import {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -85,7 +89,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','presentation','workbook','ods','references','page-pdf','recovery']:
+for name in ['suite','presentation','workbook','ods','references','page-pdf','recovery','delimited']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -93,7 +97,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','page-pdf.js','recovery.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','page-pdf.js','recovery.js','delimited.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

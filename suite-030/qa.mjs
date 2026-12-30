@@ -123,6 +123,17 @@ try{
  await open('linked-copy.xlsx');
  assert.equal(await label('A1').inputValue(),'19');
  console.log('PASS cross-sheet references, rename, delete protection and reload');
+ phase='CSV and TSV import';
+ await open('structured.csv');
+ assert.equal(await label('A1').inputValue(),'Artikel; Bezeichnung');
+ assert.equal(await label('B2').inputValue(),'00123');
+ assert.equal(await label('C2').inputValue(),'=1+2');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'structured-copy.xlsx');
+ await save('Aktives Blatt (.csv)','structured-copy.csv');
+ await open('structured.tsv');
+ assert.equal(await label('A2').inputValue(),'Graz; Wien');
+ assert.equal(await label('B2').inputValue(),'3,5');
+ console.log('PASS CSV and TSV types, literal text and export');
  phase='PPTX edit and reorder';
  await open('input.pptx');
  await label('Text 1').fill('Änderung <2026>');

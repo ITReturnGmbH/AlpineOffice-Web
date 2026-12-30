@@ -1,5 +1,6 @@
 """Generate independent inputs and validate real downloads in a fresh directory."""
 from pathlib import Path
+import csv
 from subprocess import check_output
 from sys import argv
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -14,6 +15,12 @@ from pptx.util import Inches
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    with (root/'structured.csv').open('w',encoding='utf-8-sig',newline='') as stream:
+        writer=csv.writer(stream)
+        writer.writerow(['Artikel; Bezeichnung','ID','Text','Anzahl'])
+        writer.writerow(['Öl, "mild"','00123','=1+2',7])
+        writer.writerow(['Kaffee','12345678901234567',' @Text',-3])
+    (root/'structured.tsv').write_text('Ort\tPreis\nGraz; Wien\t3,5',encoding='utf-8')
     from odf.opendocument import OpenDocumentSpreadsheet
     from odf.table import Table, TableRow, TableCell
     from odf.text import P
@@ -70,6 +77,16 @@ if argv[1]=='generate':
     overview["C1"]="=History!A1"
     linked.save(root/'linked.xlsx')
 elif argv[1]=='verify':
+    sheet=load_workbook(root/'structured-copy.xlsx').active
+    assert sheet['A2'].value=='Öl, "mild"' and sheet['B2'].value=='00123'
+    assert sheet['B3'].value=='12345678901234567'
+    assert sheet['C2'].data_type=='s' and sheet['C2'].value=='=1+2'
+    assert sheet['D2'].value==7 and sheet['D3'].value==-3
+    with (root/'structured-copy.csv').open(encoding='utf-8-sig',newline='') as stream:
+        lines=list(csv.reader(stream,delimiter=';'))
+    assert lines[1]==['Öl, "mild"','00123',"'=1+2",'7'],lines[1]
+    assert lines[2]==['Kaffee','12345678901234567',"' @Text",'-3'],lines[2]
+    print('PASS literal CSV fields, protected CSV export and XLSX types')
     from odf.opendocument import load
     from odf.table import Table, TableCell
     ods=load(str(root/'copy.ods'))
