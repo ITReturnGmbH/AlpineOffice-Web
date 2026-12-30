@@ -442,8 +442,7 @@ try{
   await download('ODT','portable-working.odt');
   const pending=page.waitForEvent('download',{timeout:45000});
   await page.getByRole('button',{name:'Portable Sicherung herunterladen',exact:true}).click();
-  const saved=await pending;saved.saveAs(out+'/portable.alpinebackup');
-  await saved.saveAs(out+'/portable.alpinebackup');
+  const saved=await pending;await saved.saveAs(out+'/portable.alpinebackup');
   await page.locator('#reset').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
   await download('ODT','portable-original.odt');

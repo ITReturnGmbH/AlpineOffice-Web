@@ -488,6 +488,9 @@ function status(message){$('status').textContent=message;}
 async function task(action){if(state.busy)return;
  const prior=state.bytes,priorName=state.name;
  state.busy=true;controls();
+ // Clear an earlier error immediately. Otherwise a status-based caller may
+ // misinterpret yesterday's failure as the result of this new operation.
+ status('Vorgang läuft …');
  try{
   await action();
   if($('autosave-toggle').checked&&state.bytes&&(state.bytes!==prior||state.name!==priorName)){
