@@ -4,6 +4,20 @@
 
 ## Aktueller Prüfstand
 
+### Kopf- und Fußzeilen im direkten Writer-PDF
+
+Der direkte PDF-Export setzte Text trotz unterschiedlicher Word-Abstände an dieselbe Position. Bei importierten Einzelabschnitten nutzt er nun den jeweiligen Abstand vom Blattrand, rechnet ihn für die Textgrundlinie um und begrenzt ihn auf den verfügbaren Seitenrand. Fehlt der Abstand, bleibt die bisherige PDF-Position erhalten. Ein einfacher Kopf- und Fußzeilentext blieb in DOCX, im ODT-Seitenstil, nach erneutem DOCX-Export und in der PDF-Suche erhalten.
+
+Sichtbarer Abstand vom oberen und unteren Blattrand im lokalen Rastertest bei 72 dpi, in Punkten
+
+| Word-Vorgaben in Twips | LibreOfficeDev | Browser vor der Änderung | Browser nach der Änderung |
+|---|---|---|---|
+| 0 und 0 | 2 und 2 | 41 und 24 | 3 und 2 |
+| 720 und 720 | 38 und 38 | 41 und 24 | 39 und 38 |
+| 815 und 375 | 43 und 21 | 41 und 24 | 44 und 20 |
+
+Die sichtbaren Pixel hängen auch von Zeichen und Schriften ab. In diesen drei Beispielen unterscheiden sich die Abstände höchstens um einen Punkt. Mehrzeilige Inhalte, sehr schmale Ränder, abweichende erste Seiten und mehrere Abschnitte bleiben offen. 71 Node-Tests bestanden lokal.
+
 ### Oberer Seitenrand nach automatischem Seitenwechsel
 
 Bei 621c178 fiel der Abstand nach dem letzten Absatz mit dem oberen Abstand des nächsten Absatzes zusammen. Das verschob die erste Zeile auf Folgeseiten um zehn Punkte nach oben. Writer misst die Position nach dem Verschieben erneut und gleicht den Fehlbetrag aus. Die Pixelprüfung im lokalen Chromium-PDF findet den ersten sichtbaren Text auf den Seiten 1, 2 und 4 jeweils bei 74 Punkten, zuvor bei 74, 64 und 64. Der obere Rand beträgt 72 Punkte.

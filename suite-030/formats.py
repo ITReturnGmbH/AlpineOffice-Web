@@ -84,6 +84,8 @@ if argv[1]=='generate':
     Image.new('RGB',(90,65),'navy').save(image,format='PNG')
     doc.add_picture(image,width=WordInches(1))
     doc.add_paragraph('Ende März')
+    doc.sections[0].header.paragraphs[0].text='Kopfzeile Tirol'
+    doc.sections[0].footer.paragraphs[0].text='Fußzeile Tirol'
     doc.sections[0].header_distance=Twips(0)
     doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
@@ -450,8 +452,19 @@ elif argv[1]=='verify':
             picture=Image.open(BytesIO(archive.read(part))).convert('RGB')
             assert picture.size==(90,65) and picture.getpixel((40,30))==(0,0,128)
     extracted=check_output(['pdftotext','-layout','-enc','UTF-8',root/'writer-output.pdf','-']).decode()
-    assert extracted.split()==' '.join(expected).split(),extracted
+    with ZipFile(root/'writer-output.odt') as source:
+        master=ElementTree.fromstring(source.read('styles.xml')).find('.//{*}master-page')
+        assert ''.join(master.find('{*}header').itertext())=='Kopfzeile Tirol'
+        assert ''.join(master.find('{*}footer').itertext())=='Fußzeile Tirol'
+    for copy in [rich,Document(root/'writer-via-odt.docx')]:
+        assert copy.sections[0].header.paragraphs[0].text=='Kopfzeile Tirol'
+        assert copy.sections[0].footer.paragraphs[0].text=='Fußzeile Tirol'
+    assert extracted.split()==' '.join(['Kopfzeile Tirol',*expected,'Fußzeile Tirol']).split(),extracted
     page_image=render('writer-output.pdf')
+    from PIL import ImageChops
+    ink=ImageChops.difference(page_image,Image.new('RGB',page_image.size,'white')).getbbox()
+    assert ink and 0<=ink[1]<=5 and 39<=page_image.height-ink[3]<=46,ink
+    print('PASS Writer header and footer text, rendered distances of 0 and 815 twips')
     colors=page_image.getcolors(page_image.width*page_image.height)
     assert sum(count for count,(r,g,b) in colors if r<20 and g<20 and 105<b<150)>1500
     print('PASS Writer text, emphasis, table edits and image in DOCX/ODT, searchable PDF and rendered image')

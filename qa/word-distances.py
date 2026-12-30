@@ -2,7 +2,9 @@
 
 Use only generated documents in an isolated Chromium profile on loopback.
 """
+from io import BytesIO
 from pathlib import Path
+from PIL import Image, ImageChops
 from tempfile import TemporaryDirectory
 import subprocess
 from docx import Document
@@ -36,6 +38,8 @@ try{
   const out=page.waitForEvent('download');
   await click(/^Word-Datei/);
   await (await out).saveAs(root+'/'+key+'-copy.docx');
+  const pdf=page.waitForEvent('download');await click(/^PDF-Datei/);
+  await (await pdf).saveAs(root+'/'+key+'-copy.pdf');
  }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}
@@ -44,6 +48,7 @@ try{
 cases = {
     'zero': (0, 0),
     'mixed': (815, 375),
+    'normal': (720, 720),
     'missing': (None, None),
     'partial': (0, None),
 }
@@ -54,6 +59,8 @@ if __name__ == '__main__':
             doc = Document()
             doc.add_paragraph('Abstand ' + key)
             section = doc.sections[0]
+            section.header.paragraphs[0].text = 'Kopfzeile ' + key
+            section.footer.paragraphs[0].text = 'Fußzeile ' + key
             section.header_distance = None if header is None else Twips(header)
             section.footer_distance = None if footer is None else Twips(footer)
             doc.save(target / (key + '.docx'))
@@ -62,8 +69,20 @@ if __name__ == '__main__':
         for key, settings in cases.items():
             copy = Document(target / (key + '-copy.docx'))
             section, = copy.sections
+            assert section.header.paragraphs[0].text == 'Kopfzeile ' + key
+            assert section.footer.paragraphs[0].text == 'Fußzeile ' + key
             result = section.header_distance.twips, section.footer_distance.twips
             expected = tuple(200 if value is None else value for value in settings)
             assert result == expected, (key, result)
             assert [p.text for p in copy.paragraphs if p.text] == ['Abstand ' + key + ' geprüft']
+            pdf = target / (key + '-copy.pdf')
+            words = subprocess.check_output(['pdftotext', '-layout', pdf, '-'], timeout=30).decode().split()
+            assert words == ['Kopfzeile', key, 'Abstand', key, 'geprüft', 'Fußzeile', key]
+            if None not in settings:
+                raster = subprocess.check_output(['pdftoppm', '-r', '72', '-png', '-singlefile', pdf], timeout=30)
+                page = Image.open(BytesIO(raster)).convert('RGB')
+                ink = ImageChops.difference(page, Image.new('RGB', page.size, 'white')).getbbox()
+                distances = (ink[1], page.height - ink[3])
+                assert all(0 <= actual - twips/20 <= 5 for actual, twips in zip(distances, settings)), distances
+                print('PDF ink offsets in points', distances)
             print('PASS Word', key, result)

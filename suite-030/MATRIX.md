@@ -85,8 +85,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Formatvorlagen|Vorhanden, Teilumfang|Später|P2|H|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Überschriften|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenumbrüche|600 Absatzanfänge über 24 Seiten in einem lokalen DOCX-, ODT- und PDF-Vergleich geprüft, weitere Schriften offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Kopfzeilen|Abstand in einabschnittigem DOCX mit 0 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Fußzeilen|Abstand in einabschnittigem DOCX mit 815 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kopfzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Fußzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 375, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellen|Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzellen bearbeiten|Im Haupteditor geändert, über DOCX, ODT und PDF geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

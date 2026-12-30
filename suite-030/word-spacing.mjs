@@ -125,3 +125,13 @@ export function layoutOfficeText(paper,data){
  }
 }
 if(typeof document!=='undefined')document.fonts?.addEventListener('loadingdone',()=>measured.clear());
+
+// Word measures the outside of each line from its page edge. Canvas
+// needs a baseline instead. Keep a single line inside the available margin.
+export function bandInset(twips,margin,size,header){
+ if(!Number.isInteger(twips)||twips<0||twips>31680)
+  return header?Math.max(15,margin*.65):Math.max(12,margin*.35);
+ const ascent=size,descent=size/3;
+ const offset=Math.min(twips/15,Math.max(0,margin-ascent-descent));
+ return offset+(header?ascent:descent);
+}

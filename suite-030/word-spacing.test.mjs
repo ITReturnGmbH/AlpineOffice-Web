@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wordPadding,odtPadding} from './word-spacing.mjs';
+import {wordPadding,odtPadding,bandInset} from './word-spacing.mjs';
 
 test('Word table padding preserves zero, units and asymmetric margins',()=>{
  const values={left:108,top:0,right:90,bottom:1};
@@ -16,4 +16,17 @@ test('incomplete or invalid project values retain the original export defaults',
   assert.deepEqual(odtPadding(values),[['fo:padding','0.1cm']]);
  }
  assert.deepEqual(odtPadding(),[['fo:padding','0.1cm']]);
+});
+
+test('PDF baselines respect explicit Word distances and available space',()=>{
+ assert.equal(bandInset(0,96,12,true),12);
+ assert.equal(bandInset(0,96,12,false),4);
+ assert.equal(bandInset(720,96,12,true),60);
+ assert.equal(bandInset(375,96,12,false),29);
+ assert.equal(bandInset(31680,96,12,true),92);
+ assert.equal(bandInset(31680,96,12,false),84);
+ for(const value of [undefined,null,'0',-1,2.5,31681]){
+  assert.equal(bandInset(value,100,12,true),65);
+  assert.equal(bandInset(value,100,12,false),35);
+ }
 });
