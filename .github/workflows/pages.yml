@@ -321,9 +321,18 @@ jobs:
       - name: Independently validate PDF/A-2b with veraPDF
         timeout-minutes: 3
         run: bash release-assets/validate-pdfa-0201.sh
+      - name: Prepare and independently smoke-test AlpineOffice Web 0.2.13
+        run: |
+          python3 release-assets/apply-0213.py site/dist
+          python3 release-assets/check-0213.py site/dist
+          node --check site/dist/assets/index-*-0213.js
+          node --check site/dist/sw.js
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME_PATH"
+          node release-assets/qa-native-0213.cjs site/dist
       - uses: actions/upload-artifact@v4
         with:
-          name: verified-web-0212
+          name: verified-web-0213
           path: site/dist
           retention-days: 7
           if-no-files-found: error
@@ -333,7 +342,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: verified-web-0212
+          name: verified-web-0213
           path: site/dist
       - uses: actions/upload-pages-artifact@v3
         with:
