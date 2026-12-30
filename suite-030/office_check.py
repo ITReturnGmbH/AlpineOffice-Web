@@ -29,6 +29,7 @@ def verify(folder):
     linked = report_row(folder / 'linked-copy.ods')
     assert [float(c.get(office+'value')) for c in linked[:3]] == expected
     assert linked[0].get(table+'formula') == "of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
+    assert [float(c.get(office+'value')) for c in linked[3:6]] == [50,1,30]
     formatted = report_row(folder / 'formatted.ods')
     assert [float(c.get(office+'value')) for c in formatted[:3]] == [3, 5, 8]
     assert formatted[3].get(office+'date-value') == '2024-01-01'
@@ -66,6 +67,7 @@ def verify(folder):
         assert book['Bericht'][address].value == reference['Bericht'][address].value, book['Bericht'][address].value
     data = load_workbook(folder / 'linked.xlsx', data_only=True)
     assert [cell.value for cell in data['Bericht'][1][:3]] == expected
+    assert [cell.value for cell in data['Bericht'][1][3:6]] == [50,1,30]
     print('PASS LibreOffice reads the ODS export and preserves sheet references and values')
 
 

@@ -117,8 +117,11 @@ if argv[1]=='generate':
     overview.title='Bericht'
     overview.append(["=SUM('O''Brien & Co'!$A$1:A2)+Büro!A1",'=IF(1=1,Büro!A1,0)'])
     source=linked.create_sheet("O'Brien & Co")
-    source.append([3])
-    source.append([5])
+    source.append([3,30])
+    source.append([5,50])
+    overview["D1"]="=VLOOKUP(5,'O''Brien & Co'!$A$1:$B$2,2,0)"
+    overview["E1"]="=MATCH(3,'O''Brien & Co'!A1:A2,0)"
+    overview["F1"]="=INDEX('O''Brien & Co'!A1:B2,E1,2)"
     linked.create_sheet('Büro')['A1']=7
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
@@ -188,11 +191,19 @@ elif argv[1]=='verify':
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
-    assert [float(c.getAttribute('value')) for c in report]==[19,11,42]
+    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30]
     after=load_workbook(root/'linked-via-ods.xlsx')
     assert after['Bericht']['A1'].value==linked['Bericht']['A1'].value
     assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
+    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30)]:
+        assert linked['Bericht'][address].value==load_workbook(root/'linked.xlsx')['Bericht'][address].value
+        assert after['Bericht'][address].value==linked['Bericht'][address].value
+        assert cache['Bericht'][address].value==value
+        ods_cell=report[ord(address[0])-65]
+        assert ods_cell.getAttribute('formula').startswith('of:='+fn+'(')
+        assert float(ods_cell.getAttribute('value'))==value
+    print('PASS VLOOKUP, MATCH and INDEX through XLSX and ODS')
     print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
     shared=load_workbook(root/'shared-layout.xlsx',rich_text=True)
     edited=shared['Filialen']

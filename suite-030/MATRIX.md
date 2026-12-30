@@ -141,14 +141,14 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|WENN / IF|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|UND / AND|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODER / OR|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ZÄHLENWENN / COUNTIF|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|SUMMEWENN / SUMIF|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|SVERWEIS / VLOOKUP|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XVERWEIS / XLOOKUP|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|INDEX|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|VERGLEICH / MATCH|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|UND / AND|Verschachtelte Vergleiche mit WENN geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODER / OR|Wahre und falsche Vergleiche mit WENN geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ZÄHLENWENN / COUNTIF|Platzhalter und numerische Kriterien im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SUMMEWENN / SUMIF|Textkriterium mit getrennter Summenspalte im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SVERWEIS / VLOOKUP|Exakte Suche mit erstem Treffer, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XVERWEIS / XLOOKUP|Erster exakter Treffer und Ersatzwert im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|INDEX|Einzelwerte aus Bereichen, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|VERGLEICH / MATCH|Exakte Suche im Vektor, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Datumsfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mathematische Funktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -156,10 +156,10 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Relative Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Absolute Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Gemischte Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellbereiche|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellbereiche|Rechteckige Bereiche in mehreren Blättern geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Bezüge zwischen Tabellenblättern|XLSX und ODS mit vier Blättern geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Abhängigkeiten zwischen Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Abhängigkeiten zwischen Formeln|INDEX nutzt das Ergebnis von VERGLEICH im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftarten|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftgrößen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

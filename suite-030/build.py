@@ -63,7 +63,8 @@ patch('c=e=>j(s().cells,e,s().textCells)','c=e=>j(s().cells,e,s().textCells,i.sh
 patch('let n=(e.match(/"(?:[^"]|"")*"|','let n=tokens030(e,e=>(e.match(/"(?:[^"]|"")*"|')
 patch('e:e.toUpperCase()),r=0,i=e=>n[r]', 'e:e.toUpperCase())),r=0,i=e=>n[r]')
 patch('function c(e,n){let[r,i]=ee(e)', 'function c(e,n,sheetName){let[r,i]=ee(e)')
-patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));return s')
+patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));s.width=Math.abs(r-a)+1;return s')
+patch('if(e===`XVERWEIS`){n(3,5);','if(["INDEX","SVERWEIS","VERGLEICH"].includes(e))return lookup030(e,t.map(f=>f()),re);if(e===`XVERWEIS`){n(3,5);')
 patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){const ref=qualified030(n,r,t,c);r+=ref.length;return ref.value}let e=n[r++];if(o(e))return()=>t(s(e));')
 patch('name:h(`Tabelle `)+(i.sheets.length+1),cells:{}','name:nextName030(i.sheets,h(`Tabelle `)),cells:{}')
 patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
@@ -87,7 +88,7 @@ patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
 patch('e(`nav`,{class:`ribbon-tabs`,"aria-label":h(`Menüband`)})', 'e(`div`,{class:`ribbon-tabs`,role:"toolbar","aria-label":h(`Menüband`)})')
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
-code='import {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -108,6 +109,7 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 # Excel reserves HISTORY. Resolve every exported sheet name before writing
 # formulas so forward references also follow any necessary renaming.
 for anchor, replacement in [
+    ('XLOOKUP:`XVERWEIS`','INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
     ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
     ('n.f?t[e]=', 'if(excelFormat(n.z))formats[e]=n.z;n.f?t[e]='),
     ('return{name:e,cells:t,textCells:i}', 'return{name:e,cells:t,textCells:i,formats}'),

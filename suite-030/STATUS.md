@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Suche in Tabellen und direkte Eingabe auf leeren Seiten
+
+Der [Writer-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52807278005) und die [Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52807277711) für 6600d1d bestanden. Der Klick auf eine leere Seite im LibreOffice-Labor fokussiert das Eingabefeld sofort. Der Test prüft einen einzelnen Absatz und einen Text mit leerer Zwischenzeile, beide Exporte als ODT und DOCX sowie das bytegenaue Rückgängigmachen. Ein permanenter nativer Cursor bleibt offen.
+
+Calc liest und schreibt INDEX, MATCH und VLOOKUP mit exakter Suche. Die Testdatei kombiniert zwei Spalten und einen Blattnamen mit Apostroph. Die Formeln und die drei Ergebnisse 50, 1 und 30 blieben beim Wechsel von XLSX zu ODS und zurück im Chromium-Test erhalten. Die Prüfungen für UND und ODER umfassen verschachtelte Vergleiche. Text und leere Zellen in logischen Bereichen sind gesondert zu prüfen.
+
 ### Gleichzeitige lokale Bearbeitung
 
 Zwei Tabs mit demselben Writer-Projekt meldeten vor der Korrektur beide einen erfolgreichen Speichervorgang. Beim Öffnen fehlte die Änderung des ersten Tabs. Die sechs integrierten Module vergleichen jetzt vor dem Schreiben und Löschen den zuletzt bestätigten Änderungszeitpunkt in derselben IndexedDB-Transaktion. Bei einem Konflikt bleibt der Entwurf offen. „Als Kopie sichern“ erstellt eine unabhängige lokale Fassung ohne Dateiverknüpfung. Das Original kann nach dem Neuladen erneut geöffnet werden, sofern es noch existiert.
@@ -71,7 +77,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 | 3 | Gestaltung nach AlpineWriter | Gemeinsame Oberfläche vorhanden. Menüband, Tastatur, Kontrast und Touch modulübergreifend abnehmen. |
 | 4 | Alle Pflichtprüfungen | Automatisierte Linux-Tests vorhanden. Geräte- und Plattformabnahme sowie umfassende Regressionstests fehlen. |
 | 5 | Keine kritischen Fehler | Wiederholte erfolgreiche Kaltstarts. Last, große Dateien und Einsatz unter den Headern des Zielservers offen. |
-| 6 | Kein reproduzierbarer Datenverlust | Prüfdaten nach Rückkehr und Notes nach Browserabsturz erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
+| 6 | Kein reproduzierbarer Datenverlust | Testprojekte nach Rückkehr, Notes nach Browserabsturz und parallele Writer-Änderungen erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
 | 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
 | 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
 | 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. LibreOfficeDev mit synthetischen Dateien geprüft. Komplexe Fremddateien und Microsoft Office offen. |

@@ -203,6 +203,10 @@ try{
  await (await masksDownload).saveAs(root+'masks.ods');
  phase='Calc cross-sheet references';
  await open('linked.xlsx');
+ const checkLookups=async()=>{
+  for(const [cell,value] of [['D1','50'],['E1','1'],['F1','30']])assert.equal(await label(cell).inputValue(),value,cell);
+ };
+ await checkLookups();
  assert.equal(await label('A1').inputValue(),'15');
  await click('Büro');
  await label('A1').fill('11');await label('A1').press('Tab');
@@ -224,6 +228,7 @@ try{
  phase='ODS cross-sheet references';
  await click('Datei');await save(/OpenDocument-Tabelle/,'linked.ods');
  await open('linked.ods');
+ await checkLookups();
  assert.equal(await label('A1').inputValue(),'19');
  assert.equal(await label('B1').inputValue(),'11');
  assert.equal(await label('C1').inputValue(),'42');
