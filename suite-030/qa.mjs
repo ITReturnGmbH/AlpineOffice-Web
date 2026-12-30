@@ -1316,6 +1316,20 @@ try{
    assert.deepEqual(text.match(/Absatz \d{4}/g),Array.from({length:600},(_,i)=>'Absatz '+String(i+1).padStart(4,'0')));
    assert.equal(await volume.locator('table').count(),6);
    assert.equal(await volume.locator('img').count(),6);
+   await page.waitForFunction(()=>document.querySelector('article.paper[contenteditable] p')?.style.getPropertyValue('--alp-natural-leading'),null,{timeout:10000});
+   const layout=await volume.evaluate(paper=>{
+    const paragraph=paper.querySelector('p'),sample=document.createElement('span');
+    const {fontFamily,fontSize,fontWeight,fontStyle,lineHeight}=paragraph.style;
+    Object.assign(sample.style,{fontFamily,fontSize,fontWeight,fontStyle,lineHeight:'normal',position:'absolute',visibility:'hidden'});
+    sample.textContent='Ágj';document.body.append(sample);
+    const natural=sample.offsetHeight;sample.remove();
+    const cell=getComputedStyle(paper.querySelector('td'));
+    return [Number(lineHeight),natural,parseFloat(getComputedStyle(paragraph).lineHeight),parseFloat(cell.paddingTop),parseFloat(cell.paddingLeft)];
+   });
+   const [factor,natural,actual,top,left]=layout;
+   assert.equal(factor,1.15);
+   assert.ok(natural>0&&Math.abs(actual-natural*factor)<0.1,JSON.stringify(layout));
+   assert.ok(top===0&&Math.abs(left-7.2)<0.1,JSON.stringify(layout));
   };
   await verifyVolume();
   console.log('PASS Writer 600 paragraphs and six tables and images opened in',Date.now()-begin,'ms');

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Zeilenhöhe in Writer und im Browser-PDF
+
+Bei importierten Absätzen mit Schriftart, Punktgröße und Zeilenfaktor misst Writer die normale Zeilenhöhe der Schrift im Browser. Der Faktor bleibt getrennt davon für den Office-Export erhalten. Auch die einheitlichen Zellinnenabstände gelten jetzt im Editor und im PDF. Chromium bestätigte die Messung vor und nach dem lokalen Wiederöffnen. In DOCX blieben 276 Einheiten und in ODT 115 Prozent erhalten.
+
+Im lokalen Test ergeben jetzt alle vier Ausgaben 24 Seiten mit den sechs Tabellen auf denselben Seiten. Der [Absatzvergleich](../qa/office-writer-volume.py) zeigt jedoch, dass im Browser-PDF 133 von 600 Absätzen auf einer anderen Seite beginnen, erstmals Absatz 101. In den beiden von LibreOffice gerenderten Kopien beträgt die Abweichung null. Alle Wörter und die Schlussänderung sind vorhanden. Als Nächstes Seitenwechsel, Bildhöhen und den Abstand vor dem ersten Absatz auf Folgeseiten prüfen.
+
 ### Tabellenabstände und Seitenumbruch
 
 Die ersten beiden Absätze hatten in der DOCX- und ODT-Ausgabe von LibreOffice jeweils 24,8 Punkt Zeilenabstand. Die erste Abweichung zeigte sich an der Tabelle nach Absatz 50. Word verwendete aus der Standardvorlage vertikal 0 und horizontal 108 Twips. Der ODT-Export setzte an allen Seiten 0,1 cm ein. Eine Gegenprobe mit ausschließlich geänderten Bildabständen ergab weiterhin 25 Seiten. Die Korrektur der Zellinnenabstände allein ergab 24 Seiten.

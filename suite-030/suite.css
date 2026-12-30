@@ -208,3 +208,6 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .slide-table :is(td,th) {border:1px solid currentColor;text-align:left;padding:.3em;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;background:transparent}
 .note.has-picture .slide-image,.note-preview .slide-image {max-width:100%;max-height:24rem;object-fit:contain;display:block;margin:auto}
 .note.has-picture {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(12rem,1fr) auto}
+
+.paper[style*="--alp-cell-insets"] :is(td,th) {padding:var(--alp-cell-insets)}
+.paper p[style*="--alp-natural-leading"] {line-height:var(--alp-natural-leading) !important}

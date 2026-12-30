@@ -81,3 +81,47 @@ export function commonOdtPadding(xml){
  }
  return common;
 }
+
+// Word's automatic line spacing is a multiple of the font's normal
+// single line, whereas unitless CSS line-height multiplies font-size.
+// Keep the original factor in the editable style and all Office exports.
+const measured=new Map();
+export function layoutOfficeText(paper,data){
+ const padding=wordPadding(data.tablePaddingTwips);
+ if(padding)paper.style.setProperty('--alp-cell-insets',sides.map(k=>padding[k]/20+'pt').join(' '));
+ else paper.style.removeProperty('--alp-cell-insets');
+ if(data.officeLineSpacing!==true)return;
+ if(measured.size>512)measured.clear();
+ const targets=[],probes=new Map();
+ for(const paragraph of paper.querySelectorAll('p[style]')){
+  const style=paragraph.style;
+  const factor=Number(style.lineHeight);
+  if(!style.fontFamily||!/^\d+(?:\.\d+)?pt$/.test(style.fontSize)||factor<1||factor>5||!Number.isFinite(factor)){
+   style.removeProperty('--alp-natural-leading');
+   continue;
+  }
+  const key=JSON.stringify([style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle]);
+  targets.push({style,key,factor});
+  if(measured.has(key)||probes.has(key)||probes.size>=128)continue;
+  const sample=document.createElement('span');
+  sample.textContent='Ágj';
+  Object.assign(sample.style,{fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,
+   fontStyle:style.fontStyle,lineHeight:'normal',position:'absolute',visibility:'hidden',whiteSpace:'nowrap'});
+  probes.set(key,sample);
+ }
+ if(probes.size){
+  const holder=document.createElement('div');
+  holder.setAttribute('aria-hidden','true');
+  Object.assign(holder.style,{position:'fixed',visibility:'hidden',contain:'strict'});
+  holder.append(...probes.values());document.body.append(holder);
+  for(const [key,sample] of probes)measured.set(key,sample.offsetHeight);
+  holder.remove();
+ }
+ for(const {style,key,factor} of targets){
+  const height=measured.get(key);
+  if(!height){style.removeProperty('--alp-natural-leading');continue;}
+  const value=Number((height*factor).toFixed(4))+'px';
+  if(style.getPropertyValue('--alp-natural-leading')!==value)style.setProperty('--alp-natural-leading',value);
+ }
+}
+if(typeof document!=='undefined')document.fonts?.addEventListener('loadingdone',()=>measured.clear());

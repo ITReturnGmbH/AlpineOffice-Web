@@ -469,6 +469,8 @@ elif argv[1]=='verify':
     with ZipFile(root/'volume-copy.docx') as source:
         word_xml=ElementTree.fromstring(source.read('word/document.xml'))
         word_ns='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+        spacing=word_xml.findall('.//'+word_ns+'spacing')
+        assert sum(item.get(word_ns+'line')=='276' for item in spacing)>=600
         settings=word_xml.findall('.//'+word_ns+'tblCellMar')
         assert len(settings)==6
         for margin in settings:
@@ -477,6 +479,8 @@ elif argv[1]=='verify':
     with ZipFile(root/'volume-copy.odt') as source:
         odt_xml=ElementTree.fromstring(source.read('content.xml'))
         fo='{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}'
+        lines=[item.get(fo+'line-height') for item in odt_xml.findall('.//{*}paragraph-properties') if item.get(fo+'line-height')]
+        assert lines and all(line.endswith('%') and abs(float(line[:-1])-115)<0.001 for line in lines)
         properties=odt_xml.findall('.//{*}table-cell-properties')
         assert properties and all([node.get(fo+'padding-'+k) for k in ('top','right','bottom','left')]==
             ['0pt','5.4pt','0pt','5.4pt'] for node in properties)
