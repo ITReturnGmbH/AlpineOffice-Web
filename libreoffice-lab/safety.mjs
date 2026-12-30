@@ -199,3 +199,34 @@ export function selectionRange(text,anchor,offset){
  if(/[\r\n\t]/.test(value))return null;
  return {...movement(text,anchor,offset),direction:Math.sign(offset-anchor),start};
 }
+
+// Flat text alone loses row, cell and paragraph boundaries. Preserve their
+// order and nesting, including merged cells, without expanding repeated rows.
+const wordNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const tableNS='urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+const textNS='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+const wordContainers=new Set(['tbl','tr','tc']);
+const odfContainers=new Set(['table','table-row','table-cell','covered-table-cell']);
+export function tableStructure(body){
+ const tokens=[],stack=[body];
+ let depth=0;
+ while(stack.length){
+  const node=stack.pop();
+  if(node===null){tokens.push('/');depth--;continue;}
+  const {namespaceURI:ns,localName:name}=node;
+  if(ns===wordNS&&wordContainers.has(name)||ns===tableNS&&odfContainers.has(name)){
+   depth++;stack.push(null);
+   tokens.push(name);
+   if(ns===tableNS){
+    for(const attr of ['number-rows-repeated','number-columns-repeated','number-rows-spanned','number-columns-spanned'])
+     tokens.push(node.getAttributeNS(ns,attr)??'1');
+   }
+  }else if(depth){
+   if(ns===wordNS&&['gridSpan','gridBefore','gridAfter','vMerge','hMerge'].includes(name)){
+    tokens.push(name,node.getAttributeNS(ns,'val')??'continue');
+   }else if(ns===wordNS&&name==='p'||ns===textNS&&(name==='p'||name==='h'))tokens.push('p');
+  }
+  for(let i=node.children.length-1;i>=0;i--)stack.push(node.children[i]);
+ }
+ return JSON.stringify(tokens);
+}

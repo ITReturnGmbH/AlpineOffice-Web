@@ -54,6 +54,25 @@ try{
   assert.equal(boxes.length,2);
   assert.ok(boxes[1].y>=boxes[0].y+boxes[0].height-1);
   assert.ok(boxes[0].x>boxes[1].x&&boxes.every(box=>box.width>10&&box.height>5));
+  // Simulate an export moving the second paragraph into the first
+  // cell while leaving all text, rows, cells and object counts intact.
+  await page.evaluate(()=>{
+   const parse=DOMParser.prototype.parseFromString;
+   DOMParser.prototype.parseFromString=function(...args){
+    const xml=parse.apply(this,args);
+    const cells=xml.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','tc');
+    if(cells.length===4&&cells[0].textContent.includes('Schiff')){
+     cells[0].append(cells[1].lastElementChild);
+     DOMParser.prototype.parseFromString=parse;
+    }
+    return xml;
+   };
+  });
+  await field.fill('Schiff');
+  await press('Control+Enter',/^Fehler: Tabellenstruktur verändert/);
+  assert.equal(await field.inputValue(),'Schiff');
+  await field.fill('');
+  await save('rejected');
   await field.fill('Schiff');
  }else{
   await press('ArrowLeft',/^Einfügemarke/);
@@ -121,6 +140,9 @@ def check(in_table, wrapped=False):
             text = rows[0][0] if in_table else copy.paragraphs[0].text
             assert text.count(word) == 1 and text.replace(word, '') == 'AlpineOffice Test', text
             assert (copy.paragraphs[0].text if in_table else rows[0][0]) == 'Unverändert'
+        if wrapped:
+            assert (target/'before.docx').read_bytes() == (target/'rejected.docx').read_bytes()
+            print('PASS rejected simulated cell redistribution preserves DOCX bytes and draft')
         for a,b in [('before','undo'),('after','redo')]:
             assert (target/(a+'.docx')).read_bytes() == (target/(b+'.docx')).read_bytes()
         print('PASS DOCX', 'wrapped selection' if wrapped else 'forward selection and rejected draft',

@@ -89,7 +89,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Fußzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 375, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellen|Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Tabellenzellen bearbeiten|Im Haupteditor über DOCX, ODT und PDF geprüft, im Labor DOCX-Textauswahl und Ersetzung in einer Zelle geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellenzellen bearbeiten|Im Haupteditor über DOCX, ODT und PDF geprüft, im Labor DOCX-Auswahl über zwei Zeilen, Ersetzung und Ablehnung einer simulierten Absatzverschiebung zwischen Zellen geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzeilen und Spalten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder einfügen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

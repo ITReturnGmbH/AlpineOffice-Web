@@ -4,11 +4,15 @@
 
 ## Aktueller Prüfstand
 
+### Schutz der Tabellenstruktur im Writer-Labor
+
+Native Änderungen werden vor der Übernahme zusätzlich auf Zellgrenzen, Absatzanzahl in Zellen, Verschachtelung und Verbindungen geprüft. 77 Node-Tests bestanden lokal. In Chromium wies Writer die simulierte Verschiebung eines DOCX-Absatzes in die Nachbarzelle zurück. Die heruntergeladene Arbeitskopie blieb bytegleich, der Entwurf blieb verfügbar. Ohne die simulierte Verschiebung waren Ersetzen, Rücknahme und Wiederholung erfolgreich. Zusätzliche Absätze innerhalb einer Zelle werden vorsorglich abgewiesen. Komplexe verbundene Tabellen aus Fremddateien und die Erhaltung der Zellformate bleiben zu prüfen.
+
 ### Sichtbare Auswahl im Writer-Labor
 
 Die Tastaturauswahl erscheint jetzt über den gerenderten Zeichen. LibreOfficeKit meldet die Rechtecke in Dokumentkoordinaten. Writer zieht den Seitenursprung ab und berechnet die Position für die aktuell dargestellte Seitengröße neu. Fehlen Angaben oder liegt ein Rechteck außerhalb der Seite, bleibt nur die Vorschau im Formular. Die Markierung verändert die Datei nicht.
 
-Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänderung zwischen „e“ und „ße“ sowie das Entfernen der Markierung bei Aufhebung, Ersetzen und Löschen. Die DOCX-Probe prüft zusätzlich Schriftpixel unter der Markierung und die Position bei 650 und 1280 Pixel Fensterbreite. 75 Node-Tests bestanden lokal. Mehrzeilige und gemischt rechts- und linksläufige Bereiche sind bislang nur durch die Verarbeitung mehrerer Rechtecke vorbereitet. Ihre Darstellung in echten Dokumenten bleibt zu prüfen.
+Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänderung zwischen „e“ und „ße“ sowie das Entfernen der Markierung bei Aufhebung, Ersetzen und Löschen. Die DOCX-Probe prüft zusätzlich Schriftpixel unter der Markierung und die Position bei 650 und 1280 Pixel Fensterbreite. 75 Node-Tests bestanden lokal. Bei automatischem Zeilenumbruch in einer DOCX-Zelle bestätigte Chromium zwei getrennte Markierungsflächen. Gemischte Schreibrichtungen bleiben zu prüfen.
 
 ### Tastaturauswahl im Writer-Labor
 

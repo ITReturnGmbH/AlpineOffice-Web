@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -57,6 +57,13 @@ const nativeEdit=document.createElement('button');
 nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
 nativeEdit.disabled=true;$('reset').before(nativeEdit);
 function objectSignature(p){return [...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');}
+function requireSameTables(before,after){
+ if(before.tables!==after.tables)throw Error('Tabellenstruktur verändert. Arbeitskopie bleibt unverändert.');
+}
+function sameStructure(before,after){
+ requireSameTables(before,after);
+ return objectSignature(before)===objectSignature(after);
+}
 function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
 async function nativeMutation(find,replacement,method,args){
  if(!find||!replacement||find===replacement||/[\r\n\t]/.test(find+replacement))throw Error('Bitte einen geänderten einzeiligen Text eingeben.');
@@ -71,7 +78,7 @@ async function nativeMutation(find,replacement,method,args){
  if(!result?.success)throw Error('Native Auswahl oder Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  if(!modified?.length)throw Error('Native Speicherung lieferte keine Dateidaten.');
  const after=await readPackage(modified,state.format);
- if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||objectSignature(after)!==objectSignature(pkg))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
+ if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||!sameStructure(pkg,after))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);
  remember();state.bytes=copy(modified);show(next);
 }
@@ -361,7 +368,7 @@ caretForm.onsubmit=async event=>{
   const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
   const end=insertionEnd(old,changed,value,snapshot.offset);
   if(paragraphs.length!==before.paragraphs.length+lines.length-1||
-     (resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||objectSignature(before)!==objectSignature(after))
+     (resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   const next=await inspect(modified,state.format,state.page);
   commitCaret(modified,next,result.data?.cursor,end);
@@ -409,7 +416,7 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
    const after=await readPackage(modified,state.format);
    if(after.paragraphs.length!==pkg.paragraphs.length||
       after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||
-      objectSignature(after)!==objectSignature(pkg))
+      !sameStructure(pkg,after))
     throw Error('Änderung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
    const next=await inspect(modified,state.format,state.page);
    remember();state.bytes=copy(modified);show(next);
@@ -508,7 +515,7 @@ newDoc.onclick=()=>task(async()=>{
  await open(new File([bytes],'Textdokument.odt',{type:'application/vnd.oasis.opendocument.text'}));status('Neues Textdokument erstellt.');
 });
 const append=document.createElement('button');append.textContent='Text am Ende einfügen';append.disabled=true;nativeLiteral.after(append);
-async function nativeTransform(method,args,expected,verify,objects=(a,b)=>objectSignature(a)===objectSignature(b)){
+async function nativeTransform(method,args,expected,verify,objects=sameStructure){
  const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let result,modified;try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}finally{modified=await editor.close();}
@@ -593,7 +600,8 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
  const imageTag=state.format==='docx'?'drawing':'image';
  await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),(p,q)=>{
   const old=objectSignature(p).split(',').filter(Boolean),next=objectSignature(q).split(',').filter(Boolean);
-  old.push(imageTag);return old.sort().join(',')===next.sort().join(',');
+  old.push(imageTag);requireSameTables(p,q);
+  return old.sort().join(',')===next.sort().join(',');
  });
  status('Natives Bild eingefügt und Dateistruktur verifiziert.');
 });};
@@ -864,7 +872,7 @@ async function readPackage(data,format){
  const body=xml.getElementsByTagNameNS(format==='docx'?WORD:OFFICE,format==='docx'?'body':'text')[0];
  if(!body)throw Error('Kein Dokumenttextkörper.');
  const paragraphs=[...body.getElementsByTagNameNS(format==='docx'?WORD:ODF,'*')].filter(n=>format==='docx'?n.localName==='p':['p','h'].includes(n.localName));
- return {zip,name,xml,paragraphs};
+ return {zip,name,xml,paragraphs,tables:tableStructure(body)};
 }
 function flatten(node,format){
  if(node.nodeType===3)return format==='odt'||(node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='t')?node.nodeValue:'';

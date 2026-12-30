@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -244,4 +244,35 @@ test('native highlights map all rectangles relative to the page and reject parti
    '284,284,12001,1','284,284,0,1','284,16284,1,1','284,284,1,1;'.repeat(129)])
   assert.deepEqual(boxes(bad),[]);
  assert.deepEqual(selectionBoxes({pageBox:'0,0,0,0',selection:'1,1,1,1'}),[]);
+});
+
+test('DOCX table check rejects redistributed paragraphs, rows, nesting and changed merges',()=>{
+ const w=(localName,...children)=>({localName,children,namespaceURI:'http://schemas.openxmlformats.org/wordprocessingml/2006/main',getAttributeNS:()=>null});
+ const p=w('p'),cell=(...nodes)=>w('tc',...nodes),row=(...cells)=>w('tr',...cells);
+ const shape=(...rows)=>tableStructure(w('body',w('tbl',...rows)));
+ const a=cell(p,p),b=cell(p),original=shape(row(a,b));
+ assert.equal(original,shape(row(cell(w('p',w('r')),p),b)));
+ assert.notEqual(original,shape(row(b,a)));
+ assert.notEqual(original,shape(row(a),row(b)));
+ assert.notEqual(original,shape(row(cell(p,w('tbl',row(b))),b)));
+ for(const prop of ['gridSpan','vMerge','hMerge','gridBefore','gridAfter']){
+  const merged=val=>shape(row(cell(w('tcPr',{...w(prop),getAttributeNS:()=>val}),p,p),b));
+  assert.notEqual(original,merged(null));
+  assert.notEqual(merged('2'),merged('3'));
+ }
+});
+
+test('ODT table check distinguishes covered cells and spans without expanding repetitions',()=>{
+ const ns='urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+ const node=(localName,children=[],attrs={})=>({localName,children,namespaceURI:ns,getAttributeNS:(uri,k)=>uri===ns?attrs[k]??null:null});
+ const p={...node('p'),namespaceURI:ns.replace(':table:',':text:')};
+ const shape=(attrs={},second='table-cell',extra=false)=>tableStructure(node('table',[
+  node('table-row',[node('table-cell',extra?[p,p]:[p],attrs),node(second,[p])])
+ ]));
+ assert.notEqual(shape(),shape({},'covered-table-cell'));
+ assert.notEqual(shape(),shape({},'table-cell',true));
+ for(const attr of ['number-columns-spanned','number-rows-spanned','number-columns-repeated','number-rows-repeated']){
+  assert.equal(shape(),shape({[attr]:'1'}));
+  assert.notEqual(shape(),shape({[attr]:'999999999'}));
+ }
 });
