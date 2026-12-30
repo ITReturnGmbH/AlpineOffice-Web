@@ -27,6 +27,8 @@ jobs:
           npm ci --prefix office-modules-lab --no-audit --no-fund
           python -m pip install openpyxl==3.1.5 python-pptx==1.0.2 python-docx==1.2.0 odfpy==1.4.1
           bash suite-030/base.sh
+      - name: Check pinned PDF toolchain for high severity advisories
+        run: npm audit --prefix suite-030/pdf-deps --audit-level=high
       - name: Six modules, isolated browser and independent file checks
         working-directory: suite-030
         run: |
@@ -40,6 +42,10 @@ jobs:
           node qa.mjs
           python formats.py verify
           node offline.mjs
+      - name: Test PDF signing, multiple revisions and independent verification
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          bash suite-030/signatures.sh
       - name: Rehearse upgrade and rollback with synthetic IndexedDB data
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"

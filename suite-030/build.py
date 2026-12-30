@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import subprocess
 
 here = Path(__file__).resolve().parent
 src = Path(sys.argv[1]).resolve()
@@ -61,7 +62,13 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
 files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','archive.js','suite.css')]
+# Incremental builds may come from an older local baseline. Rebuild all
+# signature workers from its entry files and the reviewed development lock.
+subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
 digest = hashlib.sha256((code+sheet).encode())
+for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
+    digest.update(worker.read_bytes())
+digest.update((here/'pdf-deps/package-lock.json').read_bytes())
 for f in files:
     digest.update((out/f).read_bytes())
 sw = sw.replace('const files = [','const files = ['+json.dumps(files)[1:-1]+',',1)

@@ -4,7 +4,7 @@
 
 ## Umfang und Aussagekraft
 
-Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 412 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 61 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
+Der lokale Probelauf erfasste 88 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 413 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 61 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
 
 `identicalWebFiles` weist bytegleiche Hinweistexte nach. Leere Listen erfordern eine inhaltliche Zuordnung, etwa bei kombinierten Lizenzdateien. Für zwölf Paketversionen fehlt im Probelauf eine separate Datei mit erkanntem Namen im Paketstamm. Das allein sagt nichts über eine mögliche Pflichtverletzung aus.
 
@@ -16,7 +16,7 @@ Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstalla
 | PptxGenJS 3.12.0, flag-icons 7.3.2 | MIT | Bytegleiche Texte im Build. Weitere Inhalte der Bündel getrennt prüfen. |
 | qpdf-WASM-Wrapper 0.1.0 | MIT | Lizenz und THIRD_PARTY_LICENSES bytegleich. Die enthaltenen Bibliotheken einzeln zuordnen. |
 | @pdf-lib/fontkit 1.1.1 | MIT | Kein eigenständiger Text im Paketstamm gefunden. Fontkit und ausgelieferte Schriftdateien einzeln prüfen. |
-| node-forge 1.3.3 | BSD-3-Clause oder GPL-2.0 | Bytegleiche Lizenzdatei. Gewählte Lizenz und Pflichten dokumentieren. |
+| node-forge 1.7.0 | BSD-3-Clause oder GPL-2.0 | Bytegleiche Lizenzdatei. Gewählte Lizenz und Pflichten dokumentieren. |
 | Hyphen 1.14.1 | ISC | Kombinierten Text und Sprachen mit den Originaldateien vergleichen. |
 
 ## Vor der Freigabe
@@ -25,3 +25,11 @@ Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstalla
 2. Pakettexte und Urheberhinweise abgleichen. Für jede Lizenz die zutreffenden Pflichten erfüllen, Quellen bereitstellen und die bereitgestellten Links aus einem unabhängigen Browser prüfen.
 3. Verbleibende Funde ohne erkannten Text zuordnen. Darunter sind im Probelauf auch isarray, tr46, https, undici-types und das plattformspezifische esbuild-Paket. Die Verwendung im Browser separat nachweisen.
 4. Die Versions- und Sicherheitsprüfung einschließlich der älteren Binärdateien getrennt dokumentieren. Abschließende Belege und Prüfsummen langfristig zusammen mit dem freigegebenen Artefakt sichern.
+
+## Aktualisierung der PDF-Werkzeuge
+
+Für den historischen lokalen PDF-Abhängigkeitsbaum meldete npm vier hoch eingestufte Pakete. Die direkten Hinweise betrafen node-forge 1.3.3 und image-size 1.2.1, die abhängigen Pakete waren @signpdf/signer-p12 und pptxgenjs. Der Befund gilt für diesen installierten Baum, nicht automatisch für jede Browserfunktion.
+
+Der Web-Build verwendet jetzt `pdf-deps/package-lock.json`. node-forge 1.7.0 wird für alle vier Signatur-Worker verwendet. Der Build kontrolliert die aufgelösten Modulpfade. Die Node-Abhängigkeit image-size wird auf 2.4.0 gesetzt. Die lokale Web-App verwendet aus PptxGenJS nur das vorgefertigte Browserbündel. Die geänderte Node-API ist für einen zukünftigen serverseitigen Einsatz nicht geprüft. Das Browserbündel und seine eingebetteten Komponenten benötigen weiterhin eine eigenständige Prüfung.
+
+Nach frischem npm ci meldete npm audit für diesen gesperrten Paketstand keine bekannten Treffer. Dies ist eine Momentaufnahme. Die fortlaufende CI-Prüfung schlägt ab Schweregrad high fehl. Die Lizenz- und Sicherheitsabnahme der gesamten Suite steht aus.

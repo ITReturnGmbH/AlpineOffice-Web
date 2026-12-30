@@ -33,7 +33,7 @@ def record(group, package, integrity=None, folder=None, development=False):
 
 
 for group, root in [('writer',repo/'libreoffice-lab'), ('modules',repo/'office-modules-lab'),
-                    ('pdf',baseline/'pdf-local-tools'), ('flags',baseline/'flag-local')]:
+                    ('pdf',here/'pdf-deps'), ('flags',baseline/'flag-local')]:
     lock = json.loads((root/'node_modules/.package-lock.json').read_text())
     for key, entry in sorted(lock['packages'].items()):
         folder = (root/key).resolve()
