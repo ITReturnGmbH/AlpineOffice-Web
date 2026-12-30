@@ -285,6 +285,27 @@ try{
   assert.match(await page.locator('#status').innerText(),/Natives Bild eingefügt/);
   await download('ODT','native-image.odt');await download('DOCX','native-image.docx');await download('PDF','native-image.pdf');
   console.log('PASS native PNG insertion and ODT DOCX PDF output');
+  // Independently exercise JPEG rather than assuming PNG implies JPEG works.
+  const jpg=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=48;c.height=32;
+   const x=c.getContext('2d');x.fillStyle='#f7b621';x.fillRect(0,0,48,32);
+   x.fillStyle='#263a65';x.fillRect(9,8,30,16);
+   return c.toDataURL('image/jpeg',.9).split(',')[1];
+  });
+  const imageBeforeInvalid=Buffer.from(jpg,'base64');
+  assert.equal(imageBeforeInvalid.subarray(0,3).toString('hex'),'ffd8ff');
+  await page.locator('#native-image').setInputFiles({name:'second.jpg',mimeType:'image/jpeg',buffer:imageBeforeInvalid});
+  await page.waitForFunction(()=>/^(Natives Bild eingefügt|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Natives Bild eingefügt/);
+  await download('ODT','native-images.odt');await download('DOCX','native-images.docx');await download('PDF','native-images.pdf');
+  // A fake JPEG with the right initial magic bytes must not enter LibreOffice
+  // or alter a valid document. The original archive is retained exactly.
+  await page.locator('#native-image').setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from([255,216,255,1,2,3,255,217])});
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+  assert.match(await page.locator('#status').innerText(),/nicht dekodierbar|beschädigt/);
+  await download('ODT','native-images-after-rejected.odt');
+  assert.deepEqual(await readFile(out+'/native-images-after-rejected.odt'),await readFile(out+'/native-images.odt'));
+  console.log('PASS native JPEG and PNG coexist in ODT DOCX PDF; corrupt JPEG rejected without data loss');
  }catch(e){failures.push('Native image: '+e.message);console.error('FAIL '+failures.at(-1));}
  // Test a single native operation producing multiple Unicode paragraphs and valid exports.
  try{

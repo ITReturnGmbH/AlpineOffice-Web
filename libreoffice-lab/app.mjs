@@ -310,6 +310,17 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
  if(bytes.length>8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))mime='image/png';
  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)mime='image/jpeg';
  if(!mime)throw Error('Ungültiges PNG/JPEG.');
+ // The file extension and magic bytes alone do not prove a valid picture.
+ // Decode in the browser before handing it to the native WASM engine. Keep
+ // the original encoded PNG/JPEG bytes; never re-encode private pictures.
+ let decoded;
+ try{
+  decoded=await createImageBitmap(new Blob([bytes],{type:mime}));
+  if(!decoded.width||!decoded.height||decoded.width>10000||decoded.height>10000||
+     decoded.width*decoded.height>16000000)
+   throw Error('Bildabmessungen überschreiten das sichere Limit (16 Megapixel).');
+ }catch(e){throw Error('Bild ist beschädigt, nicht dekodierbar oder zu groß: '+(e?.message||String(e)));}
+ finally{decoded?.close();}
  const before=await extract(state.bytes);
  const imageTag=state.format==='docx'?'drawing':'image';
  await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),(p,q)=>{

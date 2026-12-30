@@ -115,6 +115,23 @@ with ZipFile(p/'native-image.docx') as z:
  assert any(n.startswith('word/media/') and not n.endswith('/') and z.getinfo(n).file_size>0 for n in z.namelist())
 assert len(check_output(['pdfimages','-list',str(p/'native-image.pdf')]).decode().splitlines())>2
 print('PASS independent embedded PNG in ODT DOCX and PDF image objects')
+
+# Real PNG then JPEG are inserted as distinct native objects; conversion to
+# DOCX/PDF must preserve both, and rejection must not change any package bytes.
+with ZipFile(p/'native-images.odt') as z:
+ root=ET.fromstring(z.read('content.xml'))
+ assert [''.join(n.itertext()) for n in root.iter(t+'p')]==expected
+ assert sum(x.tag.endswith('}image') for x in root.iter())==2
+ assert len([n for n in z.namelist() if n.startswith('Pictures/') and not n.endswith('/') and z.getinfo(n).file_size>0])>=2
+with ZipFile(p/'native-images.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ assert paras(root)==expected
+ assert len(list(root.iter(w+'drawing')))==2
+ assert len([n for n in z.namelist() if n.startswith('word/media/') and not n.endswith('/') and z.getinfo(n).file_size>0])>=2
+assert len(check_output(['pdfimages','-list',str(p/'native-images.pdf')]).decode().splitlines())>=4
+assert (p/'native-images-after-rejected.odt').read_bytes()==(p/'native-images.odt').read_bytes()
+print('PASS independent native PNG JPEG roundtrip and corrupt image no-change guarantee')
+
 warm=check_output(['pdftotext',str(p/'warm-offline.pdf'),'-']).decode()
 assert warm==large_pdf
 assert (p/'recovered.odt').read_bytes()==(p/'multipage.odt').read_bytes()
