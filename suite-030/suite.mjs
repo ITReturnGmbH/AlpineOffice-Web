@@ -1,0 +1,164 @@
+import {rememberSource,attachLayoutExport} from './workbook.js';
+import {download,officeArchive,writePresentation} from './presentation.js';
+export {editPresentation030} from './presentation.js';
+
+function button(title,action,report){
+ const el=document.createElement('button');
+ el.type='button';el.textContent=title;
+ el.onclick=async()=>{
+  try{await action();}
+  catch(error){report(error.message);}
+ };
+ return el;
+}
+
+export function recovery030(doc,snapshot,restore,report){
+ if(['writer','pdf'].includes(doc.kind))return [];
+ return [
+  button('Sicherungsstand',()=>{
+   if(JSON.stringify(doc).length>4000000)throw Error('Großes Projekt. Bitte als Projektdatei exportieren.');
+   snapshot(doc,true);report('Sicherung angefordert. Bitte unter Wiederherstellung kontrollieren.');
+  },report),
+  button('Wiederherstellung',restore,report)
+ ];
+}
+
+export function rename030(sheets,index,value,ctx,draw){
+ const name=value.trim();
+ if(!name||name.length>31||/[\\/?*\[\]:]/.test(name)||/^'|'$/.test(name)||
+    sheets.some((s,i)=>i!==index&&s.name.toUpperCase()===name.toUpperCase()))
+  return ctx.notice('Bitte einen eindeutigen gültigen Blattnamen mit bis zu 31 Zeichen wählen.');
+ sheets[index].name=name;ctx.change();draw();
+}
+
+export async function openSheet030(file,name,parse,open){
+ const bytes=await file.arrayBuffer();
+ await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
+ if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Formate, Diagramme und Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für reine Zahlenänderungen verfügbar. Das Original bleibt erhalten.'))return;
+ const data=parse(bytes);
+ rememberSource(data,file);
+ await open('calc',name,data);
+}
+
+function sheetTools(ctx,view,tool){
+ const sheets=ctx.doc.data.sheets;
+ function move(delta){
+  const i=view.sheetIndex(),j=i+delta;
+  if(!sheets[j])return ctx.notice('Blatt ist bereits am Rand.');
+  [sheets[i],sheets[j]]=[sheets[j],sheets[i]];
+  ctx.change();view.showSheet(j);
+ }
+ view.toolbar.push(tool('Blatt nach links',()=>move(-1)),tool('Blatt nach rechts',()=>move(1)),
+  tool('Blatt duplizieren',()=>{
+   const i=view.sheetIndex(),copy=structuredClone(sheets[i]);
+   let suffix=1;
+   do{copy.name='Kopie '+suffix++;}while(sheets.some(s=>s.name.toLowerCase()===copy.name.toLowerCase()));
+   sheets.splice(i+1,0,copy);ctx.change();view.showSheet(i+1);
+  }),tool('Blatt löschen',async()=>{
+   if(sheets.length===1)return ctx.notice('Eine Arbeitsmappe braucht mindestens ein Blatt.');
+   const i=view.sheetIndex();
+   if(!await ctx.confirm('Blatt „'+sheets[i].name+'“ löschen?'))return;
+   sheets.splice(i,1);ctx.change();view.showSheet(Math.min(i,sheets.length-1));
+  }));
+}
+
+async function drawPng(ctx,view){
+ const svg=view.body.querySelector('svg.drawing').cloneNode(true);
+ svg.setAttribute('width','1800');svg.setAttribute('height','1200');
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  const canvas=document.createElement('canvas');canvas.width=1800;canvas.height=1200;
+  canvas.getContext('2d').drawImage(image,0,0);
+  const png=await new Promise(resolve=>canvas.toBlob(resolve));
+  if(!png)throw Error('PNG konnte nicht erstellt werden.');
+  download(ctx.doc.title+'.png',png);
+ }finally{URL.revokeObjectURL(url);}
+}
+
+export function enhance030(module,ctx){
+ const view=module.render(ctx),doc=ctx.doc;
+ const tool=(title,fn)=>button(title,fn,ctx.notice);
+ if(doc.kind==='calc'){sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view);}
+ if(doc.kind==='slides'){
+  view.output['PowerPoint (.pptx)']=()=>writePresentation(doc.title,structuredClone(doc.data.pages));
+ }
+ if(doc.kind==='notes'){
+  let next=0,previous='';
+  view.toolbar.push(tool('Notizen durchsuchen',async()=>{
+   const query=await ctx.ask('Titel, Abschnitt oder Inhalt suchen',previous);
+   if(!query)return;
+   if(query!==previous)next=0;
+   previous=query;
+   const pages=doc.data.pages;
+   for(let i=0;i<pages.length;i++){
+    const index=(next+i)%pages.length,p=pages[index];
+    if([p.title,p.section,p.text].some(v=>v.toLocaleLowerCase().includes(query.toLocaleLowerCase()))){
+     next=index+1;view.selectPage(index);ctx.notice('Seite '+next+' von '+pages.length);return;
+    }
+   }
+   ctx.notice('Keine passende Notiz gefunden.');
+  }));
+ }
+ if(doc.kind==='draw')view.output['Bild (.png)']=()=>drawPng(ctx,view);
+ if(doc.kind==='writer'&&crossOriginIsolated){
+  view.output['LibreOffice-Labor öffnen']=()=>window.open('./writer/index.html','_blank','noopener');
+ }
+ return view;
+}
+
+// Keep history local to this open workbook. A new edit invalidates redo.
+// Limit memory by serialized length as well as by number of checkpoints.
+function workbookHistory(ctx,view,tool){
+ const sheets=ctx.doc.data.sheets;
+ const undo=[],redo=[],persist=ctx.change;
+ const snapshot=()=>JSON.stringify(sheets);
+ let prior=snapshot();
+ function push(stack,entry){
+  stack.push(entry);
+  let cost=0;
+  for(let i=stack.length-1;i>=0;i--){
+   cost+=stack[i].data.length;
+   if(cost>4000000||stack.length-i>40){stack.splice(0,i+1);break;}
+  }
+ }
+ ctx.change=()=>{
+  const data=snapshot();
+  if(data!==prior){
+   push(undo,{data:prior,index:view.sheetIndex()});redo.length=0;prior=data;
+  }
+  persist();
+ };
+ function travel(from,to){
+  if(!from.length)return ctx.notice('Kein weiterer Stand verfügbar.');
+  push(to,{data:prior,index:view.sheetIndex()});
+  const entry=from.pop();
+  prior=entry.data;
+  sheets.length=0;
+  for(const sheet of JSON.parse(prior))sheets.push(sheet);
+  view.showSheet(Math.min(entry.index,sheets.length-1));
+  persist();
+ }
+ const tools=[tool('Rückgängig',()=>travel(undo,redo)),tool('Wiederholen',()=>travel(redo,undo)),
+  tool('Mehr Zeilen',view.expand)];
+ let last='',cursor=0;
+ tools.push(tool('Zelle suchen',async()=>{
+  const term=await ctx.ask('Werte und Formeln in allen Blättern suchen',last);
+  if(!term)return;
+  if(term!==last)cursor=0;
+  last=term;
+  const matches=[];
+  sheets.forEach(({cells},i)=>{
+   for(const [address,value] of Object.entries(cells)){
+    if(value.toLocaleLowerCase().includes(term.toLocaleLowerCase()))matches.push([i,address]);
+   }
+  });
+  if(!matches.length)return ctx.notice('Keine passende Zelle gefunden.');
+  cursor%=matches.length;
+  const [index,address]=matches[cursor++];
+  view.showSheet(index);
+  view.body.querySelector('.sheet input[aria-label="'+CSS.escape(address)+'"]')?.focus();
+  ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
+ }));
+ view.ribbon={Start:view.toolbar,Bearbeiten:tools};
+}

@@ -1,0 +1,69 @@
+"""Build only a private web preview from a verified 0.2.13 dist."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+
+here = Path(__file__).resolve().parent
+src = Path(sys.argv[1]).resolve()
+out = here / 'dist'
+version = '0.3.0-alpha.1'
+assert src != out and json.loads((src/'version.json').read_text())['version']=='0.2.13'
+entry, = (src/'assets').glob('index-*-0213.js')
+code = entry.read_text()
+
+def patch(anchor, replacement):
+    global code
+    if code.count(anchor) != 1:
+        raise ValueError(f'Unexpected baseline at {anchor}')
+    code = code.replace(anchor, replacement)
+
+patch('yn=`0.2.13`',f'yn=`{version}`')
+patch('d=a.render({doc:n,','d=enhance030(a,{doc:n,')
+patch('f=[t(h(`Speichern`),$(()=>or(n)))','f=[t(h(`Speichern`),$(()=>or(n))),...recovery030(n,alpQueueRecovery,alpRecoveryDialog,Z)')
+patch('if(!isPdf&&(doc.kind!=="writer"||typeof doc.data?.html!=="string"))return;',
+      'if(!isPdf&&!["calc","slides","notes","draw"].includes(doc.kind)&&(doc.kind!=="writer"||typeof doc.data?.html!=="string"))return;')
+patch('Bis zu drei Writer-Sicherungen (je 4 MB)','Bis zu drei Projektstände (je 4 Millionen Zeichen)')
+patch('xlsx`,Xn)', 'xlsx,.pptx`,Xn)')
+patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(t.name))return editPresentation030(t);if(/\\.pdf$/i.test(t.name))')
+patch('await Q(`calc`,n,e(await t.arrayBuffer()))','await openSheet030(t,n,e,Q)')
+patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
+patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
+patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
+patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
+patch('e&&(s().name=e,r.change(),_())','e&&rename030(i.sheets,a,e,r,_)')
+patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:index=>{l=index;g()},toolbar:y,body:e(`div`,{class:`pages-stage`}')
+patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
+patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
+patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
+code='import {enhance030,recovery030,editPresentation030,openSheet030,rename030} from "./suite.js";\n'+code
+notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
+code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
+assets = out/'assets'
+shutil.copytree(src,out,dirs_exist_ok=True)
+(assets/entry.name).write_text(code)
+# SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
+calc, = (src/'assets').glob('calc-xlsx-*.js')
+sheet = calc.read_text()
+assert sheet.count('cellFormula:!0') == 1
+sheet = sheet.replace('cellFormula:!0','cellFormula:!0,sheetStubs:!0')
+(assets/calc.name).write_text(sheet)
+for name in ['suite','presentation','workbook']:
+    shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
+shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
+shutil.copyfile(here/'suite.css',assets/'suite.css')
+html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" href="./assets/suite.css"></head>')
+(out/'index.html').write_text(html)
+(out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
+sw = (src/'sw.js').read_text()
+files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','archive.js','suite.css')]
+digest = hashlib.sha256((code+sheet).encode())
+for f in files:
+    digest.update((out/f).read_bytes())
+sw = sw.replace('const files = [','const files = ['+json.dumps(files)[1:-1]+',',1)
+sw = sw.replace('0.2.13',version).replace('pages-0213-63a3dda263','alpha-'+digest.hexdigest()[:16])
+(out/'sw.js').write_text(sw)
+# WASM is a separate, optional route. Never add its assets to the suite precache.
+shutil.copytree(here.parent/'libreoffice-lab/dist',out/'writer',dirs_exist_ok=True)
+print('Development only',out)

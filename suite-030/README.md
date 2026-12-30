@@ -1,0 +1,40 @@
+# AlpineOffice Web 0.3.0-alpha.1
+
+Interner Web-Build im Entwicklungszweig. Ausschließlich Kopien und einen separaten lokalen Ursprung verwenden. Der Stand ist nicht für Produktivdaten freigegeben.
+
+## Start
+
+Node 22 oder neuer, Python 3.12, Git mit vollständigem Verlauf, Bash und Chromium verwenden. Im Repository-Stamm ausführen.
+
+```sh
+npm ci --prefix office-modules-lab
+bash suite-030/base.sh
+cd suite-030
+PORT=4181 node ../libreoffice-lab/serve.mjs
+```
+
+Der Build liest den Web-Stand 76bc476 aus der Git-Objektdatenbank in ein temporäres Verzeichnis. Die festen Zeilenbereiche gehören genau zu diesem Commit. Die historischen Prüfungen brauchen OpenThesaurus und Chromium mit Zugriff auf lokale Druckvorlagen. Bei bereits vorhandenem 0.2.13-Web-Build sind nach `npm ci --prefix libreoffice-lab` und `npm run build --prefix libreoffice-lab` auch inkrementelle Aufrufe wie `python3 suite-030/build.py /workspace/alpine-current/site/dist` möglich. Dieser Aufruf prüft die Ausgangsversion und die Integrationsstellen, ersetzt aber keine vollständige Release-Prüfung. Bei Versionswechseln einen leeren Ausgabeordner verwenden.
+
+Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Writer-Labor unter `/writer/index.html` benötigt COOP und COEP. Die Hauptanwendung verwendet den bestehenden direkt bearbeitbaren Writer. Sie lädt die zusätzliche WASM-Engine beim Start nicht. Der Dienst auf GitHub Pages garantiert die benötigten Header nicht.
+
+## Prüfungen
+
+In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5 und python-pptx 1.0.2 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
+
+```sh
+export CHROME_PATH=/usr/bin/chromium
+export SUITE_URL=http://127.0.0.1:4181/
+python3 formats.py generate
+node qa.mjs
+python3 formats.py verify
+node offline.mjs
+```
+
+Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Oberfläche nutzt die mitgelieferten lokalen Bibliotheken SheetJS, JSZip und PptxGenJS. `build.py` ergänzt den kompilierten 0.2.13-Code an eindeutigen Stellen und bricht bei geänderten Ankern ab. Der Quellstand der ursprünglichen App liegt nur als versioniertes Build-Archiv mit Anpassungsskripten vor.
+
+## Dateigrenzen
+
+- Calc unterstützt im integrierten Raster maximal 200 Zeilen und 26 Spalten je Blatt. Der normale XLSX-Export erzeugt eine Datenkopie. Der zusätzliche Layout-Export arbeitet nur in der Importsitzung mit dem Originalpaket und unveränderter Blattstruktur. Er übernimmt einfache geänderte Zahlen, entfernt potenziell veraltete Formelwerte und überlässt die Neuberechnung der öffnenden Tabellenkalkulation. Diagrammdaten können bis zur Aktualisierung veraltet sein. Vorhandene versteckte Daten bleiben enthalten.
+- Slides erstellt neue PPTX-Dateien mit Hintergrund, Titel, Text und Sprechernotizen. Der gesonderte PPTX-Dialog ändert Textabschnitte im importierten Paket. Bilder, Positionen und Layoutteile bleiben erhalten. Es gibt keine vollständige Layoutvorschau, keine automatische Sicherung dieses Dialogs und keine Garantie gegen Textüberlauf. Vor dem Schließen die Kopie herunterladen und prüfen.
+- Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
+- Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).

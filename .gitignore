@@ -5,3 +5,5 @@
 /office-modules-lab/node_modules/
 /qa-output-modules/
 **/server.log
+/suite-030/dist/
+/suite-030/results/
