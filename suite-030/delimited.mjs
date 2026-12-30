@@ -105,3 +105,47 @@ export function pasteCells(sheet,edits){
   else if(sheet.textCells)delete sheet.textCells[key];
  }
 }
+
+export function rectangle(input){
+ const ends=input.trim().toUpperCase().split(':');
+ if(ends.length>2||ends.some(s=>!/^([A-Z])([1-9]\d?|1\d\d|200)$/.test(s)))
+  throw Error('Bitte eine Zelle oder einen Bereich zwischen A1 und Z200 eingeben.');
+ const x=ends.map(s=>s.charCodeAt(0)),y=ends.map(s=>Number(s.slice(1)));
+ const left=Math.min(...x),top=Math.min(...y),right=Math.max(...x),bottom=Math.max(...y);
+ const start=String.fromCharCode(left)+top,end=String.fromCharCode(right)+bottom;
+ return {left,top,width:right-left+1,height:bottom-top+1,start,end};
+}
+
+export function valueBlock(range,read){
+ const {left,top,width,height}=rectangle(range);
+ const entries=[];
+ let size=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const raw=read(String.fromCharCode(left+x)+(top+y));
+  const literal=typeof raw==='string'&&raw!=='';
+  const value=typeof raw==='boolean'?(raw?'=WAHR()':'=FALSCH()'):raw===''?undefined:String(raw);
+  if(value?.length>32767||(size+=value?.length??0)>4000000)throw Error('Zu viele Daten zum Kopieren.');
+  entries.push({value,literal});
+ }
+ return {width,height,entries};
+}
+
+export function placeBlock(block,address){
+ const {left,top}=rectangle(address);
+ if(left+block.width>91||top+block.height>201)throw Error('Der eingefügte Bereich reicht über Z200 hinaus.');
+ return block.entries.map((entry,i)=>({...entry,
+  key:String.fromCharCode(left+i%block.width)+(top+Math.floor(i/block.width))}));
+}
+
+// For external spreadsheets, keep formula-like literals inert as in CSV.
+export function clipboardText(block){
+ const rows=[];
+ for(let i=0;i<block.entries.length;i+=block.width){
+  rows.push(block.entries.slice(i,i+block.width).map(({value='',literal})=>{
+   if(literal&&/^\s*[=+@-]/.test(value))value="'"+value;
+   if(!literal&&value.startsWith('='))value=value==='=WAHR()'?'WAHR':'FALSCH';
+   return /["\t\r\n]/.test(value)?'"'+value.replaceAll('"','""')+'"':value;
+  }).join('\t'));
+ }
+ return rows.join('\r\n');
+}

@@ -1,5 +1,5 @@
 import {slideInk} from './slide-color.js';
-import {pastePlan,pasteCells} from './delimited.js';
+import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport} from './workbook.js';
@@ -160,31 +160,88 @@ function workbookHistory(ctx,view,tool){
   }
   persist();
  };
+ const cellField=key=>view.body.querySelector('.sheet textarea[aria-label="'+key+'"]');
+ let selected=null,block=null;
+ function clearSelection(){
+  if(!selected)return;
+  for(const field of view.body.querySelectorAll('.range-cell'))field.classList.remove('range-cell');
+  selected=null;
+ }
+ function activeRange(){
+  if(selected?.first.isConnected)return selected.range;
+  return view.activeCell();
+ }
+ function mark(input){
+  const {start,end,top,height,left,width}=rectangle(input);
+  clearSelection();
+  view.reveal(top+height-1);
+  const first=cellField(start);
+  first.focus();
+  for(const field of view.body.querySelectorAll('.sheet textarea')){
+   const key=field.getAttribute('aria-label'),x=key.charCodeAt(0),y=Number(key.slice(1));
+   if(x>=left&&x<left+width&&y>=top&&y<top+height)field.classList.add('range-cell');
+  }
+  selected={first,range:start+':'+end};
+  ctx.notice(selected.range+' markiert. '+(width*height)+' Zellen.');
+ }
+ view.body.addEventListener('pointerdown',event=>{
+  if(!event.target.matches('.sheet textarea'))return;
+  if(!event.shiftKey||event.button!==0){clearSelection();return;}
+  event.preventDefault();
+  const range=view.activeCell()+':'+event.target.getAttribute('aria-label');
+  document.activeElement?.blur();
+  mark(range);
+ });
+ view.body.addEventListener('focusin',event=>{
+  if(event.target.matches('.sheet textarea')&&event.target!==selected?.first)clearSelection();
+ });
+ view.body.addEventListener('input',clearSelection);
+ view.body.addEventListener('keydown',event=>{
+  if(event.key==='Escape')clearSelection();
+ });
+ function readBlock(range){
+  const sheet=sheets[view.sheetIndex()];
+  return valueBlock(range,key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
+ }
+ for(const type of ['copy','cut'])view.body.addEventListener(type,event=>{
+  if(!selected?.first.isConnected||event.target!==selected.first)return;
+  event.preventDefault();
+  if(type==='cut')return ctx.notice('Bereiche lassen sich derzeit nur kopieren. Keine Zellen gelöscht.');
+  try{
+   const next=readBlock(selected.range);
+   event.clipboardData.setData('text/plain',clipboardText(next));
+   block=next;
+   ctx.notice(selected.range+' kopiert. Für exakte Zelltypen „Werte einfügen“ verwenden.');
+  }catch(error){ctx.notice(error.message);}
+ });
+ async function applyBlock(field,edits,notice){
+  const index=view.sheetIndex(),sheet=sheets[index],address=view.activeCell();
+  field.blur();
+  const range=address+':'+edits.at(-1).key;
+  const before=prior;
+  const tooLarge='Zu groß für den Verlauf. Bitte einen kleineren Bereich oder eine kleinere Arbeitsmappe verwenden.';
+  if(before.length>historyLimit)return ctx.notice(tooLarge);
+  const updated=structuredClone(sheet);
+  pasteCells(updated,edits);
+  if(JSON.stringify(sheets.map((entry,i)=>i===index?updated:entry)).length>historyLimit)return ctx.notice(tooLarge);
+  if(edits.some(({key})=>Object.hasOwn(sheet.cells,key))&&
+     !await ctx.confirm('Zellinhalte in '+range+' überschreiben? Leere Felder löschen vorhandene Werte.'))return;
+  if(!field.isConnected||view.sheetIndex()!==index||sheets[index]!==sheet||before!==prior)
+   return ctx.notice('Das Blatt hat sich geändert. Bitte erneut einfügen.');
+  sheets[index]=updated;
+  ctx.change();view.showSheet(index);
+  view.body.querySelector('.sheet textarea[aria-label="'+address+'"]')?.focus();
+  ctx.notice(range+' eingefügt. '+notice);
+ }
  view.body.addEventListener('paste',async event=>{
   const field=event.target;
   if(!field.matches('.sheet textarea')||event.defaultPrevented)return;
   const text=event.clipboardData?.getData('text/plain');
   if(!text?.includes('\t'))return;
   event.preventDefault();
+  if(text.length>historyLimit)return ctx.notice('Zu viele Daten für den Verlauf.');
   try{
-   const index=view.sheetIndex(),sheet=sheets[index],address=view.activeCell();
-   const edits=pastePlan(text,address);
-   field.blur();
-   const range=address+':'+edits.at(-1).key;
-   const before=prior;
-   const tooLarge='Zu groß für den Verlauf. Bitte einen kleineren Bereich oder eine kleinere Arbeitsmappe verwenden.';
-   if(before.length>historyLimit||text.length>historyLimit)return ctx.notice(tooLarge);
-   const updated=structuredClone(sheet);
-   pasteCells(updated,edits);
-   if(JSON.stringify(sheets.map((entry,i)=>i===index?updated:entry)).length>historyLimit)return ctx.notice(tooLarge);
-   if(edits.some(({key})=>Object.hasOwn(sheet.cells,key))&&
-      !await ctx.confirm('Zellinhalte in '+range+' überschreiben? Leere Felder löschen vorhandene Werte.'))return;
-   if(!field.isConnected||view.sheetIndex()!==index||sheets[index]!==sheet||before!==prior)
-    return ctx.notice('Das Blatt hat sich geändert. Bitte erneut einfügen.');
-   sheets[index]=updated;
-   ctx.change();view.showSheet(index);
-   view.body.querySelector('.sheet textarea[aria-label="'+address+'"]')?.focus();
-   ctx.notice(range+' eingefügt. Formeln aus der Zwischenablage bleiben Text.');
+   await applyBlock(field,pastePlan(text,view.activeCell()),'Formeln aus der Zwischenablage bleiben Text.');
   }catch(error){ctx.notice(error.message);}
  });
  function travel(from,to){
@@ -199,6 +256,18 @@ function workbookHistory(ctx,view,tool){
  }
  const tools=[tool('Rückgängig',()=>travel(undo,redo)),tool('Wiederholen',()=>travel(redo,undo)),
   tool('Mehr Zeilen',view.expand)];
+ tools.push(tool('Bereich markieren',async()=>{
+  const range=await ctx.ask('Bereich markieren (z. B. A1:C5)',activeRange());
+  if(range)mark(range);
+ }),tool('Werte kopieren',()=>{
+  const range=activeRange();
+  block=readBlock(range);
+  ctx.notice(range+' als Werte kopiert. Zielzelle auswählen und „Werte einfügen“ wählen.');
+ }),tool('Werte einfügen',async()=>{
+  if(!block)return ctx.notice('Zuerst Werte in dieser Arbeitsmappe kopieren.');
+  const key=view.activeCell();
+  await applyBlock(cellField(key),placeBlock(block,key),'Zahlenformate am Ziel bleiben erhalten.');
+ }));
  for(const [axis,label] of [['row','Zeile'],['column','Spalte']]){
   for(const delta of [1,-1]){
    const action=label+(delta===1?' einfügen':' löschen');
@@ -232,7 +301,7 @@ function workbookHistory(ctx,view,tool){
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
  }));
- view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',view.numberTools.copyRange)]};
+ view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',()=>view.numberTools.copyRange(activeRange()))]};
 }
 
 // Keep native toggle buttons. Arrow navigation must not activate PDF actions

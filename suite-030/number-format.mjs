@@ -124,10 +124,10 @@ export function formatTools(ctx,sheet,active,refresh){
   ctx.change();refresh();
  }
  kind.onchange=digits.onchange=apply;
- async function copyRange(){
+ async function copyRange(suggested){
   const target=sheet(),source=active(),code=target.formats?.[source];
   const prompt=code?'Zahlenformat von '+source+' übertragen auf (z. B. B2:B20)':'Zahlenformat entfernen in (z. B. B2:B20)';
-  const range=await ctx.ask(prompt,source);
+  const range=await ctx.ask(prompt,suggested||source);
   if(!range)return;
   assignFormat(target,range,code);
   ctx.change();refresh();

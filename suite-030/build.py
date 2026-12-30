@@ -88,7 +88,7 @@ patch('e!==(t[o]||``)&&(s().textCells',r'e!==(t[o]||``).replace(/\r\n?/g,"\n")&&
 patch('f.addEventListener(`change`,()=>g(f.value))','f.addEventListener(`blur`,()=>g(f.value))')
 patch('e.key===`Enter`&&(e.preventDefault(),f.blur())','!e.isComposing&&e.keyCode!==229&&!e.altKey&&e.key===`Enter`&&(e.preventDefault(),f.blur())')
 patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.keyCode===229||e.altKey||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
-patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,activeCell:()=>o,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
+patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,activeCell:()=>o,reveal:row=>{if(row>Math.max(visibleRows,tn(s().cells))){visibleRows=row;_()}},expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
 # the grid and print copy, including evaluated formula results.

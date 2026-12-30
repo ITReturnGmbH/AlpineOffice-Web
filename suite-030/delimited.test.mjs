@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readDelimited,pastePlan,pasteCells} from './delimited.mjs';
+import {readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
 
 const read=async(raw,name='a.csv')=>(await readDelimited(new File([raw],name))).sheets[0];
 test('CSV preserves quoted punctuation, newlines and untrusted text',async()=>{
@@ -38,4 +38,21 @@ test('TSV paste maps quoted fields, literal flags and empty cells to the destina
 test('TSV paste rejects incomplete rows, broken quotes and overflow before mutation',()=>{
  for(const [text,anchor] of [['1\t2\n3','A1'],['1\t"2','A1'],['1\t2','Z1'],['1\t2\n3\t4','A200']])
   assert.throws(()=>pastePlan(text,anchor));
+});
+
+test('range snapshots retain literal identifiers, booleans and blanks when relocated',()=>{
+ const source={A1:'00123',B1:'=1+2',A2:0,B2:false,A3:13};
+ const block=valueBlock('b3:a1',key=>source[key]??'');
+ source.A1='changed';
+ const out={cells:{Z200:'clear'}};
+ pasteCells(out,placeBlock(block,'Y198'));
+ assert.deepEqual(out,{cells:{Y198:'00123',Z198:'=1+2',Y199:'0',Z199:'=FALSCH()',Y200:'13'},textCells:{Y198:true,Z198:true}});
+ assert.throws(()=>placeBlock(block,'Y199'));
+ assert.throws(()=>placeBlock(block,'Z1'));
+ for(const range of ['','AA1','A201','A01','A1:B2:C3'])assert.throws(()=>rectangle(range));
+});
+test('clipboard TSV quotes line breaks, escapes quotes and protects formula-like text',()=>{
+ const values=['=2+2','a\t"b"','\nZeile',false,-3,' @Text'];
+ const block=valueBlock('A1:B3',()=>values.shift());
+ assert.equal(clipboardText(block),"'=2+2\t\"a\t\"\"b\"\"\"\r\n\"\nZeile\"\tFALSCH\r\n-3\t' @Text");
 });

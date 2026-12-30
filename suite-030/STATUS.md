@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Bereichsauswahl und Kopieren in Calc
+
+Der Chromium-Test markiert B2 bis D2 in umgekehrter Richtung per Umschalt+Klick. Strg+C liefert geschützten tabgetrennten Text, Strg+X löscht keine Einzelzelle aus der Markierung. Die Übernahme in ein neues Blatt erhält 00123 und den wörtlichen Text =1+2. Rückgängig und Wiederholen erfassen den ganzen Block. Die Bereichseingabe schlägt E3 bis F3 für die Zahlenformatierung vor und überträgt das berechnete Ergebnis 14 als Wert. Auch die Auswahl Y199 bis Z200 und das Aufheben mit Esc sind geprüft.
+
+Die Bereichskopie gilt innerhalb einer geöffneten Arbeitsmappe für Werte. Die Übernahme relativer Formeln und das sichere Ausschneiden mit Nachführung von Bezügen sind offen. Bei der weiteren Entwicklung müssen überlappende Quell- und Zielbereiche, Blattwechsel und ein Abbruch vor dem Überschreiben berücksichtigt werden.
+
 ### Bedienbarkeit und Barrierefreiheit
 
 Der erste Chromium-Lauf bei 1366 × 900 Pixeln meldete unter anderem 29 zu kleine Ziele im Writer-Startmenüband und ein Kontrastverhältnis von 2,81 zu 1 für Speichern im dunklen Modus in fünf Modulen. Das Startmenüband bleibt auf dem Desktop größer und lässt sich horizontal scrollen. Die Werkzeugnamen umfassen die Kurzbeschriftungen. Die Zoomangabe gehört zum zugänglichen Namen. Der scrollbare Dokumentbereich ist per Tab erreichbar.
