@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {guardWorker,isSingleInsertion,removeEdge} from './safety.mjs';
+
+test('insertion preserves every other character, including repeated boundaries',()=>{
+ for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
+  for(const value of ['a','aa','aba','\nä','🇦🇹']){
+   for(let i=0;i<=old.length;i++)
+    assert.ok(isSingleInsertion(old,old.slice(0,i)+value+old.slice(i),value));
+  }
+ }
+ assert.ok(!isSingleInsertion('abc','axdc','x'));
+ assert.ok(!isSingleInsertion('abc','abxc','X'));
+ const long='a'.repeat(150000);
+ assert.ok(isSingleInsertion(long,long+'ß','ß'));
+});
+test('edge deletion respects grapheme clusters',()=>{
+ assert.equal(removeEdge('Öl🇦🇹',true),'Öl');
+ assert.equal(removeEdge('a\u0308pfel',false),'pfel');
+ assert.throws(()=>removeEdge('👩‍💻',true));
+});
+for(const reason of ['timeout','error','messageerror']){
+ test('worker '+reason+' settles all requests and prevents reuse',async()=>{
+  let stops=0,terminated=0;
+  const engine={
+   worker:Object.assign(new EventTarget(),{terminate(){terminated++;}}),
+   pendingRequests:new Map(),
+   sendMessage(type){
+    if(type==='ready')return Promise.resolve(42);
+    return new Promise((resolve,reject)=>this.pendingRequests.set(type,{resolve,reject}));
+   }
+  };
+  guardWorker(engine,()=>stops++,20);
+  assert.equal(await engine.sendMessage('ready'),42);
+  const pending=['load','render'].map(key=>assert.rejects(engine.sendMessage(key),/erneut starten/));
+  if(reason!=='timeout')engine.worker.dispatchEvent(new Event(reason));
+  await Promise.all(pending);
+  assert.equal(engine.pendingRequests.size,0);
+  assert.equal(terminated,1);assert.equal(stops,1);
+  await assert.rejects(engine.sendMessage('ready'),/erneut starten/);
+ });
+}
+
+import {sealDraft,verifyDraft} from './safety.mjs';
+test('local snapshots are isolated and corruption is rejected before restore',async()=>{
+ const source={bytes:Uint8Array.of(1,2),original:Uint8Array.of(3),name:'Ä.odt',format:'odt'};
+ const draft=await sealDraft(source);
+ source.bytes[0]=4;
+ assert.equal(draft.bytes[0],1);
+ await verifyDraft(draft);
+ await verifyDraft(source);
+ for(const field of ['original','bytes','format','name','digest','version']){
+  const broken=structuredClone(draft);
+  if(broken[field] instanceof Uint8Array)broken[field][0]++;
+  else delete broken[field];
+  await assert.rejects(verifyDraft(broken),/Prüfsumme/);
+ }
+});
+
+import JSZip from 'jszip';
+import {checkOfficeZipSizes} from './archive.mjs';
+test('archive checks run before expansion and reject active parts',async()=>{
+ const zip=new JSZip();
+ zip.file('content.xml','<document/>');
+ for(const compression of ['STORE','DEFLATE']){
+  const bytes=await zip.generateAsync({type:'uint8array',compression});
+  checkOfficeZipSizes(bytes,'content.xml');
+  assert.throws(()=>checkOfficeZipSizes(bytes.slice(0,-1),'content.xml'));
+  assert.throws(()=>checkOfficeZipSizes(bytes,'word/document.xml'));
+  bytes[30]^=1;
+  assert.throws(()=>checkOfficeZipSizes(bytes,'content.xml'),/Widersprüchliche/);
+ }
+ zip.file('Basic/Module1.xml','');
+ const active=await zip.generateAsync({type:'uint8array'});
+ assert.throws(()=>checkOfficeZipSizes(active,'content.xml'),/Aktive Office/);
+});

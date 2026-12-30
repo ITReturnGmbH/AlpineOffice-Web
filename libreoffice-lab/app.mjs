@@ -1,3 +1,5 @@
+import {checkOfficeZipSizes} from './archive.mjs';
+import {guardWorker,removeEdge,isSingleInsertion,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -11,7 +13,7 @@ for(const [id,label] of [['undo','Rückgängig'],['redo','Wiederholen']]){
 $('reset').before(historyBar);
 function remember(){undoStack.push(copy(state.bytes));if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
 async function travel(from,to){
- if(!from.length)return;
+ if(!state.engine||!from.length)return;
  const target=from[from.length-1],next=await inspect(target,state.format,state.page);
  to.push(copy(state.bytes));from.pop();state.bytes=copy(target);show(next);status('Dokumentstand wiederhergestellt.');
 }
@@ -89,7 +91,7 @@ document.querySelector('.paper').append(inline);
 let pendingPoint=null;
 function closeInline(){inline.hidden=true;pendingPoint=null;}
 $('inline-cancel').onclick=closeInline;
-$('canvas').ondblclick=e=>{closeCaret();if(state.busy||!state.bytes)return;const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
+$('canvas').ondblclick=e=>{closeCaret();if(state.busy||!state.engine||!state.bytes)return;const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
  const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
  const position=[e.clientX-paper.left,e.clientY-paper.top];
  task(async()=>{
@@ -106,7 +108,7 @@ $('canvas').ondblclick=e=>{closeCaret();if(state.busy||!state.bytes)return;const
 inline.onsubmit=e=>{e.preventDefault();if(!pendingPoint)return;const {point,word}=pendingPoint,replacement=$('inline-text').value;
  task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');});
 };
-inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
+inline.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Escape')closeInline();});
 // Mouse/touch coordinates map to native LibreOfficeKit page twips. A single
 // click positions a one-shot insertion field on the document image; this is
 // NOT a persistent editable canvas cursor (future work).
@@ -124,7 +126,7 @@ function closeCaret(){
 }
 $('caret-cancel').onclick=closeCaret;
 $('canvas').addEventListener('click',event=>{
- if(state.busy||!state.bytes||event.detail!==1)return;
+ if(state.busy||!state.engine||!state.bytes||event.detail!==1)return;
  const rect=event.currentTarget.getBoundingClientRect();
  const paper=document.querySelector('.paper').getBoundingClientRect();
  if(rect.width<=0||rect.height<=0)return;
@@ -134,6 +136,7 @@ $('canvas').addEventListener('click',event=>{
  if(caretTimer!==null)clearTimeout(caretTimer);
  caretTimer=setTimeout(()=>{
   caretTimer=null;
+  if(state.busy||!state.engine)return;
   closeInline();closeCaret();
   pendingCaret={point,source:state.bytes};
   $('caret-text').value='';
@@ -148,18 +151,10 @@ $('canvas').addEventListener('click',event=>{
  },260);
 });
 $('canvas').addEventListener('dblclick',()=>closeCaret());
-function isSingleInsertion(before,after,addition){
- if(after.length!==before.length+addition.length)return false;
- // Accept only a single string insertion that leaves ALL original characters
- // in their exact order; no accidental replacements or deletion.
- for(let i=0;i<=before.length;i++)
-  if(after===before.slice(0,i)+addition+before.slice(i))return true;
- return false;
-}
 caretForm.onsubmit=event=>{
  event.preventDefault();
  const snapshot=pendingCaret,value=$('caret-text').value.replace(/\r\n?/g,'\n');
- if(!snapshot||state.busy)return;
+ if(!snapshot||state.busy||!state.engine)return;
  task(async()=>{
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
   const lines=value.split('\n');
@@ -183,6 +178,7 @@ caretForm.onsubmit=event=>{
  });
 };
 caretForm.addEventListener('keydown',event=>{
+ if(event.isComposing||event.keyCode===229||state.busy)return;
  if(event.key==='Escape')closeCaret();
  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();caretForm.requestSubmit();}
 });
@@ -191,15 +187,9 @@ caretForm.addEventListener('keydown',event=>{
 // in the pinned WASM build. Do not claim arbitrary caret Backspace/Delete.
 // Reuse the independently tested native literal-selection and replacement
 // primitive. The buttons deliberately name exact edge-of-word semantics.
-function isSingleDeletion(before,after){
- if(before.length!==after.length+1)return false;
- for(let i=0;i<before.length;i++)
-  if(after===before.slice(0,i)+before.slice(i+1))return true;
- return false;
-}
 async function deleteAtCaret(direction){
  const snapshot=pendingCaret;
- if(!snapshot||state.busy)return;
+ if(!snapshot||state.busy||!state.engine)return;
  await task(async()=>{
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
@@ -216,13 +206,13 @@ async function deleteAtCaret(direction){
    throw Error('Bitte ein eindeutiges Wort mit mindestens zwei Zeichen anklicken.');
   const offset=text.indexOf(word);
   if(offset<0||offset>3000)throw Error('Dieses Wort liegt außerhalb des nativen Bearbeitungsbereichs.');
-  const replacement=direction==='backspace'?word.slice(0,-1):word.slice(1);
+  const replacement=removeEdge(word,direction==='backspace');
   const expected=text.slice(0,offset)+replacement+text.slice(offset+word.length);
   const check=(oldPkg,changedPkg)=>{
    const newer=changedPkg.paragraphs.map(p=>flatten(p,state.format));
    const changedIndices=old.map((v,i)=>v!==newer[i]?i:-1).filter(i=>i>=0);
    return newer.length===old.length&&changedIndices.length===1&&
-     isSingleDeletion(old[changedIndices[0]],newer[changedIndices[0]]);
+     newer.join('\n')===expected;
   };
   await nativeTransform('alpineReplaceFirst',[word,replacement,offset],expected,check);
   status('Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert.');
@@ -427,12 +417,13 @@ function backupDB(op,value,key='working'){return new Promise((resolve,reject)=>{
  };
 });}
 $('backup-save').onclick=()=>task(async()=>{
- await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)});
+ await backupDB('put',await sealDraft(state));
  status('Arbeitskopie lokal gesichert.');
 });
 $('backup-restore').onclick=()=>task(async()=>{
  const draft=await backupDB('get');
  if(!draft||!['docx','odt'].includes(draft.format)||!(draft.bytes instanceof Uint8Array)||!(draft.original instanceof Uint8Array)||typeof draft.name!=='string')throw Error('Keine gültige lokale Sicherung.');
+ await verifyDraft(draft);
  await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
  const next=await inspect(draft.bytes,draft.format);
  undoStack.length=0;redoStack.length=0;state.name=draft.name;state.format=draft.format;state.original=copy(draft.original);state.bytes=copy(draft.bytes);show(next);
@@ -443,13 +434,14 @@ $('backup-delete').onclick=()=>task(async()=>{await backupDB('delete');status('L
 $('autosave-toggle').onchange=()=>{
  $('autosave-state').textContent=$('autosave-toggle').checked?'Automatische Sicherung eingeschaltet.':'Automatische Sicherung ausgeschaltet.';
  if($('autosave-toggle').checked&&state.bytes)task(async()=>{
-  await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)},'autosave');
+  await backupDB('put',await sealDraft(state),'autosave');
   $('autosave-state').textContent='Arbeitskopie automatisch lokal gesichert.';
  });
 };
 $('autosave-restore').onclick=()=>task(async()=>{
  const draft=await backupDB('get',undefined,'autosave');
  if(!draft||!['docx','odt'].includes(draft.format)||!(draft.bytes instanceof Uint8Array)||!(draft.original instanceof Uint8Array)||typeof draft.name!=='string')throw Error('Keine gültige automatische Sicherung.');
+ await verifyDraft(draft);
  await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
  const next=await inspect(draft.bytes,draft.format);
  undoStack.length=0;redoStack.length=0;state.name=draft.name;state.format=draft.format;state.original=copy(draft.original);state.bytes=copy(draft.bytes);show(next);
@@ -468,20 +460,21 @@ document.querySelector('.pagebar').after(viewTools);
 const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Doppelklick auf ein eindeutiges Wort auf der Seite, um es direkt zu ändern (Vorschau).';directHint.hidden=true;viewTools.after(directHint);
 $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
-const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
- $('autosave-toggle').disabled=state.busy;$('backup-download').disabled=state.busy||!doc;$('backup-import').disabled=state.busy||!ready;
+const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
+ $('autosave-toggle').disabled=state.busy;$('backup-download').disabled=state.busy||!state.bytes;$('backup-import').disabled=state.busy||!ready;
  $('autosave-restore').disabled=state.busy||!ready;$('autosave-delete').disabled=state.busy;
  $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;
- imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
+ imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!state.bytes;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
- $('caret-text').disabled=state.busy;$('caret-backspace').disabled=state.busy;$('caret-delete').disabled=state.busy;caretForm.querySelector('button[type=submit]').disabled=state.busy;
- $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
- $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
+ $('caret-cancel').disabled=state.busy;
+ $('caret-text').disabled=state.busy;$('caret-backspace').disabled=state.busy||!ready;$('caret-delete').disabled=state.busy||!ready;caretForm.querySelector('button[type=submit]').disabled=state.busy||!ready;
+ $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy||!ready;
+ $('undo').disabled=state.busy||!ready||!undoStack.length;$('redo').disabled=state.busy||!ready||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
-  for(const el of document.querySelectorAll('[data-format]'))el.disabled=state.busy||!doc;
+  for(const el of document.querySelectorAll('[data-format]'))el.disabled=state.busy||!state.bytes||(!ready&&el.dataset.format!==state.format);
   $('prev').disabled=state.busy||!doc||state.page===0;$('next').disabled=state.busy||!doc||state.page+1>=state.count;
 };
 function status(message){$('status').textContent=message;}
@@ -494,7 +487,7 @@ async function task(action){if(state.busy)return;
  try{
   await action();
   if($('autosave-toggle').checked&&state.bytes&&(state.bytes!==prior||state.name!==priorName)){
-   await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)},'autosave');
+   await backupDB('put',await sealDraft(state),'autosave');
    $('autosave-state').textContent='Arbeitskopie automatisch lokal gesichert.';
   }
  }catch(e){status('Fehler: '+(e?.message||String(e)));}
@@ -502,10 +495,15 @@ async function task(action){if(state.busy)return;
 }
 function copy(data){return new Uint8Array(data);}
 const paths=()=>createWasmPaths(new URL('wasm/',location.href).href);
-async function start(){
+async function start(retry=true){
  if(!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('Dieser Server benötigt COOP/COEP-Header. Der bestehende GitHub-Pages-Stand bleibt unverändert.');
  $('progress').hidden=false;$('progress').removeAttribute('value');
  const engine=new WorkerBrowserConverter({...paths(),browserWorkerJs:new URL('vendor/browser.worker.js',location.href).href,enableProgressTracking:true,onProgress(p){if(Number.isFinite(p.percent))$('progress').value=p.percent;status('LibreOffice: '+p.message);}});
+ let workerFailure;
+ const stop=guardWorker(engine,error=>{
+  workerFailure=error;
+  if(state.engine===engine)state.engine=null;
+ },40000,retry?45000:95000);
  try{
   await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');
   // A crash/reload does not erase the IndexedDB recovery slot. Let the user
@@ -517,9 +515,25 @@ async function start(){
   }catch{
    $('autosave-state').textContent='Status der lokalen Sicherung derzeit nicht verfügbar.';
   }
- }catch(e){try{await engine.destroy()}catch{}throw e;}finally{$('progress').hidden=true;}
+ }catch(e){
+  stop(e);
+  // Only retry startup. Never replay a document mutation.
+  if(!retry||workerFailure.name!=='TimeoutError')throw workerFailure;
+  console.warn('LibreOffice-Start blockiert, ein neuer Worker wird gestartet.');
+  return await start(false);
+ }finally{$('progress').hidden=true;}
 }
 async function inspect(data,format,page=0){
+ // Inspection only consumes copies. Never re-run an editor command or save.
+ try{return await inspectOnce(data,format,page);}
+ catch(error){
+  if(error.name!=='TimeoutError'||state.engine)throw error;
+  console.warn('Vorschau blockiert. Einmaliger Neustart für die unveränderte Kopie.');
+  await start(false);
+  return inspectOnce(data,format,page);
+ }
+}
+async function inspectOnce(data,format,page){
  const info=await state.engine.getDocumentInfo(copy(data),{inputFormat:format});
  if(info.documentType!==0)throw Error('Nur Writer-Dokumente sind in diesem Test zugelassen.');
  const count=Number(info.pageCount);if(!Number.isInteger(count)||count<1)throw Error('Keine Seiten erkannt.');
@@ -543,56 +557,6 @@ const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const ODF='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 const OFFICE='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 const XML='http://www.w3.org/XML/1998/namespace';
-// Check raw ZIP central-directory byte sizes BEFORE JSZip can decompress any
-// entry. Do not rely on JSZip's private _data representation: freshly generated
-// ZIPs and stored entries can legitimately have different internal metadata.
-// This conservative parser rejects ZIP64, encryption and multi-volume files.
-function checkOfficeZipSizes(bytes,documentName){
- const len=bytes?.length||0;
- if(len<22||len>30*1024*1024)throw Error('Office-Datei überschreitet das Sicherheitslimit (30 MB).');
- const view=new DataView(bytes.buffer,bytes.byteOffset,len);
- const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
- let eocd=-1;
- for(let i=len-22;i>=Math.max(0,len-65557);i--){
-  if(u32(i)===0x06054b50&&i+22+u16(i+20)===len){eocd=i;break;}
- }
- if(eocd<0)throw Error('Office-Archiv hat kein gültiges ZIP-Endverzeichnis.');
- const entries=u16(eocd+10),offset=u32(eocd+16),size=u32(eocd+12);
- if(u16(eocd+4)!==0||u16(eocd+6)!==0||u16(eocd+8)!==entries||
-    entries>2000||entries===65535||offset===0xffffffff||size===0xffffffff||
-    offset+size!==eocd)
-  throw Error('Office-Archiv hat ein unzulässiges ZIP-Verzeichnis.');
- let p=offset,total=0,documentSize=null;
- const names=new Set();
- const utf8=new TextDecoder('utf-8',{fatal:true});
- const latin1=new TextDecoder('iso-8859-1');
- for(let i=0;i<entries;i++){
-  if(p+46>eocd||u32(p)!==0x02014b50)throw Error('Office-Archiv hat einen beschädigten ZIP-Eintrag.');
-  const flags=u16(p+8),method=u16(p+10),compressed=u32(p+20),expanded=u32(p+24);
-  const nameLength=u16(p+28),extraLength=u16(p+30),commentLength=u16(p+32);
-  const local=u32(p+42),end=p+46+nameLength+extraLength+commentLength;
-  if(end>eocd||!nameLength||nameLength>1024||
-     [compressed,expanded,local].includes(0xffffffff)||
-     flags&1||![0,8].includes(method))
-   throw Error('Office-Archiv enthält einen ungültigen oder verschlüsselten ZIP-Eintrag.');
-  let name;
-  try{name=(flags&0x800?utf8:latin1).decode(bytes.subarray(p+46,p+46+nameLength));}
-  catch{throw Error('Office-Archiv enthält einen ungültigen Dateinamen.');}
-  if(!name||name.includes('\\')||name.includes('\0')||name.startsWith('/')||
-     name.split('/').includes('..')||/^[A-Za-z]:/.test(name)||names.has(name))
-   throw Error('Office-Archiv enthält einen unsicheren oder doppelten Dateipfad.');
-  names.add(name);
-  if(local+30>offset||u32(local)!==0x04034b50||
-     local+30+u16(local+26)+u16(local+28)+compressed>offset)
-   throw Error('Office-Archiv hat einen beschädigten lokalen ZIP-Eintrag.');
-  if(expanded>24*1024*1024||(total+=expanded)>96*1024*1024)
-   throw Error('Office-Archiv überschreitet das Sicherheitslimit für entpackte Daten.');
-  if(name===documentName)documentSize=expanded;
-  p=end;
- }
- if(p!==eocd||documentSize===null)throw Error('Office-Datei enthält keinen gültigen Dokumenttext.');
- if(documentSize>10*1024*1024)throw Error('Dokument-XML überschreitet das Sicherheitslimit (10 MB).');
-}
 async function readPackage(data,format){
  if(!['docx','odt'].includes(format))throw Error('Office-Format nicht unterstützt.');
  const name=format==='docx'?'word/document.xml':'content.xml';

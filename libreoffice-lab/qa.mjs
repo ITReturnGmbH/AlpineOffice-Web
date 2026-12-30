@@ -6,42 +6,12 @@ const out='qa-output';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const failures=[];
 try{
- const page=await browser.newPage({acceptDownloads:true,hasTouch:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(45000);
+ const page=await browser.newPage({locale:'de-AT',acceptDownloads:true,hasTouch:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(45000);
  page.on('pageerror',e=>console.error('Page error',e.message));
  page.on('requestfailed',r=>console.error('Failed asset',r.url(),r.failure()?.errorText));
  page.on('console',m=>{if(m.type()==='error')console.error('Browser error',m.text().slice(0,500));});
  await page.goto('http://127.0.0.1:4173/');
  assert.equal(await page.evaluate(()=>crossOriginIsolated),true);
- await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
- await page.waitForFunction(()=>document.querySelector('#file').disabled===false||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
- assert.match(await page.locator('#status').innerText(),/bereit/);
- console.log('PASS native WASM initialization');
- // The 240 MB LibreOfficeKit cold start occasionally wedges in the upstream
- // WASM document loader. Retry this initial fixture load at most once in a
- // fresh browser document; any repeat failure remains a hard CI failure.
- let fixtureLoaded=false;
- for(let attempt=0;attempt<2&&!fixtureLoaded;attempt++){
-  if(attempt){
-   console.warn('RETRY initial native fixture load after a stalled upstream LOK document open');
-   await page.reload();
-   await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
-   await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
-   assert.match(await page.locator('#status').innerText(),/bereit/);
-  }
-  await page.locator('#file').setInputFiles(out+'/fixture.odt');
-  try{
-   await page.waitForFunction(()=>!document.querySelector('#canvas').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:30000});
-   assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
-   fixtureLoaded=true;
-  }catch(err){
-   const state=await page.evaluate(()=>({status:document.querySelector('#status').textContent,canvasHidden:document.querySelector('#canvas').hidden}));
-   console.error('Initial fixture load attempt '+(attempt+1)+' failed: '+JSON.stringify(state));
-   if(attempt||state.status.startsWith('Fehler:'))throw err;
-  }
- }
- assert.equal(fixtureLoaded,true,'Native ODT fixture did not open');
- const pixels=await page.locator('#canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===0&&v<100).length);
- assert.ok(pixels>100,'Rendered page should contain text');console.log('PASS native ODT rendering');
  async function download(format,filename){
   const download=page.waitForEvent('download',{timeout:45000});
   await page.getByRole('button',{name:format,exact:true}).click();
@@ -49,6 +19,29 @@ try{
   const d=await Promise.race([download,failure]);await d.saveAs(out+'/'+filename);
   await page.waitForFunction(()=>!document.querySelector('[data-format="pdf"]').disabled);
  }
+ // A blocked read may trigger one worker restart. Wait for the app's own
+ // terminal state rather than retrying a timed-out document in the test.
+ async function waitForInspection(success){
+  await page.waitForFunction(([selector,expected])=>{
+   const status=document.querySelector('#status').textContent;
+   return status.startsWith('Fehler:')||document.querySelector(selector).textContent.startsWith(expected);
+  },success,{timeout:240000});
+ }
+ async function coldOpen(file){
+  await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+  assert.match(await page.locator('#status').innerText(),/bereit/);
+  console.log('PASS native WASM initialization for '+file);
+  await page.locator('#file').setInputFiles(out+'/'+file);
+  await waitForInspection(['#filename',file]);
+  assert.match(await page.locator('#status').innerText(),/^Dokument geöffnet\./);
+ }
+ const suite=process.env.WRITER_SUITE||'all';
+ assert.ok(['all','editing','long','portable'].includes(suite));
+ if(suite==='all'||suite==='editing'){
+ await coldOpen('fixture.odt');
+ const pixels=await page.locator('#canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===0&&v<100).length);
+ assert.ok(pixels>100,'Rendered page should contain text');console.log('PASS native ODT rendering');
  await download('DOCX','original.docx');
  await download('PDF','original.pdf');
  assert.equal((await readFile(out+'/original.pdf')).subarray(0,5).toString(),'%PDF-');
@@ -141,6 +134,8 @@ try{
   await page.locator('#canvas').click({position:xy});
   await page.locator('#caret-edit').waitFor({state:'visible'});
   await page.locator('#caret-text').fill('Tastatur äöü');
+  await page.locator('#caret-text').dispatchEvent('keydown',{key:'Enter',ctrlKey:true,isComposing:true});
+  assert.equal(await page.locator('#caret-text').isEnabled(),true);
   await page.locator('#caret-text').press('Enter');
   await page.locator('#caret-text').pressSequentially('Zweite Zeile', {delay:12});
   assert.equal(await page.locator('#caret-text').inputValue(),'Tastatur äöü\nZweite Zeile');
@@ -277,18 +272,10 @@ try{
  await page.locator('#zoom').selectOption('100');
  await page.keyboard.press('Control+s');await page.waitForFunction(()=>document.querySelector('#status').textContent==='ODT exportiert.');
  console.log('PASS zoom and keyboard save');
- // A fresh worker isolates the long-document suite from accumulated native
- // LibreOfficeKit sessions. A stalled open in the preceding short-fixture
- // suite must not contaminate the 150-paragraph regression.
- await page.reload();
- await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
- await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
- assert.match(await page.locator('#status').innerText(),/bereit/);
- console.log('PASS fresh native WASM session before long-document regression');
- // Multi-page rendering and corrupt import must keep the last valid document.
- await page.locator('#file').setInputFiles(out+'/multipage.odt');
- await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
- assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ }
+ if(suite==='all'||suite==='long'){
+ if(suite==='all')await page.reload();
+ await coldOpen('multipage.odt');
  const total=Number((await page.locator('#pages').innerText()).split('/')[1]);assert.ok(total>2,'Expected a multipage document');
  await page.locator('#next').click();await page.waitForFunction(()=>document.querySelector('#pages').textContent.startsWith('2 /'));
  await page.locator('#prev').click();await page.waitForFunction(()=>document.querySelector('#pages').textContent.startsWith('1 /'));
@@ -322,7 +309,9 @@ try{
  await download('ODT','dragged-after-invalid.odt');
  assert.deepEqual(await readFile(out+'/dragged-after-invalid.odt'),await readFile(out+'/dragged-valid.odt'));
  await page.locator('#file').setInputFiles(out+'/multipage.odt');
- await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokument geöffnet.');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/^Dokument geöffnet\./);
+ assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
  console.log('PASS browser-native DOCX/ODT drag-drop import and invalid-drop working-copy retention');
  console.log('PASS multipage navigation, PDF export and corrupt import protection');
  // A ZIP bomb-like ODT is tiny on disk but expands its document XML to
@@ -426,7 +415,7 @@ try{
   assert.match(await page.locator('#status').innerText(),/bereit/);
   assert.match(await page.locator('#autosave-state').innerText(),/Sicherung vorhanden/);
   await page.getByRole('button',{name:'Automatische Sicherung öffnen',exact:true}).click();
-  await page.waitForFunction(()=>/^(Automatische Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  await waitForInspection(['#status','Automatische Sicherung geöffnet']);
   assert.match(await page.locator('#status').innerText(),/Automatische Sicherung geöffnet/);
   await download('ODT','autosave-restored.odt');
   assert.deepEqual(await readFile(out+'/autosave-restored.odt'),await readFile(out+'/autosave-original.odt'));
@@ -456,25 +445,20 @@ try{
  await page.context().setOffline(true);await download('PDF','warm-offline.pdf');await page.context().setOffline(false);
  console.log('PASS initialized engine exports while offline');
  await page.reload();await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
- await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
  assert.match(await page.locator('#status').innerText(),/bereit/);
  await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();
- await page.waitForFunction(()=>/^(Lokale Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+ await waitForInspection(['#status','Lokale Sicherung geöffnet']);
  assert.match(await page.locator('#status').innerText(),/Lokale Sicherung geöffnet/);
  await download('ODT','recovered.odt');assert.deepEqual(await readFile(out+'/recovered.odt'),await readFile(out+'/multipage.odt'));
  await page.getByRole('button',{name:'Sicherung löschen',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Lokale Sicherung gelöscht.');
  await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
  console.log('PASS local backup survives reload, exact restoration, and deletion');
- // Backups have independent validity from the long-document editing bridge.
- // Start a new browser session and use the small known-good ODT fixture.
- await page.reload();
- await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
- await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
- assert.match(await page.locator('#status').innerText(),/bereit/);
- await page.locator('#file').setInputFiles(out+'/fixture.odt');
- await page.waitForFunction(()=>document.querySelector('#filename').textContent==='fixture.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
- assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ }
+ if(suite==='all'||suite==='portable'){
+ if(suite==='all')await page.reload();
+ await coldOpen('fixture.odt');
  // Portable file backup retains both original and working bytes across a full
  // browser reload. A corrupted file must be rejected without any state change.
  try{
@@ -498,7 +482,7 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
   assert.match(await page.locator('#status').innerText(),/bereit/);
   await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
-  await page.waitForFunction(()=>/^(Portable Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  await waitForInspection(['#status','Portable Sicherung geöffnet']);
   assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
   assert.equal(await page.locator('#filename').innerText(),'fixture.odt');
   await download('ODT','portable-restored.odt');
@@ -510,7 +494,7 @@ try{
   // Return to recovered working state to ensure a rejected backup does not
   // replace a valid current document.
   await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
-  await page.waitForFunction(()=>/^(Portable Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  await waitForInspection(['#status','Portable Sicherung geöffnet']);
   assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
   const corrupt=Buffer.from(await readFile(out+'/portable.alpinebackup'));corrupt[corrupt.length-1]^=1;
   await page.locator('#backup-import').setInputFiles({name:'corrupt.alpinebackup',mimeType:'application/octet-stream',buffer:corrupt});
@@ -521,5 +505,6 @@ try{
   console.log('PASS portable original and working file backup, browser reload, hashes and corruption no-change retention');
  }catch(e){failures.push('Portable file backup: '+e.message);console.error('FAIL '+failures.at(-1));}
 
+ }
  if(failures.length)throw Error(failures.join('\n'));
 }finally{await browser.close();}

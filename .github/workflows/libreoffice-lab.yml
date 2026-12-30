@@ -25,6 +25,7 @@ jobs:
       - name: Install pinned engine and build experimental browser shell
         run: |
           npm ci --no-audit --no-fund
+          node --test safety.test.mjs
           node probe-native.mjs > native-api.txt
           cat native-api.txt
           npm run build
