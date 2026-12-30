@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,wordTarget,adjacentText} from './safety.mjs';
+import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -210,4 +210,17 @@ test('converter source pack rejects an altered browser reference before writing'
  const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
  await assert.rejects(()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js'),
   {message:'Review converter source ../src/browser.ts'});
+});
+
+test('paragraph keys stop at newlines and use complete graphemes within the worker limit',()=>{
+ const text='Vor\nÄ 🏔️!\nNach';
+ const end=text.lastIndexOf('\n');
+ assert.deepEqual(paragraphTarget(text,end,-1),{value:'Ä 🏔️!',offset:4,steps:4});
+ assert.deepEqual(paragraphTarget(text,4,1),{value:'Ä 🏔️!',offset:end,steps:4});
+ assert.equal(paragraphTarget(text,4,-1),null);
+ assert.equal(paragraphTarget(text,end,1),null);
+ assert.equal(paragraphTarget(text,5,1),null);
+ assert.equal(paragraphTarget('a\tb',0,1),null);
+ assert.equal(paragraphTarget('a'.repeat(65),65,-1),null);
+ assert.equal(paragraphTarget('a'.repeat(64),64,-1).steps,64);
 });

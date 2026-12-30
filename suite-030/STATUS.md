@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Navigation im Writer-Labor
+
+Nach verifizierter Eingabe springen Strg+↑ und Strg+↓ bei leerem Eingabefeld zum Anfang oder Ende desselben Absatzes. Die Engine muss den gesamten übersprungenen Text bestätigen und eine gültige Cursorposition liefern. Ein Tabulator, eine andere Absatzgrenze oder ein Weg von mehr als 64 UTF-16-Codeeinheiten verhindert den Sprung. Ein vorhandener Entwurf behält die normale Tastaturbedienung des Eingabefelds.
+
+Im lokalen Chromium-Test bestätigte LibreOfficeKit den Sprung an den Anfang und zurück zum Ende eines ODT-Absatzes mit Umlauten. Danach funktionierten Rücknahme, Wiederholung und beide Wortlöschungen. Der gezielte Test prüfte auch die fortgesetzte Eingabe in DOCX. Die Node-Suite bestand mit 72 Tests. Sprünge über Absätze und die freie native Auswahl sind offen.
+
 ### Kopf- und Fußzeilen im direkten Writer-PDF
 
 Der direkte PDF-Export setzte Text trotz unterschiedlicher Word-Abstände an dieselbe Position. Bei importierten Einzelabschnitten nutzt er nun den jeweiligen Abstand vom Blattrand, rechnet ihn für die Textgrundlinie um und begrenzt ihn auf den verfügbaren Seitenrand. Fehlt der Abstand, bleibt die bisherige PDF-Position erhalten. Ein einfacher Kopf- und Fußzeilentext blieb in DOCX, im ODT-Seitenstil, nach erneutem DOCX-Export und in der PDF-Suche erhalten.

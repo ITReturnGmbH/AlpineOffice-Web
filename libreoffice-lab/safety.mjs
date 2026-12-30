@@ -149,6 +149,21 @@ export function wordTarget(text,offset,direction){
    target=index;
   }else if(index>offset){target=index;break;}
  }
+ return movement(text,offset,target);
+}
+
+// Never cross a paragraph, field separator or tab. A tab is not an
+// end-of-paragraph, so decline rather than stop at an unexpected place.
+export function paragraphTarget(text,offset,direction){
+ if(!adjacentText(text,offset,direction))return null;
+ const start=direction<0?text.lastIndexOf('\n',offset-1)+1:offset;
+ const next=direction>0?text.indexOf('\n',offset):offset;
+ const end=next===-1?text.length:next;
+ if(end-start>64||/[\t\r]/.test(text.slice(start,end)))return null;
+ return movement(text,offset,direction<0?start:end);
+}
+
+function movement(text,offset,target){
  const value=text.slice(Math.min(offset,target),Math.max(offset,target));
  if(!value||value.length>64)return null;
  const steps=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length;

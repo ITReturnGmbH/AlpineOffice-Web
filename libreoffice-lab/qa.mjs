@@ -410,6 +410,15 @@ try{
    if(name==='single'){
     const marker=page.locator('#caret-marker');
     const end=await marker.boundingBox();
+    for(const [key,expected] of [['ArrowUp','Absatzanfang'],['ArrowDown','Absatzende']]){
+     await page.keyboard.press('Control+'+key);
+     await page.waitForFunction(label=>document.querySelector('#status').textContent.includes(label)||
+       document.querySelector('#status').textContent.startsWith('Fehler:'),expected);
+     assert.ok((await page.locator('#status').innerText()).includes(expected));
+     const pos=await marker.boundingBox();
+     assert.ok(key==='ArrowUp'?pos.x<end.x-20:Math.abs(pos.x-end.x)<1);
+    }
+    console.log('PASS verified Ctrl+Up and Ctrl+Down within ODT paragraph');
     const shortcut=async key=>{
      await page.keyboard.press(key);
      await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.'&&
