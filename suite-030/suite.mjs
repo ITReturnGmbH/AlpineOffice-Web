@@ -46,6 +46,7 @@ export async function openSheet030(file,name,parse,open){
  const data=parse(bytes);
  rememberSource(data,file);
  await open('calc',name,data);
+ return true;
 }
 
 function sheetTools(ctx,view,tool){

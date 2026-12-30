@@ -9,7 +9,8 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- page.on('dialog',d=>d.accept());
+ let cancelSheet=false;
+ page.on('dialog',d=>cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
  const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
@@ -29,6 +30,14 @@ try{
   const download=page.waitForEvent('download');
   await click(name);await (await download).saveAs(root+path);
  }
+ cancelSheet=true;
+ const cancelled=page.waitForEvent('dialog',d=>d.message().startsWith('XLSX als Datenkopie'));
+ await open('input.xlsx');
+ await cancelled;
+ await page.waitForFunction(()=>document.readyState==='complete');
+ assert.equal(await page.getByText(/^XLSX als Kopie importiert/).count(),0);
+ assert.equal(await label('A1').count(),0);
+ cancelSheet=false;
  await open('input.xlsx');
  const checks=await page.evaluate(async()=>{
   const {officeArchive}=await import('./assets/presentation.js');
