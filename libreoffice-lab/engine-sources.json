@@ -1,0 +1,11 @@
+{
+  "package": "@matbee/libreoffice-converter",
+  "version": "2.7.2",
+  "source": "https://github.com/matbeedotcom/libreoffice-document-converter/tree/b72a3d584bc28c5111afafcf25def7a24fb5fcb0",
+  "inputSha256": {
+    "soffice.data": "8f4e98aa67e108e161cecc7906d7ac0dd3941ef9347f999c3b9dbc049f165020",
+    "soffice.js": "b67acadcb30171e6ec018754fcbe5b527443a3ef1c84f352e29aecff6d210e43",
+    "soffice.wasm": "ea3d8f3b69bd1e586a8ea973e0dfa61c758612fcc529dc94ac2e30519f8b4f7b",
+    "soffice.worker.js": "458bc142e7f837baf44a2d186a0b65b0a11ece760e5dab79ebca2789c9feeef5"
+  }
+}

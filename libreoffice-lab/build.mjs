@@ -1,9 +1,23 @@
-import {mkdir,cp,readdir,stat,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,cp,readdir,writeFile,readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
 import {resolve} from 'node:path';
 const root=resolve('node_modules/@matbee/libreoffice-converter'),dest=resolve('dist');
 await mkdir(dest+'/wasm',{recursive:true});await mkdir(dest+'/vendor',{recursive:true});
-for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js']){const p=root+'/wasm/'+f;if((await stat(p)).size<100)throw Error('Missing engine asset '+f);await cp(p,dest+'/wasm/'+f);}
+const sources=JSON.parse(await readFile('engine-sources.json','utf8'));
+const pkg=JSON.parse(await readFile(root+'/package.json','utf8'));
+if(pkg.name!==sources.package||pkg.version!==sources.version||pkg.license!=='MPL-2.0')
+ throw Error('Review converter version and licence before updating');
+for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js']){
+ const path=root+'/wasm/'+f;
+ const hash=createHash('sha256');
+ for await(const chunk of createReadStream(path))hash.update(chunk);
+ if(hash.digest('hex')!==sources.inputSha256[f])throw Error('Unreviewed engine file '+f);
+ await cp(path,dest+'/wasm/'+f);
+}
+for(const f of ['engine-sources.json','LICENSE-MPL-2.0.txt'])await cp(f,dest+'/'+f);
+await cp('build.mjs',dest+'/engine-changes.mjs.txt');
 // The pinned Emscripten runtime creates four threads before startup. In
 // Chromium the first ODT load can synchronously wait for another thread
 // before its new worker has loaded. Keep the extra workers ready up front.
@@ -169,5 +183,14 @@ await writeFile(dest+'/vendor/browser.worker.js',kitOnly.replace(anchor,m=>m+bri
 
 for(const f of ['index.html','style.css'])await cp(f,dest+'/'+f);
 await build({entryPoints:['app.mjs'],bundle:true,format:'esm',platform:'browser',outfile:dest+'/app.js'});
-await writeFile(dest+'/ENGINE-NOTICE.txt','Experimental integration: LibreOffice technology, MPL-2.0 and third-party licenses; @matbee/libreoffice-converter 2.7.2 (MPL-2.0). Source: https://github.com/LibreOffice/core and https://github.com/matbeedotcom/libreoffice-document-converter. Local changes include Kit-only startup, an eight-worker Emscripten pool and editor bridge in libreoffice-lab/build.mjs. Not a distribution-ready build; full corresponding source and bundled dependency notices must be audited before release.\n');
+await writeFile(dest+'/ENGINE-NOTICE.txt',`Experimental AlpineWriter integration
+${pkg.name} ${pkg.version} • Mozilla Public License 2.0
+License text: LICENSE-MPL-2.0.txt
+Converter source: ${sources.source}
+Local modifications: engine-changes.mjs.txt (Kit-only startup, thread pool and editor bridge)
+Original engine file hashes: engine-sources.json
+LibreOffice source repository: https://git.libreoffice.org/core
+The exact LibreOffice core revision and bundled third-party notices still require review.
+This experimental build is not cleared for distribution.
+`);
 console.log('Engine assets bundled for local test only.');

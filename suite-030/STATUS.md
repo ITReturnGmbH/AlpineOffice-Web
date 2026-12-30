@@ -77,3 +77,7 @@ Chromium 156 bestand lokal den Import einer XLSX-Datei mit vier Blättern, das �
 Der [Integrationslauf 4906621](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787128230) bestand einschließlich PDF-Export in drei Linux-Browsern und Offline-Export von Slides in Chromium. Der lokale Test bestätigte den Abbruch bei zu langem Folientext und fehlendem Schriftzeichen.
 
 Die manuelle Sicherung meldet Erfolg erst nach Abschluss der IndexedDB-Transaktion. Im lokalen Notes-Test wurde eine zweite Sicherung nach erfolgreicher Schreibanforderung vor Abschluss der Transaktion abgebrochen. Die Anwendung meldete den Fehler und ließ die aktuelle Eingabe stehen. Nach einem Neustart der Oberfläche ließ sich der vorherige Stand als separate Kopie öffnen. Drei zusätzliche Node-Tests decken unter anderem Größenlimits, die Anzahl aufbewahrter Stände, beschädigte Einträge und simulierten Speichermangel ab. Ein Abbruch der gesamten Browseranwendung und ein tatsächlich volles Benutzerprofil bleiben gesondert zu prüfen.
+
+## Lokaler Writer-Durchlauf nach dem Umbau
+
+Der vollständige lokale Chromium-156-Durchlauf für den Kit-Start aus 62ce704 bestand einschließlich der nachgelagerten Prüfung mit verify.py. Geprüft wurden unter anderem die Eingabe mehrerer Absätze, die Navigation im Dokument mit 150 Absätzen, Bildobjekte, Offline-Export nach Initialisierung, Wiederherstellung und portable Sicherungen. Die Browserkonsole meldete auch im erfolgreichen Lauf Warnungen aus der Engine. Die Abnahme auf mobilen Geräten und die vollständige Lizenzprüfung sind offen.
