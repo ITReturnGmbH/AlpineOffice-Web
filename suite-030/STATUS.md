@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Rückkehr und Touch für die neuen Tabellen
+
+Der [aktuelle Prüfbericht](../qa/ABNAHME-030.md) ordnet Funktionen und Nachweise den zehn Berichtsbereichen zu. Der erweiterte lokale Test für a47694d bestätigte beim Wechsel auf 0.2.13 zwölf unveränderte Projekte und die Wiederherstellung als zwölf unabhängige Kopien. Dazu gehörten eine Folientabelle mit führender Null und die geänderte Stapelreihenfolge in Draw. Die Datenprüfung belegt keine Darstellung der neuen Merkmale in der alten Version. Die [simulierte Touch-Bedienung](../qa/WEB-030.md) bestand mit Folientabelle und Rückkehr zur Textfolie in beiden Größen.
+
 ### Auswahl als Excel-Tabelle
 
 Der Export baut eine separate Arbeitsmappe nur aus den Werten des gewählten Bereichs. Der Test wählte C2 bis D4 und prüfte mit openpyxl den Tabellennamen „Daten“, den Filter A1 bis B3, die Überschriften, das Streifenmuster und das numerische Ergebnis 10. Das nicht gewählte Feld A1 fehlte in allen Teilen der Ausgabedatei. Die Formel blieb in Calc bearbeitbar. LibreOfficeDev konvertierte die Datei zu ODS mit gleichem Datenbankbereich, eingeschalteten Filtern und denselben Werten. Lokal bestanden 67 Node-Tests. Die Tabellenstruktur bleibt auf den Export beschränkt. Strukturierte Verweise und Tabellenfilter im Editor sind offen.

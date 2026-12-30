@@ -77,12 +77,24 @@ try{
      await page.getByLabel('Alternativtext',{exact:true}).fill('Testbild');
      await page.getByRole('button',{name:'Bild übernehmen',exact:true}).click();
      await page.locator('.editor-stage img.slide-image').waitFor();
+     await page.getByRole('button',{name:'Folie hinzufügen',exact:true}).click();
+     await page.getByRole('button',{name:'Folientabelle',exact:true}).click();
+     await page.getByLabel('Tabellendaten',{exact:true}).fill('Ort\tGäste\nGraz\t012');
+     await page.getByRole('button',{name:'Tabelle übernehmen',exact:true}).click();
+     await page.locator('.editor-stage .slide-table').waitFor();
     }
    }else if(name==='Draw'){
     await page.getByRole('button',{name:'Rechteck',exact:true}).first().click();
     const box=await page.locator('svg.drawing').boundingBox();
     await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();
     await page.mouse.move(box.x+150,box.y+130);await page.mouse.up();
+    if(title==='Alpha'){
+     await page.getByRole('button',{name:'Linie',exact:true}).first().click();
+     await page.mouse.move(box.x+45,box.y+60);await page.mouse.down();
+     await page.mouse.move(box.x+170,box.y+120);await page.mouse.up();
+     await page.getByLabel('Zeichenobjekt',{exact:true}).selectOption('0');
+     await page.getByRole('button',{name:'In den Vordergrund',exact:true}).click();
+    }
    }
    if(name!=='PDF')await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor({timeout:15000});
    console.log('Created',title,name);
@@ -141,7 +153,10 @@ try{
  assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
  assert.deepEqual(both.find(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1)?.data.sheets[0].typography.A1,
   {weight:'bold',fill:'#fef3c7',border:'1px solid #475569'});
- assert.ok(both.some(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild'));
+ const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');
+ assert.equal(slides.data.pages[1].table,true);
+ assert.equal(slides.data.pages[1].text,'Ort\tGäste\nGraz\t012');
+ assert.ok(both.some(d=>d.kind==='draw'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));
  const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));
