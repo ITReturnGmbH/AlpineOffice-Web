@@ -4,9 +4,13 @@
 
 ## Aktueller Prüfstand
 
+### Zwischenablage in Calc
+
+In Chromium fügte Strg+V einen tabgetrennten Bereich in B2 bis C3 ein. Die Kennung 00123 und der Text =1+2 blieben unverändert. Abbrechen erhielt die Werte. Nach Bestätigung ließ sich der gesamte Bereich in einem Schritt zurücksetzen und wiederherstellen. Der Versuch, rechts von Z2 weitere Spalten einzufügen, wurde vollständig abgelehnt. Die Firefox- und WebKit-Tests simulieren das Einfügeereignis. Die native Zwischenablage auf diesen Plattformen bleibt zu prüfen.
+
 ### Mehrzeilige Calc-Zellen
 
-Ein Klick mit anschließendem Tab entfernte bisher einen importierten Zeilenumbruch, auch in der heruntergeladenen XLSX-Datei. Der Chromium-Test liest ein zitiertes CSV-Feld mit CRLF ein, verlässt es unverändert und ergänzt zwei weitere Zellen über Alt+Eingabe im Raster und in der Formelleiste. Nach dem Export und erneutem Öffnen enthalten alle drei Zellen in XLSX und ODS jeweils zwei Zeilen. Die Prüfung umfasst die Datenkopien. Die Übernahme von Zeilenhöhen und Umbruchformatierungen fremder Arbeitsmappen bleibt offen.
+Ein Klick mit anschließendem Tab entfernte bisher einen importierten Zeilenumbruch, auch in der heruntergeladenen XLSX-Datei. Der Chromium-Test liest ein zitiertes CSV-Feld mit CRLF ein, verlässt es unverändert und ergänzt zwei weitere Zellen über Alt+Eingabe im Raster und in der Formelleiste. Nach dem Export und erneutem Öffnen enthalten alle drei Zellen in XLSX und ODS jeweils zwei Zeilen. LibreOffice las die ODS-Datei und schrieb die drei Werte mit Umbrüchen nach XLSX. Die Prüfung umfasst die Datenkopien. Die Übernahme von Zeilenhöhen und Umbruchformatierungen fremder Arbeitsmappen bleibt offen.
 
 ### Rückgängig und Wiederholen im Writer-Labor
 

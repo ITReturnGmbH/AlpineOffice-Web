@@ -277,6 +277,43 @@ try{
  await checkLookups();
  await click('Datei');await save(/Excel-Arbeitsmappe/,'shifted-back.xlsx');
  console.log('PASS Calc row and column edits, history, linked formulas, XLSX and ODS');
+ phase='Calc TSV paste';
+ await start('Calc');
+ if(engine==='chromium')await page.context().grantPermissions(['clipboard-write'],{origin:new URL(page.url()).origin});
+ async function pasteGrid(address,text){
+  await label(address).focus();
+  if(engine==='chromium'){
+   await page.evaluate(value=>navigator.clipboard.writeText(value),text);
+   await page.keyboard.press('Control+v');
+   return;
+  }
+  await label(address).evaluate((target,value)=>{
+   const event=new Event('paste',{bubbles:true,cancelable:true});
+   Object.defineProperty(event,'clipboardData',{value:{getData:type=>type==='text/plain'?value:''}});
+   if(target.dispatchEvent(event))throw Error('Missing paste handler');
+  },text);
+ }
+ await pasteGrid('B2','00123\t=1+2\r\n"Zeile 1\nZeile 2"\t7\r\n');
+ assert.equal(await label('C2').inputValue(),'=1+2');
+ assert.equal(await label('B3').inputValue(),'Zeile 1\nZeile 2');
+ await pasteGrid('B2','4\t\n5\t6');
+ await click('Abbrechen');
+ assert.equal(await label('B2').inputValue(),'00123');
+ await pasteGrid('B2','4\t\n5\t6');
+ await click('Bestätigen');
+ assert.equal(await label('C2').inputValue(),'');
+ assert.equal(await label('C3').inputValue(),'6');
+ await click('Bearbeiten');await click('Rückgängig');
+ assert.equal(await label('B2').inputValue(),'00123');
+ assert.equal(await label('C2').inputValue(),'=1+2');
+ assert.equal(await label('C3').inputValue(),'7');
+ await click('Wiederholen');
+ assert.equal(await label('B2').inputValue(),'4');
+ assert.equal(await label('B3').inputValue(),'5');
+ await pasteGrid('Z2','links\trechts');
+ await page.getByText('Der eingefügte Bereich reicht über Z200 hinaus.',{exact:true}).first().waitFor();
+ assert.equal(await label('Z2').inputValue(),'');
+ console.log('PASS Calc TSV paste, overwrite, cancel, undo and redo');
  phase='Multiline Calc';
  await open('multiline.csv');
  await label('A2').click();

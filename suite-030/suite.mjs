@@ -1,3 +1,4 @@
+import {pastePlan,pasteCells} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport} from './workbook.js';
@@ -139,6 +140,7 @@ function workbookHistory(ctx,view,tool){
   field.dispatchEvent(new Event('input',{bubbles:true}));
  });
  const sheets=ctx.doc.data.sheets;
+ const historyLimit=4000000;
  const undo=[],redo=[],persist=ctx.change;
  const snapshot=()=>JSON.stringify(sheets);
  let prior=snapshot();
@@ -147,7 +149,7 @@ function workbookHistory(ctx,view,tool){
   let cost=0;
   for(let i=stack.length-1;i>=0;i--){
    cost+=stack[i].data.length;
-   if(cost>4000000||stack.length-i>40){stack.splice(0,i+1);break;}
+   if(cost>historyLimit||stack.length-i>40){stack.splice(0,i+1);break;}
   }
  }
  ctx.change=()=>{
@@ -157,6 +159,33 @@ function workbookHistory(ctx,view,tool){
   }
   persist();
  };
+ view.body.addEventListener('paste',async event=>{
+  const field=event.target;
+  if(!field.matches('.sheet textarea')||event.defaultPrevented)return;
+  const text=event.clipboardData?.getData('text/plain');
+  if(!text?.includes('\t'))return;
+  event.preventDefault();
+  try{
+   const index=view.sheetIndex(),sheet=sheets[index],address=view.activeCell();
+   const edits=pastePlan(text,address);
+   field.blur();
+   const range=address+':'+edits.at(-1).key;
+   const before=prior;
+   const tooLarge='Zu groß für den Verlauf. Bitte einen kleineren Bereich oder eine kleinere Arbeitsmappe verwenden.';
+   if(before.length>historyLimit||text.length>historyLimit)return ctx.notice(tooLarge);
+   const updated=structuredClone(sheet);
+   pasteCells(updated,edits);
+   if(JSON.stringify(sheets.map((entry,i)=>i===index?updated:entry)).length>historyLimit)return ctx.notice(tooLarge);
+   if(edits.some(({key})=>Object.hasOwn(sheet.cells,key))&&
+      !await ctx.confirm('Zellinhalte in '+range+' überschreiben? Leere Felder löschen vorhandene Werte.'))return;
+   if(!field.isConnected||view.sheetIndex()!==index||sheets[index]!==sheet||before!==prior)
+    return ctx.notice('Das Blatt hat sich geändert. Bitte erneut einfügen.');
+   sheets[index]=updated;
+   ctx.change();view.showSheet(index);
+   view.body.querySelector('.sheet textarea[aria-label="'+address+'"]')?.focus();
+   ctx.notice(range+' eingefügt. Formeln aus der Zwischenablage bleiben Text.');
+  }catch(error){ctx.notice(error.message);}
+ });
  function travel(from,to){
   if(!from.length)return ctx.notice('Kein weiterer Stand verfügbar.');
   push(to,{data:prior,index:view.sheetIndex()});

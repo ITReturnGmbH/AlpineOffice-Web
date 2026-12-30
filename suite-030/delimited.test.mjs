@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readDelimited} from './delimited.mjs';
+import {readDelimited,pastePlan,pasteCells} from './delimited.mjs';
 
 const read=async(raw,name='a.csv')=>(await readDelimited(new File([raw],name))).sheets[0];
 test('CSV preserves quoted punctuation, newlines and untrusted text',async()=>{
@@ -29,4 +29,13 @@ test('CSV quote boundaries disambiguate equal separator counts',async()=>{
   assert.equal((await read(raw)).cells.B2,expected);
  }
  await assert.rejects(read('"A",B\n"C";D'),/Anführungszeichen/);
+});
+test('TSV paste maps quoted fields, literal flags and empty cells to the destination',()=>{
+ const sheet={cells:{Z199:'alt',Z200:'alt'},textCells:{Z199:true,Z200:true},formats:{Z199:'0.00'}};
+ pasteCells(sheet,pastePlan('"1\t2\n3"\t4\r\n=1+2\t\r\n','Y199'));
+ assert.deepEqual(sheet,{cells:{Y199:'1\t2\n3',Z199:'4',Y200:'=1+2'},textCells:{Y199:true,Y200:true},formats:{Z199:'0.00'}});
+});
+test('TSV paste rejects incomplete rows, broken quotes and overflow before mutation',()=>{
+ for(const [text,anchor] of [['1\t2\n3','A1'],['1\t"2','A1'],['1\t2','Z1'],['1\t2\n3\t4','A200']])
+  assert.throws(()=>pastePlan(text,anchor));
 });
