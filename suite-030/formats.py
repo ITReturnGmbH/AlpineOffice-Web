@@ -151,6 +151,12 @@ elif argv[1]=='verify':
     from odf.opendocument import load
     from odf.table import Table, TableCell
     from odf.style import Style,TextProperties,ParagraphProperties
+    from office_check import verify_typography
+    verify_typography(root)
+    assert load_workbook(root/'typography.xlsx',data_only=True).active['B1'].value==3
+    assert load_workbook(root/'typography-extra.xlsx').worksheets[1]['F9'].alignment.horizontal=='left'
+    assert load_workbook(root/'typography-extra.xlsx').worksheets[1]['F9'].value is None
+    print('PASS XLSX formula cache, multiple sheets and styled blank beyond data bounds')
     typed=load(str(root/'typography.ods'))
     attrs={s.getAttribute('name'):s for s in typed.automaticstyles.getElementsByType(Style)}
     styled=typed.spreadsheet.getElementsByType(TableCell)

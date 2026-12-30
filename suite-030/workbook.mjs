@@ -1,3 +1,4 @@
+import {validTypography} from './number-format.js';
 import {download,officeArchive,parseXml} from './presentation.js';
 
 // Keep the original file only for this open document and browser session.
@@ -61,7 +62,7 @@ export async function layoutCopy(file,original,updated,calculate){
  for(const [index,before] of original.entries()){
   const after=updated[index],sheet=sheets[index];
   if(before.name!==after.name||before.name!==sheet.getAttribute('name'))throw unsupported();
-  if(Object.keys(after.typography??{}).length)throw Error('Neue Schriftgestaltung nur im AlpineOffice-Projekt verfügbar.');
+  if(JSON.stringify(before.typography)!==JSON.stringify(after.typography))throw Error('Schriftgestaltung geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
   const keys=new Set([...Object.keys(before.formats??{}),...Object.keys(after.formats??{})]);
   for(const key of keys){
    if(before.formats?.[key]!==after.formats?.[key])
@@ -150,4 +151,133 @@ export async function layoutCopy(file,original,updated,calculate){
   write('xl/workbook.xml',book);
  }
  return zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'});
+}
+
+// Import only a small, allowlisted set of explicit cell properties. Keep
+// package-level style inheritance and theme resolution out of the editor.
+const first=(node,key)=>node?.getElementsByTagNameNS(ns,key)[0];
+async function part(zip,path){
+ const entry=zip.file(path);
+ if(!entry)throw Error('Fehlender XLSX-Bestandteil: '+path);
+ return parseXml(await entry.async('text'));
+}
+const styleIndex=s=>s&&/^\d{1,5}$/.test(s)?Number(s):0;
+export async function readTypography(zip,data){
+ if(!zip.file('xl/styles.xml')||!zip.file('xl/_rels/workbook.xml.rels'))return;
+ const styles=await part(zip,'xl/styles.xml');
+ const fonts=Array.from(first(styles,'fonts')?.children??[],font=>{
+  const result={};
+  function keep(key,value){
+   if(value&&validTypography({A1:{[key]:value}}))result[key]=value;
+  }
+  for(const [tag,key,value] of [['b','weight','bold'],['i','slant','italic'],['u','underline','underline']]){
+   const setting=first(font,tag);
+   if(setting&&[null,'true','1','single'].includes(setting.getAttribute('val')))keep(key,value);
+  }
+  keep('family',first(font,'name')?.getAttribute('val'));
+  keep('size',Number(first(font,'sz')?.getAttribute('val'))+'pt');
+  return result;
+ });
+ const formats=Array.from(first(styles,'cellXfs')?.children??[],xf=>{
+  const id=styleIndex(xf.getAttribute('fontId'));
+  const props=id&&xf.getAttribute('applyFont')!=='0'?{...fonts[id]}:{};
+  const align=first(xf,'alignment')?.getAttribute('horizontal');
+  if(['left','center','right'].includes(align)&&xf.getAttribute('applyAlignment')!=='0')props.align=align;
+  if(Object.keys(props).length)return props;
+ });
+ if(!formats.some(Boolean))return;
+ const book=await part(zip,'xl/workbook.xml'),rels=await part(zip,'xl/_rels/workbook.xml.rels');
+ const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
+  item=>[item.getAttribute('Id'),item.getAttribute('Target')]));
+ const sheets=book.getElementsByTagNameNS(ns,'sheet');
+ const seen=new Set();
+ for(const [index,sheet] of data.sheets.entries()){
+  const entry=sheets[index];
+  if(!entry||entry.getAttribute('name')!==sheet.name)continue;
+  const path=paths.get(entry.getAttributeNS(rel,'id'));
+  if(!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(path)||seen.has(path))continue;
+  seen.add(path);
+  const xml=await part(zip,path.startsWith('/')?path.slice(1):'xl/'+path);
+  for(const cell of xml.getElementsByTagNameNS(ns,'c')){
+   const address=cell.getAttribute('r');
+   const props=formats[styleIndex(cell.getAttribute('s'))];
+   if(props&&address&&validTypography({[address]:props}))(sheet.typography??={})[address]={...props};
+  }
+ }
+}
+
+// Only modify fresh SheetJS output. Cell values, cached formula results,
+// references and number formats stay under the existing exporter's control.
+export async function styledXlsx(data,encode){
+ const bytes=encode(data);
+ if(!data.sheets.some(s=>s.typography))return bytes;
+ const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
+ const styles=await part(zip,'xl/styles.xml');
+ const fonts=first(styles,'fonts'),formats=first(styles,'cellXfs');
+ const fontIds=new Map(),formatIds=new Map();
+ function element(parent,tag,attributes={}){
+  const node=parent.ownerDocument.createElementNS(ns,tag);
+  for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+  return node;
+ }
+ function styleId(base,props){
+  const {weight,slant,underline,size,family,align}=props;
+  let fontId=0;
+  if(weight||slant||underline||size||family){
+   const key=JSON.stringify([weight,slant,underline,size,family]);
+   if(!fontIds.has(key)){
+    const font=element(fonts,'font');
+    if(weight)font.append(element(font,'b'));
+    if(slant)font.append(element(font,'i'));
+    if(underline)font.append(element(font,'u',{val:'single'}));
+    if(size)font.append(element(font,'sz',{val:parseInt(size,10)}));
+    if(family)font.append(element(font,'name',{val:family}));
+    fontIds.set(key,fonts.childElementCount);
+    fonts.append(font);
+   }
+   fontId=fontIds.get(key);
+  }
+  const key=JSON.stringify([base,fontId,align]);
+  if(!formatIds.has(key)){
+   const xf=formats.children[base].cloneNode(true);
+   if(fontId){xf.setAttribute('fontId',fontId);xf.setAttribute('applyFont','1');}
+   if(align){xf.setAttribute('applyAlignment','1');xf.append(element(xf,'alignment',{horizontal:align}));}
+   formatIds.set(key,formats.childElementCount);
+   formats.append(xf);
+  }
+  return formatIds.get(key);
+ }
+ const write=(path,xml)=>zip.file(path,new XMLSerializer().serializeToString(xml));
+ for(const [index,sheet] of data.sheets.entries()){
+  if(!sheet.typography)continue;
+  if(!validTypography(sheet.typography))throw Error('Ungültige Zellgestaltung.');
+  const path='xl/worksheets/sheet'+(index+1)+'.xml',xml=await part(zip,path);
+  const body=first(xml,'sheetData'),rows=new Map(),cells=new Map();
+  for(const row of body.children){
+   rows.set(Number(row.getAttribute('r')),row);
+   for(const cell of row.children)cells.set(cell.getAttribute('r'),cell);
+  }
+  for(const [address,props] of Object.entries(sheet.typography)){
+   let cell=cells.get(address);
+   if(!cell){
+    const y=Number(address.slice(1));
+    let row=rows.get(y);
+    if(!row){
+     row=element(body,'row',{r:y});rows.set(y,row);
+     body.insertBefore(row,Array.from(body.children).find(r=>Number(r.getAttribute('r'))>y)??null);
+    }
+    cell=element(row,'c',{r:address});cells.set(address,cell);
+    row.insertBefore(cell,Array.from(row.children).find(c=>c.getAttribute('r')[0]>address[0])??null);
+   }
+   cell.setAttribute('s',styleId(styleIndex(cell.getAttribute('s')),props));
+  }
+  let x=65,y=1;
+  for(const key of cells.keys()){x=Math.max(x,key.charCodeAt(0));y=Math.max(y,Number(key.slice(1)));}
+  first(xml,'dimension').setAttribute('ref','A1:'+String.fromCharCode(x)+y);
+  write(path,xml);
+ }
+ fonts.setAttribute('count',fonts.childElementCount);
+ formats.setAttribute('count',formats.childElementCount);
+ write('xl/styles.xml',styles);
+ return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
 }

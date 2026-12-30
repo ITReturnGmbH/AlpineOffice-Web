@@ -3,7 +3,7 @@ import {slideInk} from './slide-color.js';
 import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
-import {rememberSource,attachLayoutExport} from './workbook.js';
+import {rememberSource,attachLayoutExport,readTypography} from './workbook.js';
 import {download,officeArchive,writePresentation} from './presentation.js';
 export {editPresentation030} from './presentation.js';
 
@@ -44,9 +44,10 @@ export async function writerBytes030(file,part){
 export async function openSheet030(file,name,parse,open){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
- await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
- if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlenformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
+ const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
+ if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlen- und Schriftformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
  const data=parse(bytes);
+ await readTypography(zip,data);
  rememberSource(data,file);
  await open('calc',name,data);
  return true;
@@ -416,9 +417,9 @@ function workbookHistory(ctx,view,tool){
   textDialog(ctx,sheets[view.sheetIndex()],keys,range,()=>view.refreshCells(false));
  });
  for(const [name,output] of Object.entries(view.output)){
-  if(!/\.(xlsx|csv)\)/i.test(name))continue;
+  if(!name.endsWith('(.csv)'))continue;
   view.output[name]=(...args)=>{
-   if(sheets.some(s=>Object.keys(s.typography??{}).length)&&
+   if(Object.keys(sheets[view.sheetIndex()].typography??{}).length&&
       !confirm('Diese Datenkopie enthält keine Schriftformatierung oder Ausrichtung. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;
    return output(...args);
   };

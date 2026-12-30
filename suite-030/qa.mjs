@@ -348,23 +348,33 @@ try{
  assert.deepEqual(await fontState('A1'),style);
  assert.equal(await label('B1').inputValue(),'3');
  await click('Datei');
- for(const name of [/Excel-Arbeitsmappe/,'Aktives Blatt (.csv)']){
-  const warning=page.waitForEvent('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung'));
-  await click(name);await warning;
- }
- console.log('PASS Calc export warnings for XLSX and CSV');
+ const warning=page.waitForEvent('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung'));
+ await click('Aktives Blatt (.csv)');await warning;
+ console.log('PASS Calc CSV formatting warning');
  await click('Format');await click('Bearbeiten');await click('Rückgängig');
  await label('B1').click();await click('Format');
  await label('Zahlenformat').focus();await label('Zahlenformat').selectOption('percent');
  await click('Datei');await save(/OpenDocument-Tabelle/,'typography.ods');
- await open('typography.ods');
+ await save(/Excel-Arbeitsmappe/,'typography.xlsx');
+ for(const path of ['typography.ods','typography.xlsx']){
+  await open(path);
+  assert.deepEqual(await fontState('A1'),style);
+  assert.deepEqual(await fontState('B1'),style.map((v,i)=>i===5?'right':v));
+  assert.equal((await fontState('C1'))[5],'right');
+  assert.match(await label('B1').inputValue(),/300,00\s*%/);
+  await label('B1').click();
+  assert.equal(await label('Formelleiste').inputValue(),'=1+2');
+  console.log('PASS text, empty style and formula with both font and percent format',path);
+ }
+ await click('Start');await click('Blatt hinzufügen');
+ await label('F9').click();await click('Format');await click('Schrift und Ausrichtung');
+ await label('Ausrichtung').selectOption('left');await click('Schrift übernehmen');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'typography-extra.xlsx');
+ await open('typography-extra.xlsx');
  assert.deepEqual(await fontState('A1'),style);
- assert.deepEqual(await fontState('B1'),style.map((v,i)=>i===5?'right':v));
- assert.equal((await fontState('C1'))[5],'right');
- assert.match(await label('B1').inputValue(),/300,00\s*%/);
- await label('B1').click();
- assert.equal(await label('Formelleiste').inputValue(),'=1+2');
- console.log('PASS ODS text, empty style and formula with both font and percent format');
+ await page.locator('.calc-stage button').last().click();
+ assert.equal((await fontState('F9'))[5],'left');
+ assert.equal(await label('F9').inputValue(),'');
  console.log('PASS Calc native typography, print styles, range, history, reopen and mixed reset');
  phase='Calc full grid';
  await home();

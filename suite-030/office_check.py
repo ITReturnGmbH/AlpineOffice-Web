@@ -34,7 +34,7 @@ def verify_typography(folder):
         assert cell.font.name == 'Georgia' and cell.font.sz == 16
         assert cell.font.bold and cell.font.italic and cell.font.underline == 'single'
         assert cell.alignment.horizontal == align, (address, cell.alignment.horizontal)
-    print('PASS LibreOffice reads ODS text styles, alignment and percentage formula')
+    print('PASS XLSX text styles, alignment and percentage formula')
 
 
 def verify(folder):

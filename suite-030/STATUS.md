@@ -4,13 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Direkte XLSX-Datenkopien mit Schriftgestaltung
+
+Chromium und openpyxl bestätigten Schriftart, Größe, Fett, Kursiv, Unterstreichung und Ausrichtung in der direkten XLSX-Datei. Geprüft sind auch das berechnete Ergebnis einer Prozentformel sowie eine formatierte leere Zelle außerhalb des befüllten Bereichs auf dem zweiten Blatt. LibreOfficeDev konvertierte die erste Datei in ODS. Die Formel, der Zahlenwert 3 und die Schrifteigenschaften blieben in der Datei erhalten. Der Import berücksichtigt eine begrenzte Auswahl an expliziten Zellstilen. Die separate Layoutkopie lehnt neue Schriftgestaltung weiterhin ab. Der [GitHub-Test der nativen Gestaltung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52829435500) bestand.
+
 ### ODS mit Schriftgestaltung
 
-Calc kombiniert Zahlen- und Textstile und prüft vor der Ausgabe die unterstützten Eigenschaften durch Wiedereinlesen. Chromium und odfpy bestätigten einen zentrierten Titel, eine rechtsbündige Prozentformel und eine rechtsbündige Leerzelle. LibreOfficeDev 26.8 übernahm im ersten Versuch die Ausrichtung der Formel als Automatik. Mit expliziter fester Ausrichtung und den ODF-Werten `start` und `end` bestätigte openpyxl nach der LibreOffice-Konvertierung alle drei Ausrichtungen, Georgia mit 16 pt, Fett, Kursiv, einfache Unterstreichung, Formel und Prozentformat. Direkter XLSX-Export mit Schriftformatierung und komplexe ODS-Stilvererbung bleiben offen.
+Calc kombiniert Zahlen- und Textstile und prüft vor der Ausgabe die unterstützten Eigenschaften durch Wiedereinlesen. Chromium und odfpy bestätigten einen zentrierten Titel, eine rechtsbündige Prozentformel und eine rechtsbündige Leerzelle. LibreOfficeDev 26.8 übernahm im ersten Versuch die Ausrichtung der Formel als Automatik. Mit expliziter fester Ausrichtung und den ODF-Werten `start` und `end` bestätigte openpyxl nach der LibreOffice-Konvertierung alle drei Ausrichtungen, Georgia mit 16 pt, Fett, Kursiv, einfache Unterstreichung, Formel und Prozentformat. Komplexe ODS-Stilvererbung bleibt offen.
 
 ### Calc-Schriftgestaltung im Projekt
 
-Chromium prüfte Schriftart, Größe, Fett, Kursiv, Unterstreichung und horizontale Ausrichtung auf einem Bereich mit Text und Formel. Die Druckelemente erhielten die Formatierung ebenfalls. Die Probe umfasste Rückgängig, Wiederholen, lokales Wiederöffnen, gemischte Ausrichtung und Zurücksetzen. Die Formel lieferte durchgehend 3. XLSX und CSV warnen vor dem Verlust der Schriftgestaltung. Die Übertragung in XLSX sowie die visuelle Druckabnahme bleiben offen. 51 automatisierte Einzeltests bestanden, darunter ungültige Projektdaten und das Verschieben der Formatierung mit Zeilen und Spalten.
+Chromium prüfte Schriftart, Größe, Fett, Kursiv, Unterstreichung und horizontale Ausrichtung auf einem Bereich mit Text und Formel. Die Druckelemente erhielten die Formatierung ebenfalls. Die Probe umfasste Rückgängig, Wiederholen, lokales Wiederöffnen, gemischte Ausrichtung und Zurücksetzen. Die Formel lieferte durchgehend 3. CSV warnt vor dem Verlust der Schriftgestaltung. Die visuelle Druckabnahme bleibt offen. 51 automatisierte Einzeltests bestanden, darunter ungültige Projektdaten und das Verschieben der Formatierung mit Zeilen und Spalten.
 
 LibreOfficeDev 26.8 konvertierte drei XLSX- und sechs ODS-Dateien. Die Überprüfung bestätigte Zeilenumbrüche, Wahrheitswerte, verschobene Bezüge, blattübergreifende Formeln, 39 Zahlenmasken und Datumswerte.
 

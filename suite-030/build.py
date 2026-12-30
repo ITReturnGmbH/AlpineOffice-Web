@@ -67,7 +67,7 @@ patch('const data=await importOdt(await t.arrayBuffer())','const data=await impo
 patch('r=await e(await t.arrayBuffer());r.html=G(r.html)','r=await e(await writerBytes030(t,"word/document.xml"));r.html=G(r.html)')
 patch('await Q(`calc`,n,e(await t.arrayBuffer())),Z(h(`XLSX als Kopie importiert.', 'if(!await openSheet030(t,n,e,Q))return;Z(h(`XLSX als Kopie importiert.')
 patch('Z(h(`XLSX als Kopie importiert. Formatierungen und Diagramme werden nicht übernommen.',
-      'Z(h(`XLSX als Datenkopie importiert. Nur ausgewählte Zahlenformate bleiben erhalten.')
+      'Z(h(`XLSX als Datenkopie importiert. Nur ausgewählte Zahlen- und Schriftformate bleiben erhalten.')
 # Replace only the file import. The clipboard parser has different rules.
 begin=code.index('let r=await t.text();if(/\\.(csv|tsv)')
 end=code.index('if(/\\.txt$/i.test(t.name))',begin)
@@ -135,7 +135,8 @@ patch('alpZoomLabel.className="alp-zoom-percent";','alpZoomLabel.className="alp-
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
 patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color),o.style.backgroundColor=t.color)')
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
-code='import {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
+code='import {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
