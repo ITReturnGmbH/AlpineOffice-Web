@@ -53,7 +53,10 @@ jobs:
       - name: Check Firefox and WebKit on Linux with independent file validation
         working-directory: suite-030
         run: |
-          ../office-modules-lab/node_modules/.bin/playwright-core install --with-deps firefox webkit
+          version=$(node -p "require('../office-modules-lab/node_modules/playwright-core/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="mcr.microsoft.com/playwright:v${version}-noble"
+          docker pull "$image" || { echo "::error::Playwright browser image unavailable"; exit 1; }
           export SUITE_URL=http://127.0.0.1:4181/
           PORT=4181 node ../libreoffice-lab/serve.mjs &
           server=$!
@@ -62,7 +65,12 @@ jobs:
           failed=0
           for engine in firefox webkit; do
             echo "Testing $engine"
-            if ! (python formats.py generate && SUITE_BROWSER="$engine" node qa.mjs && python formats.py verify); then
+            python formats.py generate
+            if ! (docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e SUITE_URL -e SUITE_BROWSER="$engine" \
+                -v "$GITHUB_WORKSPACE/office-modules-lab:/tests/office-modules-lab:ro" \
+                -v "$PWD/qa.mjs:/tests/suite-030/qa.mjs:ro" \
+                -v "$PWD/results:/tests/suite-030/results:rw" \
+                -w /tests/suite-030 "$image" node qa.mjs && python formats.py verify); then
               echo "::error title=$engine::Browser or independent format checks failed"
               failed=1
             fi
