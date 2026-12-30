@@ -79,7 +79,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','presentation','workbook','ods','references']:
+for name in ['suite','presentation','workbook','ods','references','page-pdf']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -87,7 +87,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','page-pdf.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

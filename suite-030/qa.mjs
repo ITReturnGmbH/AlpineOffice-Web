@@ -138,9 +138,21 @@ try{
  phase='Slides';
  await start('Slides');
  await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');
- await label('Folientitel').fill('Zweite');await label('Sprechernotizen').fill('Sprechertext');
+ await label('Folientitel').fill('Zweite');await label('Inhalt').fill('Grüße aus Österreich\nBudget 50 €');await label('Sprechernotizen').fill('Sprechertext');
  await click('Datei');await save(/PowerPoint/,'new.pptx');
- console.log('PASS Slides edit, copy and new presentation');
+ await click('Datei');await save('Folien als PDF (.pdf)','slides.pdf');
+ const pdfErrors=await page.evaluate(async()=>{
+  const {slidesPdf}=await import('./assets/page-pdf.js');
+  const errors=[];
+  for(const text of ['X'.repeat(200),'\u{10ffff}']){
+   try{await slidesPdf('Test',[{color:'#000000',title:'Test',text}]);errors.push('download');}
+   catch(e){errors.push(e.message);}
+  }
+  return errors;
+ });
+ assert.match(pdfErrors[0],/Folie 1 .*passt nicht/);
+ assert.match(pdfErrors[1],/Folie 1 .*PDF-Schrift/);
+ console.log('PASS Slides edit, copy, new presentation and PDF export limits');
  phase='Draw';
  await start('Draw');
  await click('Rechteck');
@@ -148,6 +160,7 @@ try{
  await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();
  await page.mouse.move(box.x+150,box.y+130);await page.mouse.up();
  await click('Datei');await save('Bild (.png)','drawing.png');
+ await click('Datei');await save('Zeichnung als PDF (.pdf)','drawing.pdf');
  console.log('PASS Draw');
  phase='Notes';
  await start('Notes');

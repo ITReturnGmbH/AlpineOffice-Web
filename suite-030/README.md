@@ -19,11 +19,12 @@ Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Wri
 
 ## Prüfungen
 
-In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 sowie python-docx 1.2.0 und odfpy 1.4.1 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
+In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 sowie python-docx 1.2.0 und odfpy 1.4.1 ausführen. Für die PDF-Prüfung werden pdftotext und pdftoppm aus den Poppler-Werkzeugen benötigt. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
 
 ```sh
 export CHROME_PATH=/usr/bin/chromium
 export SUITE_URL=http://127.0.0.1:4181/
+node --test references.test.mjs
 python3 formats.py generate
 node qa.mjs
 python3 formats.py verify
@@ -38,6 +39,8 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 - Calc und XLSX unterstützen einzelne Zellen und Bereiche in anderen Blättern derselben Datei, etwa `=SUMME(Verkauf!$A$1:A20)`. Beim Umbenennen werden Verweise aktualisiert. Verwendete Blätter können erst nach Entfernen der Verweise gelöscht werden. Externe Arbeitsmappen und 3D-Bezüge sind nicht vorgesehen.
 - ODS wird als Datenkopie mit bis zu 16 Blättern, jeweils 200 Zeilen und 26 Spalten, verarbeitet. Unterstützt sind Texte, einfache Zahlen und eine Teilmenge von OpenFormula mit Bezügen im selben Blatt. Prozent- und Währungswerte werden als Zahlen übernommen. Datumszellen, blattübergreifende Bezüge und wiederholte Formelzellen sind nicht unterstützt. Der Export erfordert numerische Formelergebnisse. Vor dem Download werden die erzeugten Tabellen erneut eingelesen und die berechneten Zellwerte verglichen. Formatierung, Objekte und Ausblendungen werden nicht übertragen.
 - Slides erstellt neue PPTX-Dateien mit Hintergrund, Titel, Text und Sprechernotizen. Der gesonderte PPTX-Dialog ändert Textabschnitte und die Folienreihenfolge im importierten Paket. Bei Abschnitten oder erweiterten Folienlisten ist das Verschieben deaktiviert. Bilder, Positionen und Layoutteile bleiben erhalten. Es gibt keine vollständige Layoutvorschau, keine automatische Sicherung dieses Dialogs und keine Garantie gegen Textüberlauf. Vor dem Schließen die Kopie herunterladen und prüfen.
+- Der PDF-Export nativer Slides-Projekte schreibt eine 16:9-Seite je Folie mit durchsuchbarem Titel und Inhalt ohne Sprechernotizen. Der Export bricht bei Textüberlauf oder fehlenden Schriftzeichen vor dem Download ab. Die lokale Schrift DejaVu Sans kann vom Browserbild abweichen. Importierte PPTX-Pakete im separaten Dialog sind davon ausgenommen.
+- Draw bettet eine Rasterkopie der Zeichenfläche mit 1800 × 1200 Pixeln auf einer PDF-Seite ein. Für spätere Bearbeitung das Projekt behalten.
 - Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
 - Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX, ODS und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
 

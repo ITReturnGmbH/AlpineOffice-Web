@@ -75,7 +75,7 @@ function sheetTools(ctx,view,tool){
   }));
 }
 
-async function drawPng(ctx,view){
+async function drawingImage(view){
  const svg=view.body.querySelector('svg.drawing').cloneNode(true);
  svg.setAttribute('width','1800');svg.setAttribute('height','1200');
  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
@@ -85,7 +85,7 @@ async function drawPng(ctx,view){
   canvas.getContext('2d').drawImage(image,0,0);
   const png=await new Promise(resolve=>canvas.toBlob(resolve));
   if(!png)throw Error('PNG konnte nicht erstellt werden.');
-  download(ctx.doc.title+'.png',png);
+  return png;
  }finally{URL.revokeObjectURL(url);}
 }
 
@@ -94,6 +94,10 @@ export function enhance030(module,ctx){
  const tool=(title,fn)=>button(title,fn,ctx.notice);
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view);}
  if(doc.kind==='slides'){
+  view.output['Folien als PDF (.pdf)']=async()=>{
+   const pages=structuredClone(doc.data.pages);
+   await (await import('./page-pdf.js')).slidesPdf(doc.title,pages);
+  };
   view.output['PowerPoint (.pptx)']=()=>writePresentation(doc.title,structuredClone(doc.data.pages));
  }
  if(doc.kind==='notes'){
@@ -113,7 +117,13 @@ export function enhance030(module,ctx){
    ctx.notice('Keine passende Notiz gefunden.');
   }));
  }
- if(doc.kind==='draw')view.output['Bild (.png)']=()=>drawPng(ctx,view);
+ if(doc.kind==='draw'){
+  view.output['Bild (.png)']=async()=>download(doc.title+'.png',await drawingImage(view));
+  view.output['Zeichnung als PDF (.pdf)']=async()=>{
+   const png=await drawingImage(view);
+   await (await import('./page-pdf.js')).drawingPdf(doc.title,png);
+  };
+ }
  if(doc.kind==='writer'&&crossOriginIsolated){
   view.output['LibreOffice-Labor öffnen']=()=>window.open('./writer/index.html','_blank','noopener');
  }

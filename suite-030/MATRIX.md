@@ -237,7 +237,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|PPTX importieren|Separater Dialog für Text und Reihenfolge, zwei Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX bearbeiten|Text und Reihenfolge mit Bild und Geometrie geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PDF exportieren|Offen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |PDF|PDF öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF anzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
@@ -304,7 +304,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Wiederholen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|SVG-Import und -Export|Vorhanden, SVG nur Export|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Draw|PNG-Export|1800 × 1200 mit Rechteck geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
-|Draw|PDF-Export|Offen|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
+|Draw|PDF-Export|Rasterbild in Chromium und Poppler geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Dateien|Neues Dokument|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
@@ -327,7 +327,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Schutz vor beschädigten Backups|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kit-Start lokal 6/6 und CI 3/3, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Öffnen größerer Dokumente|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei langen Textdokumenten|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Unzuverlässige native Texteingabe|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
@@ -335,7 +335,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Stabilität|Fehler bei komplexen Formatierungen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Export|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme bei der Wiederherstellung|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Writer 62ce704 und Suite 188f5f7 bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Instabile Browser-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Leistung|Ladezeiten|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Startzeit der LibreOffice-Engine|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|

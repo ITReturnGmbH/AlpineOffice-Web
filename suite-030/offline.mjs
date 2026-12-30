@@ -41,5 +41,14 @@ try{
   return result.some(doc=>doc.kind==='notes'&&doc.data.pages.some(p=>p.title==='Offline-Test'&&p.text==='Änderung ohne Netz'));
  });
  assert.ok(found);
+ await page.getByRole('button',{name:/^AlpineSlides/}).first().click();
+ await page.getByLabel('Folientitel',{exact:true}).fill('Österreich');
+ await page.getByRole('button',{name:'Datei',exact:true}).first().click();
+ const saved=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Folien als PDF (.pdf)',exact:true}).click();
+ const file=await saved;
+ assert.equal(await file.failure(),null);
+ assert.match(file.suggestedFilename(),/\.pdf$/i);
+ console.log('PASS offline Slides PDF with local font');
  console.log('PASS offline reload, persisted Notes edit, lazy WASM, cache entries',count);
 }finally{await browser.close();}

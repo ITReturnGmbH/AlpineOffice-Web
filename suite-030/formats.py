@@ -1,5 +1,6 @@
 """Generate independent inputs and validate real downloads in a fresh directory."""
 from pathlib import Path
+from subprocess import check_output
 from sys import argv
 from zipfile import ZipFile, ZIP_DEFLATED
 from docx import Document
@@ -132,6 +133,19 @@ elif argv[1]=='verify':
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'
     png=Image.open(root/'drawing.png').convert('RGBA')
     assert png.size==(1800,1200) and png.getbbox()
+    text=check_output(['pdftotext','-enc','UTF-8',root/'slides.pdf','-']).decode().split('\f')
+    assert len(text)==3 and text[0].strip()=='Alpine 030' and not text[-1].strip()
+    assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
+    def render(file):
+        return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-singlefile',root/file]))).convert('RGB')
+    slide=render('slides.pdf')
+    assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
+    drawing=render('drawing.pdf')
+    assert drawing.size==(900,600)
+    from PIL import ImageChops
+    bounds=ImageChops.difference(drawing,Image.new('RGB',drawing.size,'white')).getbbox()
+    assert bounds and all(abs(2*x-y)<6 for x,y in zip(bounds,png.getbbox())),(bounds,png.getbbox())
+    print('PASS PDF slide text, order, hidden notes, background and drawing bounds')
     print('PASS XLSX formulas, slide geometry, media, notes, PNG')
 else:
     raise ValueError(argv[1])

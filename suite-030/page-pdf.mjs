@@ -1,0 +1,69 @@
+import {PDFDocument,rgb} from './es-CxuTjUz9.js';
+import {download} from './presentation.js';
+
+async function savePdf(title,pdf){
+ pdf.setTitle(title);pdf.setCreator('AlpineOffice Web');
+ download(title+'.pdf',new Blob([await pdf.save()],{type:'application/pdf'}));
+}
+
+export async function drawingPdf(title,png){
+ const pdf=await PDFDocument.create();
+ const image=await pdf.embedPng(await png.arrayBuffer());
+ pdf.addPage([900,600]).drawImage(image,{x:0,y:0,width:900,height:600});
+ await savePdf(title,pdf);
+}
+
+// Keep the full text selectable. Measure before painting and refuse a partial
+// download if the text cannot fit even at the minimum readable font size.
+function textBlock(page,font,text,top,height,preferred){
+ if(!text)return;
+ if(text.length>10000)throw Error('Zu viel Text für eine Folie.');
+ const paragraphs=text.replace(/\r\n?/g,'\n').replaceAll('\t','    ').split('\n');
+ if(paragraphs.length>36)throw Error('Zu viel Text für eine Folie.');
+ for(let size=preferred;size>=12;size-=2){
+  const lines=[];
+  for(const paragraph of paragraphs){
+   let line='';
+   for(const word of paragraph.split(/( +)/)){
+    if(!word)continue;
+    if(font.widthOfTextAtSize(line+word,size)>840){
+     if(line.trim())lines.push(line.trimEnd());
+     line=word.trimStart();
+    }else line+=word;
+   }
+   lines.push(line.trimEnd());
+  }
+  if(lines.length*size*1.25>height||lines.some(l=>font.widthOfTextAtSize(l,size)>840))continue;
+  lines.forEach((line,i)=>{
+   if(line)page.drawText(line,{font,size,x:60,y:540-top-size-i*size*1.25,color:rgb(1,1,1)});
+  });
+  return;
+ }
+ throw Error('Text passt nicht auf die Folie. Bitte kürzen oder auf mehrere Folien verteilen.');
+}
+
+export async function slidesPdf(title,slides){
+ const pdf=await PDFDocument.create();
+ const {default:fontkit}=await import('./pdf-tools/fontkit-0200.js');
+ pdf.registerFontkit(fontkit);
+ const response=await fetch(new URL('./pdf-tools/DejaVuSans.ttf',import.meta.url));
+ if(!response.ok)throw Error('PDF-Schrift fehlt.');
+ const font=await pdf.embedFont(await response.arrayBuffer(),{subset:true});
+ const supported=new Set(font.getCharacterSet());
+ for(const [index,slide] of slides.entries()){
+  try{
+   if(slide.title.length+slide.text.length>20000)throw Error('Zu viel Text für eine Folie.');
+   for(const char of slide.title+slide.text){
+    if(!/[\r\n\t]/.test(char)&&!supported.has(char.codePointAt(0)))
+     throw Error('Zeichen „'+char+'“ fehlt in der PDF-Schrift.');
+   }
+   if(!/^#[\da-f]{6}$/i.test(slide.color))throw Error('Ungültige Folienfarbe.');
+   const color=rgb(...slide.color.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255));
+   const page=pdf.addPage([960,540]);
+   page.drawRectangle({x:0,y:0,width:960,height:540,color});
+   textBlock(page,font,slide.title,34,112,38);
+   textBlock(page,font,slide.text,160,346,22);
+  }catch(error){throw Error('Folie '+(index+1)+' – '+error.message);}
+ }
+ await savePdf(title,pdf);
+}
