@@ -25,3 +25,6 @@ Sources:
 
 ## Synthetic touchscreen QA
 The Chromium QA uses an emulated touch-enabled browser context and a 390px viewport to tap a pixel position in a native-rendered Writer page, enter Unicode text and independently verify the resulting DOCX and object counts. This **does not** certify Safari/iOS, Android hardware keyboards, virtual keyboard viewport behavior or real device acceptance; those remain release blockers.
+
+## Untrusted Office package limits
+Before documents reach the native LibreOffice WASM engine, the browser checks compressed package size (30 MiB), number of ZIP entries (2,000), declared decompressed entry and aggregate sizes (24/96 MiB), and main document XML size (10 MiB). Unknown size metadata, unsafe archive paths and XML DOCTYPE are rejected. The synthetic Chromium regression constructs a tiny ZIP with 12 MiB of XML data and verifies it is rejected while the previous ODT remains byte-for-byte unchanged. These limits prevent a class of accidental oversized imports and decompression bombs, but do not replace a full security assessment of LibreOffice, bundled libraries, macros, links and browser isolation.

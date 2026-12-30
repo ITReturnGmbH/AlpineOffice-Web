@@ -1,5 +1,6 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import JSZip from 'jszip';
 import {readFile,mkdir} from 'node:fs/promises';
 const out='qa-output';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -290,6 +291,22 @@ try{
  await download('ODT','after-invalid.odt');
  assert.deepEqual(await readFile(out+'/after-invalid.odt'),await readFile(out+'/multipage.odt'));
  console.log('PASS multipage navigation, PDF export and corrupt import protection');
+ // A ZIP bomb-like ODT is tiny on disk but expands its document XML to
+ // 12 MiB. It must be rejected before native WASM gets the data, with exact
+ // retention of the user's prior valid document and its filename.
+ const oversized=new JSZip();
+ oversized.file('mimetype','application/vnd.oasis.opendocument.text');
+ oversized.file('content.xml','<document>'+('A'.repeat(12*1024*1024))+'</document>');
+ const compressed=await oversized.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:9}});
+ assert.ok(compressed.length<500000,'Expected highly compressed synthetic archive');
+ await page.locator('#file').setInputFiles({name:'oversized.odt',mimeType:'application/vnd.oasis.opendocument.text',buffer:compressed});
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Sicherheitslimit/);
+ assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+ await download('ODT','after-oversized-archive.odt');
+ assert.deepEqual(await readFile(out+'/after-oversized-archive.odt'),await readFile(out+'/multipage.odt'));
+ console.log('PASS ZIP bomb-like Office archive rejected before WASM with exact previous document retention');
+
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  console.log('PASS mobile-width layout');
  await page.setViewportSize({width:1200,height:850});

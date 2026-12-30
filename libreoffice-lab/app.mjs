@@ -461,10 +461,38 @@ const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const ODF='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 const OFFICE='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 const XML='http://www.w3.org/XML/1998/namespace';
+// Guard against compressed Office archives that expand enormously in memory.
+// JSZip 3.10.1 exposes declared uncompressed central-directory sizes on
+// CompressedObject._data; if unavailable or invalid, refuse to decompress.
+// This is a conservative preview limit, not a complete untrusted-file audit.
 async function readPackage(data,format){
- const zip=await JSZip.loadAsync(data);const name=format==='docx'?'word/document.xml':'content.xml';
+ if(!['docx','odt'].includes(format)||!data||data.length>30*1024*1024)
+  throw Error('Office-Datei überschreitet das Sicherheitslimit (30 MB).');
+ const zip=await JSZip.loadAsync(data);
+ const entries=Object.values(zip.files);
+ if(entries.length>2000)throw Error('Office-Archiv überschreitet das Sicherheitslimit für Dateieinträge.');
+ let total=0;
+ for(const entry of entries){
+  // JSZip sanitizes traversal during load; reject instead of silently
+  // accepting a package whose original paths were unsafe.
+  const path=entry.unsafeOriginalName||entry.name;
+  if(path.includes('\\')||path.startsWith('/')||path.split('/').includes('..')||
+     path.includes('\0'))
+   throw Error('Office-Archiv enthält einen unsicheren Dateipfad.');
+  const size=entry._data?.uncompressedSize;
+  if(!Number.isSafeInteger(size)||size<0)
+   throw Error('Office-Archiv hat unbekannte oder ungültige Dateigrößen.');
+  total+=size;
+  if(size>24*1024*1024||total>96*1024*1024)
+   throw Error('Office-Archiv überschreitet das Sicherheitslimit für entpackte Daten.');
+ }
+ const name=format==='docx'?'word/document.xml':'content.xml';
  const entry=zip.file(name);if(!entry)throw Error('Office-Datei enthält keinen Dokumenttext.');
- const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml');
+ if(entry._data.uncompressedSize>10*1024*1024)
+  throw Error('Dokument-XML überschreitet das Sicherheitslimit (10 MB).');
+ const source=await entry.async('string');
+ if(/<!DOCTYPE\b/i.test(source))throw Error('DOCTYPE in Office-Dokumenten ist nicht zugelassen.');
+ const xml=new DOMParser().parseFromString(source,'application/xml');
  if(xml.querySelector('parsererror'))throw Error('Dokument-XML ist ungültig.');
  const body=xml.getElementsByTagNameNS(format==='docx'?WORD:OFFICE,format==='docx'?'body':'text')[0];
  if(!body)throw Error('Kein Dokumenttextkörper.');
