@@ -269,6 +269,15 @@ files = ['assets/'+n for n in ('suite.js','charts.js','notes.js','draw.js','proj
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
 files.extend(['assets/pdf-tools/ieee754-license.txt','assets/pdf-tools/signature-notices.txt','assets/pdf-tools/fontkit-notices.txt'])
 files.extend(ocr_check.install(assets/"pdf-tools"))
+# Each OCR wrapper already embeds its own engine. Retain all four variants
+# for offline use without downloading a second copy of each binary.
+redundant = ocr_check.redundant_cores(assets/'pdf-tools')
+for path in redundant:
+    entry_path = json.dumps(path)+', '
+    if sw.count(entry_path)!=1 or json.dumps(path+'.js') not in sw:
+        raise ValueError('Unexpected OCR cache manifest')
+    sw = sw.replace(entry_path,'')
+print('Offline OCR duplicate bytes avoided',sum((out/p).stat().st_size for p in redundant))
 # The existing SW already caches this path. Always start with the pristine
 # notice, including on an incremental rebuild, and invalidate stale caches.
 notice = 'hyphenation-license.txt'
@@ -286,6 +295,7 @@ if 'assets/'+notice not in sw:
 (assets/notice).write_bytes(original+patterns)
 digest = hashlib.sha256((code+sheet).encode())
 digest.update(original+patterns)
+digest.update(json.dumps(redundant).encode())
 isolation=(here/'writer-isolation.js').read_text()
 digest.update(isolation.encode())
 sw+='\n'+isolation

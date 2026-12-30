@@ -1,4 +1,5 @@
 """Offline checks for the five browser language files, with optional upstream reproduction."""
+import base64
 import gzip
 import hashlib
 import json
@@ -16,6 +17,28 @@ manifest = notices / 'OCR-NOTICE.json'
 def verify(data, expected, name):
     if hashlib.sha256(data).hexdigest() != expected:
         raise ValueError(f'Unexpected OCR checksum for {name}')
+
+
+def redundant_cores(tools):
+    """Omit standalone WASM only for the checked, self-contained worker."""
+    modules = here/'pdf-deps/node_modules'
+    worker = (tools/'worker.min.js').read_bytes()
+    if worker != (modules/'tesseract.js/dist/worker.min.js').read_bytes():
+        raise ValueError('Review OCR worker before reducing offline files')
+    redundant = []
+    for suffix in ['', '-simd', '-lstm', '-simd-lstm']:
+        name = 'tesseract-core'+suffix+'.wasm'
+        core = tools/'core'/name
+        script = name+'.js'
+        wrapper = (tools/'core'/script).read_bytes()
+        wasm = core.read_bytes()
+        if (wasm != (modules/'tesseract.js-core'/name).read_bytes()
+                or wrapper != (modules/'tesseract.js-core'/script).read_bytes()
+                or ('/'+script).encode() not in worker
+                or b'data:application/octet-stream;base64,'+base64.b64encode(wasm)+b'"' not in wrapper):
+            raise ValueError(f'Check offline OCR packaging for {name}')
+        redundant.append('assets/pdf-tools/core/'+name)
+    return redundant
 
 
 def check(tools, original=None):

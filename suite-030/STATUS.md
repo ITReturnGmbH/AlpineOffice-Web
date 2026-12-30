@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Offline-Speicher und Leistung
+
+Die Offline-Einrichtung speicherte die vier Tesseract-Module doppelt. Der Build vergleicht Worker und alle vier eingebetteten Binärdateien mit den festgelegten npm-Paketen. Der Cache enthält nur die vier eigenständig lauffähigen Skripte. Die separaten WASM-Dateien bleiben auf dem Server. Die Summe der unkomprimierten Dateien für den Cache sank lokal von 65.080.932 auf 52.447.447 Bytes, also um 19,4 Prozent. Die tatsächliche Übertragungs- und Speichergröße hängt vom Browser und vom Server ab.
+
+Eine veränderte Testkopie stoppte den Build. Der Offline-Test mit 377 Einträgen bestätigte Texterkennung in fünf Sprachen, Folien-PDF und eine gespeicherte Notiz. Die Rückkehrprobe erhielt alle zwölf Projekte und Sicherungseinträge. Die [lokale Messreihe](../qa/WEB-030.md) dokumentiert 18 Starts, zehn bearbeitete Folien je Lauf und simulierte Berührungen in allen sechs Modulen.
+
 ### Textumbruch nach Rückkehr in das Eingabefeld
 
 Im [Browserlauf für a0b15c1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52839697986) überschritt Firefox im Test für Zellgestaltung die Wartezeit für die geänderte Zellenhöhe. Chromium und WebKit meldeten dort keinen Fehler. Die Aktualisierung ließ die fokussierte Zelle aus, um Entwürfe zu schonen. Jetzt wird beim Formatwechsel auch ihre Höhe gemessen, ohne den Entwurf durch einen berechneten Wert zu ersetzen. Der Test kontrolliert nach zwei Bildwechseln dieselbe Mindesthöhe und gibt bei Abweichung die tatsächlichen Maße aus. Ein Regressionstest simuliert eine fokussierte Zelle mit abweichendem Entwurf. Alle 63 Node-Tests bestanden lokal.

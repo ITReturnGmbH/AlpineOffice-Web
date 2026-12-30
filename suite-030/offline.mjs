@@ -17,7 +17,11 @@ try{
  const count=await page.evaluate(async()=>{
   const keys=await caches.keys();
   const key=keys.find(k=>k.includes(':alpha-'));
-  return (await (await caches.open(key)).keys()).length;
+  const cached=await (await caches.open(key)).keys();
+  const cores=cached.filter(req=>req.url.includes('/pdf-tools/core/'));
+  if(cores.length!==4||cores.some(req=>!req.url.endsWith('.wasm.js')))
+   throw Error('Expected only the four embedded OCR engines');
+  return cached.length;
  });
  assert.ok(count>300);
  await ctx.setOffline(true);
