@@ -4,6 +4,13 @@
 
 ## Aktueller Prüfstand
 
+### PPTX-Sprechernotizen und Dateiprüfung
+
+Der [Integrationslauf der XLSX-Layoutkopie](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52804324427) bestand. LibreOfficeDev Calc las die geteilten und direkt gespeicherten Zeichenfolgen aus den beiden Layoutkopien und berechnete die Formel der Testdatei neu.
+
+Der PPTX-Dialog erlaubt die Bearbeitung bestehender, nicht gesperrter Notiztexte. Die Testdatei ordnet Folie eins der zweiten Notizdatei zu. Nach der Änderung, dem Folienwechsel und dem Download über Strg+S prüfte Chromium die Zuordnung erneut. python-pptx bestätigte den fetten Textabschnitt, den unveränderten zweiten Absatz und die Folienreihenfolge. Außer der Folienliste und einer Notizdatei waren alle ursprünglichen ZIP-Einträge bytegleich. Die Gegenprobe mit `python3 suite-030/impress_check.py` bestätigte die Zuordnung in ODP und die Abwesenheit der Sprechernotizen in der von Impress erzeugten PDF-Datei. Geprüft wurde lokal unter Linux mit synthetischen Dateien. Neue Notizenseiten, interaktive Felder und die vollständige Notizenansicht sind offen.
+
+
 ### XLSX-Kopie mit Originallayout
 
 Der [Integrationslauf für ODS](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52803506297) bestand in Chromium, Firefox und WebKit. Die anschließende Erweiterung des XLSX-Layoutexports übernimmt Änderungen an bestehenden einfachen Textzellen. Der Browser prüft den Originaleintrag und die Verwendungen derselben Zeichenfolge auf allen Blättern, bevor er ihn ersetzt. Bei mehreren Verweisen bleiben die nicht bearbeiteten Zellen erhalten. Die Kopie enthält weiterhin die übrigen Originaldaten und ist nicht zur Entfernung vertraulicher Informationen geeignet.

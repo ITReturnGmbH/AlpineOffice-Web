@@ -74,6 +74,13 @@ if argv[1]=='generate':
     page=deck.slides.add_slide(deck.slide_layouts[1])
     page.shapes.title.text='Übersicht'
     deck.save(root/'input.pptx')
+    # Assign the second slide's notes first. The part numbers then differ
+    # from the slide positions and catch code that guesses the relationship.
+    deck.slides[1].notes_slide.notes_text_frame.text='Zweiter Vortrag'
+    notes=deck.slides[0].notes_slide.notes_text_frame
+    notes.text='Erster Vortrag\nNur intern'
+    notes.paragraphs[0].runs[0].font.bold=True
+    deck.save(root/'notes.pptx')
     book=Workbook()
     sheet=book.active
     sheet.title='Mengen'
@@ -251,6 +258,20 @@ elif argv[1]=='verify':
                 assert source.read(entry)==changed.read(entry),entry
             assert source.read(entry)==restored.read(entry),entry
     print('PASS slide reordering, geometry, untouched media and exact part restoration')
+    notes_source=Presentation(root/'notes.pptx')
+    note_part=str(notes_source.slides[0].notes_slide.part.partname).lstrip('/')
+    assert note_part=='ppt/notesSlides/notesSlide2.xml'
+    notes_copy=Presentation(root/'notes-copy.pptx')
+    assert [s.shapes.title.text for s in notes_copy.slides]==['Übersicht','Alpen & Täler']
+    assert notes_copy.slides[0].notes_slide.notes_text_frame.text=='Zweiter Vortrag'
+    note_frame=notes_copy.slides[1].notes_slide.notes_text_frame
+    assert note_frame.text=='Grüße <Team> & Gäste\nNur intern'
+    assert note_frame.paragraphs[0].runs[0].font.bold
+    with ZipFile(root/'notes.pptx') as source, ZipFile(root/'notes-copy.pptx') as output:
+        for entry in source.namelist():
+            if entry not in ['ppt/presentation.xml',note_part]:
+                assert source.read(entry)==output.read(entry),entry
+    print('PASS speaker notes, mismatched part numbers, preserved formatting and exact slide parts')
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'

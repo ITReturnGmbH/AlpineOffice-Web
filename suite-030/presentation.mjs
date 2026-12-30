@@ -41,6 +41,48 @@ export async function writePresentation(name,pages){
  download(name+'.pptx',new Blob([bytes],{type:mime}));
 }
 
+const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
+const children=(node,ns,tag)=>Array.from(node?.children??[]).filter(n=>n.namespaceURI===ns&&n.localName===tag);
+const first=(node,ns,tag)=>children(node,ns,tag)[0];
+
+// Follow each slide's own relationship, independent of file numbering or
+// presentation order. Page numbers, slide thumbnails and headers are fields,
+// not editable note text.
+async function speakerNotes(zip,read,slidePath,used){
+ const linksPath=slidePath.replace('slides/','slides/_rels/')+'.rels';
+ if(!zip.file(linksPath))return;
+ const links=await read(linksPath);
+ const refs=Array.from(links.getElementsByTagNameNS('*','Relationship'))
+  .filter(link=>link.getAttribute('Type')===relations+'/notesSlide');
+ if(!refs.length)return;
+ const target=refs[0].getAttribute('Target');
+ const match=/^(?:\.\.\/|\/ppt\/)(notesSlides\/notesSlide\d+\.xml)$/.exec(target);
+ if(refs.length!==1||!match||refs[0].getAttribute('TargetMode')==='External')
+  throw Error('Notizen können keiner eindeutigen Folie zugeordnet werden.');
+ const path='ppt/'+match[1];
+ if(used.has(path))throw Error('Mehrere Folien verweisen auf dieselben Notizen.');
+ used.add(path);
+ const xml=await read(path),root=xml.documentElement;
+ if(root.namespaceURI!==presentation||root.localName!=='notes')throw Error('Ungültige Notizenseite.');
+ const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
+ const runs=[];
+ for(const shape of children(tree,presentation,'sp')){
+  const props=first(shape,presentation,'nvSpPr');
+  const ph=first(first(props,presentation,'nvPr'),presentation,'ph');
+  if(ph?.getAttribute('type')!=='body')continue;
+  const locks=first(first(props,presentation,'cNvSpPr'),drawing,'spLocks');
+  if(['noTextEdit','noSelect'].some(k=>['1','true'].includes(locks?.getAttribute(k))))continue;
+  const body=first(shape,presentation,'txBody');
+  for(const para of children(body,drawing,'p')){
+   for(const run of children(para,drawing,'r')){
+    const text=first(run,drawing,'t');
+    if(text)runs.push(text);
+   }
+  }
+ }
+ return {path,xml,runs,dirty:false};
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'ppt/presentation.xml');
@@ -53,7 +95,6 @@ export async function editPresentation030(file){
  const rels=await read('ppt/_rels/presentation.xml.rels');
  const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
   link=>[link.getAttribute('Id'),link.getAttribute('Target')]));
- const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
  const list=Array.from(manifest.documentElement.children).find(el=>el.namespaceURI===presentation&&el.localName==='sldIdLst');
  const ids=Array.from(list?.children||[]).filter(el=>el.namespaceURI===presentation&&el.localName==='sldId');
  const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
@@ -70,11 +111,12 @@ export async function editPresentation030(file){
   usedPaths.add(path);
   const xml=await read(path);
   const runs=Array.from(xml.getElementsByTagNameNS(drawing,'t'));
-  if((total+=runs.length)>5000)throw Error('Mehr als 5000 Textabschnitte.');
-  slides.push({id,path,xml,runs,dirty:false});
+  const notes=await speakerNotes(zip,read,path,usedPaths);
+  if((total+=runs.length+(notes?.runs.length??0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
+  slides.push({id,path,xml,runs,notes,dirty:false});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
- const changed=()=>reordered()||slides.some(slide=>slide.dirty);
+ const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty);
  // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
@@ -82,7 +124,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Textabschnitte im Originalformat. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Textabschnitte und vorhandene Sprechernotizen im Originalformat. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -121,18 +163,31 @@ export async function editPresentation030(file){
    slide.dirty=true;status.textContent='Ungesicherte Position';
   });
   if(positions)fields.append(positions);
-  slide.runs.forEach((node,i)=>{
-   const label=document.createElement('label'),input=document.createElement('input');
-   label.textContent='Text '+(i+1);input.value=node.textContent;
-   input.oninput=()=>{node.textContent=input.value;slide.dirty=true;select.selectedOptions[0].textContent=title(slide,select.selectedIndex);status.textContent='Ungesicherte Änderung';};
-   label.append(input);fields.append(label);
-  });
+  function editRuns(part,caption){
+   part.runs.forEach((node,i)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.textContent=caption+' '+(i+1);input.value=node.textContent;
+    input.oninput=()=>{
+     node.textContent=input.value;part.dirty=true;
+     if(part===slide)select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
+     status.textContent='Ungesicherte Änderung';
+    };
+    label.append(input);fields.append(label);
+   });
+  }
+  editRuns(slide,'Text');
+  if(slide.notes?.runs.length){
+   const heading=document.createElement('h3');
+   heading.textContent='Sprechernotizen';
+   fields.append(heading);
+   editRuns(slide.notes,'Notiz');
+  }
  }
  select.onchange=render;
  save.onclick=async()=>{
   save.disabled=true;nav.inert=true;fields.inert=true;
   try{
-   for(const {path,xml,dirty} of slides){
+   for(const {path,xml,dirty} of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
     if(!dirty)continue;
     const source=new XMLSerializer().serializeToString(xml);
     parseXml(source);zip.file(path,source);
@@ -149,6 +204,12 @@ export async function editPresentation030(file){
    status.textContent='Download angefordert. Bitte die Kopie vor dem Schließen prüfen.';
   }catch(error){status.textContent=error.message;}
   finally{save.disabled=false;nav.inert=false;fields.inert=false;}
+ };
+ dialog.onkeydown=event=>{
+  if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='s'){
+   event.preventDefault();event.stopPropagation();
+   if(!event.repeat&&!save.disabled)save.click();
+  }
  };
  function exit(){
   if(!save.disabled&&(!changed()||confirm('Schließen? Änderungen sind nur in heruntergeladenen Kopien enthalten.')))dialog.close();

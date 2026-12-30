@@ -3,6 +3,8 @@ from pathlib import Path
 import os
 import subprocess
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
 import pymupdf
 
@@ -17,7 +19,7 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
     env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'pdf', '--outdir', target,
-                    *(results / (key+'.pptx') for key in expected)],
+                    *(results / (key+'.pptx') for key in expected), results/'notes-copy.pptx'],
                    check=True, timeout=240, env=env)
     for key, geometry in expected.items():
         with pymupdf.open(target / (key+'.pdf')) as pdf:
@@ -29,3 +31,19 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
             # 914400 EMU/inch divided by 72 PDF points/inch.
             assert all(abs(n-u/12700)<1 for n,u in zip(actual,geometry)), (key,actual)
             print('PASS Impress rendered image position and size', key)
+    with pymupdf.open(target/'notes-copy.pdf') as pdf:
+        assert len(pdf)==2
+        text = [page.get_text() for page in pdf]
+        assert 'Übersicht' in text[0] and 'Alpen & Täler' in text[1], text
+        assert not any(term in ''.join(text) for term in ('Zweiter Vortrag', 'Grüße', 'Nur intern'))
+    subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
+                    '--headless', '--convert-to', 'odp', '--outdir', target,
+                    results/'notes-copy.pptx'], check=True, timeout=240, env=env)
+    with ZipFile(target/'notes-copy.odp') as odp:
+        document = ET.fromstring(odp.read('content.xml'))
+    pages = document.findall('.//{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}page')
+    notes = [''.join(page.find('{urn:oasis:names:tc:opendocument:xmlns:presentation:1.0}notes').itertext())
+             for page in pages]
+    assert len(notes)==2 and 'Zweiter Vortrag' in notes[0] and 'Grüße' not in notes[0], notes
+    assert 'Grüße <Team> & Gäste' in notes[1] and 'Nur intern' in notes[1] and 'Zweiter Vortrag' not in notes[1], notes
+    print('PASS Impress associates speaker notes with reordered slides and excludes them from PDF')
