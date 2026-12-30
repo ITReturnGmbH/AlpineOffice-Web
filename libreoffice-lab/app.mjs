@@ -211,8 +211,18 @@ async function deleteAtCaret(direction){
   const changedIndices=old.map((v,i)=>v!==changed[i]?i:-1).filter(i=>i>=0);
   if(changed.length!==old.length||changedIndices.length!==1||
      !isSingleDeletion(old[changedIndices[0]],changed[changedIndices[0]])||
-     objectSignature(before)!==objectSignature(after))
-   throw Error('Cursor-Löschung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
+     objectSignature(before)!==objectSignature(after)){
+   const diagnostic={
+    originalParagraphs:old.length,afterParagraphs:changed.length,
+    changedParagraphs:changedIndices.length,
+    firstChanged:changedIndices[0]??-1,
+    beforeLength:changedIndices.length===1?old[changedIndices[0]].length:null,
+    afterLength:changedIndices.length===1?changed[changedIndices[0]].length:null,
+    selectedLength:typeof result?.data?.selected==='string'?result.data.selected.length:null,
+    sameObjects:objectSignature(before)===objectSignature(after)
+   };
+   throw Error('Cursor-Löschung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert. Diagnose: '+JSON.stringify(diagnostic));
+  }
   const next=await inspect(modified,state.format,state.page);
   remember();state.bytes=copy(modified);show(next);
   status('Native Cursor-Löschung verifiziert.');

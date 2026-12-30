@@ -15,9 +15,30 @@ try{
  await page.waitForFunction(()=>document.querySelector('#file').disabled===false||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
  assert.match(await page.locator('#status').innerText(),/bereit/);
  console.log('PASS native WASM initialization');
- await page.locator('#file').setInputFiles(out+'/fixture.odt');
- await page.waitForFunction(()=>!document.querySelector('#canvas').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'));
- assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ // The 240 MB LibreOfficeKit cold start occasionally wedges in the upstream
+ // WASM document loader. Retry this initial fixture load at most once in a
+ // fresh browser document; any repeat failure remains a hard CI failure.
+ let fixtureLoaded=false;
+ for(let attempt=0;attempt<2&&!fixtureLoaded;attempt++){
+  if(attempt){
+   console.warn('RETRY initial native fixture load after a stalled upstream LOK document open');
+   await page.reload();
+   await page.getByRole('button',{name:'LibreOffice-Technologie starten'}).click();
+   await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+   assert.match(await page.locator('#status').innerText(),/bereit/);
+  }
+  await page.locator('#file').setInputFiles(out+'/fixture.odt');
+  try{
+   await page.waitForFunction(()=>!document.querySelector('#canvas').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:30000});
+   assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+   fixtureLoaded=true;
+  }catch(err){
+   const state=await page.evaluate(()=>({status:document.querySelector('#status').textContent,canvasHidden:document.querySelector('#canvas').hidden}));
+   console.error('Initial fixture load attempt '+(attempt+1)+' failed: '+JSON.stringify(state));
+   if(attempt||state.status.startsWith('Fehler:'))throw err;
+  }
+ }
+ assert.equal(fixtureLoaded,true,'Native ODT fixture did not open');
  const pixels=await page.locator('#canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===0&&v<100).length);
  assert.ok(pixels>100,'Rendered page should contain text');console.log('PASS native ODT rendering');
  async function download(format,filename){
