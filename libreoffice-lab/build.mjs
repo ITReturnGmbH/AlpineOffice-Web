@@ -4,6 +4,14 @@ import {resolve} from 'node:path';
 const root=resolve('node_modules/@matbee/libreoffice-converter'),dest=resolve('dist');
 await mkdir(dest+'/wasm',{recursive:true});await mkdir(dest+'/vendor',{recursive:true});
 for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js']){const p=root+'/wasm/'+f;if((await stat(p)).size<100)throw Error('Missing engine asset '+f);await cp(p,dest+'/wasm/'+f);}
+// The pinned Emscripten runtime creates four threads before startup. In
+// Chromium the first ODT load can synchronously wait for another thread
+// before its new worker has loaded. Keep the extra workers ready up front.
+const runtimePath=dest+'/wasm/soffice.js';
+const runtime=await readFile(runtimePath,'utf8');
+const pool='var pthreadPoolSize=4;';
+if(runtime.split(pool).length!==2)throw Error('Review Emscripten thread pool on engine upgrade');
+await writeFile(runtimePath,runtime.replace(pool,'var pthreadPoolSize=8;'));
 const worker=(await readdir(root+'/dist')).find(f=>/^browser\.worker(?:\.global)?\.js$/.test(f));
 if(!worker)throw Error('Browser worker missing');
 // Local MPL-covered worker extension for the pinned 2.7.2 package.
@@ -152,9 +160,14 @@ alpineReplaceFirst(expected,replacement,offset=0){
   return {success:true,data:{selectedLength:selected.length,editMode:l.getEditMode(p)}};
  }catch(e){return {success:false,error:"Native selection/paste: "+String(e)}}
 }`;
-await writeFile(dest+'/vendor/browser.worker.js',vendor.replace(anchor,m=>m+bridge));
+// Only start the embedded Kit. Running Emscripten's application main as
+// well can race the converter's initializeWithModule() on a fresh profile.
+const moduleStart='self.Module={mainScriptUrlOrBlob:';
+if(vendor.split(moduleStart).length!==2)throw Error('Review LibreOfficeKit startup on engine upgrade');
+const kitOnly=vendor.replace(moduleStart,'self.Module={noInitialRun:true,mainScriptUrlOrBlob:');
+await writeFile(dest+'/vendor/browser.worker.js',kitOnly.replace(anchor,m=>m+bridge));
 
 for(const f of ['index.html','style.css'])await cp(f,dest+'/'+f);
 await build({entryPoints:['app.mjs'],bundle:true,format:'esm',platform:'browser',outfile:dest+'/app.js'});
-await writeFile(dest+'/ENGINE-NOTICE.txt','Experimental integration: LibreOffice technology, MPL-2.0 and third-party licenses; @matbee/libreoffice-converter 2.7.2 (MPL-2.0). Source: https://github.com/LibreOffice/core and https://github.com/matbeedotcom/libreoffice-document-converter. Not a distribution-ready build; full corresponding source and bundled dependency notices must be audited before release.\n');
+await writeFile(dest+'/ENGINE-NOTICE.txt','Experimental integration: LibreOffice technology, MPL-2.0 and third-party licenses; @matbee/libreoffice-converter 2.7.2 (MPL-2.0). Source: https://github.com/LibreOffice/core and https://github.com/matbeedotcom/libreoffice-document-converter. Local changes include Kit-only startup, an eight-worker Emscripten pool and editor bridge in libreoffice-lab/build.mjs. Not a distribution-ready build; full corresponding source and bundled dependency notices must be audited before release.\n');
 console.log('Engine assets bundled for local test only.');
