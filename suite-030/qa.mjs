@@ -466,11 +466,16 @@ try{
  await start('Slides');
  await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');
  await label('Folientitel').fill('Zweite');await label('Inhalt').fill('Grüße aus Österreich\nBudget 50 €');await label('Sprechernotizen').fill('Sprechertext');
+ await click('Hintergrund');
+ await page.locator('#modal input[type=color]').fill('#ffffff');
+ await click('Bestätigen');
+ assert.equal(await label('Folientitel').evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
  phase='Slide presentation';
  await click('Präsentieren');
  const stage=page.locator('.present-dialog .presentation');
  const slideTitle=stage.locator('h2');
  await stage.waitFor();
+ assert.equal(await slideTitle.evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
  assert.equal(await slideTitle.innerText(),'Zweite');
  assert.ok(!(await stage.innerText()).includes('Sprechertext'));
  await page.keyboard.press('Home');
@@ -510,6 +515,10 @@ try{
  await stage.waitFor({state:'hidden'});
  assert.equal(await label('Sprechernotizen').inputValue(),'Sprechertext');
  console.log('PASS presentation keyboard, private notes and fullscreen fallback');
+ await click('Datei');await save('Folien (.html)','slides.html');
+ const html=await readFile(root+'slides.html','utf8');
+ assert.match(html,/color:#000000;background:#ffffff/i);
+ assert.ok(!html.includes('Sprechertext'));
  await click('Datei');await save(/PowerPoint/,'new.pptx');
  await click('Datei');await save('Folien als PDF (.pdf)','slides.pdf');
  const pdfErrors=await page.evaluate(async()=>{

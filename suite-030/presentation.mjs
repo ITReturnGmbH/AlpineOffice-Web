@@ -1,3 +1,4 @@
+import {slideInk} from './slide-color.js';
 import {positionPanel} from './slide-position.js';
 import JSZip from './jszip.min-Brn995oq.js';
 import {readOfficePackage,parseXml} from './archive.js';
@@ -32,7 +33,7 @@ export async function writePresentation(name,pages){
  for(const page of pages){
   const slide=deck.addSlide();
   slide.background={color:page.color.slice(1)};
-  const options={x:0.8,w:11.7,color:'FFFFFF',margin:0,fit:'shrink',valign:'top'};
+  const options={x:0.8,w:11.7,color:slideInk(page.color).slice(1),margin:0,fit:'shrink',valign:'top'};
   slide.addText(page.title,{...options,y:0.6,h:1.4,fontSize:38,bold:true});
   slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
   if(page.notes)slide.addNotes(page.notes);

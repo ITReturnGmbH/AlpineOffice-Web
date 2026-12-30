@@ -225,7 +225,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Folienhintergründe|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Designs|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Designs|Einfarbige Folien mit automatischem Textkontrast geprüft, Designvorlagen offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vorlagen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Folienlayouts|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folienmaster|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

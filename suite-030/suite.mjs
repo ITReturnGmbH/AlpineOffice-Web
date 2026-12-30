@@ -1,3 +1,4 @@
+import {slideInk} from './slide-color.js';
 import {pastePlan,pasteCells} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
@@ -317,11 +318,7 @@ export function present030(ctx,pages,start,translate){
   title.textContent=page.title;body.textContent=page.text;
   content.scrollTop=0;
   stage.style.backgroundColor=page.color;
-  const rgb=page.color.slice(1).match(/../g)?.map(v=>parseInt(v,16)/255);
-  if(rgb?.length===3){
-   const [r,g,b]=rgb.map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
-   stage.style.color=0.2126*r+0.7152*g+0.0722*b>0.179?'#000':'#fff';
-  }
+  stage.style.color=slideInk(page.color);
   position.textContent=(index+1)+' / '+pages.length;
   const focused=document.activeElement;
   back.disabled=index===0;next.disabled=index===pages.length-1;

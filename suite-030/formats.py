@@ -345,15 +345,25 @@ elif argv[1]=='verify':
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'
+    assert str(generated.slides[1].background.fill.fore_color.rgb)=='FFFFFF'
+    for slide,ink in zip(generated.slides,['FFFFFF','000000']):
+        colors=[str(run.font.color.rgb) for shape in slide.shapes for para in shape.text_frame.paragraphs for run in para.runs]
+        assert set(colors)=={ink},colors
     png=Image.open(root/'drawing.png').convert('RGBA')
     assert png.size==(1800,1200) and png.getbbox()
     text=check_output(['pdftotext','-enc','UTF-8',root/'slides.pdf','-']).decode().split('\f')
     assert len(text)==3 and text[0].strip()=='Alpine 030' and not text[-1].strip()
     assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
-    def render(file):
-        return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-singlefile',root/file]))).convert('RGB')
+    def render(file,page=1):
+        return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-f',str(page),'-singlefile',root/file]))).convert('RGB')
     slide=render('slides.pdf')
     assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
+    assert slide.crop((40,20,900,150)).convert('L').getextrema()[1]==255
+    bright=render('slides.pdf',2)
+    assert bright.getpixel((1,1))==(255,255,255)
+    for region in [(40,20,900,150),(40,160,900,500)]:
+        assert bright.crop(region).convert('L').getextrema()[0]==0
+    print('PASS contrasting title and body colors in PPTX and rendered PDF')
     drawing=render('drawing.pdf')
     assert drawing.size==(900,600)
     from PIL import ImageChops

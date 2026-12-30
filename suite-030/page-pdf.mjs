@@ -1,3 +1,4 @@
+import {slideInk} from './slide-color.js';
 import {PDFDocument,rgb} from './es-CxuTjUz9.js';
 import {download} from './presentation.js';
 
@@ -15,7 +16,7 @@ export async function drawingPdf(title,png){
 
 // Keep the full text selectable. Measure before painting and refuse a partial
 // download if the text cannot fit even at the minimum readable font size.
-function textBlock(page,font,text,top,height,preferred){
+function textBlock(page,font,text,top,height,preferred,ink){
  if(!text)return;
  if(text.length>10000)throw Error('Zu viel Text für eine Folie.');
  const paragraphs=text.replace(/\r\n?/g,'\n').replaceAll('\t','    ').split('\n');
@@ -35,7 +36,7 @@ function textBlock(page,font,text,top,height,preferred){
   }
   if(lines.length*size*1.25>height||lines.some(l=>font.widthOfTextAtSize(l,size)>840))continue;
   lines.forEach((line,i)=>{
-   if(line)page.drawText(line,{font,size,x:60,y:540-top-size-i*size*1.25,color:rgb(1,1,1)});
+   if(line)page.drawText(line,{font,size,x:60,y:540-top-size-i*size*1.25,color:ink});
   });
   return;
  }
@@ -57,12 +58,12 @@ export async function slidesPdf(title,slides){
     if(!/[\r\n\t]/.test(char)&&!supported.has(char.codePointAt(0)))
      throw Error('Zeichen „'+char+'“ fehlt in der PDF-Schrift.');
    }
-   if(!/^#[\da-f]{6}$/i.test(slide.color))throw Error('Ungültige Folienfarbe.');
+   const ink=slideInk(slide.color)==='#000000'?rgb(0,0,0):rgb(1,1,1);
    const color=rgb(...slide.color.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255));
    const page=pdf.addPage([960,540]);
    page.drawRectangle({x:0,y:0,width:960,height:540,color});
-   textBlock(page,font,slide.title,34,112,38);
-   textBlock(page,font,slide.text,160,346,22);
+   textBlock(page,font,slide.title,34,112,38,ink);
+   textBlock(page,font,slide.text,160,346,22,ink);
   }catch(error){throw Error('Folie '+(index+1)+' – '+error.message);}
  }
  await savePdf(title,pdf);

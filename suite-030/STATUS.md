@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Textkontrast auf Folien
+
+Eine weiße Hintergrundfarbe machte den weißen Text bisher im Editor und in Exporten unsichtbar. Chromium prüft jetzt die Textfarbe im Editor und beim Präsentieren sowie die Farbangabe im HTML-Export. python-pptx las weiße Schrift auf der dunkelblauen und schwarze auf der weißen Folie. Die mit Poppler gerenderten PDF-Seiten zeigten ebenfalls weiße und schwarze Textpixel auf den jeweiligen Hintergründen. Das betrifft native Projekte mit deckender Hintergrundfarbe. Importierte Präsentationen wurden dabei nicht umgefärbt.
+
 ### Zwischenablage in Calc
 
 In Chromium fügte Strg+V einen tabgetrennten Bereich in B2 bis C3 ein. Die Kennung 00123 und der Text =1+2 blieben unverändert. Abbrechen erhielt die Werte. Nach Bestätigung ließ sich der gesamte Bereich in einem Schritt zurücksetzen und wiederherstellen. Der Versuch, rechts von Z2 weitere Spalten einzufügen, wurde vollständig abgelehnt. Die Firefox- und WebKit-Tests simulieren das Einfügeereignis. Die native Zwischenablage auf diesen Plattformen bleibt zu prüfen.
