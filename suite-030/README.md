@@ -78,6 +78,8 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 
 ## Office-Import und Grenzen
 
+Writer vergleicht bei DOCX, DOTX und ODT die Anzahl der Bildverweise im Hauptteil mit der Anzahl der übernommenen Bilder. Bei einer Abweichung nach unten kann die unvollständige Kopie verworfen oder ausdrücklich geöffnet werden. Der Vergleich prüft weder Bildidentität noch Kopf- und Fußzeilen oder alle alternativen Darstellungen. Bei einem nicht lesbaren Bild im Editor werden DOCX, DOTX, ODT, HTML und der direkte PDF-Download gestoppt. Das Bild vor einem erneuten Versuch ersetzen oder löschen. Die ursprüngliche Datei separat aufbewahren.
+
 HTML-Exporte von Writer und Slides sind eigenständig. Der Test `node html-export.mjs` benötigt die von `formats.py generate` erstellten Eingaben und eine laufende Testsuite auf Port 4181. Er stellt die heruntergeladenen Inhalte offline dar und kontrolliert Bild, Text sowie die Richtlinien für Skripte und externe Ressourcen. Benutzeraktivierte Verweise können weiterhin das Dokument verlassen.
 
 Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.

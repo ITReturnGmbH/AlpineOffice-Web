@@ -82,9 +82,14 @@ if argv[1]=='generate':
     doc.add_picture(image,width=WordInches(1))
     doc.add_paragraph('Ende März')
     doc.save(root/'rich-writer.docx')
-    with ZipFile(root/'rich-writer.docx') as source,ZipFile(root/'broken-picture.docx','w') as copy:
-                    for part in source.infolist():
-                                    copy.writestr(part,b'broken' if part.filename.startswith('word/media/') else source.read(part))
+    with ZipFile(root/'rich-writer.docx') as source:
+        for mode in ('broken','missing'):
+            with ZipFile(root/(mode+'-picture.docx'),'w') as copy:
+                for part in source.infolist():
+                    media=part.filename.startswith('word/media/')
+                    if media and mode=='missing':
+                        continue
+                    copy.writestr(part.filename,b'broken' if media else source.read(part))
     doc=Document()
     im=BytesIO()
     Image.new('RGB',(90,65),'navy').save(im,format='PNG')

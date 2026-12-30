@@ -5,7 +5,7 @@ import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport,readTypography} from './workbook.js';
-import {download,officeArchive,writePresentation} from './presentation.js';
+import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
 export {editPresentation030} from './presentation.js';
 
 function button(title,action,report){
@@ -36,10 +36,25 @@ export function rename030(sheets,index,value,ctx,draw){
  ctx.change();draw();
 }
 
-export async function writerBytes030(file,part){
+export async function importWriter030(file,part,parse,sanitize){
  const bytes=await file.arrayBuffer();
- await officeArchive(new Uint8Array(bytes),part);
- return bytes;
+ const zip=await officeArchive(new Uint8Array(bytes),part);
+ // Compare visible picture references, not media files. Multiple occurrences
+ // can share the same source. Avoid counting the fallback of an OOXML choice.
+ const xml=parseXml(await zip.file(part).async('text'));
+ const odt=part==='content.xml';
+ const pictures=odt?['image']:['blip','imagedata'];
+ const expected=pictures.flatMap(tag=>Array.from(xml.getElementsByTagNameNS('*',tag)))
+  .filter(node=>!node.closest('Fallback')&&!node.closest('del')).length;
+ const data=await parse(bytes);
+ data.html=sanitize(data.html);
+ if(expected){
+  const template=document.createElement('template');
+  template.innerHTML=data.html;
+  const found=template.content.querySelectorAll('img[src]').length;
+  if(found<expected&&!confirm('Nicht alle Bilder wurden übernommen ('+found+' von '+expected+'). Trotzdem als unvollständige Kopie öffnen? Das Original bleibt unverändert.'))return null;
+ }
+ return data;
 }
 
 export async function openSheet030(file,name,parse,open){

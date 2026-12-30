@@ -71,8 +71,10 @@ patch('Alle automatischen Wiederherstellungspunkte löschen?', 'Alle automatisch
 patch('Bis zu drei Writer-Sicherungen (je 4 MB)','Bis zu drei Projektstände (je 4 Millionen Zeichen)')
 patch('xlsx`,Xn)', 'xlsx,.pptx,.ods`,Xn)')
 patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(t.name))return editPresentation030(t);if(/\\.ods$/i.test(t.name))return openOds(t,n,Q);if(/\\.pdf$/i.test(t.name))')
-patch('const data=await importOdt(await t.arrayBuffer())','const data=await importOdt(await writerBytes030(t,"content.xml"))')
-patch('r=await e(await t.arrayBuffer());r.html=G(r.html)','r=await e(await writerBytes030(t,"word/document.xml"));r.html=G(r.html)')
+patch('const data=await importOdt(await t.arrayBuffer());data.html=G(data.html);',
+      'const data=await importWriter030(t,"content.xml",importOdt,G);if(!data)return;')
+patch('r=await e(await t.arrayBuffer());r.html=G(r.html),await Q(`writer`,n,r)',
+      'r=await importWriter030(t,"word/document.xml",e,G);if(!r)return;await Q(`writer`,n,r)')
 patch('await Q(`calc`,n,e(await t.arrayBuffer())),Z(h(`XLSX als Kopie importiert.', 'if(!await openSheet030(t,n,e,Q))return;Z(h(`XLSX als Kopie importiert.')
 patch('Z(h(`XLSX als Kopie importiert. Formatierungen und Diagramme werden nicht übernommen.',
       'Z(h(`XLSX als Datenkopie importiert. Nur ausgewählte Zahlen- und Schriftformate bleiben erhalten.')
@@ -189,7 +191,7 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
-code='import {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

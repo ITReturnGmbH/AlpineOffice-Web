@@ -6,7 +6,9 @@
 
 ### Längere Writer-Dokumente und beschädigte Bilder
 
-Vor der Korrektur erzeugte der Haupteditor aus einem DOCX mit defektem PNG ein PDF ohne das Bild. Der Direktexport prüft jetzt alle enthaltenen Bilder vor der Seiteneinteilung. Bei einem Dekodierungsfehler nennt Writer die Bildnummer im Abschnitt und bricht ohne Download ab. Die Prüfung umfasst Bilder, die nach dem Import im Editor vorhanden sind. Beim Import bereits übersprungene Objekte bleiben ein gesondertes Risiko.
+Bei einem fehlenden Medieneintrag im DOCX legte Writer bisher trotz Bildverlust eine lokale Kopie an. Der [Vergleich beim Import](README.md#office-import-und-grenzen) erkennt in der Probe null von einem erwarteten Bild. Chromium prüfte Abbruch ohne neuen Eintrag sowie bewusstes Öffnen mit vollständigem Schlussabsatz. Eine solche Kopie enthält das fehlende Bild auch nach erneutem Speichern nicht.
+
+Vor der Korrektur erzeugte der Haupteditor aus einem DOCX mit defektem PNG ein PDF ohne das Bild. Der Direktexport prüft jetzt alle enthaltenen Bilder vor der Seiteneinteilung. Bei einem Dekodierungsfehler nennt Writer die Bildnummer im Abschnitt und bricht ohne Download ab. Die Prüfung umfasst Bilder, die nach dem Import im Editor vorhanden sind.
 
 Auch ODT meldete Erfolg trotz des defekten Bilds. DOCX und DOTX brachen mit einer englischen Browsermeldung ab. Writer prüft jetzt auch für diese drei Formate und HTML den für die Ausgabe vorgesehenen Inhalt. In Chromium stoppte jeder der fünf Downloads mit einer konkreten Fehlermeldung. Nach dem Löschen per Entf bestätigte odfpy den vollständigen Text und die vier Tabellenzellen in der ODT-Kopie.
 

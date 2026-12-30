@@ -13,8 +13,11 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- let cancelSheet=false;
+ let cancelSheet=false,cancelPicture=false;
+ const pictureWarning='Nicht alle Bilder wurden übernommen';
+ const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
  page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+  cancelPicture&&d.message().startsWith(pictureWarning)||
   cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
  const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
@@ -982,6 +985,21 @@ try{
  }
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
  {
+  phase='Missing Writer picture';
+  assert.deepEqual(warnings,[]);
+  cancelPicture=true;
+  const warning=page.waitForEvent('dialog',d=>d.message().startsWith(pictureWarning));
+  await open('missing-picture.docx');
+  assert.match((await warning).message(),/0 von 1/);
+  await page.reload();
+  assert.equal(await page.getByText('missing-picture',{exact:true}).count(),0);
+  cancelPicture=false;
+  await open('missing-picture.docx');
+  const copy=page.locator('article.paper[contenteditable]').first();
+  assert.match(await copy.innerText(),/Ende März/);
+  assert.equal(await copy.locator('img').count(),0);
+  assert.equal(warnings.length,2);
+  console.log('PASS missing Writer picture prompts before opening a partial copy');
   phase='Damaged Writer picture';
   await open('broken-picture.docx');
   const article=page.locator('article.paper[contenteditable]').first();
