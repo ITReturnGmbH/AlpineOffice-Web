@@ -153,13 +153,46 @@ function workbookHistory(ctx,view,tool){
    if(cost>historyLimit||stack.length-i>40){stack.splice(0,i+1);break;}
   }
  }
- ctx.change=()=>{
+ // Save each completed input even while the user stays in the cell.
+ // Coalesce the session in the workbook history. Native textarea undo
+ // remains available while typing. Recalculate once typing has settled.
+ let editing=null,refreshTimer,initial;
+ view.body.addEventListener('focusin',event=>{
+  if(!event.target.matches('.sheet textarea,.formula textarea'))return;
+  const sheet=sheets[view.sheetIndex()],key=view.activeCell();
+  initial={field:event.target,raw:sheet.cells[key]??'',literal:sheet.textCells?.[key]};
+ });
+ ctx.change=editor=>{
   const data=snapshot();
   if(data!==prior){
-   push(undo,{data:prior,index:view.sheetIndex()});redo.length=0;prior=data;
+   if(!editor||editing!==editor)push(undo,{data:prior,index:view.sheetIndex()});
+   editing=editor??null;
+   redo.length=0;prior=data;
   }
   persist();
  };
+ function edited(event){
+  const field=event.target;
+  if(!field.matches('.sheet textarea,.formula textarea')||event.isComposing||
+     document.activeElement!==field)return;
+  // Local textarea undo must also restore imported literal types and CRLF.
+  const restored=initial?.field===field&&initial.raw.replace(/\r\n?/g,'\n')===field.value;
+  view.editCell(restored?initial.raw:field.value,field,restored&&initial.literal);
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{
+   if(view.body.isConnected)view.refreshCells();
+  },250);
+ }
+ view.body.addEventListener('input',edited);
+ view.body.addEventListener('compositionend',edited);
+ view.body.addEventListener('focusout',event=>{
+  if(initial?.field===event.target)initial=null;
+  if(editing!==event.target)return;
+  clearTimeout(refreshTimer);
+  editing=null;
+  if(undo.at(-1)?.data===prior)undo.pop();
+  view.refreshCells();
+ });
  const cellField=key=>view.body.querySelector('.sheet textarea[aria-label="'+key+'"]');
  let selected=null,block=null;
  function clearSelection(){

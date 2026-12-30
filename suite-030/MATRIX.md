@@ -130,9 +130,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellen kopieren|Werte zwischen Blättern und Strg+C als TSV geprüft, Formelübernahme offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen ausschneiden|Bereiche gegen versehentliches Löschen gesperrt, Verschieben offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, interne Formatübernahme offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Rückgängig und Wiederholen|Zelländerung geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rückgängig und Wiederholen|Fortlaufende Eingabe, Zellbereiche und Strukturänderungen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Suchen und Ersetzen|Suche implementiert, Ersetzen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Formelleiste|Mehrzeilige Eingabe und Übernahme geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Formelleiste|Mehrzeilige Eingabe und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

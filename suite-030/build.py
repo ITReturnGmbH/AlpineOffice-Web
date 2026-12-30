@@ -85,6 +85,11 @@ patch('f=e(`input`,{"aria-label":h(`Formelleiste`)', 'f=e(`textarea`,{rows:1,"ar
 patch('let i=r+t,a=e(`input`,{"aria-label":i', 'let i=r+t,a=e(`textarea`,{rows:1,wrap:"off","aria-label":i')
 # Compare DOM-normalized text before changing literal flags or raw CRLF data.
 patch('e!==(t[o]||``)&&(s().textCells',r'e!==(t[o]||``).replace(/\r\n?/g,"\n")&&(s().textCells')
+# Commit text without waiting for blur. Keep the active editor's native
+# selection and defer grid-wide formula rendering during a typing burst.
+patch('function g(e){let t=s().cells;', 'function g(e,editor,literal){let t=s().cells;')
+patch('s().textCells&&delete s().textCells[o],e?t[o]=e:delete t[o]', 'literal?(s().textCells??={})[o]=true:s().textCells&&delete s().textCells[o],e?t[o]=e:delete t[o]')
+patch('f.value=e,r.change(),m())}f.addEventListener', 'editor!==f&&(f.value=e),r.change(editor),!editor&&m())}f.addEventListener')
 patch('f.addEventListener(`change`,()=>g(f.value))','f.addEventListener(`blur`,()=>g(f.value))')
 patch('e.key===`Enter`&&(e.preventDefault(),f.blur())','!e.isComposing&&e.keyCode!==229&&!e.altKey&&e.key===`Enter`&&(e.preventDefault(),f.blur())')
 patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.keyCode===229||e.altKey||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
@@ -92,7 +97,7 @@ patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:(
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
 # the grid and print copy, including evaluated formula results.
-patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,sheetIndex:()=>a')
+patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,editCell:g,refreshCells:m,sheetIndex:()=>a')
 patch('function m(){for(let[e,t]of p)document.activeElement!==t&&(t.value=nn(c(e)))',
       'function m(){numberTools.sync();for(let[e,t]of p)document.activeElement!==t&&(t.value=showNumber(s(),e,c(e),nn))')
 patch('o=i,d.textContent=i,a.value=f.value=s().cells[i]', 'o=i,numberTools.sync(),d.textContent=i,a.value=f.value=s().cells[i]')

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Speichern während der Eingabe in Calc
+
+Vor der Korrektur zeigte die aktive Zelle B3 „Entwurf Ö“ und der Status „Lokal gespeichert“. Nach dem Neuladen war B3 leer. Jetzt stößt jede abgeschlossene Eingabe im Raster und in der Formelleiste die lokale Speicherung an. Der Chromium-Test wartet auf die Bestätigung, prüft den Fokus und lädt ohne vorherigen Zellwechsel neu. B3 und die Formel in A1 blieben erhalten. Ein mehrstelliges Ergänzen der Formel ließ sich in einem Schritt rückgängig machen und wiederholen. Die Rückkehr zum ursprünglichen Text =1+2 einer CSV-Zelle erhielt dessen Texttyp auch nach erneutem Laden.
+
+Die neue Prüfung gilt nach Abschluss der lokalen Transaktion. Laufende Eingabekompositionen auf echten Mobilgeräten und die Schreiblast bei großen Arbeitsmappen bleiben zu prüfen.
+
 ### Bereichsauswahl und Kopieren in Calc
 
 Der Chromium-Test markiert B2 bis D2 in umgekehrter Richtung per Umschalt+Klick. Strg+C liefert geschützten tabgetrennten Text, Strg+X löscht keine Einzelzelle aus der Markierung. Die Übernahme in ein neues Blatt erhält 00123 und den wörtlichen Text =1+2. Rückgängig und Wiederholen erfassen den ganzen Block. Die Bereichseingabe schlägt E3 bis F3 für die Zahlenformatierung vor und überträgt das berechnete Ergebnis 14 als Wert. Auch die Auswahl Y199 bis Z200 und das Aufheben mit Esc sind geprüft.
