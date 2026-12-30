@@ -1,0 +1,23 @@
+name: AlpineOffice Calc Slides Lab (no deployment)
+on:
+  push:
+    branches: ['experimental/libreoffice-030']
+    paths: ['office-modules-lab/**', '.github/workflows/office-modules-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  module-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Calc Slides data model
+        run: node office-modules-lab/test.mjs
+      - name: Verify static preview files
+        run: |
+          test -s office-modules-lab/index.html
+          test -s office-modules-lab/app.mjs
+          test -s office-modules-lab/style.css
