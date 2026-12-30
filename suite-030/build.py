@@ -1,5 +1,6 @@
 """Build only a private web preview from a verified 0.2.13 dist."""
 import hashlib
+import ocr_check
 import json
 from pathlib import Path
 import shutil
@@ -138,6 +139,7 @@ files = ['assets/'+n for n in ('suite.js','project-storage.js','presentation.js'
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
+files.extend(ocr_check.install(assets/"pdf-tools"))
 digest = hashlib.sha256((code+sheet).encode())
 for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
     digest.update(worker.read_bytes())

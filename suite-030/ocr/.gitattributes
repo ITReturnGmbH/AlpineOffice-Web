@@ -1,0 +1,2 @@
+# Upstream notices are compared byte for byte with their published sources.
+*-LICENSE.txt -text whitespace=-trailing-space

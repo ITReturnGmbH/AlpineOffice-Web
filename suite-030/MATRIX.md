@@ -254,7 +254,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|Markierungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Formulare erstellen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Formulare ausfüllen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|OCR-Texterkennung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|OCR-Texterkennung|Lokale Sprachmodelle und fünf einzelne Wörter im Offline-Worker geprüft, Scanqualität offen|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF-Konvertierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF/A-Unterstützung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Digitale Signaturen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|

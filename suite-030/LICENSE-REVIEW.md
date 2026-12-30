@@ -12,7 +12,7 @@ Der lokale Probelauf erfasste 88 Installationen einschließlich Mehrfachinstalla
 |---|---|---|
 | LibreOffice-Konverter 2.7.2 | MPL-2.0 | Kein eigenständiger Lizenztext im Paketstamm. Für die genaue WASM-Fassung, die lokale Worker-Anpassung und alle eingebundenen Komponenten den zugehörigen Quellstand, Bezugsweg, Lizenztexte und Änderungshinweise vor Auslieferung nachweisen. |
 | JSZip 3.10.1 und 3.10.2 | MIT oder GPL-3.0-or-later | Bytegleicher Text in `licenses/jszip-LICENSE.markdown`. Unterschiedliche Abhängigkeitsstände der Labore und PDF-Werkzeuge beachten. |
-| PDF.js 5.6.205, Tesseract.js 5.1.1 | Apache-2.0 | Bytegleiche Lizenztexte. OCR-Sprachdaten DEU, ENG, POL, RON und UKR sowie mögliche NOTICE-Pflichten gesondert klären. |
+| PDF.js 5.6.205, Tesseract.js 5.1.1 | Apache-2.0 | Bytegleiche Lizenztexte. Sprachdateien separat gegen die Modellquellen geprüft. Abschließende NOTICE-Prüfung offen. |
 | PptxGenJS 3.12.0, flag-icons 7.3.2 | MIT | Bytegleiche Texte im Build. Weitere Inhalte der Bündel getrennt prüfen. |
 | qpdf-WASM-Wrapper 0.1.0 | MIT | Lizenz und THIRD_PARTY_LICENSES bytegleich. Die enthaltenen Bibliotheken einzeln zuordnen. |
 | @pdf-lib/fontkit 1.1.1 | MIT | Kein eigenständiger Text im Paketstamm gefunden. Fontkit und ausgelieferte Schriftdateien einzeln prüfen. |
@@ -73,3 +73,12 @@ Damit sind 97 der 137 eingebetteten Dateien bytegenau zugeordnet. 40 bleiben off
 Von 25 Dateien ohne eigenen Lizenztext in Name-ID 13 sind damit 19 auf Archive zurückgeführt. Offen bleiben je zwei Dateien für Alef, Frank Ruhl Hofshi und OpenSymbol. Die beiden OpenSymbol-Dateien sind identisch und nennen dieselbe Version 102.12 wie die [kanonische Quelle](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/extras/source/truetype/symbol). Das belegt keine reproduzierbare Übersetzung. Die Pflichten zur Quellenbereitstellung, insbesondere für Culmus, bleiben zu prüfen.
 
 Für den unabhängigen Vergleich alle Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 97 Schriften und 23 Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 451 Dateien und 86 Hinweispfade.
+
+
+## Sprachdateien für die Texterkennung
+
+Die fünf Pakete `@tesseract.js-data` in Version 1.0.0 nennen MIT in ihren npm-Metadaten. Für die verwendeten Sprachdaten nennen sowohl [naptha/tessdata](https://github.com/naptha/tessdata/tree/806cd9adc8c6e8abc11c782db1818c990576bebc) als auch [tessdata_best](https://github.com/tesseract-ocr/tessdata_best/tree/e9f15884bc503cf905c8a1dbbc9cb14458152628) Apache 2.0. Die Web-App enthält beide unveränderten Lizenztexte und den [Nachweis der Umwandlung](ocr/OCR-NOTICE.json) mit SHA-256 für jede Verarbeitungsstufe. In beiden geprüften Repository-Wurzelverzeichnissen war keine eigene NOTICE-Datei verzeichnet. Weitere Komponenten der OCR-Engine sind separat zu prüfen.
+
+Für Deutsch, Englisch, Polnisch, Rumänisch und Ukrainisch stimmen die Gzip-Dateien des Builds bytegenau mit dem jeweiligen npm-Paket und dem Verzeichnis `4.0.0_best_int` des Distributors überein. Die Umwandlung der fünf unkomprimierten Ausgangsdateien aus tessdata_best mit `combine_tessdata -c` in Version 5.5.0 reproduzierte alle entpackten Sprachmodelle bytegenau. Die lokale Prüfung lehnte in einem Testverzeichnis eine gekürzte Datei und ein zusätzliches Modell ab.
+
+Für die Wiederholung im gebauten Entwicklungszweig die fünf Originaldateien `deu.traineddata`, `eng.traineddata`, `pol.traineddata`, `ron.traineddata` und `ukr.traineddata` aus dem verlinkten Commit in einem Verzeichnis bereitstellen. `python3 suite-030/ocr_check.py VERZEICHNIS` arbeitet mit temporären Kopien und vergleicht auch die mitgelieferten Hinweise. Der reguläre Build prüft ohne zusätzliche Downloads Modellbestand, npm-Kopien, Prüfsummen und Lizenztexte. Das lokale Inventar zählt anschließend 454 Dateien und 89 Hinweispfade.

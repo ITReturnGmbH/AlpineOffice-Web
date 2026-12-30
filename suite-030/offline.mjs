@@ -50,5 +50,31 @@ try{
  assert.equal(await file.failure(),null);
  assert.match(file.suggestedFilename(),/\.pdf$/i);
  console.log('PASS offline Slides PDF with local font');
+ // Exercise the shipped Tesseract worker, language files and WASM while
+ // offline. No OCR model has been loaded into the worker's own cache.
+ const tools=new URL('assets/pdf-tools/',url).href;
+ await page.addScriptTag({url:tools+'tesseract.min.js'});
+ await page.evaluate(async url=>{
+  const font=new FontFace('AlpineOCR',await (await fetch(url)).arrayBuffer());
+  document.fonts.add(await font.load());
+ },tools+'DejaVuSans.ttf');
+ const samples={deu:'RECHNUNG',eng:'INVOICE',pol:'FAKTURA',ron:'FACTURA',ukr:'ДОКУМЕНТ'};
+ for(const [language,word] of Object.entries(samples)){
+  const actual=await page.evaluate(async({tools,language,word})=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=820;canvas.height=140;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.font='68px AlpineOCR';ctx.fillStyle='black';ctx.fillText(word,40,95);
+   const worker=await Tesseract.createWorker(language,1,{
+    workerPath:tools+'worker.min.js',corePath:tools+'core',langPath:tools+'lang',
+    workerBlobURL:false,cacheMethod:'none'
+   });
+   try{return (await worker.recognize(canvas)).data.text.trim();}
+   finally{await worker.terminate();}
+  },{tools,language,word});
+  assert.equal(actual,word,language+' OCR: '+actual);
+ }
+ console.log('PASS offline Tesseract worker reads five synthetic words in five languages');
  console.log('PASS offline reload, persisted Notes edit, lazy WASM, cache entries',count);
 }finally{await browser.close();}

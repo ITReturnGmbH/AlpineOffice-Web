@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Offline-Texterkennung
+
+Der lokale Chromium-Test lädt nach dem Wechsel in den Offlinebetrieb die mitgelieferte Tesseract-Bibliothek. Je ein neuer Worker verarbeitet je ein synthetisches Wort auf Deutsch, Englisch, Polnisch, Rumänisch und Ukrainisch. Alle fünf Wörter wurden korrekt erkannt. Das prüft den Betrieb der Modelle ohne Netz. Die Genauigkeit bei eingescannten Dokumenten, Layouts mit mehreren Spalten und gemischten Sprachen ist weiter offen. Die [Quellenprüfung](LICENSE-REVIEW.md#sprachdateien-für-die-texterkennung) umfasst nun auch die unveränderten Lizenztexte und den Vergleich mit den Ausgangsmodellen.
+
 ### Direkte Schriftformatierung in PPTX
 
 Der Test in Chromium setzt Fett, Kursiv und Unterstrichen für den Titel, verschiebt die Folie und prüft nach erneutem Öffnen die Eigenschaften. Eine zweite Kopie schaltet Fett und Unterstrichen aus und lässt Kursiv erben. Der erste Dateivergleich zeigte zwei zusätzliche ZIP-Verzeichniseinträge. Der Export erzeugt sie jetzt nicht mehr. python-pptx bestätigt die drei Eigenschaften und die Objektgeometrie. Die Kopien haben jeweils dieselben Einträge wie die Vorlage. Nur der Inhalt der ersten Folien-XML unterscheidet sich. Impress bestätigte die Schriftmerkmale und die Unterstreichung im PDF. Berechnete Felder und gesperrte Formen sind von der Bearbeitung ausgenommen. Freie Textauswahl und vollständige Vorlagenvorschau bleiben offen.
