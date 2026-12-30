@@ -1,35 +1,13 @@
+import {formula} from './ods-formula.js';
 import Zip from './jszip.min-Brn995oq.js';
 import {officeArchive,parseXml,download} from './presentation.js';
 
 const mime='application/vnd.oasis.opendocument.spreadsheet';
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 const office=ns+'office:1.0', table=ns+'table:1.0', text=ns+'text:1.0';
-const functions={SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',AND:'UND',OR:'ODER'};
-const english=Object.fromEntries(Object.entries(functions).map(([k,v])=>[v,k]));
 const unsupported=()=>Error('Diese ODS-Funktion oder Zellart wird noch nicht unterstützt. Die Datei bleibt unverändert.');
 const address=(col,row)=>String.fromCharCode(65+col)+(row+1);
 
-function formula(value,writing){
- if(value.length>1024||!(writing?value.startsWith('='):value.startsWith('of:=')))throw unsupported();
- const parts=value.slice(writing?1:4).toUpperCase().match(/\[\.[A-Z]\d+(?::\.[A-Z]\d+)?\]|[A-ZÄ]+(?=\s*\()|[A-Z]\d+(?::[A-Z]\d+)?|\d+(?:[.,]\d+)?|[\s\S]/g);
- if(!parts)throw unsupported();
- return (writing?'of:=':'=')+parts.map(part=>{
-  if(/^[A-ZÄ]+$/.test(part)){
-   const fn=(writing?english:functions)[part];
-   if(!fn)throw unsupported();
-   return fn;
-  }
-  if(/^[0-9]+(?:[.,][0-9]+)?$/.test(part)){
-   if(!writing&&part.includes(','))throw unsupported();
-   return part.replace(',','.');
-  }
-  if(/^[\s()+*/;=<>-]$/.test(part))return part;
-  if(writing?part.startsWith('['):!part.startsWith('['))throw unsupported();
-  const refs=(writing?part:part.slice(2,-1)).split(writing?':':':.');
-  if(!refs.every(ref=>/^[A-Z][1-9]\d{0,2}$/.test(ref)&&Number(ref.slice(1))<=200))throw unsupported();
-  return writing?'[.'+refs.join(':.')+']':refs.join(':');
- }).join('');
-}
 function repeat(node,space,key,max){
  const raw=node.getAttributeNS(space,key)??'1';
  if(!/^[1-9]\d{0,7}$/.test(raw)||Number(raw)>max)throw unsupported();
@@ -121,7 +99,7 @@ function escape(value){
  if(!value.isWellFormed()||/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(value))throw unsupported();
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 }
-function tableXml(sheet,calculate){
+function tableXml(sheet,calculate,sheets){
  const {name,cells,textCells}=sheet;
  let width=1,height=1;
  for(const key of Object.keys(cells)){
@@ -136,7 +114,7 @@ function tableXml(sheet,calculate){
    const key=address(x,y),raw=cells[key];
    if(raw===undefined){xml+='<table:table-cell/>';continue;}
    if(raw.length>32767)throw unsupported();
-   const value=calculate(cells,key,textCells);
+   const value=calculate(cells,key,textCells,sheets);
    const expr=!textCells?.[key]&&raw.startsWith('=');
    if(expr&&typeof value!=='number')throw Error(name+' · '+key+' – nur Formeln mit numerischem Ergebnis werden als ODS gespeichert.');
    const attributes=typeof value==='number'?'office:value-type="float" office:value="'+value+'"':'office:value-type="string"';
@@ -151,7 +129,7 @@ function tableXml(sheet,calculate){
 export async function writeOds(doc,calculate){
  doc={title:doc.title,data:structuredClone(doc.data)};
  const zip=new Zip();
- const content=doc.data.sheets.map(s=>tableXml(s,calculate)).join('');
+ const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets)).join('');
  zip.file('mimetype',mime,{compression:'STORE'});
  zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:of="'+ns+'of:1.2" office:version="1.2"><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
  zip.file('META-INF/manifest.xml','<manifest:manifest xmlns:manifest="'+ns+'manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="'+mime+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
@@ -162,8 +140,8 @@ export async function writeOds(doc,calculate){
   const saved=copy.sheets[index];
   if(saved.name!==sheet.name||Object.keys(saved.cells).length!==Object.keys(sheet.cells).length)throw unsupported();
   for(const key of Object.keys(sheet.cells)){
-   const original=calculate(sheet.cells,key,sheet.textCells);
-   const restored=calculate(saved.cells,key,saved.textCells);
+   const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets);
+   const restored=calculate(saved.cells,key,saved.textCells,copy.sheets);
    if(original!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');
   }
  }

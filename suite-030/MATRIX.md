@@ -157,7 +157,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Absolute Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Gemischte Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbereiche|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Bezüge zwischen Tabellenblättern|Chromium und XLSX geprüft, ODS offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Bezüge zwischen Tabellenblättern|XLSX und ODS mit vier Blättern geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Abhängigkeiten zwischen Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -198,7 +198,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|CSV importieren|Trennzeichen, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Aktives Blatt und Textschutz in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS importieren|Datenkopie getestet, wiederholte Zeilen und Textwerte|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS exportieren|Zwei Blätter, SUM und Rückimport als XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS exportieren|Bereiche, Blattverweise und Rückimport als XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

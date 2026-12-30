@@ -116,3 +116,9 @@ Die GitHub-Prüfung [f71e386](https://github.com/ITReturnGmbH/AlpineOffice-Web/a
 ## Zahlenformate in Calc
 
 Der lokale Chromium-Test importierte eine Zelle mit zwei Dezimalstellen, änderte die Genauigkeit und übertrug das Format auf einen Bereich. Einmal Rückgängig stellte die Darstellung beider Zielzellen wieder her. Nach dem Ändern der Formatierung brach der Export mit Originallayout wie vorgesehen ab. Das separat erzeugte XLSX enthielt laut openpyxl die Werte 3 und 5 mit den Masken 0.000 und 0.00%, eine Summenformel mit Euroformat und dem berechneten Wert 8 sowie den 1. Januar 2024. Die Anzeige im Browser nach erneutem Import stimmte. Tests für die Seriennummern 59 bis 61 decken den fiktiven Excel-Schalttag 1900 ab. Der Datumsmodus 1904, individuelle Masken und die Übernahme leerer formatierter Zellen bleiben offen.
+
+## Austausch mit LibreOffice Calc
+
+Der [Integrationslauf für die Zahlenformate](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52791005697) bestand unter Linux in Chromium, Firefox und WebKit. Der lokale ODS-Test mit vier Blättern bestätigte den Import einer Formel mit Apostroph im Blattnamen und einem Bereich von einer absoluten zu einer relativen Adresse. Die Änderung eines Quellwerts von 11 auf 13 erhöhte das Ergebnis von 19 auf 21. odfpy und openpyxl prüften die erzeugten Dateien unabhängig.
+
+LibreOfficeDev 26.8.0.0.alpha0 (2c87e51) öffnete zwei synthetische XLSX-Dateien und schrieb passende Werte und Formeln in ODS. Der Browser las die Blattverweise der so erzeugten ODS-Datei ein. Auch in Gegenrichtung erhielt LibreOffice bei der Konvertierung des AlpineCalc-ODS-Exports zu XLSX alle vier Blattnamen, die drei Formeln und die Werte 19, 11 und 42. Das ist eine Gegenprobe mit einer Entwicklungsversion unter Linux. Die Prüfung mit stabilen Office-Versionen, realen Arbeitsmappen und Microsoft Excel bleibt offen.

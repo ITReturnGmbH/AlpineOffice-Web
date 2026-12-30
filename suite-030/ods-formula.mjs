@@ -1,0 +1,50 @@
+const functions={SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',AND:'UND',OR:'ODER'};
+const english=Object.fromEntries(Object.entries(functions).map(([k,v])=>[v,k]));
+const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und ODS übertragen werden.');
+
+// Match only a complete reference at the current position. Never fold case
+// inside a sheet name. OpenFormula uses a dot before each cell address.
+const calc=/(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_.]*))!)?(\$?[A-Z]\$?[1-9]\d*)(?::(\$?[A-Z]\$?[1-9]\d*))?/iuy;
+const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-Z]\$?[1-9]\d*)(?::\.(\$?[A-Z]\$?[1-9]\d*))?\]/iuy;
+const other=/[A-ZÄ]+(?=\s*\()|\d+(?:[.,]\d+)?|[\s()+*/;=<>-]/iy;
+
+function reference([,quoted,bare,first,last],writing){
+ const name=quoted?.replaceAll("''","'")??bare;
+ if(name&&(name.length>31||/[\x00-\x1f\\/?*\[\]:]/.test(name)))throw unsupported();
+ const sheet=name?"'"+name.replaceAll("'","''")+"'":'';
+ const refs=last?[first,last]:[first];
+ if(refs.some(s=>Number(s.match(/\d+$/)[0])>200))throw unsupported();
+ const range=refs.join(writing?':.':':').toUpperCase();
+ if(writing)return '['+(sheet?'$'+sheet:'')+'.'+range+']';
+ return (sheet?sheet+'!':'')+range;
+}
+
+export function formula(value,writing){
+ const prefix=writing?'=':'of:=';
+ if(value.length>1024||!value.startsWith(prefix)||!value.slice(prefix.length).trim())throw unsupported();
+ const cell=writing?calc:ods;
+ let result=writing?'of:=':'=';
+ for(let i=prefix.length;i<value.length;){
+  cell.lastIndex=i;
+  const ref=cell.exec(value);
+  if(ref){
+   result+=reference(ref,writing);
+   i=cell.lastIndex;
+   continue;
+  }
+  other.lastIndex=i;
+  const token=other.exec(value)?.[0];
+  if(!token)throw unsupported();
+  if(/^[A-ZÄ]/i.test(token)){
+   const fn=(writing?english:functions)[token.toUpperCase()];
+   if(!fn)throw unsupported();
+   result+=fn;
+  }else{
+   if(!writing&&token.includes(','))throw unsupported();
+   result+=token.replace(',','.');
+  }
+  i=other.lastIndex;
+ }
+ if(result.length>1024)throw unsupported();
+ return result;
+}

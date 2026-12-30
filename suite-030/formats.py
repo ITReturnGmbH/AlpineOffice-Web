@@ -120,6 +120,15 @@ elif argv[1]=='verify':
     assert formatted['D1'].number_format=='dd.mm.yyyy' and formatted['D1'].value.date().isoformat()=='2024-01-01'
     assert load_workbook(root/'formatted.xlsx',data_only=True)['Mengen']['C1'].value==8
     print('PASS XLSX precision, percent, currency, dates, formula and cached value')
+    linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
+    report=linked_ods[0].getElementsByType(TableCell)
+    assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
+    assert [float(c.getAttribute('value')) for c in report]==[19,11,42]
+    after=load_workbook(root/'linked-via-ods.xlsx')
+    assert after['Bericht']['A1'].value==linked['Bericht']['A1'].value
+    assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
+    assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
+    print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
     layout=load_workbook(root/'layout.xlsx')
     assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
     assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'

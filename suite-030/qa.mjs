@@ -156,6 +156,18 @@ try{
  await open('linked-copy.xlsx');
  assert.equal(await label('A1').inputValue(),'19');
  console.log('PASS cross-sheet references, rename, delete protection and reload');
+ phase='ODS cross-sheet references';
+ await click('Datei');await save(/OpenDocument-Tabelle/,'linked.ods');
+ await open('linked.ods');
+ assert.equal(await label('A1').inputValue(),'19');
+ assert.equal(await label('B1').inputValue(),'11');
+ assert.equal(await label('C1').inputValue(),'42');
+ await click("Büro's Zahlen");
+ await label('A1').fill('13');await label('A1').press('Tab');
+ await click('Bericht');
+ assert.equal(await label('A1').inputValue(),'21');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'linked-via-ods.xlsx');
+ console.log('PASS ODS references, edits and recalculation across sheets');
  phase='CSV and TSV import';
  await open('structured.csv');
  assert.equal(await label('A1').inputValue(),'Artikel; Bezeichnung');
