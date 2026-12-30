@@ -363,7 +363,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherheit|Script-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Schutz lokaler Nutzerdaten|Konfliktkopie, Wiederherstellung und Rückkehr geprüft, Geräteabnahme offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Browser-Berechtigungen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Sicherheitsheader|COOP und COEP lokal geprüft, Produktivheader wegen HTTP 403 offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Sicherheitsheader|Chromium lokal mit Serverheadern und per Service Worker im Writer-Labor geprüft, Pages offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Zugriff auf lokale Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Geräte|Windows mit Chrome oder Edge|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|macOS mit Safari oder Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|

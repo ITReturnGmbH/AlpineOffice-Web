@@ -52,6 +52,7 @@ jobs:
           node concurrent.mjs
           node writer-keys.mjs
           node accessibility.mjs
+          node isolation.mjs
       - name: Test PDF signing, multiple revisions and independent verification
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"

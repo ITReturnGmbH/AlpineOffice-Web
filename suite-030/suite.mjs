@@ -125,9 +125,6 @@ export function enhance030(module,ctx){
    await (await import('./page-pdf.js')).drawingPdf(doc.title,png);
   };
  }
- if(doc.kind==='writer'&&crossOriginIsolated){
-  view.output['LibreOffice-Labor öffnen']=()=>window.open('./writer/index.html','_blank','noopener');
- }
  return view;
 }
 

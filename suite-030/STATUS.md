@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer auf statischen Webservern
+
+Chromium startete das Labor über **Datei** unter dem lokalen Projektpfad `/AlpineOffice-Web/` ohne serverseitige COOP- und COEP-Header. Der Service Worker ergänzt die fehlenden Header gezielt für die Laborseite und ihre Worker. Die Hauptanwendung blieb ohne Isolation und lud beim Start keine Engine. Das Labor erstellte im separaten Tab ein ODT ohne Zugriff auf das Hauptfenster. Der ursprüngliche Text blieb in Writer erhalten. Explizite Servervorgaben blieben unverändert. Ein Erstaufruf des Labors ohne Isolation blockierte den Start vor dem Laden der Engine. Pages und weitere Browser sind gesondert zu prüfen.
+
+Für den vorherigen Stand bestätigten GitHub Actions die [Slides-Bearbeitung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52827145888), die [Entwurfssicherung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52827569896) und die [Integration aller Module](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52827569877).
+
 ### Offene Eingabe im Writer-Labor sichern
 
 Bei einem Entwurf bietet Strg+S die separate Sicherung an. Der Download beginnt erst nach Auswahl der Schaltfläche. Der Chromium-Test erzeugte einen für die native Übernahme zu langen Entwurf. Die Arbeitskopie im ZIP blieb bytegleich, der Text stimmte vollständig mit der Eingabe überein und die unabhängig berechnete SHA-256-Prüfsumme passte. Danach blieben Fokus und Entwurf erhalten. Bei einem simulierten Worker-Ausfall blieb die Sicherung ebenfalls verfügbar. Die ZIP-Datei ist unverschlüsselt und erfordert zur Wiederaufnahme eine manuelle Übernahme des Texts.

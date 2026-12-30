@@ -15,7 +15,9 @@ PORT=4181 node ../libreoffice-lab/serve.mjs
 
 Der Build liest den Web-Stand 76bc476 aus der Git-Objektdatenbank in ein temporäres Verzeichnis. Die festen Zeilenbereiche gehören genau zu diesem Commit. Die historischen Prüfungen brauchen OpenThesaurus und Chromium mit Zugriff auf lokale Druckvorlagen. Bei bereits vorhandenem 0.2.13-Web-Build sind nach `npm ci --prefix suite-030/pdf-deps --ignore-scripts`, `npm ci --prefix libreoffice-lab` und `npm run build --prefix libreoffice-lab` auch inkrementelle Aufrufe wie `python3 suite-030/build.py /workspace/alpine-current/site/dist` möglich. Dieser Aufruf prüft die Ausgangsversion und die Integrationsstellen, ersetzt aber keine vollständige Release-Prüfung. Bei Versionswechseln einen leeren Ausgabeordner verwenden.
 
-Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Writer-Labor unter `/writer/index.html` benötigt COOP und COEP. Die Hauptanwendung verwendet den bestehenden direkt bearbeitbaren Writer. Sie lädt die zusätzliche WASM-Engine beim Start nicht. Der Dienst auf GitHub Pages garantiert die benötigten Header nicht.
+Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Writer-Labor unter `/writer/index.html` benötigt COOP und COEP. Die Hauptanwendung verwendet den bestehenden direkt bearbeitbaren Writer. Sie lädt die zusätzliche WASM-Engine beim Start nicht. Öffne in Writer unter **Datei** das **LibreOffice-Labor** in einem eigenen Tab. Dokumente werden dabei nicht übertragen. Bei statischem Hosting ohne eigene Isolationsheader zuerst die Offline-Einrichtung der Hauptanwendung abwarten. Der Service Worker ergänzt fehlende Header für die Laborseite und ihre Worker. Beim ersten direkten Aufruf ohne Serverheader oder bei gesperrtem Service Worker ist die Engine ohne Isolation nicht verfügbar. Für den Start der Engine ist weiterhin eine Netzwerkverbindung erforderlich.
+
+Mit `node isolation.mjs` im Verzeichnis `suite-030` lässt sich der Start unter dem Projektpfad auf einem lokalen HTTP-Server ohne Isolationsheader prüfen. Die tatsächliche Auslieferung über GitHub Pages steht aus.
 
 ## Prüfungen
 

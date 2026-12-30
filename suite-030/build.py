@@ -24,6 +24,13 @@ def patch(anchor, replacement):
 patch('yn=`0.2.13`',f'yn=`{version}`')
 patch('d=a.render({doc:n,','d=enhance030(a,{doc:n,')
 patch('f=[t(h(`Speichern`),$(()=>or(n)))','f=[t(h(`Speichern`),$(()=>or(n))),...recovery030(n,alpQueueRecovery,alpRecoveryDialog,Z)')
+# Keep the separate lab out of the positional list of file exports.
+close_action = 'action(closeButton,"×","Dokument schließen")'
+patch(close_action, close_action + """,action(t("LibreOffice-Labor öffnen",()=>{
+ if(!window.crossOriginIsolated&&!navigator.serviceWorker?.controller)
+  return Z("Das Labor benötigt die abgeschlossene Offline-Einrichtung oder COOP/COEP-Serverheader.");
+ window.open("./writer/index.html","_blank","noopener");
+}),"↗","In neuem Tab öffnen. Das aktuelle Dokument bleibt hier.")""")
 # En tracks the latest write per document, including failures until a retry commits.
 patch('for(let t of e)q.set(t.id,t);if(X=', 'for(let t of e)q.set(t.id,remember030(t));if(X=')
 patch('for(let e of n)q.set(e.id,e);Kn(', 'for(let e of n)q.set(e.id,remember030(e));Kn(')
@@ -196,6 +203,9 @@ if 'assets/'+notice not in sw:
 (assets/notice).write_bytes(original+patterns)
 digest = hashlib.sha256((code+sheet).encode())
 digest.update(original+patterns)
+isolation=(here/'writer-isolation.js').read_text()
+digest.update(isolation.encode())
+sw+='\n'+isolation
 for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
     digest.update(worker.read_bytes())
 digest.update((here/'pdf-deps/package-lock.json').read_bytes())
