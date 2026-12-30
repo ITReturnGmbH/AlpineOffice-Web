@@ -334,7 +334,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Stabilität|Unzuverlässige native Texteingabe|Unicode und Absatzwechsel in Chromium geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Einschränkungen beim Textcursor|Position nach Übernahme und Rücknahme geprüft, dauerhafte native Sitzung fehlt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei komplexen Formatierungen|Einzelne Bild- und Textstile geprüft, komplexe Layouts offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Probleme beim Export|Abbruch bei defektem Bild in Writer-PDF geprüft, komplexe Inhalte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Export|Abbruch und Reparatur bei defektem Bild in Writer geprüft (PDF, DOCX, DOTX, ODT, HTML), komplexe Inhalte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme bei der Wiederherstellung|Gesamtsicherung und Rückkehr mit zwölf Projekten geprüft, reale Daten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Syntaxfehler behoben, gemeinsame Integration 9123d85 und f958e2e bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Instabile Browser-Tests|Desktop-Linux mit drei Engines wiederholt geprüft, Langzeitstabilität offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

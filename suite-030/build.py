@@ -152,12 +152,33 @@ patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
       'c.map(t=>updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),i?t:{}))')
 # Preview may still open damaged sources. A PDF must never silently omit an
 # image that the browser could not decode. Check in document order.
-patch('holder.replaceChildren(paper);await Promise.all([...paper.querySelectorAll("img")].map(img=>img.decode().catch(()=>{})));await document.fonts?.ready;\n const flow=alpPageFlow(paper,data,null);',
-      """holder.replaceChildren(paper);
- const images=[...paper.querySelectorAll("img")];
+# Validate the exact sanitized snapshot passed to the writer exporters.
+start=code.index('"Word-Datei (.docx)":async()=>{if(M.review?.original)')
+end=code.index('};function alpPhysicalMargins',start)
+exports=code[start:end]
+for anchor,fmt in [('e(M,G(i.innerHTML))','DOCX'),('exportDotx(M,G(i.innerHTML))','DOTX'),
+                   ('exportOdt(M,G(i.innerHTML))','ODT'),('+G(i.innerHTML),`text/html`','HTML')]:
+    assert exports.count(anchor)==1,fmt
+    exports=exports.replace(anchor,anchor.replace('G(i.innerHTML)',f'await alpCheckedWriterHTML("{fmt}")'))
+exports=exports.replace('"HTML (.html)":()=>n(', '"HTML (.html)":async()=>n(')
+patch(code[start:end],exports)
+patch('function alpPhysicalMargins(data){',"""async function alpCheckPictures(container,format){
+ const images=[...container.querySelectorAll("img")];
  const decoded=await Promise.all(images.map(img=>img.decode().then(()=>!!img.naturalWidth&&!!img.naturalHeight,()=>false)));
  const broken=decoded.indexOf(false);
- if(broken!==-1)throw Error("Bild konnte nicht geladen werden (Bild "+(broken+1)+" im Abschnitt). Bitte ersetzen oder entfernen. PDF nicht gespeichert.");
+ if(broken!==-1)throw Error("Bild konnte nicht geladen werden (Bild "+(broken+1)+" im Abschnitt). Bitte ersetzen oder entfernen. "+format+" nicht gespeichert.");
+}
+async function alpCheckedWriterHTML(format){
+ const html=G(i.innerHTML);
+ const snapshot=document.createElement("div");
+ snapshot.innerHTML=html;
+ await alpCheckPictures(snapshot,format);
+ return html;
+}
+function alpPhysicalMargins(data){""")
+patch('holder.replaceChildren(paper);await Promise.all([...paper.querySelectorAll("img")].map(img=>img.decode().catch(()=>{})));await document.fonts?.ready;\n const flow=alpPageFlow(paper,data,null);',
+      """holder.replaceChildren(paper);
+ await alpCheckPictures(paper,"PDF");
  await document.fonts?.ready;
  const flow=alpPageFlow(paper,data,null);""")
 # Standalone exports contain only text, inline presentation styles and

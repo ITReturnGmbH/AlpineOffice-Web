@@ -991,11 +991,22 @@ try{
   let incomplete=false;
   const onDownload=()=>{incomplete=true;};
   page.on('download',onDownload);
-  await click(/^PDF-Datei/);
-  await page.getByText(/Bild konnte nicht geladen werden .*Bild 1 im Abschnitt/).waitFor();
+  for(const [command,format] of [[/^PDF-Datei/,'PDF'],[/^Word-Datei/,'DOCX'],[/^Word-Vorlage/,'DOTX'],[/^LibreOffice-Datei/,'ODT'],[/^HTML \(/,'HTML']]){
+   await click(command);
+   await page.getByText(new RegExp('Bild konnte nicht geladen werden .*Bild 1 im Abschnitt.*'+format+' nicht gespeichert')).waitFor();
+   assert.equal(incomplete,false);
+  }
   page.off('download',onDownload);
-  assert.equal(incomplete,false);
-  console.log('PASS damaged Writer image aborts PDF without a partial download');
+  await click('Start');
+  await article.focus();
+  await article.locator('img').evaluate(img=>{
+   const range=document.createRange();range.selectNode(img);
+   const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
+  await page.keyboard.press('Delete');
+  assert.equal(await article.locator('img').count(),0);
+  await click('Datei');await save(/^LibreOffice-Datei/,'repaired-writer.odt');
+  console.log('PASS damaged Writer image blocks five exports until removed');
   phase='Writer large DOCX';
   page.setDefaultTimeout(90000);
   const begin=Date.now();

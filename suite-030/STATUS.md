@@ -8,6 +8,8 @@
 
 Vor der Korrektur erzeugte der Haupteditor aus einem DOCX mit defektem PNG ein PDF ohne das Bild. Der Direktexport prüft jetzt alle enthaltenen Bilder vor der Seiteneinteilung. Bei einem Dekodierungsfehler nennt Writer die Bildnummer im Abschnitt und bricht ohne Download ab. Die Prüfung umfasst Bilder, die nach dem Import im Editor vorhanden sind. Beim Import bereits übersprungene Objekte bleiben ein gesondertes Risiko.
 
+Auch ODT meldete Erfolg trotz des defekten Bilds. DOCX und DOTX brachen mit einer englischen Browsermeldung ab. Writer prüft jetzt auch für diese drei Formate und HTML den für die Ausgabe vorgesehenen Inhalt. In Chromium stoppte jeder der fünf Downloads mit einer konkreten Fehlermeldung. Nach dem Löschen per Entf bestätigte odfpy den vollständigen Text und die vier Tabellenzellen in der ODT-Kopie.
+
 Chromium öffnete ein DOCX mit 600 nummerierten Absätzen, sechs Tabellen und sechs Bildern im lokalen Versuch in 2,6 Sekunden. Nach der Schlussänderung, lokalem Wiederöffnen und drei Exporten verstrichen insgesamt 16 Sekunden. python-docx, odfpy und Poppler bestätigten alle 600 Markierungen in Reihenfolge, die Umlaute und den neuen Schluss. DOCX und ODT enthielten jeweils alle Tabellen und Bilder. Das PDF hatte 22 Seiten. Dies ist ein Test der Dokumentstruktur mit kleinen Bildern, kein Nachweis für große Medienbestände.
 
 LibreOfficeDev 26.8 konvertierte im gemeinsamen Prüflauf drei XLSX- und sieben ODS-Dateien einschließlich der neuen Schriftprobe. Der [GitHub-Test mit abgeschirmten HTML-Ausgaben](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832963262) bestand.

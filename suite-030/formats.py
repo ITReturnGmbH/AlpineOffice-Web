@@ -439,6 +439,12 @@ elif argv[1]=='verify':
     print('PASS Writer text, emphasis, table edits and image in DOCX/ODT, searchable PDF and rendered image')
     from pptx.enum.shapes import MSO_SHAPE_TYPE
     import re
+    repaired=load(str(root/'repaired-writer.odt'))
+    assert not repaired.text.getElementsByType(OdfImage)
+    assert len(repaired.text.getElementsByType(TableCell))==4
+    lines=[teletype.extractText(p).strip() for p in repaired.text.getElementsByType(odftext.P)]
+    assert [line for line in lines if line]==expected[:5]+['574','Ende März'],lines
+    print('PASS repaired ODT retains text and all table cells after image removal')
     long_doc=Document(root/'volume-copy.docx')
     long_odt=load(str(root/'volume-copy.odt'))
     assert len(long_doc.tables)==len(long_doc.inline_shapes)==6
