@@ -40,3 +40,11 @@ jobs:
           node qa.mjs
           python formats.py verify
           node offline.mjs
+      - name: Retain dependency and file inventory for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpineoffice-development-inventory
+          path: suite-030/results/inventory.json
+          retention-days: 14
+          if-no-files-found: error

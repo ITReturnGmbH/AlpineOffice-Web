@@ -15,3 +15,4 @@ git archive "$revision" .github/workflows/pages.yml release-assets 'office-v0117
 npm ci --prefix libreoffice-lab --no-audit --no-fund
 npm run build --prefix libreoffice-lab
 python3 suite-030/build.py "$work/site/dist"
+python3 suite-030/inventory.py "$work"

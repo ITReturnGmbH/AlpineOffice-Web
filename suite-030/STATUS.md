@@ -38,3 +38,5 @@ Lokaler Stand bis c830a3a. [Anleitung und Formatgrenzen](README.md). Die Ergebni
 - **In Arbeit.** Unter Linux mit Chromium 156 trat die Zeitüberschreitung beim ersten Dokumentzugriff erneut auf. Ohne Fortschrittsmessung gelang das Öffnen zweimal erst mit automatischem Neustart, nach rund 119 bzw. 71 Sekunden. Im zweiten Versuch war auch die Frist für den ersten Start verlängert. Keine dieser Einzelmessungen belegt eine Ursache. Die Standardparameter bleiben unverändert.
 - **Importprüfung.** Elf lokale Unit-Tests bestanden. Bei 50 lokal erzeugten Office-Paketen bestand die Archiv- und XML-Prüfung im Browser. Der Test umfasst auch die Rücknahme eines Fehlalarms bei einer ungenutzten Binärdeklaration von SheetJS. Kein Nachweis umfassender Dateitreue. Die aktuellen Grenzen stehen in der [Anleitung](README.md).
 - **Nächste Schritte.** Kaltstarts mit identischen Parametern mehrfach messen, die Ladephasen getrennt erfassen und die verifizierten Exportpfade weiter ausbauen. Die zwölf Freigabevoraussetzungen bleiben verbindlich.
+
+[Komponenten und Lizenzprüfung](LICENSE-REVIEW.md)
