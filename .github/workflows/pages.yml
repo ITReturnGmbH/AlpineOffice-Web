@@ -469,3 +469,4 @@ jobs:
 # Revalidate update completion with direct active-worker handshake.
 
 # QA: version-specific navigation and offline reload, plus native uninstall safety.
+# Retest activated service-worker MessageChannel update handshake in company fork.
