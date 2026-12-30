@@ -1,0 +1,80 @@
+// Keep the v1 database and project format. Each tab remembers the last
+// committed timestamp of its own in-memory document, including bulk restores.
+const committed=new WeakMap();
+export function remember030(doc){
+ committed.set(doc,doc.updated);
+ return doc;
+}
+
+export function change030(db,doc,remove=false){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('documents','readwrite');
+  const store=tx.objectStore('documents');
+  let error,stamp;
+  tx.onabort=()=>reject(error||tx.error||Error('Datenbankvorgang abgebrochen.'));
+  tx.oncomplete=()=>{
+   if(remove)committed.set(doc,null);
+   else committed.set(doc,stamp);
+   resolve();
+  };
+  if(!committed.has(doc)&&!remove){
+   stamp=doc.updated;
+   store.add(doc);
+   return;
+  }
+  // Serialize the comparison and write across tabs. Read the expected
+  // timestamp here, after earlier transactions from this tab have committed.
+  const read=store.get(doc.id);
+  read.onsuccess=()=>{
+   try{
+    if(!read.result||read.result.updated!==committed.get(doc)){
+     throw new DOMException('Projekt in einem anderen Tab geändert oder gelöscht.','VersionError');
+    }
+    if(remove)store.delete(doc.id);
+    else{
+     stamp=doc.updated;
+     store.put(doc);
+    }
+   }catch(cause){
+    error=cause;
+    tx.abort();
+   }
+  };
+ });
+}
+
+export function saveStatus030(state,translate){
+ if(state?.conflict)return 'Speicherkonflikt';
+ return translate(state?.failed?'Speichern fehlgeschlagen':state?'Speichern ausstehend':'Lokal gespeichert');
+}
+
+export function retry030(button,state){
+ if(!button)return;
+ button.hidden=!state?.failed;
+ button.textContent=state?.conflict?'Als Kopie sichern':'Erneut speichern';
+}
+
+export async function fork030(db,doc,pending,docs,tabs,handles,refresh){
+ const state=pending.get(doc.id);
+ if(!state?.conflict||state.copying)return;
+ state.copying=true;
+ try{
+  const names=new Set(Array.from(docs.values(),d=>d.title));
+  let title;
+  for(let n=1;!title||names.has(title);n++){
+   const suffix=' – Konfliktkopie'+(n===1?'':' '+n);
+   title=doc.title.slice(0,200-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;
+  }
+  const copy={...structuredClone(doc),id:crypto.randomUUID(),updated:Date.now(),title};
+  await change030(db,copy);
+  docs.set(copy.id,copy);
+  // A new keystroke during the write must keep its own unsaved flag.
+  if(pending.get(doc.id)!==state) return;
+  pending.delete(doc.id);
+  handles.delete(doc.id);
+  docs.delete(doc.id);
+  const index=tabs.indexOf(doc.id);
+  if(index!==-1)tabs[index]=copy.id;
+  refresh(copy.id);
+ }finally{state.copying=false;}
+}

@@ -49,6 +49,7 @@ jobs:
           node offline.mjs
           ulimit -c 0
           node crash-recovery.mjs
+          node concurrent.mjs
       - name: Test PDF signing, multiple revisions and independent verification
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"

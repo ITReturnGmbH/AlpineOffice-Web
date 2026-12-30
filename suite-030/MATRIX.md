@@ -318,6 +318,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Drag-and-drop|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Dateityperkennung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang getestet|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Browserabsturz|Notes in Chromium nach Abbruch, erneutem Speichern und Prozessabsturz geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

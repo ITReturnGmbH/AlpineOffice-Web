@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Gleichzeitige lokale Bearbeitung
+
+Zwei Tabs mit demselben Writer-Projekt meldeten vor der Korrektur beide einen erfolgreichen Speichervorgang. Beim Öffnen fehlte die Änderung des ersten Tabs. Die sechs integrierten Module vergleichen jetzt vor dem Schreiben und Löschen den zuletzt bestätigten Änderungszeitpunkt in derselben IndexedDB-Transaktion. Bei einem Konflikt bleibt der Entwurf offen. „Als Kopie sichern“ erstellt eine unabhängige lokale Fassung ohne Dateiverknüpfung. Das Original kann nach dem Neuladen erneut geöffnet werden, sofern es noch existiert.
+
+`node concurrent.mjs` im Verzeichnis `suite-030` prüft in Chromium beide Writer-Fassungen nach erneutem Öffnen. Beim Löschen in einem anderen Tab bleibt das Original gelöscht. Die japanische Eingabe über die simulierte Eingabemethode blieb in der zweiten Konfliktkopie erhalten. Auch Speicherplatzfehler, Prozessabsturz, Offlinebetrieb und die lokale Rückkehrprobe mit zwölf synthetischen Projekten bestanden. Das Verfahren schützt die lokale Projektdatenbank. Externe Dateien, gleichzeitiger Betrieb mit alten Clients, Größen- und Leistungstests bei großen PDFs sowie echte Eingabemethoden auf Mobilgeräten bleiben gesondert zu prüfen.
+
 ### PPTX-Sprechernotizen und Dateiprüfung
 
 Der [Integrationslauf der XLSX-Layoutkopie](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52804324427) bestand. LibreOfficeDev Calc las die geteilten und direkt gespeicherten Zeichenfolgen aus den beiden Layoutkopien und berechnete die Formel der Testdatei neu.
