@@ -169,3 +169,14 @@ function movement(text,offset,target){
  const steps=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length;
  return {value,offset:target,steps};
 }
+
+// Validate both endpoints, including selections that reverse across the anchor.
+export function selectionRange(text,anchor,offset){
+ if(!Number.isInteger(anchor)||!Number.isInteger(offset)||anchor===offset||
+    Math.abs(offset-anchor)>64||typeof Intl.Segmenter!=='function')return null;
+ const start=Math.min(anchor,offset),end=Math.max(anchor,offset);
+ if(start<0||end>text.length||!adjacentText(text,start,1)||!adjacentText(text,end,-1))return null;
+ const value=text.slice(start,end);
+ if(/[\r\n\t]/.test(value))return null;
+ return {...movement(text,anchor,offset),direction:Math.sign(offset-anchor),start};
+}

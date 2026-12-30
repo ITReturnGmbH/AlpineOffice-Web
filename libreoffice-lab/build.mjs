@@ -74,12 +74,13 @@ alpineCursor(page){
   return box&&pageBox?{box,pageBox}:null;
  }catch{return null;}
 }
-alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1){
+alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement=""){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
      typeof expected!=="string"||!expected||expected.length>64||
-     !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean")
+     !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean"||
+     typeof replacement!=="string"||replacement.length>500||(!erase&&replacement)||/[\\r\\n\\t]/.test(replacement))
    return {success:false,error:"Invalid cursor movement"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
@@ -91,7 +92,11 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1){
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(selected!==expected)return {success:false,error:"Character mismatch"};
-  if(erase===true){
+  if(replacement){
+   l.clearCallbackQueue();
+   if(!l.paste(p,"text/plain;charset=utf-8",replacement))return {success:false,error:"Native paste rejected"};
+   l.flushCallbacks(p);
+  }else if(erase===true){
    // A left selection already ends at the deletion point. Kit emits no
    // new cursor event when deleting leaves the caret at that same point.
    // A right selection ends beyond the deleted character, never reuse it.

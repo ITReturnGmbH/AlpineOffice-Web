@@ -447,6 +447,39 @@ try{
     await page.waitForFunction(()=>/^Einfügemarke wortweise/.test(document.querySelector('#status').textContent));
     assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
     console.log('PASS verified Ctrl+Backspace and Ctrl+Delete with undo');
+    const selectionKey=async(key,expected)=>{
+     await page.keyboard.press(key);
+     await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+     const message=await page.locator('#status').innerText();
+     assert.ok(message.startsWith(expected),key+' · '+message);
+    };
+    const selectText=async(key,text)=>{
+     await selectionKey(key,'Textauswahl geprüft');
+     assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+text+'“');
+    };
+    await selectText('Shift+ArrowLeft','e');
+    await selectText('Shift+ArrowLeft','ße');
+    await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+    await page.keyboard.press('Control+c');
+    await page.waitForFunction(()=>document.querySelector('#status').textContent==='Auswahl als Text kopiert.');
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'ße');
+    await selectText('Shift+ArrowRight','e');
+    await selectionKey('Shift+ArrowRight','Auswahl aufgehoben');
+    assert.ok(await page.locator('#caret-selection').isHidden());
+    for(const mode of ['replace','delete']){
+     await selectText('Control+Shift+ArrowLeft','Grüße');
+     if(mode==='replace'){
+      await page.keyboard.insertText('Wien');
+      await selectionKey('Control+Enter','Auswahl ersetzt');
+     }else await selectionKey('Delete','Auswahl gelöscht');
+     const saved=page.waitForEvent('download');
+     await page.keyboard.press('Control+s');
+     await (await saved).saveAs(out+'/selection-'+mode+'.odt');
+     await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
+     await shortcut('Control+z');
+     assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
+    }
+    console.log('PASS native Shift selection, contraction, cancellation, replacement, deletion and undo');
     const saveKey=page.waitForEvent('download');
     await page.keyboard.press('Control+s');
     await (await saveKey).saveAs(out+'/blank-shortcut.odt');

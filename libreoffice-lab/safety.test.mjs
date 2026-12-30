@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -223,4 +223,14 @@ test('paragraph keys stop at newlines and use complete graphemes within the work
  assert.equal(paragraphTarget('a\tb',0,1),null);
  assert.equal(paragraphTarget('a'.repeat(65),65,-1),null);
  assert.equal(paragraphTarget('a'.repeat(64),64,-1).steps,64);
+});
+
+test('selection validates both grapheme boundaries, direction, size and separators',()=>{
+ const text='aÖßA\u0308😀';
+ assert.deepEqual(selectionRange(text,1,7),{start:1,direction:1,value:'ÖßA\u0308😀',steps:4,offset:7});
+ assert.deepEqual(selectionRange(text,7,1),{start:1,direction:-1,value:'ÖßA\u0308😀',steps:4,offset:1});
+ for(const index of [-1,0,4,6,8,1.5,NaN])assert.equal(selectionRange(text,0,index),null);
+ for(const sep of ['\n','\r','\t'])assert.equal(selectionRange('a'+sep+'b',0,3),null);
+ assert.equal(selectionRange('a'.repeat(65),65,0),null);
+ assert.equal(selectionRange('a'.repeat(64),64,0).steps,64);
 });

@@ -8,6 +8,8 @@ source = Path(__file__).resolve().parents[1] / 'libreoffice-lab' / 'qa-output'
 expected = {
     'word-Backspace.odt': 'Österreich –',
     'word-Delete.odt': 'Österreich –',
+    'selection-replace.odt': 'Österreich – Wien',
+    'selection-delete.odt': 'Österreich –',
     'blank-shortcut.odt': 'Österreich – Grüße',
     'blank-single.docx': 'Österreich – Grüße',
     'blank-multi.docx': 'Erster Absatz Über die Alpen',

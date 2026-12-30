@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Tastaturauswahl im Writer-Labor
+
+Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
+
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, direkt auf der Seite hervorgehobene Bereiche, Absatzwechsel und Formatierung der Auswahl bleiben offen.
+
 ### Bilder und Formen an der Folie ausrichten
 
 Die PPTX-Bearbeitung bietet für bewegliche Objekte sieben Ausrichtungen. Seitenränder und einzelne Achsen ändern nur die gewählte Koordinate. Die Folienmitte zentriert beide Achsen. Chromium prüfte alle sieben Varianten nach Skalierung auf 150 Prozent sowie das Zurücksetzen. python-pptx bestätigte die exakte Mitte bei unveränderter Objektgröße. Die übrigen Objekte behielten ihre Geometrie, alle Paketteile außerhalb der geänderten Folie blieben bytegleich. Die unabhängige Impress-Probe bestätigte Position und Abmessungen von Bild, zentriertem Bild und zurückgesetztem Bild mit weniger als einem PDF-Punkt Abweichung pro Wert. Die schematische Ansicht zeigt ausschließlich unterstützte Objekte.
