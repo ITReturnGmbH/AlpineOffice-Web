@@ -157,7 +157,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Absolute Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Gemischte Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbereiche|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Bezüge zwischen Tabellenblättern|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Bezüge zwischen Tabellenblättern|Chromium und XLSX geprüft, ODS offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Abhängigkeiten zwischen Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

@@ -1,3 +1,4 @@
+import {renameReferences,checkRemoval} from './references.js';
 import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport} from './workbook.js';
 import {download,officeArchive,writePresentation} from './presentation.js';
@@ -29,7 +30,9 @@ export function rename030(sheets,index,value,ctx,draw){
  if(!name||name.length>31||/[\\/?*\[\]:]/.test(name)||/^'|'$/.test(name)||
     sheets.some((s,i)=>i!==index&&s.name.toUpperCase()===name.toUpperCase()))
   return ctx.notice('Bitte einen eindeutigen gültigen Blattnamen mit bis zu 31 Zeichen wählen.');
- sheets[index].name=name;ctx.change();draw();
+ try{renameReferences(sheets,index,name);}
+ catch(error){return ctx.notice(error.message);}
+ ctx.change();draw();
 }
 
 export async function writerBytes030(file,part){
@@ -66,6 +69,7 @@ function sheetTools(ctx,view,tool){
   }),tool('Blatt löschen',async()=>{
    if(sheets.length===1)return ctx.notice('Eine Arbeitsmappe braucht mindestens ein Blatt.');
    const i=view.sheetIndex();
+   checkRemoval(sheets,i);
    if(!await ctx.confirm('Blatt „'+sheets[i].name+'“ löschen?'))return;
    sheets.splice(i,1);ctx.change();view.showSheet(Math.min(i,sheets.length-1));
   }));

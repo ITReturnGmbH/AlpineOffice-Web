@@ -27,6 +27,7 @@ jobs:
           npm ci --prefix office-modules-lab --no-audit --no-fund
           python -m pip install openpyxl==3.1.5 python-pptx==1.0.2 python-docx==1.2.0 odfpy==1.4.1
           bash suite-030/base.sh
+          node --test suite-030/references.test.mjs
       - name: Check pinned PDF toolchain for high severity advisories
         run: npm audit --prefix suite-030/pdf-deps --audit-level=high
       - name: Six modules, isolated browser and independent file checks

@@ -57,6 +57,17 @@ if argv[1]=='generate':
     sheet.add_chart(chart,'D2')
     book.create_sheet('Büro')['A1']='Graz'
     book.save(root/'input.xlsx')
+    linked=Workbook()
+    overview=linked.active
+    overview.title='Bericht'
+    overview.append(["=SUM('O''Brien & Co'!$A$1:A2)+Büro!A1",'=IF(1=1,Büro!A1,0)'])
+    source=linked.create_sheet("O'Brien & Co")
+    source.append([3])
+    source.append([5])
+    linked.create_sheet('Büro')['A1']=7
+    linked.create_sheet("History")["A1"]=42
+    overview["C1"]="=History!A1"
+    linked.save(root/'linked.xlsx')
 elif argv[1]=='verify':
     from odf.opendocument import load
     from odf.table import Table, TableCell
@@ -75,6 +86,15 @@ elif argv[1]=='verify':
     assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'
     print('PASS ODS via odfpy, roundtrip to XLSX with formulas and values')
+    linked=load_workbook(root/'linked-copy.xlsx')
+    assert linked.sheetnames==['Bericht',"O'Brien & Co","Büro's Zahlen","History (2)"]
+    assert linked['Bericht']['C1'].value=="='History (2)'!A1"
+    assert linked['Bericht']['A1'].value=="=SUM('O''Brien & Co'!$A$1:A2)+'Büro''s Zahlen'!A1"
+    assert linked['Bericht']['B1'].value=="=IF(1=1,'Büro''s Zahlen'!A1,0)"
+    cache=load_workbook(root/'linked-copy.xlsx',data_only=True)
+    assert cache['Bericht']['C1'].value==42
+    assert cache['Bericht']['A1'].value==19 and cache['Bericht']['B1'].value==11
+    print('PASS cross-sheet ranges, renamed references and recalculated XLSX caches')
     layout=load_workbook(root/'layout.xlsx')
     assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
     assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'
