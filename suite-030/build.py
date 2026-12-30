@@ -163,6 +163,7 @@ files = ['assets/'+n for n in ('suite.js','project-storage.js','presentation.js'
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
+files.extend(['assets/pdf-tools/ieee754-license.txt','assets/pdf-tools/signature-notices.txt'])
 files.extend(ocr_check.install(assets/"pdf-tools"))
 # The existing SW already caches this path. Always start with the pristine
 # notice, including on an incremental rebuild, and invalidate stale caches.

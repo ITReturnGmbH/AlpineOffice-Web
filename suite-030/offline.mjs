@@ -21,6 +21,19 @@ try{
  });
  assert.ok(count>300);
  await ctx.setOffline(true);
+ const [signatureNotices,bsd]=await page.evaluate(()=>Promise.all(
+  ['signature-notices.txt','ieee754-license.txt'].map(async name=>{
+   const response=await fetch('./assets/pdf-tools/'+name);
+   if(!response.ok)throw Error('Missing '+name);
+   return response.text();
+  })
+ ));
+ assert.match(bsd,/Fair Oaks Labs/);
+ assert.ok(signatureNotices.includes(bsd));
+ for(const text of ['Digital Bazaar','Jean-loup Gailly and Mark Adler','Copyright (c) Microsoft Corporation',
+                    'sign-0191','sign-0197','verify-0192','verify-0197'])
+  assert.ok(signatureNotices.includes(text),text);
+ console.log('PASS offline signature worker notices and BSD text');
  const notice=await page.evaluate(async()=>{
   const response=await fetch('./assets/hyphenation-license.txt');
   if(!response.ok)throw Error('Missing hyphenation notices');

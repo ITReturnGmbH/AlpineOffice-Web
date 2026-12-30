@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {copyFile,readFile,realpath} from 'node:fs/promises';
+import {copyFile,readFile,realpath,readdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,relative} from 'node:path';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ const original=await realpath(resolve(process.argv[2],'pdf-local-tools'));
 const output=resolve(process.argv[3],'assets/pdf-tools');
 const metadata=JSON.parse(await readFile(resolve(here,'node_modules/node-forge/package.json'),'utf8'));
 assert.equal(metadata.version,'1.7.0');
+const included=new Map();
 for(const worker of ['sign-0191','sign-0197','verify-0192','verify-0197']){
  const result=await build({
   absWorkingDir:here,
@@ -29,6 +30,17 @@ for(const worker of ['sign-0191','sign-0197','verify-0192','verify-0197']){
    }
   }]
  });
+ // Only include packages contributing bytes to the actual worker. Build
+ // tools, tree-shaken inputs and Node-only dependencies are not shipped.
+ const [bundle]=Object.values(result.metafile.outputs);
+ for(const [path,{bytesInOutput}] of Object.entries(bundle.inputs)){
+  if(!bytesInOutput||!path.startsWith('node_modules/'))continue;
+  const match=path.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//);
+  assert.ok(match&&!path.slice(match[0].length).includes('node_modules/'),path);
+  const pkg=match[1];
+  if(!included.has(pkg))included.set(pkg,new Set());
+  included.get(pkg).add(worker);
+ }
  const sources=Object.keys(result.metafile.inputs);
  assert.ok(!sources.some(name=>name.startsWith('node_modules/pdf-lib/es/')));
 
@@ -40,3 +52,22 @@ for(const worker of ['sign-0191','sign-0197','verify-0192','verify-0197']){
  }
 }
 await copyFile(resolve(here,'node_modules/node-forge/LICENSE'),resolve(output,'node-forge-license.txt'));
+
+const notices=['AlpineOffice Web — PDF signature workers'];
+for(const name of [...included.keys()].sort()){
+ const folder=resolve(here,'node_modules',name);
+ const pkg=JSON.parse(await readFile(resolve(folder,'package.json'),'utf8'));
+ assert.equal(pkg.name,name);
+ const texts=(await readdir(folder)).filter(f=>/^(?:licen[cs]e|copying|notice|copyright)/i.test(f)).sort();
+ assert.ok(texts.some(file=>/^(?:licen[cs]e|copying)/i.test(file)),name+' requires license review');
+ notices.push(name+' '+pkg.version+' ('+pkg.license+')',[...included.get(name)].join(', '));
+ if(name==='pako')texts.push('lib/zlib/README');
+ for(const file of texts){
+  const text=await readFile(resolve(folder,file),'utf8');
+  assert.ok(text.trim().length>0&&!text.includes('\uFFFD'),name+' invalid notice');
+  notices.push(file,text);
+ }
+}
+assert.ok(included.has('ieee754')&&included.has('node-forge'));
+await copyFile(resolve(here,'node_modules/ieee754/LICENSE'),resolve(output,'ieee754-license.txt'));
+await writeFile(resolve(output,'signature-notices.txt'),notices.join('\n\n')+'\n');

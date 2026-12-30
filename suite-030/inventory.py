@@ -25,7 +25,7 @@ def record(group, package, integrity=None, folder=None, development=False):
     evidence = []
     if folder:
         for path in sorted(folder.iterdir()):
-            if path.name.lower().startswith(('license', 'licence', 'copying', 'notice', 'third_party_licenses')) and path.is_file():
+            if path.name.lower().startswith(('license', 'licence', 'copying', 'notice', 'copyright', 'third_party_licenses')) and path.is_file():
                 evidence.append(dict(file=path.name, sha256=checksum(path)))
     items.append(dict(group=group, name=package['name'], version=package['version'],
                       license=package.get('license'), integrity=integrity,

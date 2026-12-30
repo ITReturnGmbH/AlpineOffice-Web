@@ -35,6 +35,12 @@ Für die Prüfung das npm-Archiv und beide TeX-Dateien aus dem verlinkten Commit
 3. Verbleibende Funde ohne erkannten Text zuordnen. Darunter sind im Probelauf auch isarray, tr46, https, undici-types und das plattformspezifische esbuild-Paket. Die Verwendung im Browser separat nachweisen.
 4. Die Versions- und Sicherheitsprüfung einschließlich der älteren Binärdateien getrennt dokumentieren. Abschließende Belege und Prüfsummen langfristig zusammen mit dem freigegebenen Artefakt sichern.
 
+## Lizenztexte für die PDF-Signaturmodule
+
+Der Build ermittelt aus den esbuild-Ausgabedaten aller vier Worker, welche Pakete Code beitragen. Die aktuelle Liste enthält 13 Pakete. Für jedes Paket nennt `assets/pdf-tools/signature-notices.txt` Version, Lizenzangabe, verwendende Worker und die mitgelieferten Hinweistexte. Ein fehlender Lizenztext im Paketstamm stoppt diesen Build. Der zusätzliche Zlib-Hinweis stammt aus `pako/lib/zlib/README`. Die Datei enthält auch CopyrightNotice.txt von tslib. Für ieee754 1.2.1 liegt der vollständige BSD-3-Clause-Text zusätzlich bytegleich als `assets/pdf-tools/ieee754-license.txt` vor.
+
+Das lokale Inventar erfasst 458 Dateien und 91 Hinweispfade. Offline konnte Chromium beide ergänzten Dateien lesen. Die vier Worker waren nach der Ergänzung bytegleich. Die Prüfung deckt diese vier JavaScript-Bündel ab. In vorgefertigte Abhängigkeiten integrierte fremde Komponenten und weitere Module brauchen eine eigene Prüfung.
+
 ## Aktualisierung der PDF-Werkzeuge
 
 Für den historischen lokalen PDF-Abhängigkeitsbaum meldete npm vier hoch eingestufte Pakete. Die direkten Hinweise betrafen node-forge 1.3.3 und image-size 1.2.1, die abhängigen Pakete waren @signpdf/signer-p12 und pptxgenjs. Der Befund gilt für diesen installierten Baum, nicht automatisch für jede Browserfunktion.

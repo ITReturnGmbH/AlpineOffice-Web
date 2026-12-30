@@ -257,7 +257,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|OCR-Texterkennung|Lokale Sprachmodelle und fünf einzelne Wörter im Offline-Worker geprüft, Scanqualität offen|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF-Konvertierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF/A-Unterstützung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|Digitale Signaturen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Digitale Signaturen|Einzel- und Mehrfachsignaturen mit OpenSSL und lokalem Testanker geprüft, externe Vertrauenskette offen|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Sichere Schwärzung|Offline-OCR-Beispiel bestanden, Abnahme offen|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|

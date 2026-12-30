@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### PDF-Signaturen und Paketprüfung
+
+Die synthetischen Signaturtests bestanden lokal mit Einzel- und Mehrfachsignaturen. OpenSSL bestätigte beide Revisionen getrennt. Die vorherigen Bytes und beide Zertifikatsfelder blieben erhalten. Die lokale Prüfung erkannte die geänderte Testdatei. Chromium las die ergänzten Lizenzhinweise bei abgeschaltetem Netzwerk. Die drei lokalen Aufrufe von npm audit in libreoffice-lab, office-modules-lab und suite-030/pdf-deps meldeten jeweils null bekannte Schwachstellen. Dieser Befund ist eine Momentaufnahme für die geprüften Abhängigkeitsstände.
+
 Der [Writer-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52822664275) und die [Integration der sechs Module](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52822664259) bestanden für `956b11a`. Die [Schriftprüfung](LICENSE-REVIEW.md) ordnet 135 Dateien Archivquellen und zwei Kopien dem OpenSymbol-Prüfwert zu. Die rechtliche und technische Abnahme bleibt offen.
 
 ### Textkontrast auf Folien
