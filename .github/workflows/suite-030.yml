@@ -54,6 +54,7 @@ jobs:
           node concurrent.mjs
           node writer-keys.mjs
           node accessibility.mjs
+          node html-export.mjs
           node isolation.mjs
       - name: Test PDF signing, multiple revisions and independent verification
         run: |

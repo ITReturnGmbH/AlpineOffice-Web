@@ -76,6 +76,8 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 
 ## Office-Import und Grenzen
 
+HTML-Exporte von Writer und Slides sind eigenständig. Der Test `node html-export.mjs` benötigt die von `formats.py generate` erstellten Eingaben und eine laufende Testsuite auf Port 4181. Er stellt die heruntergeladenen Inhalte offline dar und kontrolliert Bild, Text sowie die Richtlinien für Skripte und externe Ressourcen. Benutzeraktivierte Verweise können weiterhin das Dokument verlassen.
+
 Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.
 
 Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.

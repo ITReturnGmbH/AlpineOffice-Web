@@ -359,8 +359,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherheit|Aktive Dokumentinhalte|Tests für Office-Beziehungen und DTD, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Externe Links|Externe Office-Beziehungen abgewiesen, weitere Importe offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Externe Ressourcen|Offline-Tests und Importfilter vorhanden, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|HTML-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Script-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|HTML-Injection|Text und Bildbeschreibung in HTML geprüft, weitere Kontexte offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Script-Injection|Skripte per CSP in Writer- und Slides-HTML gesperrt, Import und App offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Schutz lokaler Nutzerdaten|Konfliktkopie, Wiederherstellung und Rückkehr geprüft, Geräteabnahme offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Browser-Berechtigungen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Sicherheitsheader|Chromium lokal mit Serverheadern und per Service Worker im Writer-Labor geprüft, Pages offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|

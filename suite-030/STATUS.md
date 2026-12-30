@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### HTML-Ausgabe und Entwicklungsworkflows
+
+Die eigenständigen HTML-Dateien von Writer und Slides begrenzen durch eine Content Security Policy unter anderem Skripte, externe Ressourcen, Basisadressen und Formularversand. Inline-Stile und eingebettete Bilder bleiben zulässig. Der Chromium-Test liest die exportierten Dateien und stellt ihren Inhalt in einem leeren Offline-Kontext dar. Text mit spitzen Klammern blieb Text, beide PNG-Dateien waren lesbar. Die Präsentation enthielt den Alternativtext und keine Sprechernotizen. Es gab keine HTTP-Anfragen. Der direkte Start über `file://` war in der Cloud gesperrt. Die Prüfung deckt weder alle Browser noch die gesamte Importverarbeitung ab.
+
+Nach dem [Fehllauf im kombinierten Testskript](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52831947161) haben die Bildtests einen eigenen Gültigkeitsbereich für Variablen. GitHub prüft die Syntax vor dem Build. Der vollständige lokale Chromium-Durchlauf einschließlich aller unabhängigen Formatprüfungen bestand.
+
+Die Entwicklungsworkflows verwenden feste Commit-IDs der offiziellen GitHub-Aktionen mit Node 24, Lesezugriff auf Inhalte und keine dauerhaft gespeicherten Checkout-Zugangsdaten. Die [Engine](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832542149), der [Calc- und Slides-Test](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832542164) und der [Schriftabgleich](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832542207) bestanden damit. Der produktive Pages-Workflow blieb unverändert.
+
 ### Quellenhinweise im Writer-Labor
 
 Der Fußbereich verlinkt ein durchsuchbares [Verzeichnis der eingebetteten Schriftdateien](../libreoffice-lab/licenses/Embedded-fonts.txt). Die Prüfung gleicht die 137 Einträge mit der verteilten Engine ab. Fehlende Lizenzfelder sind im Verzeichnis gekennzeichnet. Die [Lizenzprüfung](LICENSE-REVIEW.md) bleibt offen. Der [GitHub-Test des Haupteditors](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52831128980) mit Bild, Tabelle und bearbeiteten Dokumenten bestand.
