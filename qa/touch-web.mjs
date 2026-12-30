@@ -43,12 +43,17 @@ try{
   await type('Folientitel','Alpensee');
   await tap('Folientabelle');
   await type('Tabellendaten','Ort\tGäste\nGraz\t012');
+  await tap('Zellen bearbeiten');
+  const grid=page.locator('.slide-cell-editor');
+  assert.ok(await grid.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1));
+  const destination=field('Tabellenzelle A2');
+  await destination.tap();await destination.fill('Linz');
   await tap('Tabelle übernehmen');
   assert.equal(await page.locator('.editor-stage .slide-table td').last().innerText(),'012');
   await tap('Präsentieren');
   assert.equal(await page.locator('.slide-content h2').innerText(),'Alpensee');
   const table=page.locator('.slide-content .slide-table');
-  assert.equal(await table.locator('td').first().innerText(),'Graz');
+  assert.equal(await table.locator('td').first().innerText(),'Linz');
   assert.ok(await table.evaluate(el=>el.scrollWidth<=el.parentElement.clientWidth+1));
   await tap('Zurück');
   assert.equal(await table.count(),0);

@@ -47,7 +47,55 @@ export function editTable(ctx,page,refresh){
  status.role='alert';
  const apply=document.createElement('button');
  apply.textContent='Tabelle übernehmen';
- form.append(info,field,status,apply);
+ const toggle=document.createElement('button'),grid=document.createElement('table');
+ toggle.type='button';toggle.textContent='Zellen bearbeiten';
+ grid.hidden=true;grid.className='slide-cell-editor';
+ grid.setAttribute('aria-label','Zellen der Folientabelle');
+ form.append(info,toggle,field,grid,status,apply);
+ const invalid='Gleich viele Spalten je Zeile, vollständige Überschriften und Größen prüfen.';
+ function buildGrid(){
+  if(!field.value)field.value='Spalte 1\tSpalte 2\n\t';
+  const rows=tableRows(field.value.replace(/\n$/,''));
+  if(!rows){status.textContent=invalid;field.focus();return;}
+  grid.replaceChildren();
+  rows.forEach((row,y)=>{
+   const tr=grid.insertRow();
+   row.forEach((value,x)=>{
+    const cell=tr.insertCell(),input=document.createElement('input');
+    const address=String.fromCharCode(65+x)+(y+1);
+    input.value=value;input.setAttribute('aria-label','Tabellenzelle '+address);
+    input.autocomplete='off';
+    input.onpaste=event=>{
+     if(/[\t\r\n]/.test(event.clipboardData?.getData('text/plain')??'')){
+      event.preventDefault();
+      status.textContent='Für mehrere Zellen bitte „Tabellendaten einfügen“ wählen.';
+     }
+    };
+    input.oninput=()=>{
+     rows[y][x]=input.value;
+     field.value=rows.map(values=>values.join('\t')).join('\n');
+     const bad=input.value.length>18||!y&&!input.value.trim()||/[\x00-\x1f]/.test(input.value);
+     input.setAttribute('aria-invalid',String(!!bad));
+     status.textContent=bad?address+' prüfen. Überschriften dürfen nicht leer sein. Höchstens 18 Zeichen je Zelle.':'';
+    };
+    input.onkeydown=event=>{
+     if(event.isComposing||!['ArrowDown','ArrowUp','Enter'].includes(event.key))return;
+     event.preventDefault();
+     const step=event.key==='ArrowUp'||event.shiftKey?-1:1;
+     grid.rows[y+step]?.cells[x].firstElementChild.focus();
+    };
+    cell.append(input);
+   });
+  });
+  status.textContent='';field.hidden=true;grid.hidden=false;
+  toggle.textContent='Tabellendaten einfügen';
+  grid.querySelector('input').focus();
+ }
+ toggle.onclick=()=>{
+  if(grid.hidden)return buildGrid();
+  grid.hidden=true;field.hidden=false;status.textContent='';
+  toggle.textContent='Zellen bearbeiten';field.focus();
+ };
  function save(text,table){
   page.text=text;
   if(table)page.table=true;
@@ -56,9 +104,11 @@ export function editTable(ctx,page,refresh){
  }
  form.onsubmit=event=>{
   event.preventDefault();
+  const bad=grid.hidden?null:grid.querySelector('[aria-invalid="true"]');
+  if(bad){status.textContent=invalid;bad.focus();return;}
   const text=field.value.replace(/\n$/,'');
   if(!tableRows(text)){
-   status.textContent='Gleich viele Spalten je Zeile, vollständige Überschriften und Größen prüfen.';
+   status.textContent=invalid;
    field.focus();
    return;
   }

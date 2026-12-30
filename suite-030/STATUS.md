@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Folientabellen als Raster bearbeiten
+
+Der Dialog wechselt zwischen Text mit Tabulatoren und einzelnen Eingabefeldern. Bei leerem Inhalt erzeugt „Zellen bearbeiten“ eine Vorlage mit zwei Spalten. Vor dem Übernehmen lässt sich der Dialog ohne Änderung der Folie schließen. Chromium bestätigte Navigation mit Eingabe, Pfeil und Tab, abgewiesene mehrzellige Einfügung in eine Einzelzelle, leere Überschrift, überlangen Entwurf, gemeinsame Rücknahme und Neuladen. Die Touch-Simulation änderte in beiden Fenstergrößen einen Ort und prüfte ihn in der Präsentation. python-pptx las die geänderte Zelle und die Notizen. pdftotext bestätigte alle sichtbaren Inhalte ohne Notizen. Maximal sechs Zeilen und vier Spalten, keine Bilder zusammen mit der Tabelle. Eine freie Größenänderung und Formatierung von Zellen bleiben offen.
+
 ### Datum mit Uhrzeit in Calc
 
 Calc übernimmt ODS-Datumswerte mit ganzen Sekunden ohne Zeitzonenverschiebung. Die neue Maske ist auch im Menü Format verfügbar. Chromium zeigte nach dem Einlesen, Speichern und erneuten Öffnen von ODS und XLSX jeweils `2024-02-29 23:59:59`. Die 79 lokalen Node-Tests umfassen Tagesgrenzen, Sommerzeitwechsel, ungültige Datumsangaben und den Excel-Schalttagsfehler. Bruchteile von Sekunden, reine Uhrzeiten, Zeitzonen und das Excel-Datumssystem 1904 bleiben ausgenommen.

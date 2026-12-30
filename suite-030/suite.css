@@ -211,3 +211,8 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 
 .paper[style*="--alp-cell-insets"] :is(td,th) {padding:var(--alp-cell-insets)}
 .paper p[style*="--alp-natural-leading"] {line-height:var(--alp-natural-leading) !important}
+.slide-cell-editor {width:100%;table-layout:fixed;border-spacing:3px}
+.slide-cell-editor td {padding:0}
+.slide-cell-editor input {box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:5px}
+.slide-cell-editor tr:first-child input {font-weight:700}
+.slide-cell-editor input[aria-invalid=true] {outline:2px solid #d97706}
