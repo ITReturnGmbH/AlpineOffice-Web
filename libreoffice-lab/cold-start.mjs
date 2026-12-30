@@ -1,6 +1,6 @@
 // Independent fresh profiles, standard browser settings and synthetic files only.
 import {chromium} from 'playwright-core';
-import {writeFile} from 'node:fs/promises';
+import {appendFile,writeFile} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
 import assert from 'node:assert/strict';
 
@@ -22,12 +22,14 @@ for(let i=1;i<=repetitions;i++){
    run.events.push({phase,ms});
    console.log(i,phase,ms);
   }
+  mark('start');
   page.on('console',message=>{
    const line=message.text();
    if(line.includes('LibreOffice-Start blockiert')||line.includes('Vorschau blockiert')){
     run.restarts++;
     mark(line.includes('Vorschau')?'retry-inspect':'retry-init');
    }
+   if(line.includes('[LOK C++] lok_enableSyncEvents: Unipoll mode enabled'))mark('unipoll');
    if(line.includes('[LOK C++] lok_documentLoad('))mark('native-load');
    if(line.includes('[LOK C++] lok_documentLoad done'))mark('native-loaded');
   });
@@ -57,6 +59,16 @@ for(let i=1;i<=repetitions;i++){
   console.error(i,run.error);
  }finally{
   await browser.close();
+  // Fixed identifiers and elapsed milliseconds only. Do not copy console
+  // messages, filenames, URLs or document content into public annotations.
+  const timings=run.events.map(e=>e.phase+'='+e.ms+'ms').join(', ');
+  const verdict=!run.opened?'failed':run.restarts?'recovered':'passed';
+  if(process.env.GITHUB_ACTIONS==='true'){
+   const level=verdict==='passed'?'notice':'error';
+   console.log('::'+level+' title=Writer cold start '+i+'::'+verdict+' '+timings);
+   if(process.env.GITHUB_STEP_SUMMARY)
+    await appendFile(process.env.GITHUB_STEP_SUMMARY,'- Writer '+i+' **'+verdict+'** '+timings+'\n');
+  }
   await writeFile('qa-output/cold-start.json',JSON.stringify(report,null,2)+'\n');
  }
 }
