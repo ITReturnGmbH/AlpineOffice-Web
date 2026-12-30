@@ -143,10 +143,21 @@ caretMarker.className='caret-marker';caretMarker.hidden=true;
 document.querySelector('.paper').append(caretMarker);
 let pendingCaret=null,caretBatch=false,draftEdited=false;
 // An empty textarea can still have local undo history after deleting a draft.
-$('caret-text').addEventListener('input',()=>{draftEdited=true;});
+let requestedDraft=null;
+$('caret-text').addEventListener('input',()=>{
+ draftEdited=true;
+ if(requestedDraft!==null)requestNext(null);
+});
 const pendingNote=document.createElement('p');
 pendingNote.className='note';pendingNote.hidden=true;
-pendingNote.textContent='LibreOffice prüft die Änderung. Du kannst weiterschreiben. Den Folgetext anschließend separat übernehmen.';
+pendingNote.setAttribute('role','status');
+function requestNext(text){
+ requestedDraft=text;
+ pendingNote.textContent=text===null?
+  'LibreOffice prüft die Änderung. Du kannst weiterschreiben und mit Strg+Enter die nächste Eingabe vormerken.':
+  'Eingabe vorgemerkt. Weiteres Tippen oder Esc hebt die Vormerkung auf.';
+}
+requestNext(null);
 $('caret-text').before(pendingNote);
 // Pending text is not part of state.bytes until native editing and the
 // round-trip checks both succeed. Keep the original target and draft together.
@@ -237,17 +248,23 @@ function commitCaret(modified,next,cursor,offset){
 async function caretTask(snapshot,submitted,action){
  if(state.busy||!state.engine||snapshot!==pendingCaret)return;
  const field=$('caret-text');
+ let follow=false;
  caretBatch=true;draftEdited=false;pendingNote.hidden=false;
  field.value='';field.focus({preventScroll:true});
  try{
-  await task(action,caretForm);
+  const verified=await task(action,caretForm);
+  // Never send text that was edited after confirmation, or retry on a
+  // failed worker, unresolved cursor or failed automatic backup.
+  if(verified&&pendingCaret&&pendingCaret!==snapshot&&pendingCaret.offset!==undefined&&
+     state.engine&&requestedDraft!==null&&requestedDraft===field.value)follow=true;
  }finally{
   // Worker errors and rejected changes leave the old document untouched.
   // An autosave failure after a successful edit must not duplicate it.
   if(state.bytes===snapshot.source&&submitted){field.value=submitted+field.value;draftEdited=true;}
-  caretBatch=false;pendingNote.hidden=true;controls();
+  caretBatch=false;pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
+ if(follow)caretForm.requestSubmit();
 }
 $('caret-cancel').onclick=closeCaret;
 $('canvas').addEventListener('click',event=>{
@@ -351,7 +368,12 @@ async function stepCaret(snapshot,direction,erase){
 caretForm.addEventListener('keydown',event=>{
  if(event.isComposing||event.keyCode===229)return;
  if(state.busy){
-  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))event.preventDefault();
+  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
+   event.preventDefault();
+   if(caretBatch&&!event.repeat&&event.target===$('caret-text')&&event.target.value)
+    requestNext(event.target.value);
+  }
+  if(event.key==='Escape'&&requestedDraft!==null){event.preventDefault();requestNext(null);}
   return;
  }
  if(event.key==='Escape')closeCaret();
@@ -672,8 +694,9 @@ async function task(action,submitting=null){
   await action();
   if($('autosave-toggle').checked&&state.bytes&&(state.bytes!==prior||state.name!==priorName)){
    try{await automaticBackup();}
-   catch(error){status('Änderung übernommen. Automatische Sicherung fehlgeschlagen. '+error.message);}
+   catch(error){status('Änderung übernommen. Automatische Sicherung fehlgeschlagen. '+error.message);return false;}
   }
+  return true;
  }catch(e){status('Fehler: '+(e?.message||String(e)));}
  finally{state.busy=false;controls();}
 }

@@ -51,7 +51,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Komponenten|Einheitliche Dateidialoge|Vorhanden, Teilumfang|0.3.0|P0|H|H|Gemeinsame Oberfläche|
 |Komponenten|Gemeinsame Statusanzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
 |Writer|Dauerhaft sichtbaren Textcursor|Native Positionsmeldung nach Bestätigung, dauerhafte Sitzung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Direkte Texteingabe im Dokument|Weiterschreiben während der Prüfung und Wiederherstellung im Writer-Labor getestet, Folgetext separat bestätigen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Direkte Texteingabe im Dokument|Folgetext mit Strg+Enter vormerken, abbrechen und nach Worker-Ausfall wiederherstellen im Labor geprüft, Folgetext separat bestätigen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Maus|Einfügeposition im ersten Wort geprüft, freie Bewegung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Tastatur|Links und rechts innerhalb eines Absatzes mit DOCX und ODT geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Textmarkierung|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

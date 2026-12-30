@@ -72,6 +72,8 @@ try{
  assert.equal(await el('rescue-draft').isVisible(),false);
  await holdNextOperation();
  await page.keyboard.insertText(' äöü');
+ await field.press('Control+Enter');
+ await page.getByText(/^Eingabe vorgemerkt/).waitFor();
  await page.evaluate(()=>window.releaseWriter(true));
  await el('rescue-draft').waitFor({timeout:15000});
  assert.ok(await el('init').isEnabled());
@@ -93,8 +95,15 @@ try{
  assert.equal(await field.inputValue(),draft);
  const more='NochMehr';
  await holdNextOperation();
- await page.keyboard.insertText(more);
+ await page.keyboard.insertText('Noch');
  await field.press('Control+Enter');
+ await page.getByText(/^Eingabe vorgemerkt/).waitFor();
+ await field.press('Escape');
+ await page.getByText(/^LibreOffice prüft/).waitFor();
+ assert.equal(await field.inputValue(),'Noch');
+ await field.press('Control+Enter');
+ await page.keyboard.insertText('Mehr');
+ await page.getByText(/^LibreOffice prüft/).waitFor();
  assert.equal(await field.inputValue(),more);
  await page.evaluate(()=>window.releaseWriter(false));
  async function verified(){
@@ -103,10 +112,17 @@ try{
  }
  await verified();
  assert.equal(await field.inputValue(),more);
+ await holdNextOperation();
+ const last='Ende';
+ await page.keyboard.insertText(last);
  await field.press('Control+Enter');
+ await field.press('Control+Enter');
+ await page.getByText(/^Eingabe vorgemerkt/).waitFor();
+ await page.evaluate(()=>window.releaseWriter(false));
+ await page.waitForFunction(()=>document.querySelector('#caret-text').value===''||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:150000});
  await verified();
  assert.equal(await field.inputValue(),'');
- const combined=draft+more;
+ const combined=draft+more+last;
  const saved=await JSZip.loadAsync(await download(page.locator('[data-format="odt"]')));
  const xml=await saved.file('content.xml').async('string');
  const readParagraphs=xml=>page.evaluate(xml=>{
@@ -121,7 +137,7 @@ try{
  assert.deepEqual(paragraphs.slice(1,5),['Empfaenger MUS TER.','Unveraenderter Absatz.','Artikel','Menge 12']);
  assert.ok(paragraphs.length===5||(paragraphs.length===6&&paragraphs[5]===''));
  assert.deepEqual(errors,[]);
- console.log('PASS restart and commit both pending edits exactly once');
+ console.log('PASS restart, cancel and commit queued edits exactly once');
  // The clicked word appears at the same coordinates on three pages. Only
  // the third occurrence may change, even after rescaling the canvas.
  const repeated=await JSZip.loadAsync(await readFile('qa-output/fixture.odt'));
