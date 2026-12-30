@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Text in AlpineCalc ersetzen
+
+Die Vorschau zählt die betroffenen Zellen des aktiven Blatts und nennt die ersten zwölf Adressen. Änderungen am Such- oder Ersatztext verwerfen die Vorschau. Die Übernahme prüft den Arbeitsmappenstand und die Größenlimits vor dem ersten Schreibzugriff. Zellgestaltung und Zahlenformate bleiben erhalten. Die gesamte Aktion ist gemeinsam rückgängig zu machen.
+
+Ein erster lokaler Versuch blockierte den Modulstart durch einen Namenskonflikt in der Zahlenerkennung. Die Integration bindet die Funktion nun im selben Gültigkeitsbereich wie die Formelberechnung. Chromium bestätigte den Modulstart, Abbruch, erneute Vorschau, mehrere Treffer pro Zelle, Rücknahme, Wiederholung und lokales Öffnen. openpyxl und odfpy lasen den Ersatz „=1+2“ als Text, die Zahl 7 als Zahl und die Formel mit Ergebnis 14 als Formel. 73 Node-Tests bestanden lokal. Groß- und Kleinschreibung sind relevant. Das Ersetzen von Formeln und der blattübergreifende Ersatz sind nicht enthalten.
+
 ### Navigation im Writer-Labor
 
 Nach verifizierter Eingabe springen Strg+↑ und Strg+↓ bei leerem Eingabefeld zum Anfang oder Ende desselben Absatzes. Die Engine muss den gesamten übersprungenen Text bestätigen und eine gültige Cursorposition liefern. Ein Tabulator, eine andere Absatzgrenze oder ein Weg von mehr als 64 UTF-16-Codeeinheiten verhindert den Sprung. Ein vorhandener Entwurf behält die normale Tastaturbedienung des Eingabefelds.

@@ -174,3 +174,23 @@ export function tableValues(range,read){
   return value;
  }));
 }
+
+// Prepare a complete change set before mutating any cell. Treat replacement
+// strings literally, including $&, and never turn user text into a formula.
+export function replaceTextPlan(sheet,find,replacement,isNumber,limit){
+ if(!find||find===replacement)return [];
+ if(/[\x00-\x1f]/.test(find+replacement))throw Error('Bitte einzeiligen Text eingeben.');
+ const changes=[];
+ let total=0;
+ for(const [key,raw] of Object.entries(sheet.cells)){
+  if(!sheet.textCells?.[key]&&(raw.startsWith('=')||isNumber(raw.trim())))continue;
+  if(!raw.includes(find))continue;
+  if(raw.length>32767)throw Error('Der Text in '+key+' ist zu lang.');
+  const parts=raw.split(find);
+  const length=raw.length+(parts.length-1)*(replacement.length-find.length);
+  if(length>32767)throw Error('Der neue Text in '+key+' wäre zu lang.');
+  if((total+=length)>limit)throw Error('Zu viele Änderungen für den Verlauf.');
+  changes.push({key,value:length?parts.join(replacement):undefined,literal:length>0});
+ }
+ return changes;
+}

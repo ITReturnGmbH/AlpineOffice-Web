@@ -5,7 +5,7 @@ import {noteTools} from './notes.js';
 import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
-import {tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
+import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readTypography} from './workbook.js';
@@ -465,6 +465,50 @@ function workbookHistory(ctx,view,tool){
   view.showSheet(index);
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
+ }));
+ tools.push(tool('Text ersetzen',()=>{
+  const index=view.sheetIndex(),sheet=sheets[index],before=prior;
+  if(before.length>historyLimit)return ctx.notice('Diese Arbeitsmappe ist zu groß für den Verlauf.');
+  const form=document.createElement('form');
+  form.className='cell-text-tools';
+  function field(title){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.maxLength=32767;label.append(title,input);form.append(label);return input;
+  }
+  const find=field('Suchtext'),replacement=field('Ersetzen durch');
+  find.required=true;
+  const note=document.createElement('p'),message=document.createElement('p');
+  note.textContent='Nur Text im aktuellen Blatt. Groß- und Kleinschreibung beachten. Ein leeres Ersatzfeld entfernt den Suchtext. Zahlen und Formeln bleiben erhalten.';
+  message.setAttribute('role','status');
+  const cancel=document.createElement('button'),submit=document.createElement('button');
+  cancel.type='button';cancel.textContent='Abbrechen';cancel.onclick=()=>ctx.close();
+  submit.type='submit';submit.className='primary';submit.textContent='Treffer prüfen';
+  form.append(note,message,cancel,submit);
+  let preview;
+  form.oninput=()=>{preview=null;message.textContent='';submit.textContent='Treffer prüfen';};
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(view.sheetIndex()!==index||sheets[index]!==sheet||before!==prior||before!==snapshot()){
+    ctx.close();return ctx.notice('Das Blatt hat sich geändert. Bitte erneut suchen.');
+   }
+   if(preview&&preview.find===find.value&&preview.replacement===replacement.value){
+    sheets[index]=preview.updated;
+    ctx.close();ctx.change();view.showSheet(index);
+    return ctx.notice('Text ersetzt. Geänderte Zellen im Blatt „'+sheet.name+'“ · '+preview.count);
+   }
+   try{
+    const edits=replaceTextPlan(sheet,find.value,replacement.value,ctx.isNumber,historyLimit);
+    if(!edits.length){message.textContent='Keine Änderung für diesen Suchtext.';return;}
+    const updated=structuredClone(sheet);
+    pasteCells(updated,edits);
+    if(JSON.stringify(sheets.map((entry,i)=>i===index?updated:entry)).length>historyLimit)
+     throw Error('Zu viele Änderungen für den Verlauf.');
+    preview={find:find.value,replacement:replacement.value,updated,count:edits.length};
+    message.textContent='Betroffene Zellen ('+edits.length+') · '+edits.slice(0,12).map(edit=>edit.key).join(', ')+(edits.length>12?' …':'');
+    submit.textContent='Alle ersetzen';
+   }catch(error){message.textContent=error.message;}
+  };
+  ctx.show('Text ersetzen · '+sheet.name,form);find.focus();
  }));
  tools.push(tool('Auswahl als Excel-Tabelle',async()=>{
   const range=activeRange(),sheet=sheets[view.sheetIndex()];

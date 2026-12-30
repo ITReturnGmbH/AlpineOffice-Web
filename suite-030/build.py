@@ -84,7 +84,7 @@ end=code.index('if(/\\.txt$/i.test(t.name))',begin)
 patch(code[begin:end],r'if(/\.(csv|tsv)$/i.test(t.name))return Q(`calc`,n,await readDelimited(t));let r=await t.text();')
 # Retain the existing expression grammar and function implementations. Sheet
 # tokens are resolved lazily, so WENN and WENNFEHLER keep their semantics.
-patch('function j(e,t,n){let r=new Set', 'function j(e,t,n,sheets){if(sheets)return calculate030(sheets,e,t,ie,O);let r=new Set')
+patch('function j(e,t,n){let r=new Set', 'const isCalcNumber030=value=>O(value);function j(e,t,n,sheets){if(sheets)return calculate030(sheets,e,t,ie,O);let r=new Set')
 patch('c=e=>j(s().cells,e,s().textCells)','c=e=>j(s().cells,e,s().textCells,i.sheets)')
 patch('let n=(e.match(/"(?:[^"]|"")*"|','let n=tokens030(e,e=>(e.match(/"(?:[^"]|"")*"|')
 patch('e:e.toUpperCase()),r=0,i=e=>n[r]', 'e:e.toUpperCase())),r=0,i=e=>n[r]')
@@ -124,7 +124,7 @@ patch('o=i,d.textContent=i,a.value=f.value=s().cells[i]', 'o=i,numberTools.sync(
 patch('a.value=nn(c(i))','a.value=showNumber(s(),i,c(i),nn)')
 patch('t.nextElementSibling.textContent=nn(c(e))','t.nextElementSibling.textContent=showNumber(s(),e,c(e),nn)')
 patch('e&&(s().name=e,r.change(),_())','e&&rename030(i.sheets,a,e,r,_)')
-patch('d=enhance030(a,{doc:n,','d=enhance030(a,{calculate030:j,doc:n,')
+patch('d=enhance030(a,{doc:n,','d=enhance030(a,{calculate030:j,isNumber:isCalcNumber030,doc:n,')
 start=code.index('y.push(t(h(`Präsentieren`),()=>{')+len('y.push(t(h(`Präsentieren`),()=>{')
 end=code.index('}))),g(),{toolbar:y',start)
 present=code[start:end]

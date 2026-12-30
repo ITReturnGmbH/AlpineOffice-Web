@@ -131,7 +131,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellen ausschneiden|Bereiche gegen versehentliches Löschen gesperrt, Verschieben offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, interne Formatübernahme offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rückgängig und Wiederholen|Fortlaufende Eingabe, Zellbereiche und Strukturänderungen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Suchen und Ersetzen|Suche implementiert, Ersetzen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Suchen und Ersetzen|Blattübergreifende Suche, wörtlicher Textersatz im aktiven Blatt mit Vorschau und Rücknahme, Formeln und Zahlen ausgenommen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formelleiste|Mehrzeilige Eingabe und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

@@ -517,6 +517,38 @@ try{
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('.sheet textarea.range-cell').count(),0);
  console.log('PASS range selection, cross-sheet values, literal text and undo');
+ phase='Calc text replacement';
+ await start('Calc');
+ for(const [key,value] of [['A1','Öl'],['B1','Öl und Öl'],['C1','öl'],['D1','7'],['E1','=D1+7']]){
+  await label(key).fill(value);await label(key).press('Tab');
+ }
+ await click('Bearbeiten');
+ async function previewReplace(term,value){
+  await click('Text ersetzen');
+  await label('Suchtext').fill(term);await label('Ersetzen durch').fill(value);
+  await click('Treffer prüfen');
+ }
+ await previewReplace('7','9');
+ await page.getByText('Keine Änderung für diesen Suchtext.').waitFor();
+ await click('Abbrechen');
+ await previewReplace('Öl','alt');
+ await page.getByText('Betroffene Zellen (2) · A1, B1').waitFor();
+ await label('Ersetzen durch').fill('=1+2');
+ assert.equal(await button('Alle ersetzen').count(),0);
+ await click('Treffer prüfen');await click('Alle ersetzen');
+ assert.equal(await label('A1').inputValue(),'=1+2');
+ assert.equal(await label('B1').inputValue(),'=1+2 und =1+2');
+ assert.equal(await label('C1').inputValue(),'öl');
+ assert.equal(await label('E1').inputValue(),'14');
+ await click('Rückgängig');
+ assert.equal(await label('A1').inputValue(),'Öl');
+ assert.equal(await label('B1').inputValue(),'Öl und Öl');
+ await click('Wiederholen');await calcSaved();await reopenCalc();
+ assert.equal(await label('A1').inputValue(),'=1+2');
+ assert.equal(await label('E1').inputValue(),'14');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'replaced.xlsx');
+ await save(/OpenDocument-Tabelle/,'replaced.ods');
+ console.log('PASS Calc replacement preview, numbers and formulas skipped, literal result, grouped history and reload');
  phase='Calc TSV paste';
  await start('Calc');
  if(engine==='chromium')await page.context().grantPermissions(['clipboard-write'],{origin:new URL(page.url()).origin});

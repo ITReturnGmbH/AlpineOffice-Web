@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {tableValues,readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
+import {replaceTextPlan,tableValues,readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
 
 const read=async(raw,name='a.csv')=>(await readDelimited(new File([raw],name))).sheets[0];
 test('CSV preserves quoted punctuation, newlines and untrusted text',async()=>{
@@ -63,4 +63,23 @@ test('table selection bounds, literal text, typed values and unique headers',()=
  for(const value of ['','name',' Name','a\tb','_x0041_',5,'x'.repeat(256)])
   assert.throws(()=>tableValues('B2:C4',key=>key==='C2'?value:sample[key]));
  assert.throws(()=>tableValues('A1',()=>''),/Kopfzeile/);
+});
+
+test('replace text is case sensitive, literal, atomic and preserves numbers, formulas and styles',()=>{
+ const sheet={cells:{A1:'Öl Öl',B1:'=Öl',C1:'öl',D1:'123',E1:'123'},textCells:{E1:true},formats:{A1:'0.00'}};
+ const plan=(a,b,max=4000000)=>replaceTextPlan(sheet,a,b,s=>/^\d+$/.test(s),max);
+ assert.throws(()=>plan('Öl','*'.repeat(17000)),/zu lang/);
+ assert.throws(()=>plan('Öl','abc',4),/Verlauf/);
+ assert.deepEqual(plan('Öl','Öl'),[]);
+ assert.deepEqual(plan('','x'),[]);
+ assert.equal(sheet.cells.A1,'Öl Öl');
+ pasteCells(sheet,plan('Öl','=$&'));
+ assert.equal(sheet.cells.A1,'=$& =$&');
+ assert.equal(sheet.textCells.A1,true);
+ assert.equal(sheet.cells.B1,'=Öl');
+ assert.equal(sheet.cells.C1,'öl');
+ pasteCells(sheet,plan('123',''));
+ assert.equal(sheet.cells.D1,'123');
+ assert.ok(!('E1' in sheet.cells)&&!('E1' in sheet.textCells));
+ assert.equal(sheet.formats.A1,'0.00');
 });

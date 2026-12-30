@@ -196,6 +196,16 @@ elif argv[1]=='verify':
     from odf.table import Table, TableCell
     from odf.style import Style,TextProperties,ParagraphProperties,TableCellProperties
     from office_check import verify_typography
+    from odf import teletype
+    replaced=load_workbook(root/'replaced.xlsx').active
+    assert [(cell.value,cell.data_type) for cell in replaced[1]]==[
+        ('=1+2','s'),('=1+2 und =1+2','s'),('öl','s'),(7,'n'),('=D1+7','f')]
+    saved=load(str(root/'replaced.ods')).spreadsheet.getElementsByType(TableCell)
+    assert [teletype.extractText(cell) for cell in saved[:3]]==['=1+2','=1+2 und =1+2','öl']
+    assert all(cell.getAttribute('valuetype')=='string' and not cell.getAttribute('formula') for cell in saved[:3])
+    assert [float(cell.getAttribute('value')) for cell in saved[3:]]==[7,14]
+    assert saved[4].getAttribute('formula')=='of:=[.D1]+7'
+    print('PASS literal replacement text, unchanged numeric and formula cells in XLSX and ODS')
     verify_typography(root)
     assert load_workbook(root/'typography.xlsx',data_only=True).active['B1'].value==3
     assert load_workbook(root/'typography-extra.xlsx').worksheets[1]['F9'].alignment.horizontal=='left'
