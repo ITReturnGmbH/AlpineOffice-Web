@@ -1,0 +1,65 @@
+"""Generate independent inputs and validate real downloads in a fresh directory."""
+from pathlib import Path
+from sys import argv
+from zipfile import ZipFile
+from io import BytesIO
+from PIL import Image
+from openpyxl.chart import BarChart,Reference
+from openpyxl import Workbook,load_workbook
+from pptx import Presentation
+from pptx.util import Inches
+
+root=Path(__file__).parent/'results'
+if argv[1]=='generate':
+    root.mkdir(exist_ok=True)
+    deck=Presentation()
+    page=deck.slides.add_slide(deck.slide_layouts[0])
+    page.shapes.title.text='Alpen & Täler'
+    image=BytesIO()
+    Image.new('RGB',(90,65),'navy').save(image,format='PNG')
+    page.shapes.add_picture(image, Inches(1), Inches(2))
+    page=deck.slides.add_slide(deck.slide_layouts[1])
+    page.shapes.title.text='Übersicht'
+    deck.save(root/'input.pptx')
+    book=Workbook()
+    sheet=book.active
+    sheet.title='Mengen'
+    sheet.append([3,5,'=SUM(A1:B1)'])
+    sheet['A1'].number_format='0.00'
+    chart=BarChart()
+    chart.add_data(Reference(sheet,min_col=1,max_col=2,min_row=1,max_row=1))
+    sheet.add_chart(chart,'D2')
+    book.create_sheet('Büro')['A1']='Graz'
+    book.save(root/'input.xlsx')
+elif argv[1]=='verify':
+    layout=load_workbook(root/'layout.xlsx')
+    assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
+    assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'
+    with ZipFile(root/'input.xlsx') as source,ZipFile(root/'layout.xlsx') as output:
+        for entry in source.namelist():
+            if entry not in ['xl/workbook.xml','xl/worksheets/sheet1.xml']:
+                assert source.read(entry)==output.read(entry),entry
+    book=load_workbook(root/'copy.xlsx')
+    assert book.sheetnames==['Büro','Mengen']
+    assert book['Mengen']['C1'].value=='=SUM(A1:B1)'
+    assert book['Mengen']['A1'].value==7 and book['Büro']['A1'].value=='Graz'
+    assert load_workbook(root/'copy.xlsx',data_only=True)['Mengen']['C1'].value==12
+    deck=Presentation(root/'copy.pptx')
+    assert len(deck.slides)==2 and deck.slides[0].shapes.title.text=='Änderung <2026>'
+    assert deck.slides[1].shapes.title.text=='Übersicht'
+    with ZipFile(root/'input.pptx') as source, ZipFile(root/'copy.pptx') as copy:
+        for entry in source.namelist():
+            if entry!='ppt/slides/slide1.xml':
+                assert source.read(entry)==copy.read(entry),entry
+    a=Presentation(root/'input.pptx').slides[0]
+    def geometry(page):
+        return [(s.left,s.top,s.width,s.height) for s in page.shapes]
+    assert geometry(a)==geometry(deck.slides[0])
+    generated=Presentation(root/'new.pptx')
+    assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
+    assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'
+    png=Image.open(root/'drawing.png').convert('RGBA')
+    assert png.size==(1800,1200) and png.getbbox()
+    print('PASS XLSX formulas, slide geometry, media, notes, PNG')
+else:
+    raise ValueError(argv[1])

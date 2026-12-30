@@ -1,0 +1,102 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const root=fileURLToPath(new URL('./results/',import.meta.url));
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ page.on('dialog',d=>d.accept());
+ page.setDefaultTimeout(16000);
+ const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
+ const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
+ const click=name=>button(name).click();
+ const label=name=>page.getByLabel(name,{exact:true}).first();
+ async function open(path){
+  await home();
+  const chooser=page.waitForEvent('filechooser');
+  await click(/Öffnen/);
+  await (await chooser).setFiles(root+path);
+ }
+ async function start(kind){
+  await home();await click(new RegExp('^Alpine'+kind));
+  await page.locator('.toolbar').waitFor();
+ }
+ async function save(name,path){
+  const download=page.waitForEvent('download');
+  await click(name);await (await download).saveAs(root+path);
+ }
+ await open('input.xlsx');
+ const checks=await page.evaluate(async()=>{
+  const {officeArchive}=await import('./assets/presentation.js');
+  const {default:Zip}=await import('./assets/jszip.min-Brn995oq.js');
+  const part='xl/workbook.xml',results=[];
+  for(const [path,data] of [
+   ['xl/_rels/workbook.xml.rels','<Relationships><Relationship TargetMode="External" Target="relative"/></Relationships>'],
+   ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Target=" https://example.invalid"/></Relationships>'],
+   ['xl/vbaProject.bin','test'],
+   ['xl/_rels/workbook.xml.rels','<!DOCTYPE x><x/>']
+  ]){
+   const zip=new Zip().file(part,'<workbook/>').file(path,data);
+   const bytes=await zip.generateAsync({type:'uint8array'});
+   try{await officeArchive(bytes,part);results.push('accepted');}
+   catch(e){results.push(e.message);}
+  }
+  return results;
+ });
+ assert.match(checks[0],/externen/);assert.match(checks[1],/externen/);
+ assert.match(checks[2],/Aktive/);assert.match(checks[3],/Dokumenttyp/);
+ console.log('PASS rejected external relationships, macros and DTD');
+ await label('A1').fill('7');await label('A1').press('Tab');
+ await click('Bearbeiten');
+ await click('Rückgängig');assert.equal(await label('A1').inputValue(),'3');
+ await click('Wiederholen');assert.equal(await label('A1').inputValue(),'7');
+ await click('Datei');await save(/XLSX mit Originallayout/,'layout.xlsx');
+ await click('Bearbeiten');await click('Mehr Zeilen');await label('A49').waitFor();
+ await click('Start');await click('Blatt nach rechts');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'copy.xlsx');
+ console.log('PASS Calc import, edit, move and export');
+ await open('input.pptx');
+ await label('Text 1').fill('Änderung <2026>');
+ await save('PPTX-Kopie herunterladen','copy.pptx');
+ await click('Schließen');
+ await start('Slides');
+ await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');
+ await label('Folientitel').fill('Zweite');await label('Sprechernotizen').fill('Sprechertext');
+ await click('Datei');await save(/PowerPoint/,'new.pptx');
+ console.log('PASS Slides edit, copy and new presentation');
+ await start('Draw');
+ await click('Rechteck');
+ const box=await page.locator('svg.drawing').boundingBox();
+ await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();
+ await page.mouse.move(box.x+150,box.y+130);await page.mouse.up();
+ await click('Datei');await save('Bild (.png)','drawing.png');
+ console.log('PASS Draw');
+ await start('Notes');
+ await label('Seitentitel').fill('Einkauf');
+ await label('Inhalt').fill('Öl und Brot');
+ await click('Seite hinzufügen');await click('Notizen durchsuchen');
+ await page.locator('#modal input').fill('Brot');await click('Bestätigen');
+ assert.equal(await label('Seitentitel').inputValue(),'Einkauf');
+ await click('Datei');await click('Sicherungsstand');await click('Wiederherstellung');
+ await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
+ await label('Inhalt').waitFor();assert.equal(await label('Inhalt').inputValue(),'Öl und Brot');
+ console.log('PASS Notes search and recovery');
+ await start('Writer');
+ const editor=page.locator('article.paper[contenteditable]').first();
+ await editor.click();await page.keyboard.type('Test');await page.keyboard.press('Enter');
+ await page.keyboard.insertText('Österreich');await page.keyboard.press('Backspace');
+ assert.match(await editor.innerText(),/Test\s+Österreic/);
+ console.log('PASS Writer direct keyboard input');
+ await start('PDF');await click('Seiten');await page.locator('.toolbar button').first().waitFor();
+ console.log('PASS PDF page tools');
+ await page.setViewportSize({width:390,height:844});
+ for(const kind of ['Writer','Calc','Slides','PDF','Notes','Draw']){
+  await start(kind);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind);
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS six narrow viewports');
+}finally{await browser.close();}

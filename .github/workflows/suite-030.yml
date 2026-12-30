@@ -1,0 +1,42 @@
+name: AlpineOffice Web 0.3 integration (no deployment)
+on:
+  push:
+    branches: ['experimental/libreoffice-030']
+    paths: ['suite-030/**', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    if: github.ref == 'refs/heads/experimental/libreoffice-030'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build private web suite with archived baseline
+        run: |
+          npm ci --prefix office-modules-lab --no-audit --no-fund
+          python -m pip install openpyxl==3.1.5 python-pptx==1.0.2
+          bash suite-030/base.sh
+      - name: Six modules, isolated browser and independent file checks
+        working-directory: suite-030
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          export SUITE_URL=http://127.0.0.1:4181/
+          PORT=4181 node ../libreoffice-lab/serve.mjs &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$SUITE_URL" >/dev/null
+          python formats.py generate
+          node qa.mjs
+          python formats.py verify
+          node offline.mjs
