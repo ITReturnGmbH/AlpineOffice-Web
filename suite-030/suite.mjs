@@ -130,6 +130,14 @@ export function enhance030(module,ctx){
 // Keep history local to this open workbook. A new edit invalidates redo.
 // Limit memory by serialized length as well as by number of checkpoints.
 function workbookHistory(ctx,view,tool){
+ view.body.addEventListener('keydown',event=>{
+  const field=event.target;
+  if(!field.matches('.sheet textarea,.formula textarea')||event.key!=='Enter'||!event.altKey||
+     event.isComposing||event.keyCode===229||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();
+  field.setRangeText('\n',field.selectionStart,field.selectionEnd,'end');
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+ });
  const sheets=ctx.doc.data.sheets;
  const undo=[],redo=[],persist=ctx.change;
  const snapshot=()=>JSON.stringify(sheets);
@@ -170,7 +178,7 @@ function workbookHistory(ctx,view,tool){
     if(delta<0&&!await ctx.confirm(label+' '+position+' in „'+sheets[index].name+'“ mit allen Zellinhalten löschen?'))return;
     shiftAxis(sheets,index,address,axis,delta);
     ctx.change();view.showSheet(index);
-    view.body.querySelector('.sheet input[aria-label="'+CSS.escape(address)+'"]')?.focus();
+    view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
     ctx.notice(label+' '+position+(delta>0?' eingefügt.':' gelöscht.'));
    }));
   }
@@ -191,7 +199,7 @@ function workbookHistory(ctx,view,tool){
   cursor%=matches.length;
   const [index,address]=matches[cursor++];
   view.showSheet(index);
-  view.body.querySelector('.sheet input[aria-label="'+CSS.escape(address)+'"]')?.focus();
+  view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
  }));
  view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',view.numberTools.copyRange)]};

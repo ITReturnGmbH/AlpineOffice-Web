@@ -277,6 +277,30 @@ try{
  await checkLookups();
  await click('Datei');await save(/Excel-Arbeitsmappe/,'shifted-back.xlsx');
  console.log('PASS Calc row and column edits, history, linked formulas, XLSX and ODS');
+ phase='Multiline Calc';
+ await open('multiline.csv');
+ await label('A2').click();
+ assert.equal(await label('Formelleiste').inputValue(),'Zeile 1\nZeile 2');
+ await label('A2').press('Tab');
+ assert.equal(await label('A2').inputValue(),'Zeile 1\nZeile 2');
+ async function twoLines(field,first,last){
+  await field.fill(first);
+  await field.press('Alt+Enter');
+  await page.keyboard.insertText(last);
+  await field.press('Enter');
+ }
+ await twoLines(label('B2'),'Neu','Text');
+ await label('C2').click();
+ await twoLines(label('Formelleiste'),'Formel','Leiste');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'multiline.xlsx');
+ await save(/OpenDocument-Tabelle/,'multiline.ods');
+ for(const path of ['multiline.xlsx','multiline.ods']){
+  await open(path);
+  assert.equal(await label('A2').inputValue(),'Zeile 1\nZeile 2');
+  assert.equal(await label('B2').inputValue(),'Neu\nText');
+  assert.equal(await label('C2').inputValue(),'Formel\nLeiste');
+ }
+ console.log('PASS multiline Calc focus, input and XLSX/ODS roundtrip');
  phase='CSV and TSV import';
  await open('structured.csv');
  assert.equal(await label('A1').inputValue(),'Artikel; Bezeichnung');

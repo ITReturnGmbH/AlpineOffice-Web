@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Mehrzeilige Calc-Zellen
+
+Ein Klick mit anschließendem Tab entfernte bisher einen importierten Zeilenumbruch, auch in der heruntergeladenen XLSX-Datei. Der Chromium-Test liest ein zitiertes CSV-Feld mit CRLF ein, verlässt es unverändert und ergänzt zwei weitere Zellen über Alt+Eingabe im Raster und in der Formelleiste. Nach dem Export und erneutem Öffnen enthalten alle drei Zellen in XLSX und ODS jeweils zwei Zeilen. Die Prüfung umfasst die Datenkopien. Die Übernahme von Zeilenhöhen und Umbruchformatierungen fremder Arbeitsmappen bleibt offen.
+
 ### Rückgängig und Wiederholen im Writer-Labor
 
 Der Verlauf merkt sich Dokumentbytes, Seite und die zuletzt bestätigte Einfügeposition. Strg+Z und Strg+Umschalt+Z stellten im Chromium-Test die vorherige und die nächste Cursorposition wieder her. Der Strg+S-Download entsprach der per Schaltfläche exportierten ODT-Datei. Ein Entwurf ließ sich mit Strg+Z leeren und mit Strg+Y wiederherstellen, ohne das Dokument zu ändern.

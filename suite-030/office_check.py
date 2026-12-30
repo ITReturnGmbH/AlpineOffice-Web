@@ -25,6 +25,9 @@ def report_row(path):
 
 
 def verify(folder):
+    multi=load_workbook(folder / 'multiline.xlsx').active
+    assert [cell.value for cell in multi[2][:3]]==['Zeile 1\nZeile 2','Neu\nText','Formel\nLeiste']
+    print('PASS LibreOffice preserves imported and edited ODS line breaks')
     logic = load_workbook(folder / 'logical.xlsx', data_only=True)['Artikel']
     for address, expected in [('D1',True),('E1',False),('D2',True),('E2',False),('A3',True),('B3',False)]:
         assert logic[address].value is expected, (address, logic[address].value)
@@ -91,7 +94,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['multiline.ods','linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
                             *(results / f for f in files)], check=True, timeout=240, env=env)

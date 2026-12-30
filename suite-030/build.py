@@ -80,7 +80,14 @@ patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);
 patch('name:h(`Tabelle `)+(i.sheets.length+1),cells:{}','name:nextName030(i.sheets,h(`Tabelle `)),cells:{}')
 patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
 patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
-patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
+# Single-line inputs silently discard imported line breaks on focus.
+patch('f=e(`input`,{"aria-label":h(`Formelleiste`)', 'f=e(`textarea`,{rows:1,"aria-label":h(`Formelleiste`)')
+patch('let i=r+t,a=e(`input`,{"aria-label":i', 'let i=r+t,a=e(`textarea`,{rows:1,wrap:"off","aria-label":i')
+# Compare DOM-normalized text before changing literal flags or raw CRLF data.
+patch('e!==(t[o]||``)&&(s().textCells',r'e!==(t[o]||``).replace(/\r\n?/g,"\n")&&(s().textCells')
+patch('f.addEventListener(`change`,()=>g(f.value))','f.addEventListener(`blur`,()=>g(f.value))')
+patch('e.key===`Enter`&&(e.preventDefault(),f.blur())','!e.isComposing&&e.keyCode!==229&&!e.altKey&&e.key===`Enter`&&(e.preventDefault(),f.blur())')
+patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.keyCode===229||e.altKey||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
 patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,activeCell:()=>o,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
@@ -132,6 +139,7 @@ for anchor, replacement in [
     ('return{name:e,cells:t,textCells:i}', 'return{name:e,cells:t,textCells:i,formats}'),
     ('return{sheets:n.SheetNames.map', 'if(n.Workbook?.WBProps?.date1904)throw Error("Das Datumssystem 1904 wird noch nicht unterstützt.");return{sheets:n.SheetNames.map'),
     ('for(let{name:n,cells:s,textCells:c}of e.sheets)', 'for(let{name:n,cells:s,textCells:c,formats}of e.sheets)'),
+    ('let d=t.decode_cell(r);',r'o=o.replace(/\r\n?/g,"\n");let d=t.decode_cell(r);'),
     ('}e[`!ref`]=t.encode_range', 'if(excelFormat(formats?.[r]))e[r].z=formats[r]}e[`!ref`]=t.encode_range'),
     ('o=new Set([`HISTORY`]);', 'o=new Set([`HISTORY`]),names=new Map(eSheets.map(s=>[s.name.toUpperCase(),f(s.name,o)]));'),
     ('t=u(o.slice(1),!0)', 't=u(o.slice(1),!0,names)'),

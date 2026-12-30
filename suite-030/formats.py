@@ -15,6 +15,7 @@ from pptx.util import Inches
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    (root/'multiline.csv').write_bytes(b'Titel,Anzahl\r\n"Zeile 1\r\nZeile 2",2\r\n')
     with (root/'structured.csv').open('w',encoding='utf-8-sig',newline='') as stream:
         writer=csv.writer(stream)
         writer.writerow(['Artikel; Bezeichnung','ID','Text','Anzahl'])
@@ -134,6 +135,9 @@ if argv[1]=='generate':
     overview["C1"]="=History!A1"
     linked.save(root/'linked.xlsx')
 elif argv[1]=='verify':
+    multi=load_workbook(root/'multiline.xlsx').active
+    assert multi['A2'].value.replace('\r\n','\n')=='Zeile 1\nZeile 2',repr(multi['A2'].value)
+    assert multi['B2'].value=='Neu\nText' and multi['C2'].value=='Formel\nLeiste'
     sheet=load_workbook(root/'structured-copy.xlsx').active
     assert sheet['A2'].value=='Öl, "mild"' and sheet['B2'].value=='00123'
     assert sheet['B3'].value=='12345678901234567'

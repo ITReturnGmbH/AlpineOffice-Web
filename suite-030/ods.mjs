@@ -166,7 +166,8 @@ export async function writeOds(doc,calculate){
    const restored=calculate(saved.cells,key,saved.textCells,copy.sheets);
    if(typeof original==='number'&&saved.formats?.[key]!==sheet.formats?.[key])
     throw Error(sheet.name+' · '+key+' – Zahlenformat beim ODS-Export verändert. Export abgebrochen.');
-   if(original!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');
+   const expected=typeof original==='string'?original.replace(/\r\n?/g,'\n'):original;
+   if(expected!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');
   }
  }
  download(doc.title+'.ods',file);
