@@ -1,0 +1,53 @@
+// Local test only. Install in a disposable profile, then exercise the
+// lazy file writers in separate offline tabs with the HTTP cache disabled.
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
+const url=new URL(process.env.SUITE_URL||'http://127.0.0.1:4181/');
+assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const ctx=await browser.newContext({locale:'de-AT'});
+ const initial=await ctx.newPage();
+ await initial.goto(url.href);
+ await initial.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:150000});
+ await initial.close();
+ await ctx.setOffline(true);
+ for(const kind of ['Calc','Slides']){
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const session=await ctx.newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.goto(url.href);
+  assert.equal(await page.evaluate(()=>navigator.onLine),false);
+  const field=name=>page.getByLabel(name,{exact:true}).first();
+  const click=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first().click();
+  page.on('dialog',dialog=>dialog.accept());
+  await click(new RegExp('^Alpine'+kind));
+  if(kind==='Calc'){
+   for(const [key,value] of Object.entries({B2:'Stadt',C2:'Gäste',B3:'Wien',C3:'=6*7'}))await field(key).fill(value);
+   await field('B2').click({modifiers:['Shift']});
+   await click('Bearbeiten');
+  }else{
+   await click('Folientabelle');
+   await field('Tabellendaten').fill('Stadt\tGäste\nWien\t42');
+   await click('Tabelle übernehmen');await click('Datei');
+  }
+  const download=page.waitForEvent('download');
+  await click(kind==='Calc'?'Auswahl als Excel-Tabelle':/PowerPoint/);
+  const saved=await download;
+  assert.equal(await saved.failure(),null);
+  const archive=await JSZip.loadAsync(await readFile(await saved.path()),{checkCRC32:true});
+  const xml=await archive.file(kind==='Calc'?'xl/worksheets/sheet1.xml':'ppt/slides/slide1.xml').async('text');
+  assert.match(xml,/Wien/);assert.match(xml,/>42</);
+  if(kind==='Calc')assert.match(await archive.file('xl/tables/table1.xml').async('text'),/autoFilter ref="A1:B2"/);
+  else assert.match(xml,/<a:tbl>/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS offline table export',kind,saved.suggestedFilename());
+  await page.close();
+ }
+}finally{await browser.close();}
