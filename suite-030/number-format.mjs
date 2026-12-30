@@ -13,6 +13,33 @@ export function excelFormat(code){
  return formats.has(code)?code:undefined;
 }
 
+export function formatSpec(code){
+ const spec=formats.get(code);
+ if(spec)return {...spec};
+}
+
+export function formatCode(kind,digits){
+ return [...formats].find(([,s])=>s.kind===kind&&s.digits===digits)?.[0];
+}
+
+// ODF stores civil dates, while the spreadsheet model uses Excel serials.
+// Never round a time component or normalize the fictitious 1900 leap day.
+export function odsDate(serial){
+ if(!Number.isInteger(serial)||serial<1||serial===60||serial>2958465)
+  throw Error('Dieses Datum ist als ODS-Kalendertag nicht darstellbar. Bitte Datum oder Zeitanteil prüfen.');
+ return calendar(serial,'yyyy-mm-dd');
+}
+
+export function odsSerial(value){
+ const iso=/^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?)?$/.exec(value)?.[1];
+ if(iso&&iso>='1900-01-01'){
+  const days=(Date.parse(iso+'T00:00:00Z')-Date.UTC(1899,11,31))/86400000;
+  const serial=days+(days>=60?1:0);
+  if(Number.isInteger(serial)&&odsDate(serial)===iso)return serial;
+ }
+ throw Error('ODS-Datum ungültig oder mit Uhrzeit. Unterstützt werden Kalendertage ab 1900.');
+}
+
 function calendar(serial,code){
  const day=Math.floor(serial);
  if(day<1||day>2958465)return '########';
@@ -92,7 +119,7 @@ export function formatTools(ctx,sheet,active,refresh){
  function apply(){
   const target=sheet(),address=active();
   let code=excelFormat(kind.value);
-  if(!code&&kind.value)code=[...formats].find(([,s])=>s.kind===kind.value&&s.digits===Number(digits.value))?.[0];
+  if(!code&&kind.value)code=formatCode(kind.value,Number(digits.value));
   assignFormat(target,address,code);
   ctx.change();refresh();
  }

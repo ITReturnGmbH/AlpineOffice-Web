@@ -1,3 +1,5 @@
+import {odsSerial} from './number-format.js';
+import {number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
 import Zip from './jszip.min-Brn995oq.js';
 import {officeArchive,parseXml,download} from './presentation.js';
@@ -39,6 +41,8 @@ export async function readOds(file){
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'content.xml');
  if(await zip.file('mimetype')?.async('text')!==mime)throw unsupported();
  const xml=parseXml(await zip.file('content.xml').async('text'));
+ const styles=zip.file('styles.xml');
+ const mask=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);
  const tables=xml.getElementsByTagNameNS(table,'table');
  const sheets=[],names=new Set();
  let budget=2000000;
@@ -47,7 +51,13 @@ export async function readOds(file){
   const name=sheet.getAttributeNS(table,'name');
   if(!name||name.length>31||names.has(name.toUpperCase())||sheet.parentNode.localName!=='spreadsheet')throw unsupported();
   names.add(name.toUpperCase());
-  const cells={},textCells={};
+  const cells={},textCells={},formats={},columns=[];
+  for(const column of sheet.getElementsByTagNameNS(table,'table-column')){
+   const count=repeat(column,table,'number-columns-repeated',16384);
+   const name=column.getAttributeNS(table,'default-cell-style-name');
+   for(let i=0;i<count&&columns.length<26;i++)columns.push(name);
+   if(columns.length>=26)break;
+  }
   let row=0;
   for(const tr of sheet.getElementsByTagNameNS(table,'table-row')){
    const height=repeat(tr,table,'number-rows-repeated',1048576);
@@ -66,6 +76,8 @@ export async function readOds(file){
     if(expr){
      if(height>1||width>1)throw unsupported();
      value=formula(expr,false);
+    }else if(type==='date'){
+     value=String(odsSerial(cell.getAttributeNS(office,'date-value')));
     }else if(type==='float'||type==='percentage'||type==='currency'){
      value=cell.getAttributeNS(office,'value');
      if(!value||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)||!Number.isFinite(Number(value)))throw unsupported();
@@ -79,18 +91,23 @@ export async function readOds(file){
      const key=address(x,y);
      cells[key]=value;
      if(literal)textCells[key]=true;
+     else{
+      const name=cell.getAttributeNS(table,'style-name')??tr.getAttributeNS(table,'default-cell-style-name')??columns[x];
+      const code=mask(name,type,cell.getAttributeNS(office,'currency'));
+      if(code)formats[key]=code;
+     }
     }
     col+=width;
    }
    row+=height;
   }
-  sheets.push({name,cells,textCells});
+  sheets.push({name,cells,textCells,...(Object.keys(formats).length?{formats}:{})});
  }
  return {sheets};
 }
 
 export async function openOds(file,name,open){
- if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden einfache Zahlen, Texte und ausgewählte Formeln. Formate, Objekte und ausgeblendete Zustände werden nicht übernommen. Prozent- und Währungswerte erscheinen als Zahlen.'))return;
+ if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Kalendertage, ausgewählte Formeln und einfache Zahlenformate. Andere Währungen als EUR und USD erscheinen als Zahlen. Individuelle Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
  const data=await readOds(file);
  await open('calc',name,data);
 }
@@ -99,7 +116,7 @@ function escape(value){
  if(!value.isWellFormed()||/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(value))throw unsupported();
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 }
-function tableXml(sheet,calculate,sheets){
+function tableXml(sheet,calculate,sheets,formats){
  const {name,cells,textCells}=sheet;
  let width=1,height=1;
  for(const key of Object.keys(cells)){
@@ -117,9 +134,9 @@ function tableXml(sheet,calculate,sheets){
    const value=calculate(cells,key,textCells,sheets);
    const expr=!textCells?.[key]&&raw.startsWith('=');
    if(expr&&typeof value!=='number')throw Error(name+' · '+key+' – nur Formeln mit numerischem Ergebnis werden als ODS gespeichert.');
-   const attributes=typeof value==='number'?'office:value-type="float" office:value="'+value+'"':'office:value-type="string"';
+   const {attributes,label}=formats.cell(sheet,key,value);
    const f=expr?' table:formula="'+escape(formula(raw,true))+'"':'';
-   const body=escape(String(value)).replace(/ +/g,s=>'<text:s text:c="'+s.length+'"/>').replaceAll('\t','<text:tab/>').replace(/\r\n?|\n/g,'<text:line-break/>');
+   const body=escape(label).replace(/ +/g,s=>'<text:s text:c="'+s.length+'"/>').replaceAll('\t','<text:tab/>').replace(/\r\n?|\n/g,'<text:line-break/>');
    xml+='<table:table-cell '+attributes+f+'><text:p>'+body+'</text:p></table:table-cell>';
   }
   xml+='</table:table-row>';
@@ -129,9 +146,10 @@ function tableXml(sheet,calculate,sheets){
 export async function writeOds(doc,calculate){
  doc={title:doc.title,data:structuredClone(doc.data)};
  const zip=new Zip();
- const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets)).join('');
+ const formats=odsFormats();
+ const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets,formats)).join('');
  zip.file('mimetype',mime,{compression:'STORE'});
- zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:of="'+ns+'of:1.2" office:version="1.2"><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
+ zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:number="'+number+'" xmlns:style="'+style+'" xmlns:of="'+ns+'of:1.2" office:version="1.2"><office:automatic-styles>'+formats.xml()+'</office:automatic-styles><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
  zip.file('META-INF/manifest.xml','<manifest:manifest xmlns:manifest="'+ns+'manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="'+mime+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
  const file=await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'});
  const copy=await readOds(file);
@@ -142,6 +160,8 @@ export async function writeOds(doc,calculate){
   for(const key of Object.keys(sheet.cells)){
    const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets);
    const restored=calculate(saved.cells,key,saved.textCells,copy.sheets);
+   if(typeof original==='number'&&saved.formats?.[key]!==sheet.formats?.[key])
+    throw Error(sheet.name+' · '+key+' – Zahlenformat beim ODS-Export verändert. Export abgebrochen.');
    if(original!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');
   }
  }

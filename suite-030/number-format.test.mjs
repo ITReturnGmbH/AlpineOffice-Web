@@ -31,3 +31,14 @@ test('range formatting accepts reversed bounds and rejects invalid input atomica
  assignFormat(sheet,'A1:B2',undefined);
  assert.deepEqual(sheet,{cells:{A1:'0.3',B2:'=A1'}});
 });
+
+test('ODS civil dates bridge the Excel leap-day gap and reject lossy conversions',async()=>{
+ const {odsDate,odsSerial}=await import('./number-format.mjs');
+ for(const [serial,iso] of [[1,'1900-01-01'],[59,'1900-02-28'],[61,'1900-03-01'],[45292,'2024-01-01'],[2958465,'9999-12-31']]){
+  assert.equal(odsDate(serial),iso);
+  assert.equal(odsSerial(iso),serial);
+  assert.equal(odsSerial(iso+'T00:00:00.000'),serial);
+ }
+ for(const serial of [60,0,45292.5,NaN,2958466])assert.throws(()=>odsDate(serial));
+ for(const iso of ['1899-12-31','1900-02-29','2023-02-29','2024-01-01T10:00:00','2024-01-01Z','2024-13-01',''])assert.throws(()=>odsSerial(iso));
+});

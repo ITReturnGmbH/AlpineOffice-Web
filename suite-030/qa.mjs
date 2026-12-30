@@ -136,6 +136,50 @@ try{
  assert.match(await label('C1').inputValue(),/€/);
  assert.equal(await label('D1').inputValue(),'01.01.2024');
  console.log('PASS Excel formats, formula preservation and layout-copy protection');
+ phase='ODS number and date styles';
+ await click('Datei');await save(/OpenDocument-Tabelle/,'formatted.ods');
+ await open('formatted.ods');
+ assert.equal(await label('A1').inputValue(),'3,000');
+ assert.match(await label('B1').inputValue(),/500,00\s*%/);
+ assert.match(await label('C1').inputValue(),/^(?:€\s*8,00|8,00\s*€)$/);
+ assert.equal(await label('D1').inputValue(),'01.01.2024');
+ await label('A1').fill('4');await label('A1').press('Tab');
+ assert.match(await label('C1').inputValue(),/^(?:€\s*9,00|9,00\s*€)$/);
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'formatted-via-ods.xlsx');
+ console.log('PASS ODS masks, calendar day and currency formula recalculation');
+ phase='Independent ODS calendar and column styles';
+ await open('calendar.ods');
+ assert.match(await label('A1').inputValue(),/1[.\s]?234,1250/);
+ assert.match(await label('B1').inputValue(),/\$/);
+ assert.match(await label('C1').inputValue(),/12,50\s*%/);
+ for(const [key,day,value] of [['D1','1900-02-28','59'],['E1','1900-03-01','61'],['F1','2024-02-29','45351']]){
+  assert.equal(await label(key).inputValue(),day);
+  await label(key).click();
+  assert.equal(await label(key).inputValue(),value);
+ }
+ await label('F1').fill('60');await label('F1').press('Tab');
+ await click('Datei');await click(/OpenDocument-Tabelle/);
+ await page.getByText(/nicht darstellbar/).waitFor();
+ assert.equal(await label('F1').inputValue(),'1900-02-29');
+ console.log('PASS ODS column defaults, date boundaries and rejection of fictitious date');
+ phase='All supported ODS formats';
+ const masksDownload=page.waitForEvent('download');
+ await page.evaluate(async()=>{
+  const {writeOds}=await import('./assets/ods.js');
+  const {formatCode}=await import('./assets/number-format.js');
+  const codes=['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy'];
+  for(const kind of ['number','group','percent','euro','dollar']){
+   for(let digits=0;digits<=6;digits++)codes.push(formatCode(kind,digits));
+  }
+  const sheet={name:'Alle',cells:{},formats:{}};
+  codes.forEach((code,i)=>{
+   const key='A'+(i+1);
+   sheet.cells[key]=i<4?'45292':'-1234.125';
+   sheet.formats[key]=code;
+  });
+  await writeOds({title:'Masken',data:{sheets:[sheet]}},(cells,key)=>Number(cells[key]));
+ });
+ await (await masksDownload).saveAs(root+'masks.ods');
  phase='Calc cross-sheet references';
  await open('linked.xlsx');
  assert.equal(await label('A1').inputValue(),'15');

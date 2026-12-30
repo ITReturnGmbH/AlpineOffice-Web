@@ -4,6 +4,15 @@
 
 ## Aktueller Prüfstand
 
+### ODS-Zelltypen und Formatübernahme
+
+Der ODS-Export schrieb zuvor auch Datums-, Prozent- und Währungswerte als einfache Zahlen. Der Import lehnte Datumszellen ab. Der gemeinsame Calc-Editor liest jetzt Kalendertage und einfache Zahlenformate aus Zell-, Zeilen- und Spaltenstilen. Die Ausgabe verwendet native ODF-Zelltypen und prüft beim Rücklesen auch die Zahlenformate. Die [Dateigrenzen](README.md#dateigrenzen) gelten weiterhin.
+
+- Lokale Chromium-Prüfung mit unabhängiger odfpy-Datei, Spaltenformat mit vier Nachkommastellen, USD, Prozent, dem Übergang von 28. Februar zu 1. März 1900 und dem Schalttag 2024. Die Eingabe von Excel-Tag 60 blieb beim abgelehnten ODS-Export erhalten. 26 Node-Tests bestanden.
+- Eine ODS-Datei aus LibreOfficeDev wurde lokal mit Blattname, Formel und vier Zahlenmasken eingelesen. In der Browserprüfung mit XLSX, ODS und erneutem XLSX änderte sich die Euro-Summe nach der Bearbeitung von 8 auf 9. openpyxl bestätigte Formel, Wert und Masken.
+- 39 Masken aus AlpineCalc wurden mit odfpy geprüft. LibreOfficeDev 26.8.0.0.alpha0 unter Linux übernahm die vier Datumsmasken sowie Zahlen, Tausendergruppen, Prozent, EUR und USD bei null bis sechs Dezimalstellen. Für die automatisierte Gegenprobe nach dem Browserlauf `python3 suite-030/office_check.py` ausführen. Die Stichproben mit synthetischen Dateien decken keine komplexen Vorlagen oder Microsoft Office ab.
+
+
 ### Gemeinsames Menüband
 
 Bei 390 Pixel Breite hat das Menüband in allen sechs Modulen einen Tabstopp. Links und Rechts bewegen den Fokus, Pos1 und Ende springen zur ersten und letzten Schaltfläche. Enter und Leertaste aktivieren die Auswahl. Die lokalen Chromium-Tests prüfen Überlauf, Fokus nach dem Neuaufbau und die Trennung von Auswahl und Aktivierung. Screenreader, reale Mobilgeräte, Kontrast und die vollständige Tastaturbedienung innerhalb der Werkzeuggruppen bleiben offen.

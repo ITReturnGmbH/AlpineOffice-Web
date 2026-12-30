@@ -3,6 +3,7 @@
 Run after formats.py verify. Only the test environment needs the office binary.
 """
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -34,6 +35,30 @@ def verify(folder):
     assert '€' in ''.join(formatted[2].itertext())
     assert '%' in ''.join(formatted[1].itertext())
     print('PASS LibreOffice reads formatted XLSX dates, percentages, currency and linked formulas')
+    masks = load_workbook(folder / 'masks.xlsx').active
+    assert masks.max_row == 39
+    for i, row in enumerate(masks, start=1):
+        cell = row[0]
+        if i < 5:
+            assert cell.value.date().isoformat() == '2024-01-01'
+            continue
+        assert cell.value == -1234.125 and cell.number_format != 'General'
+        digits = (i-5) % 7
+        mask = re.sub(r"\[[^]]*\]", "", cell.number_format)
+        assert mask.count("0") == digits+1, cell.number_format
+        if i >= 33:
+            assert '$$' in cell.number_format or '"$"' in cell.number_format
+        elif i >= 26:
+            assert '€' in cell.number_format
+        elif i >= 19:
+            assert '%' in cell.number_format
+    print('PASS 39 LibreOffice Calc formats')
+    checked = load_workbook(folder / 'formatted.xlsx')['Mengen']
+    assert checked['A1'].number_format == '0.000' and checked['B1'].number_format == '0.00%'
+    assert '€' in checked['C1'].number_format and checked['C1'].value == '=SUM(A1:B1)'
+    assert checked['D1'].value.date().isoformat() == '2024-01-01'
+    assert load_workbook(folder / 'formatted.xlsx',data_only=True)['Mengen']['C1'].value == 8
+    print('PASS LibreOffice reads typed ODS percentage, currency formula and calendar day')
     book = load_workbook(folder / 'linked.xlsx')
     assert book.sheetnames == ['Bericht', "O'Brien & Co", "Büro's Zahlen", 'History (2)']
     reference = load_workbook(results / 'linked-copy.xlsx')
@@ -49,7 +74,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx']), ('xlsx', ['linked.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
                             *(results / f for f in files)], check=True, timeout=240, env=env)

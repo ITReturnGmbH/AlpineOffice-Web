@@ -36,6 +36,25 @@ if argv[1]=='generate':
     sample.save(str(root/'literal.ods'))
     row.setAttribute('numberrowsrepeated',201)
     sample.save(str(root/'too-many.ods'))
+    from odf.table import TableColumn
+    from odf.style import Style
+    from odf.number import NumberStyle, Number
+    calendar=OpenDocumentSpreadsheet()
+    money=NumberStyle(name='N42')
+    money.addElement(Number(decimalplaces='4',minintegerdigits='1',grouping='true'))
+    calendar.styles.addElement(money)
+    calendar.automaticstyles.addElement(Style(name='ce42',family='table-cell',datastylename='N42'))
+    tab=Table(name='Kalender')
+    tab.addElement(TableColumn(defaultcellstylename='ce42'))
+    row=TableRow()
+    row.addElement(TableCell(valuetype='float',value='1234.125'))
+    row.addElement(TableCell(valuetype='currency',currency='USD',value='-2.5'))
+    row.addElement(TableCell(valuetype='percentage',value='0.125'))
+    for day in ['1900-02-28','1900-03-01','2024-02-29T00:00:00']:
+        row.addElement(TableCell(valuetype='date',datevalue=day))
+    tab.addElement(row)
+    calendar.spreadsheet.addElement(tab)
+    calendar.save(str(root/'calendar.ods'))
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')
@@ -120,6 +139,24 @@ elif argv[1]=='verify':
     assert formatted['D1'].number_format=='dd.mm.yyyy' and formatted['D1'].value.date().isoformat()=='2024-01-01'
     assert load_workbook(root/'formatted.xlsx',data_only=True)['Mengen']['C1'].value==8
     print('PASS XLSX precision, percent, currency, dates, formula and cached value')
+    ods_cells=load(str(root/'formatted.ods')).spreadsheet.getElementsByType(Table)[0].getElementsByType(TableCell)
+    assert [c.getAttribute('valuetype') for c in ods_cells[:4]]==['float','percentage','currency','date']
+    assert [c.getAttribute('value') for c in ods_cells[:3]]==['3','5','8']
+    assert ods_cells[2].getAttribute('currency')=='EUR'
+    assert ods_cells[2].getAttribute('formula')=='of:=SUM([.A1:.B1])'
+    assert ods_cells[3].getAttribute('datevalue')=='2024-01-01'
+    via=load_workbook(root/'formatted-via-ods.xlsx')['Mengen']
+    assert [c.number_format for c in via[1]]==[c.number_format for c in formatted[1]]
+    assert via['C1'].value=='=SUM(A1:B1)' and via['D1'].value==formatted['D1'].value
+    assert load_workbook(root/'formatted-via-ods.xlsx',data_only=True)['Mengen']['C1'].value==9
+    print('PASS ODS native number types, calendar date, masks and edited formula cache')
+    masks=load(str(root/'masks.ods')).spreadsheet.getElementsByType(TableCell)
+    assert len(masks)==39 and len({c.getAttribute('stylename') for c in masks})==39
+    assert [c.getAttribute('valuetype') for c in masks]==['date']*4+['float']*14+['percentage']*7+['currency']*14
+    assert all(c.getAttribute('datevalue')=='2024-01-01' for c in masks[:4])
+    assert all(c.getAttribute('value')=='-1234.125' for c in masks[4:])
+    assert [c.getAttribute('currency') for c in masks[-14:]]==['EUR']*7+['USD']*7
+    print('PASS 39 ODS number formats with native values')
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
