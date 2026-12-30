@@ -36,7 +36,7 @@ worker=worker.replace("releaseVersion = '0.2.12'","releaseVersion = '0.2.13'")
 pdf=assets/'alpinepdf-0212.js'
 assert pdf.is_file(),'Existing PDF engine missing'
 newcache='pages-0213-'+hashlib.sha256((code+pdf.read_text()).encode()).hexdigest()[:10]
-pattern=r"(const cacheName = prefix \\+ ')[^']+(')"
+pattern=r"(const cacheName = prefix \+ ')[^']+(')"
 matches=list(re.finditer(pattern,worker))
 assert len(matches)==1,'Cannot safely update offline cache identifier'
 worker=re.sub(pattern,lambda m:m.group(1)+newcache+m.group(2),worker,count=1)

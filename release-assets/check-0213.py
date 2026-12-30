@@ -13,7 +13,7 @@ assert scripts[0].name in sw and styles[0].name in sw
 assert "releaseVersion = '0.2.13'" in sw and 'pages-0213-' in sw
 assert 'pages-0212-' not in sw
 assert 'index-*-0212.' not in html
-files=re.search(r'const files = (\\[.*?\\]);',sw)
+files=re.search(r'const files = (\[.*?\]);',sw)
 assert files is not None,'Service worker precache manifest not found'
 precache=json.loads(files[1])
 for path in precache:
