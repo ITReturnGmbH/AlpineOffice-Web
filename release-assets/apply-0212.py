@@ -26,13 +26,11 @@ replace('Bn(),yr();if("launchQueue" in window)', '''Bn(),yr();if(window.alpineDe
 replace('if(move){image.style.left=css(offset(d.left+dx));image.style.top=css(offset(d.top+dy))}', 'if(move){const [sx,sy]=alpSnapImage(image,d,dx,dy,ev.altKey);image.style.left=css(offset(d.left+sx));image.style.top=css(offset(d.top+sy))}')
 replace('alpImageActive=null;if(cancel)alpImageRestore(d.before);','alpImageActive=null;alpGuideX.hidden=alpGuideY.hidden=true;if(cancel)alpImageRestore(d.before);')
 replace('function alpSelectImage(){',(src/'writer-polish-0212.inc').read_text()+'\nfunction alpSelectImage(){')
-notes=['Windows: eigener x64-Installer mit sechs Dateitypen und Dateisymbolen sowie direktem Dokumentimport.','AlpinePDF: Dokumente nebeneinander vergleichen, mehrere PDFs durchsuchen, Reparaturkopie und Kompressionsvorschau.','PDF: tabellenartige Textzellen und Hinweise auf mögliche vertrauliche Inhalte.','Writer: Hilfslinien mit Einrasten, Alternativtexte und Bildbeschriftungen.']
+notes=['Web-App: ohne Installer im Browser auf unterstützten Geräten nutzbar.','AlpinePDF: Dokumente nebeneinander vergleichen, mehrere PDFs durchsuchen, Reparaturkopie und Kompressionsvorschau.','PDF: tabellenartige Textzellen und Hinweise auf mögliche vertrauliche Inhalte.','Writer: Hilfslinien mit Einrasten, Alternativtexte und Bildbeschriftungen.']
 start=s.index(' const notes=[',s.index('function alpUpdatesPage()'));end=s.index('];',start)+1
 s=s[:start]+' const notes='+json.dumps(notes,ensure_ascii=False)+s[end:]
-replace('e("h2",{},"AlpineOffice aktualisieren")','e("h2",{},"AlpineOffice aktualisieren"),e("p",{},e("a",{href:"./downloads/AlpineOffice-Setup-0.2.12.exe",download:"AlpineOffice-Setup-0.2.12.exe"},"Windows-Installer herunterladen"))')
 # The packaged desktop browser does not use a remote service-worker update to replace executable.
 replace('function alpUpdatesPage(){','''function alpUpdatesPage(){if(window.alpineDesktop)return e("div",{class:"subpage"},e("h1",{},"Updates"),e("section",{class:"panel settings"},e("h2",{},"AlpineOffice Desktop"),e("p",{},"Installierte Version: "+yn+" (Vorschau)"),e("p",{},"Desktop-Updates werden über den Windows-Installer installiert. Deine lokalen Dokumente bleiben beim Aktualisieren erhalten."),e("a",{href:"https://mariostelzhamer7-code.github.io/AlpineOffice-Web/",target:"_blank",rel:"noopener"},"Aktuelle Version und Windows-Download öffnen")));''')
-replace('e(`h2`,{},h(`Was ist AlpineOffice?`))','e(`h2`,{},h(`Was ist AlpineOffice?`)),e("p",{},e("a",{href:window.alpineDesktop?"https://mariostelzhamer7-code.github.io/AlpineOffice-Web/":"./downloads/AlpineOffice-Setup-0.2.12.exe",target:"_blank",rel:"noopener"},"AlpineOffice für Windows (x64) herunterladen")," – Vorschau, separate Installation. Die Web-App bleibt verfügbar.")')
 replace('`serviceWorker`in navigator&&navigator.serviceWorker.register','!window.alpineDesktop&&`serviceWorker`in navigator&&navigator.serviceWorker.register')
 js.write_text(s)
 css.write_text(css.read_text()+'''
@@ -69,4 +67,4 @@ assert v.count(oldstatus)==1
 v=v.replace(oldstatus,"const reply={...progress,completed,phase:completed===files.length?'ready':'downloading'};if(event.ports?.[0])event.ports[0].postMessage(reply);else event.source?.postMessage(reply);")
 m=re.search(r'const files = (\[.*?\]);',v);files=sorted(set(json.loads(m[1])+['assets/alpinepdf-0212.js']));v=v[:m.start(1)]+json.dumps(files)+v[m.end(1):];sw.write_text(v)
 for f in files:assert (root/f).is_file(),f
-print('0.2.12: Windows launch bridge, Writer guides and additional PDF workflows')
+print('0.2.12: web-only navigation, Writer guides and additional PDF workflows')
