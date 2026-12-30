@@ -1,5 +1,8 @@
-"""Forward selection in a synthetic DOCX with a table. Run the lab on port 4173."""
+"""Forward selection in a synthetic DOCX or ODT with a table. Run the lab on port 4173."""
 from pathlib import Path
+from zipfile import ZipFile
+import xml.etree.ElementTree as ET
+import os
 import subprocess
 from tempfile import TemporaryDirectory
 from docx import Document
@@ -11,12 +14,12 @@ import {chromium} from 'playwright-core';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
  const page=await browser.newPage({acceptDownloads:true});
- const folder=process.argv[2];
+ const folder=process.argv[2],ext=process.argv[4]||'docx';
  await page.goto('http://127.0.0.1:4173/');
  const status=page.locator('#status'),field=page.locator('#caret-text');
  await page.locator('#init').click();
  await page.waitForFunction(()=>!document.querySelector('#file').disabled,null,{timeout:180000});
- await page.locator('#file').setInputFiles(folder+'/original.docx');
+ await page.locator('#file').setInputFiles(folder+'/original.'+ext);
  await page.waitForFunction(()=>/^(Dokument geöffnet|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:240000});
  assert.match(await status.innerText(),/^Dokument geöffnet/);
  const canvas=page.locator('#canvas');
@@ -36,7 +39,7 @@ try{
  async function save(name){
   const download=page.waitForEvent('download');
   await field.press('Control+s');
-  await (await download).saveAs(folder+'/'+name+'.docx');
+  await (await download).saveAs(folder+'/'+name+'.'+ext);
   await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
  }
  const wrapped=process.argv[3]==='wrapped',word='Donaudampfschifffahrt';
@@ -114,7 +117,40 @@ try{
 """
 
 
-def check(in_table, wrapped=False, merged=False, target_merge=None):
+def check_odt(target, direction):
+    subprocess.run(['soffice', '-env:UserInstallation=' + (target/'profile').as_uri(),
+                    '--headless', '--convert-to', 'odt', '--outdir', target, target/'original.docx'],
+                   env=dict(os.environ, XDG_CACHE_HOME=str(target/'cache')), check=True, timeout=120)
+    subprocess.run(['node', '--input-type=module', '-', target, 'single', 'odt'], input=test, text=True,
+                   cwd=repo/'libreoffice-lab', timeout=480, check=True)
+    t = '{urn:oasis:names:tc:opendocument:xmlns:table:1.0}'
+    text = '{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+    for key, word in [('original', ''), ('before', 'Probe'), ('after', 'Proben')]:
+        with ZipFile(target/(key+'.odt')) as archive:
+            root = ET.fromstring(archive.read('content.xml'))
+        tables = list(root.iter(t+'table'))
+        assert len(tables) == 1
+        rows = tables[0].findall(t+'table-row')
+        first = rows[0][0]
+        axis = 'columns' if direction == 'horizontal' else 'rows'
+        assert first.get(t+'number-'+axis+'-spanned') == '2'
+        expected = [['AlpineOffice Test', 'AlpineOffice Test'], ['Menge', '012']]
+        value = ''.join(first.itertext())
+        if word:
+            assert value.count(word) == 1 and value.replace(word, '') == 'AlpineOffice Test', value
+        else:
+            assert value == 'AlpineOffice Test'
+        prefix = [[value, None]] if direction == 'horizontal' else [[value, '018'], [None, '030']]
+        actual = [[None if cell.tag == t+'covered-table-cell' else ''.join(cell.itertext())
+                   for cell in row] for row in rows]
+        assert actual == prefix + expected, actual
+        assert list(root.iter(text+'p'))[-1].text == 'Unverändert'
+    for a,b in [('before','undo'),('after','redo')]:
+        assert (target/(a+'.odt')).read_bytes() == (target/(b+'.odt')).read_bytes()
+    print('PASS editing inside', direction, 'ODT merge with exact undo/redo')
+
+
+def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False):
     with TemporaryDirectory(prefix='writer-selection-') as name:
         target = Path(name)
         doc = Document()
@@ -147,6 +183,8 @@ def check(in_table, wrapped=False, merged=False, target_merge=None):
         if in_table:
             doc.add_paragraph('Unverändert')
         doc.save(target/'original.docx')
+        if odt:
+            return check_odt(target, target_merge)
         subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single'], input=test, text=True,
                        cwd=repo/'libreoffice-lab', timeout=480, check=True)
         expected = (' Donaudampfschifffahrt Donaudampfschifffahrt', ' Schiff') if wrapped else ('Probe', 'Proben')
@@ -193,3 +231,5 @@ if __name__ == '__main__':
     check(True, merged=True)
     check(True, target_merge='horizontal')
     check(True, target_merge='vertical')
+    check(True, target_merge='horizontal', odt=True)
+    check(True, target_merge='vertical', odt=True)
