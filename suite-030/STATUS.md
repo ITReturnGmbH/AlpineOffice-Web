@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Offene Eingabe im Writer-Labor sichern
+
+Bei einem Entwurf bietet Strg+S die separate Sicherung an. Der Download beginnt erst nach Auswahl der Schaltfläche. Der Chromium-Test erzeugte einen für die native Übernahme zu langen Entwurf. Die Arbeitskopie im ZIP blieb bytegleich, der Text stimmte vollständig mit der Eingabe überein und die unabhängig berechnete SHA-256-Prüfsumme passte. Danach blieben Fokus und Entwurf erhalten. Bei einem simulierten Worker-Ausfall blieb die Sicherung ebenfalls verfügbar. Die ZIP-Datei ist unverschlüsselt und erfordert zur Wiederaufnahme eine manuelle Übernahme des Texts.
+
+Die [GitHub-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52825097757) bestätigte den Barrierefreiheitstest. Auch [Bereichsauswahl](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52825655267) und [Speichern vor einem Fokuswechsel](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52826163467) bestanden die Integrationsläufe.
+
 ### Verlauf und Folienfarben in Slides
 
 Chromium stellte die Reihenfolge nach dem Verschieben wieder her, entfernte ein Duplikat und holte eine gelöschte Folie einschließlich Sprechernotizen zurück. Eine neue Änderung verwarf die Wiederholung. Eine Zeichenfolge in den Notizen wurde als ein Schritt rückgängig gemacht und wiederholt. Abbrechen im Farbdialog beließ den Hintergrund unverändert. Nach dem Einfärben aller Folien und einem Folienwechsel stellte Rückgängig beide ursprünglichen Farben und die zuvor bearbeitete Folie wieder her.

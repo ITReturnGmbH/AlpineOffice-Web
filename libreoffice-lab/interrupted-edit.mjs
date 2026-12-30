@@ -1,5 +1,6 @@
 // Interrupt a real native edit after the browser posted the request. The
 // previous file and the unsent text must both be recoverable without WASM.
+import {createHash} from 'node:crypto';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -68,7 +69,18 @@ try{
  await field.press('Control+Enter');
  assert.match(await el('status').innerText(),/1800 Zeichen/);
  assert.equal(await field.inputValue(),longDraft);
+ await field.press('Control+s');
+ assert.ok(await el('rescue-draft').isVisible());
+ const manual=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
+ assert.deepEqual(await manual.file('Arbeitskopie.odt').async('nodebuffer'),await readFile('qa-output/fixture.odt'));
+ assert.equal(await manual.file('Entwurf.txt').async('string'),longDraft);
+ const checksum=createHash('sha256').update(longDraft).digest('hex');
+ assert.ok((await manual.file('Hinweise.txt').async('string')).includes('SHA-256 Entwurf.txt '+checksum));
+ assert.equal(await field.inputValue(),longDraft);
+ assert.ok(await page.evaluate(()=>document.activeElement?.id==='caret-text'));
+ await field.fill('');
  await field.fill('Notfallprobe');
+ console.log('PASS manual rescue of oversized unsent draft and verified working file');
  assert.equal(await el('rescue-draft').isVisible(),false);
  await holdNextOperation();
  await page.keyboard.insertText(' äöü');

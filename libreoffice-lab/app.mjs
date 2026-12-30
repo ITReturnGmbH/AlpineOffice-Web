@@ -168,30 +168,35 @@ function draftField(){
 }
 // A failed worker cannot accept a pending edit. Keep the two versions
 // separate and never mark the uncommitted text as part of the document.
+let manualRescue=false;
 const rescueBox=document.createElement('section');
 rescueBox.hidden=true;
 rescueBox.innerHTML='<p>Die Eingabe ist noch nicht übernommen. Die unverschlüsselte ZIP-Datei enthält Arbeitskopie und Text getrennt. Sicher aufbewahren.</p><button id="rescue-draft">Arbeitskopie und Entwurf sichern (.zip)</button>';
 $('status').after(rescueBox);
 function updateRescue(){
- rescueBox.hidden=!!state.engine||!state.bytes||!draftField();
+ const draft=draftField();
+ if(!draft||caretBatch)manualRescue=false;
+ rescueBox.hidden=(!!state.engine&&!manualRescue)||!state.bytes||!draft;
  $('rescue-draft').disabled=state.busy;
 }
 for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
-$('rescue-draft').onclick=()=>{
+$('rescue-draft').onclick=async()=>{
  const field=draftField();
- if(state.engine||!field||!state.bytes)return;
- task(async()=>{
+ if(state.busy||!field||!state.bytes)return;
+ const text=new TextEncoder().encode(field.value);
+ await task(async()=>{
   const zip=new JSZip();
   const file='Arbeitskopie.'+state.format;
   const point=field.id==='caret-text'?pendingCaret:pendingPoint;
   const note=field.id==='caret-text'?'Text einfügen':'Wort ersetzen';
   zip.file(file,state.bytes);
-  zip.file('Entwurf.txt',field.value);
+  zip.file('Entwurf.txt',text);
   zip.file('Hinweise.txt',[
    'Die Arbeitskopie enthält die offene Eingabe noch nicht.',
    'Entwurf.txt bei Bedarf manuell übernehmen.',
    'Seite '+(point.point[0]+1)+' – '+note,
    ...(field.id==='inline-text'?['Bisheriges Wort: '+point.word]:[]),
+   'SHA-256 Entwurf.txt '+await sha256Hex(text),
    'SHA-256 '+file+' '+await sha256Hex(state.bytes)
   ].join('\n'));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
@@ -199,8 +204,9 @@ $('rescue-draft').onclick=()=>{
   const link=document.createElement('a');
   link.href=url;link.download='AlpineWriter-Notfallsicherung.zip';
   link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status('Download angefordert. Die Eingabe bleibt offen. LibreOffice zum Übernehmen erneut starten.');
+  status('Download angefordert. Die Eingabe bleibt offen.'+(state.engine?'':' LibreOffice zum Übernehmen erneut starten.'));
  },field.form);
+ if(field===draftField())field.focus();
 };
 function keepDraft(submitting=null){
  const field=draftField();
@@ -913,7 +919,15 @@ $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
  const key=e.key.toLowerCase(),caret=e.target===$('caret-text');
- if(key==='s'&&draftField()){e.preventDefault();keepDraft();return;}
+ if(key==='s'&&draftField()){
+  e.preventDefault();
+  if(state.busy||e.repeat)return;
+  manualRescue=!!state.engine;
+  updateRescue();
+  status('Offene Texteingabe. Arbeitskopie und Entwurf getrennt sichern oder zuerst den Text übernehmen.');
+  $('rescue-draft').focus();
+  return;
+ }
  if(!caret&&e.target.closest('input,textarea,[contenteditable]'))return;
  if(key==='s'&&state.bytes){
   e.preventDefault();
