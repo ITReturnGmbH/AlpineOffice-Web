@@ -19,7 +19,7 @@ try{
  page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
   cancelPicture&&d.message().startsWith(pictureWarning)||
-  cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
+  cancelSheet&&/^(XLSX|ODS) als Datenkopie/.test(d.message())?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
  const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
@@ -39,15 +39,39 @@ try{
   const download=page.waitForEvent('download');
   await click(name);await (await download).saveAs(root+path);
  }
- phase='XLSX cancellation';
- cancelSheet=true;
- const cancelled=page.waitForEvent('dialog',d=>d.message().startsWith('XLSX als Datenkopie'));
- await open('input.xlsx');
- await cancelled;
- await page.waitForFunction(()=>document.readyState==='complete');
- assert.equal(await page.getByText(/^XLSX als Datenkopie importiert/).count(),0);
- assert.equal(await label('A1').count(),0);
+ phase='Hidden sheet privacy warning';
+ for(const ext of ['xlsx','ods']){
+  cancelSheet=true;
+  const cancelled=page.waitForEvent('dialog',d=>d.message().startsWith(ext.toUpperCase()+' als Datenkopie'));
+  await open('hidden.'+ext);
+  const warning=(await cancelled).message();
+  assert.match(warning,/ausgeblendete Blätter, Zeilen und Spalten/);
+  assert.match(warning,/lokal gespeichert und mit exportiert/);
+  await page.waitForFunction(()=>document.readyState==='complete');
+  assert.equal(await page.getByText(/^XLSX als Datenkopie importiert/).count(),0);
+  assert.equal(await label('A1').count(),0);
+  const stored=await page.evaluate(()=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('alpineoffice');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+    const db=open.result;
+    const count=db.transaction('documents').objectStore('documents').count();
+    count.onsuccess=()=>resolve(count.result);
+    count.onerror=()=>reject(count.error);
+    db.close();
+   };
+  }));
+  assert.equal(stored,0,'cancelled import must not persist a project');
+ }
  cancelSheet=false;
+ for(const ext of ['xlsx','ods']){
+  await open('hidden.'+ext);
+  assert.equal(await label('B1').inputValue(),'Interne Spalte');
+  assert.equal(await label('A2').inputValue(),'Interne Zeile');
+  await click('Intern');
+  assert.equal(await label('A1').inputValue(),'Interner Wert');
+ }
+ console.log('PASS XLSX and ODS hidden sheet warning, cancellation and explicit import');
  phase='XLSX and archive import';
  await open('input.xlsx');
  const checks=await page.evaluate(async()=>{

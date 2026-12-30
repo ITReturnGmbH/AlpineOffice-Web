@@ -192,12 +192,12 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Größere Datenmengen|5.200 Zellen geprüft, größere Raster offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Leistungsfähige Tabellenberechnung|Eingabe aktualisiert nur betroffene Zelle und Formeln, große Formelbestände offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX öffnen|Zwei Blätter und Formel ohne Ergebnis geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX öffnen|Zwei Blätter, Formel ohne Ergebnis, Desktop-Calc und Warnung vor ausgeblendeten Daten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Trennzeichen bei gleicher Häufigkeit, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Aktives Blatt und Textschutz in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS importieren|Datenkopie mit Schriftgestaltung, Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS importieren|Datenkopie mit Schriftgestaltung, Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten. Warnung vor ausgeblendeten Daten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS exportieren|Zelltypen, Schriftgestaltung, Zahlenformate, Blattverweise und XLSX-Rückimport geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
@@ -234,7 +234,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Präsentationsmodus|Folienwechsel mit Tastatur und ausgeblendete Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Chromium-Vollbild und Fensteransicht bei Ablehnung mit 390 px geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|PPTX importieren|Separater Dialog für Text, Sprechernotizen und Reihenfolge geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Separater Dialog für Text, Sprechernotizen und Reihenfolge geprüft. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX bearbeiten|Mehrzeiliger Text und Notizen, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|

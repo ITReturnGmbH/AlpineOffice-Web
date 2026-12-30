@@ -606,3 +606,9 @@ Der [Folgelauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52
 ### PPTX und PDF
 
 Slides und die PDF-Konvertierung verwenden denselben PPTX-Generator mit privatem JSZip 3.10.2. Der Browser-Test überträgt den Text eines zweiseitigen PDFs in zwei bearbeitbare Folien. Die unabhängige Dateiprüfung kontrolliert Reihenfolge, Sonderzeichen und das Fehlen von Sprechernotizen. Die Prüfung deckt keine originalgetreue Rekonstruktion beliebiger PDF-Layouts ab.
+
+### Datenschutz beim Tabellenimport
+
+Vor dem Einlesen als Datenkopie weist Calc bei XLSX und ODS darauf hin, dass ausgeblendete Blätter, Spalten und Zeilen sichtbar werden und in gespeicherten oder exportierten Kopien enthalten sein können. Der Hinweis gilt für alle Datenkopien. Er erkennt keine vertraulichen Inhalte und entfernt keine Werte. Das Ausblenden selbst bleibt in der Datenkopie unberücksichtigt. Bei einer XLSX-Layoutkopie bleiben auch ausgeblendete Informationen des Originals im Paket.
+
+Der Test verwendet eine XLSX-Datei mit einem als `veryHidden` markierten Blatt und eine ODS-Datei mit einem ausgeblendeten Blatt. Beide enthalten zudem eine ausgeblendete Zeile und Spalte. Bei Abbruch prüft der Test den lokalen Projektspeicher. Bei Zustimmung kontrolliert er alle drei zuvor ausgeblendeten Beispielwerte.

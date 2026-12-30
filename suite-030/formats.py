@@ -143,6 +143,43 @@ if argv[1]=='generate':
     sheet.add_chart(chart,'D2')
     book.create_sheet('Büro')['A1']='Graz'
     book.save(root/'input.xlsx')
+    # Hidden values become visible in the flat data copy. Test both import prompts.
+    hidden=Workbook()
+    hidden.active.title='Übersicht'
+    hidden.active.append(['Öffentlich','Interne Spalte'])
+    hidden.active.append(['Interne Zeile'])
+    hidden.active.row_dimensions[2].hidden=True
+    hidden.active.column_dimensions['B'].hidden=True
+    private=hidden.create_sheet('Intern')
+    private['A1']='Interner Wert'
+    private.sheet_state='veryHidden'
+    hidden.save(root/'hidden.xlsx')
+    with ZipFile(root/'hidden.ods','w') as archive:
+        archive.writestr('mimetype','application/vnd.oasis.opendocument.spreadsheet')
+        archive.writestr('content.xml','''<office:document-content
+          xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+          xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+          xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+          <office:automatic-styles xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">
+            <style:style style:name="Hidden" style:family="table">
+              <style:table-properties table:display="false"/>
+            </style:style>
+          </office:automatic-styles>
+          <office:body><office:spreadsheet>
+            <table:table table:name="Übersicht">
+              <table:table-column/><table:table-column table:visibility="collapse"/>
+              <table:table-row>
+                <table:table-cell office:value-type="string"><text:p>Öffentlich</text:p></table:table-cell>
+                <table:table-cell office:value-type="string"><text:p>Interne Spalte</text:p></table:table-cell>
+              </table:table-row>
+              <table:table-row table:visibility="collapse">
+                <table:table-cell office:value-type="string"><text:p>Interne Zeile</text:p></table:table-cell>
+              </table:table-row>
+            </table:table>
+            <table:table table:name="Intern" table:style-name="Hidden">
+              <table:table-row><table:table-cell office:value-type="string"><text:p>Interner Wert</text:p></table:table-cell></table:table-row>
+            </table:table>
+          </office:spreadsheet></office:body></office:document-content>''',compress_type=ZIP_DEFLATED)
     # Shared strings span sheets. Editing one reference must leave the
     # others alone. Rich text must never silently become plain text.
     import xlsxwriter

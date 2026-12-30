@@ -117,7 +117,7 @@ export async function readOds(file){
 }
 
 export async function openOds(file,name,open){
- if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage mit sekundengenauer Uhrzeit, ausgewählte Formeln sowie ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen. Andere Währungen als EUR und USD erscheinen als Zahlen. Weitere Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
+ if(!confirm('ODS als Datenkopie öffnen? Auch ausgeblendete Blätter, Zeilen und Spalten können sichtbar werden, lokal gespeichert und mit exportiert werden. Bitte vor der Weitergabe prüfen. Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage mit sekundengenauer Uhrzeit, ausgewählte Formeln sowie ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen. Andere Währungen als EUR und USD erscheinen als Zahlen. Weitere Stile und Objekte werden nicht übernommen.'))return;
  const data=await readOds(file);
  await open('calc',name,data);
 }

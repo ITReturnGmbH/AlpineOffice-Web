@@ -2,7 +2,7 @@ import {validTypography,earlyExcelDate} from './number-format.js';
 import {download,officeArchive,parseXml} from './presentation.js';
 
 // Keep the original file only for this open document and browser session.
-// No source archive or extra hidden content is written to the project store.
+// The project stores parsed cells (including hidden rows and sheets), never the source archive.
 const sources=new WeakMap();
 const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';

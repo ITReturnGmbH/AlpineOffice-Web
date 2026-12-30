@@ -81,7 +81,7 @@ export async function openSheet030(file,name,parse,open){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
  const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
- if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
+ if(!confirm('XLSX als Datenkopie öffnen? Auch ausgeblendete Blätter, Zeilen und Spalten können sichtbar werden, lokal gespeichert und mit exportiert werden. Bitte vor der Weitergabe prüfen. Nur Zellwerte und unterstützte Formeln werden übernommen. Ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
  const data=parse(bytes);
  await readTypography(zip,data);
  rememberSource(data,file);
