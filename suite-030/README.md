@@ -71,3 +71,7 @@ Mit OpenSSL und Chromium im Repository-Stamm `CHROME_PATH=/usr/bin/chromium bash
 ## Browservergleich
 
 Die Suite-Prüfung verwendet standardmäßig Chromium. Für zusätzliche Läufe die zur gesperrten Playwright-Version gehörenden Browser mit `office-modules-lab/node_modules/.bin/playwright-core install firefox webkit` installieren. Im Verzeichnis `suite-030` je Browser `python3 formats.py generate`, dann `SUITE_BROWSER=firefox node qa.mjs` oder `SUITE_BROWSER=webkit node qa.mjs` und anschließend `python3 formats.py verify` ausführen. Die Ergebnisdateien werden wiederverwendet, daher die Browser nacheinander prüfen. Der Vergleich untersucht die sechs Module und deren Testexporte. Der separate WASM-Worker, die Offline-Prüfung und das Rückkehrszenario werden weiterhin in Chromium getestet. WebKit unter Linux ist kein Gerätetest von Safari auf macOS oder iOS.
+
+## Browserabsturz im Wegwerfprofil
+
+Mit laufendem Entwicklungsserver auf Port 4181 im Verzeichnis `suite-030` den Befehl `(ulimit -c 0 && node crash-recovery.mjs)` ausführen. Der Test startet eine eigene Chromium-Instanz mit temporärem Profil und beendet sie gezielt über die DevTools-Methode `Browser.crash`. Er verwendet ausschließlich Testnotizen. Nach dem Neustart mit demselben Profil werden der letzte bestätigte Bearbeitungsstand und eine ältere Sicherung als eigenständige Kopie geprüft. Der Test benötigt Netzverbindung zum lokalen Server und blockiert Service Worker, um die Datenprüfung vom separaten Offline-Test zu trennen.

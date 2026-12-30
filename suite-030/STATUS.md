@@ -85,3 +85,7 @@ Der vollständige lokale Chromium-156-Durchlauf für den Kit-Start aus 62ce704 b
 ## Abnahme des Zwischenstands 5c7467d
 
 Die GitHub-Prüfungen [Writer](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987230) und [Web-Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987234) bestanden. Der lokale Rückwechsel auf 0.2.13 bestätigte unveränderte Projektdaten und Sicherungseinträge online und offline. Die Prüfung umfasst zwölf Projekte mit Bearbeitung in fünf Modulen je Stand sowie je einen leeren PDF-Arbeitsbereich. Die zusätzlichen Schrift- und Lizenznachweise sind im [Lizenzbericht](LICENSE-REVIEW.md) beschrieben.
+
+## Abbruch einer Browserinstanz
+
+Zwei lokale Tests mit einem getrennten Chromium-Profil bestanden. Nach erfolgreicher manueller Sicherung in Notes und einer weiteren automatisch gespeicherten Änderung wurde der Browserprozess gezielt zum Absturz gebracht. Beim Neustart blieb die zuletzt gespeicherte Notiz mit derselben Dokument-ID erhalten. Die ältere Sicherung konnte unter einer neuen ID wiederhergestellt werden. Ungespeicherte Eingaben, Stromausfall, Speichermangel im echten Profil und andere Browser sind davon nicht abgedeckt.
