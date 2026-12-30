@@ -44,10 +44,20 @@ try{
    try{await officeArchive(bytes,part);results.push('accepted');}
    catch(e){results.push(e.message);}
   }
+  const defaults='<Types><Default Extension="bin" ContentType="application/vnd.ms-excel.sheet.binary.macroEnabled.main"/></Types>';
+  const sheet=new Zip().file(part,'<workbook/>').file('[Content_Types].xml',defaults);
+  await officeArchive(await sheet.generateAsync({type:'uint8array'}),part);
+  sheet.file('xl/custom.bin','test');
+  try{await officeArchive(await sheet.generateAsync({type:'uint8array'}),part);results.push('accepted');}
+  catch(e){results.push(e.message);}
+  const odt=new Zip().file('content.xml','<p xmlns:l="http://www.w3.org/1999/xlink" l:href="https://example.invalid/"/>');
+  try{await officeArchive(await odt.generateAsync({type:'uint8array'}),'content.xml');results.push('accepted');}
+  catch(e){results.push(e.message);}
   return results;
  });
  assert.match(checks[0],/externen/);assert.match(checks[1],/externen/);
  assert.match(checks[2],/Aktive/);assert.match(checks[3],/Dokumenttyp/);
+ assert.match(checks[4],/Aktive/);assert.match(checks[5],/externen/);
  console.log('PASS rejected external relationships, macros and DTD');
  await label('A1').fill('7');await label('A1').press('Tab');
  await click('Bearbeiten');
@@ -57,6 +67,8 @@ try{
  await click('Bearbeiten');await click('Mehr Zeilen');await label('A49').waitFor();
  await click('Start');await click('Blatt nach rechts');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'copy.xlsx');
+ await open('copy.xlsx');
+ assert.equal(await label('A1').inputValue(),'Graz');
  console.log('PASS Calc import, edit, move and export');
  await open('input.pptx');
  await label('Text 1').fill('Änderung <2026>');
@@ -84,6 +96,12 @@ try{
  await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
  await label('Inhalt').waitFor();assert.equal(await label('Inhalt').inputValue(),'Öl und Brot');
  console.log('PASS Notes search and recovery');
+ for(const name of ['input.docx','input.odt']){
+  await open(name);
+  const text=await page.locator('article.paper[contenteditable]').first().innerText();
+  assert.match(text,/Grüße aus Österreich/);
+ }
+ console.log('PASS Writer DOCX and ODT imports');
  await start('Writer');
  const editor=page.locator('article.paper[contenteditable]').first();
  await editor.click();await page.keyboard.type('Test');await page.keyboard.press('Enter');

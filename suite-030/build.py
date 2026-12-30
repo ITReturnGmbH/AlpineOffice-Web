@@ -27,6 +27,8 @@ patch('if(!isPdf&&(doc.kind!=="writer"||typeof doc.data?.html!=="string"))return
 patch('Bis zu drei Writer-Sicherungen (je 4 MB)','Bis zu drei Projektstände (je 4 Millionen Zeichen)')
 patch('xlsx`,Xn)', 'xlsx,.pptx`,Xn)')
 patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(t.name))return editPresentation030(t);if(/\\.pdf$/i.test(t.name))')
+patch('const data=await importOdt(await t.arrayBuffer())','const data=await importOdt(await writerBytes030(t,"content.xml"))')
+patch('r=await e(await t.arrayBuffer());r.html=G(r.html)','r=await e(await writerBytes030(t,"word/document.xml"));r.html=G(r.html)')
 patch('await Q(`calc`,n,e(await t.arrayBuffer()))','await openSheet030(t,n,e,Q)')
 patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
 patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
@@ -37,7 +39,7 @@ patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:inde
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
-code='import {enhance030,recovery030,editPresentation030,openSheet030,rename030} from "./suite.js";\n'+code
+code='import {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

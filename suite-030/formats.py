@@ -1,7 +1,8 @@
 """Generate independent inputs and validate real downloads in a fresh directory."""
 from pathlib import Path
 from sys import argv
-from zipfile import ZipFile
+from zipfile import ZipFile, ZIP_DEFLATED
+from docx import Document
 from io import BytesIO
 from PIL import Image
 from openpyxl.chart import BarChart,Reference
@@ -12,6 +13,16 @@ from pptx.util import Inches
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    document=Document()
+    document.add_paragraph('Grüße aus Österreich')
+    document.save(root/'input.docx')
+    with ZipFile(root/'input.odt','w') as archive:
+        archive.writestr('mimetype','application/vnd.oasis.opendocument.text')
+        archive.writestr('content.xml','''<office:document-content
+            xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+            xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+            <office:body><office:text><text:p>Grüße aus Österreich</text:p></office:text></office:body>
+            </office:document-content>''',compress_type=ZIP_DEFLATED)
     deck=Presentation()
     page=deck.slides.add_slide(deck.slide_layouts[0])
     page.shapes.title.text='Alpen & Täler'

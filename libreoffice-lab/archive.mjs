@@ -18,7 +18,7 @@ export function checkOfficeZipSizes(bytes,documentName){
     offset+size!==eocd)
   throw Error('Office-Archiv hat ein unzulässiges ZIP-Verzeichnis.');
  let p=offset,total=0,documentSize=null;
- const names=new Set();
+ const names=new Set(),parts=[];
  const utf8=new TextDecoder('utf-8',{fatal:true});
  const latin1=new TextDecoder('iso-8859-1');
  for(let i=0;i<entries;i++){
@@ -34,7 +34,7 @@ export function checkOfficeZipSizes(bytes,documentName){
   try{name=(flags&0x800?utf8:latin1).decode(bytes.subarray(p+46,p+46+nameLength));}
   catch{throw Error('Office-Archiv enthält einen ungültigen Dateinamen.');}
   if(!name||name.includes('\\')||name.includes('\0')||name.startsWith('/')||
-     name.split('/').includes('..')||/^[A-Za-z]:/.test(name)||names.has(name))
+     name.includes('//')||name.split('/').some(s=>s==='.'||s==='..')||/^[A-Za-z]:/.test(name)||names.has(name))
    throw Error('Office-Archiv enthält einen unsicheren oder doppelten Dateipfad.');
   if(/(?:^|\/)(?:Basic|Scripts|ActiveX|vbaProject(?:Signature)?\.bin|macrosheets)(?:\/|$)/i.test(name))
    throw Error('Aktive Office-Inhalte werden nicht unterstützt.');
@@ -51,9 +51,110 @@ export function checkOfficeZipSizes(bytes,documentName){
    throw Error('Widersprüchliche Einträge im Office-Archiv.');
   if(expanded>24*1024*1024||(total+=expanded)>96*1024*1024)
    throw Error('Office-Archiv überschreitet das Sicherheitslimit für entpackte Daten.');
+  const start=local+30+nameLength+u16(local+28);
+  const crc=u32(p+16);
+  if(!(flags&8)&&u32(local+14)!==crc)throw Error('Widersprüchliche ZIP-Prüfsummen.');
+  parts.push({name,method,local,start,end:start+compressed,expanded,crc});
   if(name===documentName)documentSize=expanded;
   p=end;
  }
  if(p!==eocd||documentSize===null)throw Error('Office-Datei enthält keinen gültigen Dokumenttext.');
  if(documentSize>10*1024*1024)throw Error('Dokument-XML überschreitet das Sicherheitslimit (10 MB).');
+ parts.sort((a,b)=>a.local-b.local);
+ for(let i=1;i<parts.length;i++){
+  if(parts[i-1].end>parts[i].local)throw Error('Überlappende ZIP-Einträge.');
+ }
+ return parts;
+}
+
+// ZIP CRC-32 detects accidental damage. It does not authenticate a document.
+const crcTable=Uint32Array.from({length:256},(_,value)=>{
+ for(let bit=0;bit<8;bit++)value=(value>>>1)^((value&1)?0xedb88320:0);
+ return value;
+});
+function updateCrc(crc,chunk){
+ for(let i=0;i<chunk.length;i++)crc=(crc>>>8)^crcTable[(crc^chunk[i])&255];
+ return crc;
+}
+
+// Do not trust declared sizes. Inspect one entry at a time without retaining
+// its expanded data. Reject a mismatch before passing bytes to an importer.
+export async function verifiedOfficeZip(bytes,documentName,JSZip){
+ const parts=checkOfficeZipSizes(bytes,documentName);
+ for(const part of parts){
+  const payload=bytes.subarray(part.start,part.end);
+  let crc=-1,count=0;
+  if(part.method===0){
+   count=payload.length;
+   crc=updateCrc(crc,payload);
+  }else{
+   let inflate;
+   try{inflate=new DecompressionStream('deflate-raw');}
+   catch{throw Error('Für komprimierte Office-Dateien wird ein Browser mit Deflate-Raw-Unterstützung benötigt.');}
+   const reader=new Blob([payload]).stream().pipeThrough(inflate).getReader();
+   try{
+    while(true){
+     const {value,done}=await reader.read();
+     if(done)break;
+     count+=value.byteLength;
+     if(count>part.expanded){
+      await reader.cancel();
+      throw Error('ZIP-Größenangabe überschritten.');
+     }
+     crc=updateCrc(crc,value);
+    }
+   }catch{throw Error('Ungültige komprimierte Office-Daten oder falsche ZIP-Größenangabe.');}
+   finally{reader.releaseLock();}
+  }
+  if(count!==part.expanded||(~crc>>>0)!==part.crc)
+   throw Error('Office-Datei beschädigt. ZIP-Größe oder Prüfsumme stimmt nicht.');
+ }
+ const zip=await JSZip.loadAsync(bytes);
+ if(Object.keys(zip.files).length!==parts.length||parts.some(({name})=>!Object.hasOwn(zip.files,name)))
+  throw Error('Office-Archiv enthält uneindeutige Dateinamen.');
+ return zip;
+}
+
+export function parseXml(source){
+ if(/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('XML mit Dokumenttyp ist nicht zugelassen.');
+ const xml=new DOMParser().parseFromString(source,'application/xml');
+ if(xml.querySelector('parsererror'))throw Error('Ungültiges Office-XML.');
+ return xml;
+}
+
+export async function readOfficePackage(bytes,part,JSZip){
+ const zip=await verifiedOfficeZip(bytes,part,JSZip);
+ for(const entry of Object.values(zip.files)){
+  if(entry.dir)continue;
+  if(entry.unsafeOriginalName!==entry.name||/vbaProject|activeX|embeddings|_xmlsignatures|externalLinks|macrosheets/i.test(entry.name))
+   throw Error('Aktive, eingebettete oder signierte Inhalte werden nicht unterstützt.');
+  if(entry.name.toLowerCase().endsWith('.rels')){
+   const xml=parseXml(await entry.async('text'));
+   for(const link of xml.getElementsByTagNameNS('*','Relationship')){
+    const target=(link.getAttribute('Target')||'').trim();
+    if((link.getAttribute('TargetMode')||'Internal').trim()!=='Internal'||/^(?:[a-z][a-z0-9+.\-]*:|[/\\]{2})/i.test(target))
+     throw Error('Datei mit externen Verknüpfungen abgelehnt.');
+   }
+  }else if(entry.name==='[Content_Types].xml'){
+   const xml=parseXml(await entry.async('text'));
+   // SheetJS declares a default binary type even in XLSX files without
+   // binary parts. A default is relevant only when that extension exists.
+   const extensions=new Set(Object.keys(zip.files).map(name=>name.split('.').pop().toLowerCase()));
+   for(const node of xml.documentElement.children){
+    if(node.localName==='Default'&&!extensions.has(node.getAttribute('Extension')?.toLowerCase()))continue;
+    if(/macroEnabled|vbaProject|activeX|oleObject/i.test(node.getAttribute('ContentType')||''))
+     throw Error('Aktive Office-Inhalte werden nicht unterstützt.');
+   }
+  }else if(part==='content.xml'&&/\.xml$/i.test(entry.name)){
+   const xml=parseXml(await entry.async('text'));
+   for(const node of xml.getElementsByTagName('*')){
+    const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
+    if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
+     throw Error('Datei mit externen Verknüpfungen abgelehnt.');
+    if(['event-listener','script','applet','plugin','encryption-data'].includes(node.localName))
+     throw Error('Aktive oder verschlüsselte ODT-Inhalte werden nicht unterstützt.');
+   }
+  }
+ }
+ return zip;
 }

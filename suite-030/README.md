@@ -19,7 +19,7 @@ Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Wri
 
 ## Prüfungen
 
-In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5 und python-pptx 1.0.2 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
+In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 und python-docx 1.2.0 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
 
 ```sh
 export CHROME_PATH=/usr/bin/chromium
@@ -38,3 +38,9 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 - Slides erstellt neue PPTX-Dateien mit Hintergrund, Titel, Text und Sprechernotizen. Der gesonderte PPTX-Dialog ändert Textabschnitte im importierten Paket. Bilder, Positionen und Layoutteile bleiben erhalten. Es gibt keine vollständige Layoutvorschau, keine automatische Sicherung dieses Dialogs und keine Garantie gegen Textüberlauf. Vor dem Schließen die Kopie herunterladen und prüfen.
 - Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
 - Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
+
+## Office-Import und Grenzen
+
+Der gemeinsame Import für DOCX, DOTX, ODT, XLSX und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.
+
+Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.

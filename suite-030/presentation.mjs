@@ -1,34 +1,13 @@
 import JSZip from './jszip.min-Brn995oq.js';
-import {checkOfficeZipSizes} from './archive.js';
+import {readOfficePackage,parseXml} from './archive.js';
 
 const drawing='http://schemas.openxmlformats.org/drawingml/2006/main';
 const mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const relations='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-export function parseXml(source){
- if(/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('XML mit Dokumenttyp ist nicht zugelassen.');
- const xml=new DOMParser().parseFromString(source,'application/xml');
- if(xml.querySelector('parsererror'))throw Error('Ungültiges Office-XML.');
- return xml;
-}
-
-export async function officeArchive(bytes,part){
- checkOfficeZipSizes(bytes,part);
- const zip=await JSZip.loadAsync(bytes);
- for(const entry of Object.values(zip.files)){
-  if(entry.dir)continue;
-  if(entry.unsafeOriginalName!==entry.name||/vbaProject|activeX|embeddings|_xmlsignatures|externalLinks|macrosheets/i.test(entry.name))
-   throw Error('Aktive, eingebettete oder signierte Inhalte werden nicht unterstützt.');
-  if(entry.name.toLowerCase().endsWith('.rels')){
-   const xml=parseXml(await entry.async('text'));
-   for(const link of xml.getElementsByTagNameNS('*','Relationship')){
-    const target=(link.getAttribute('Target')||'').trim();
-    if((link.getAttribute('TargetMode')||'Internal').trim()!=='Internal'||/^(?:[a-z][a-z0-9+.\-]*:|[/\\]{2})/i.test(target))
-     throw Error('Datei mit externen Verknüpfungen abgelehnt.');
-   }
-  }
- }
- return zip;
+export {parseXml};
+export function officeArchive(bytes,part){
+ return readOfficePackage(bytes,part,JSZip);
 }
 
 export function download(name,blob){
@@ -62,6 +41,7 @@ export async function writePresentation(name,pages){
 }
 
 export async function editPresentation030(file){
+ if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'ppt/presentation.xml');
  async function read(name){
   const entry=zip.file(name);

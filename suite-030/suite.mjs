@@ -31,7 +31,14 @@ export function rename030(sheets,index,value,ctx,draw){
  sheets[index].name=name;ctx.change();draw();
 }
 
+export async function writerBytes030(file,part){
+ const bytes=await file.arrayBuffer();
+ await officeArchive(new Uint8Array(bytes),part);
+ return bytes;
+}
+
 export async function openSheet030(file,name,parse,open){
+ if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
  await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
  if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Formate, Diagramme und Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für reine Zahlenänderungen verfügbar. Das Original bleibt erhalten.'))return;

@@ -89,3 +89,33 @@ test('idle worker failure after successful initialization disables the engine on
  assert.equal(engine.worker,null);
  await assert.rejects(engine.sendMessage('render'),/ausgefallen/);
 });
+
+import {verifiedOfficeZip} from './archive.mjs';
+test('valid stored and deflated entries including stream descriptors',async()=>{
+ for(const compression of ['STORE','DEFLATE']){
+  for(const streamFiles of [true,false]){
+   const bytes=await new JSZip().file('content.xml','<p>Grüße</p>').file('Bilder/Foto.png','abc')
+    .generateAsync({type:'uint8array',compression,streamFiles});
+   const zip=await verifiedOfficeZip(bytes,'content.xml',JSZip);
+   assert.equal(await zip.file('content.xml').async('text'),'<p>Grüße</p>');
+  }
+ }
+});
+test('damage to an unrelated image stops the import before JSZip',async()=>{
+ const bytes=await new JSZip().file('content.xml','<p/>').file('image.png','abc')
+  .generateAsync({type:'uint8array',compression:'STORE'});
+ const image=checkOfficeZipSizes(bytes,'content.xml').find(p=>p.name==='image.png');
+ bytes[image.start]^=1;
+ await assert.rejects(verifiedOfficeZip(bytes,'content.xml',null),/Prüfsumme/);
+});
+test('actual decompression is bounded even when both headers agree on an incorrect size',async()=>{
+ const bytes=await new JSZip().file('content.xml','A'.repeat(65536))
+  .generateAsync({type:'uint8array',compression:'DEFLATE'});
+ const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const directory=header.getUint32(bytes.length-6,true);
+ for(const size of [1,65537]){
+  header.setUint32(22,size,true);
+  header.setUint32(directory+24,size,true);
+  await assert.rejects(verifiedOfficeZip(bytes,'content.xml',null),/Größenangabe|ZIP-Größe/);
+ }
+});

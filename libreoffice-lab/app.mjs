@@ -1,4 +1,4 @@
-import {checkOfficeZipSizes} from './archive.mjs';
+import {readOfficePackage} from './archive.mjs';
 import {guardWorker,removeEdge,isSingleInsertion,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
@@ -566,8 +566,7 @@ const XML='http://www.w3.org/XML/1998/namespace';
 async function readPackage(data,format){
  if(!['docx','odt'].includes(format))throw Error('Office-Format nicht unterstützt.');
  const name=format==='docx'?'word/document.xml':'content.xml';
- checkOfficeZipSizes(data,name);
- const zip=await JSZip.loadAsync(data);
+ const zip=await readOfficePackage(data,name,JSZip);
  const entry=zip.file(name);if(!entry)throw Error('Office-Datei enthält keinen Dokumenttext.');
  const source=await entry.async('string');
  if(/<!DOCTYPE\b/i.test(source))throw Error('DOCTYPE in Office-Dokumenten ist nicht zugelassen.');
