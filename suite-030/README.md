@@ -111,6 +111,10 @@ Der Pfad muss auf den gebauten Web-Stand 0.2.13 zeigen. Das Skript startet einen
 
 Die Probe ist auf synthetische Projekte und den simulierten lokalen Versionswechsel begrenzt. Für den produktiven Rückweg bleiben ein archiviertes, verifiziertes Auslieferungsartefakt, ein gesonderter Cache-Schlüssel für die Wiederveröffentlichung, eine Prüfung komplexer Bestandsdateien und Sicherungen sowie die Verifikation unter dem tatsächlichen Pages-Pfad erforderlich.
 
+## Schwärzungsprüfung
+
+Bei laufender Vorschau prüft `node redaction.mjs` die beiden Ausgaben unter **Sichern → Schwärzung markieren** in Chromium. Benötigt werden die installierten PDF-Abhängigkeiten, Poppler und Pillow. Der Test verwendet nur eine synthetische PDF-Datei in einem temporären Verzeichnis. Vor Weitergabe jede geschwärzte Kopie prüfen. Original und lokale Entwürfe enthalten weiterhin die vertraulichen Daten.
+
 ## Signaturprüfung
 
 Der vollständige Entwicklungsbuild installiert die PDF-Werkzeuge aus dem separaten Lockfile. Auch der temporäre 0.2.13-Vergleichsbuild verwendet die aktualisierten Werkzeuge. Er ist keine bytegleiche Kopie des veröffentlichten Artefakts. Für inkrementelle Builds müssen die historischen Worker-Einstiegsdateien im Verzeichnis `pdf-local-tools` neben `site` verfügbar sein. Der Builder erstellt die vier Worker neu und aktualisiert den Service-Worker-Schlüssel.

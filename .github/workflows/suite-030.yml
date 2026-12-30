@@ -49,6 +49,7 @@ jobs:
           node qa.mjs
           python formats.py verify
           node offline.mjs
+          node redaction.mjs
           ulimit -c 0
           node crash-recovery.mjs
           node portable-backup.mjs

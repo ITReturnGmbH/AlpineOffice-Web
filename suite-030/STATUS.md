@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Schwärzung in AlpinePDF
+
+Zwei entgegengesetzt gezogene Markierungen verdeckten Text und Formularfeld in einem synthetischen PDF. Die gespeicherte Bildkopie enthielt keine extrahierbare Schrift, die OCR-Kopie nur das sichtbare Wort PUBLIC. Poppler und Pillow bestätigten schwarze Pixel sowohl beim Rendern als auch im extrahierten Seitenbild. Formularfeld, Annotation, ursprünglicher Titel und Anhang waren in beiden Kopien nicht mehr vorhanden. Die Quelldatei blieb bytegleich. Gedrehte Seiten, abweichende Ausschnitte, Ebenen und weitere Sprachen sind separat zu prüfen.
+
+Der [Calc-Integrationstest](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52836573423) einschließlich der neuen Farben und Rahmen war erfolgreich.
+
 ### Offline-Hinweise zur PDF-Schriftbibliothek
 
 Der [Bündelvergleich](LICENSE-REVIEW.md#pdf-schriftbibliothek) bestätigte den unveränderten Stand und wies eine abweichende Testkopie ab. Im lokalen Offline-Test standen die Lizenzhinweise nach der Installation zur Verfügung. Chromium speicherte eine Notiz, erzeugte ein Folien-PDF mit lokaler Schrift und erkannte fünf Testwörter in fünf Sprachen. Die Offline-Prüfung deckt weder alle Browser noch den realen Pages-Server ab.

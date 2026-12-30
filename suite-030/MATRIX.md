@@ -258,7 +258,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|PDF-Konvertierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF/A-Unterstützung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Digitale Signaturen|Einzel- und Mehrfachsignaturen mit OpenSSL und lokalem Testanker geprüft, externe Vertrauenskette offen|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|Sichere Schwärzung|Offline-OCR-Beispiel bestanden, Abnahme offen|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Sichere Schwärzung|Bild und OCR mit zwei Masken, Formularfeld, Anhang und Metadaten geprüft, Abnahme offen|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |Notes|Notizbücher|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
@@ -349,7 +349,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Offline-Betrieb|Notes und PDF aus Slides geprüft, Erststart der Engine offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
 |Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|137 Schriften mit prüfbarem Hinweisverzeichnis zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Fontkit, Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Abhängigkeiten|Drei Lockfiles geprüft, vorgefertigte Bündel offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Bekannte Sicherheitsprobleme|npm audit ohne Treffer in drei Paketständen, weitere Komponenten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Verarbeitung fremder Office-Dateien|Formatprüfungen mit synthetischen Beispielen, reale Fremddateien offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
