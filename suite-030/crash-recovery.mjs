@@ -41,11 +41,32 @@ try{
   });
  }
  await notes();
+ assert.equal(await page.locator("#retry-save").isVisible(),false);
  await body().fill('Sicherung vor Absturz – äöü');
  await saved();
  await click('Datei');await click('Sicherungsstand');
  await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ // Abort only this profile's next primary write. A completed request alone
+ // must never mark the change saved if its transaction subsequently aborts.
+ await page.evaluate(()=>{
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   const req=put.apply(this,args);
+   if(this.name==='documents'){
+    IDBObjectStore.prototype.put=put;
+    req.addEventListener('success',()=>this.transaction.abort());
+   }
+   return req;
+  };
+ });
  await body().fill('Letzte gespeicherte Änderung');
+ const retry=page.getByRole('button',{name:'Erneut speichern'});
+ await retry.waitFor({timeout:5000});
+ assert.equal(await page.locator('#save-state').innerText(),'Speichern fehlgeschlagen');
+ assert.equal((await texts())[0].text,'Sicherung vor Absturz – äöü');
+ assert.equal(await body().inputValue(),'Letzte gespeicherte Änderung');
+ await retry.click({timeout:3000});
+ await retry.waitFor({state:'hidden',timeout:5000});
  await saved();
  const original=await texts();
  assert.equal(original.length,1);
@@ -59,6 +80,7 @@ try{
  context=await launch();
  page=await context.newPage();
  await notes();
+ assert.equal(await page.locator("#retry-save").isVisible(),false);
  assert.deepEqual((await texts()).find(d=>d.id===original[0].id),original[0]);
  await click('Datei');await click('Wiederherstellung');
  await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
@@ -67,7 +89,7 @@ try{
  const after=await texts();
  assert.deepEqual(after.find(d=>d.id===original[0].id),original[0]);
  assert.ok(after.some(d=>d.id!==original[0].id&&d.text==='Sicherung vor Absturz – äöü'));
- console.log('PASS Chromium process crash, latest committed Notes draft and separate recovery copy');
+ console.log('PASS IndexedDB abort and retry, Chromium process crash, latest committed Notes draft and separate recovery copy');
 }finally{
  await context?.close().catch(()=>{});
  await rm(profile,{recursive:true,force:true,maxRetries:3});

@@ -88,3 +88,9 @@
 .position-tools {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.7rem}
 .position-tools select {max-width:100%;flex:1 1 11rem;padding:.45rem;background:Canvas;color:CanvasText}
 .position-tools label {min-width:0;flex:0 1 7rem}
+
+/* Keep the retry control in the bottom status bar immediately accessible. */
+body:has(#retry-save:not([hidden])) #notice:not(:empty) {
+ top:calc(1rem + env(safe-area-inset-top,0px));
+ bottom:auto;
+}

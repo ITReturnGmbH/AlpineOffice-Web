@@ -320,7 +320,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang getestet|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Browserabsturz|Chromium mit Notes nach bestätigter Speicherung geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Notes in Chromium nach Abbruch, erneutem Speichern und Prozessabsturz geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
@@ -340,7 +340,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Ladezeiten|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Startzeit der LibreOffice-Engine|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Speicherverbrauch|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Verarbeitung größerer Dokumente|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Verarbeitung größerer Dokumente|Writer-Labor mit 1.200 Absätzen über 50 Seiten geprüft, weitere Module offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Seitenrendering|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Tabellenberechnung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|

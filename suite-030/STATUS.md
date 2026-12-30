@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+- [Writer c10e11c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52793488132) bestand einschließlich Seitensprung, Änderung im letzten Teil und Prüfung von 1.200 Absätzen in ODT und PDF. Lokal bestanden 24 Node-Tests.
+- [Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52791638632) und [Slides](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52792382610) bestanden mit den neuen Dateiproben. Die lokalen Gegenproben in LibreOfficeDev unter Linux verwendeten synthetische Dateien. Microsoft Office und reale Anwenderdokumente bleiben offen.
+- Ein abgebrochener lokaler Schreibvorgang bleibt als Fehler am jeweiligen Projekt sichtbar. „Erneut speichern“ schreibt den aktuellen Stand. In Chromium mit Notes wurde die Transaktion nach erfolgreicher Einzelanfrage abgebrochen. Der alte Datenbankstand und die neue Eingabe blieben erhalten. Nach Wiederholung und erzwungenem Prozessabsturz waren der bestätigte Stand und die ältere Sicherung als eigene Kopie verfügbar. Noch zu prüfen sind anhaltender Speichermangel und weitere Browser.
+
+### Frühere Vergleichsläufe
+
 - [Writer 62ce704](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52786559550) bestand die native Bearbeitungsprüfung, unabhängige Dateikontrollen und drei Kaltstarts in 1654, 1532 und 1581 ms. Lokal schaffte die isolierte Testkopie mit denselben Engine-Dateien sechs Erststarts ohne Wiederholung. Der Vergleich mit acht Workern und zusätzlichem Programmstart brauchte bei drei von sechs Starts einen zweiten Versuch und scheiterte beim Neustart vor dem Mehrseitentest. Speicherverbrauch und Betrieb auf echten Mobilgeräten sind offen.
 - [Calc 188f5f7](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52786075176) bestand die Integration mit Chromium, Firefox und WebKit unter Linux einschließlich der unabhängigen Prüfung der Dateien. Die Rückkehrprobe erhielt zwölf synthetische Projekte.
 - Slides und Draw exportierten lokal in Chromium ein zweitseitiges Foliendokument und eine Zeichnung als PDF. Poppler bestätigte die Textreihenfolge einschließlich Umlauten und Eurozeichen, den Ausschluss der Sprechernotizen, das Seitenformat und die Lage des gezeichneten Rechtecks. Offen bleiben umfangreiche Folien, echte Druckausgaben und Vektorexport.
@@ -21,7 +27,7 @@
 | 6 | Kein reproduzierbarer Datenverlust | Prüfdaten nach Rückkehr und Notes nach Browserabsturz erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
 | 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
 | 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
-| 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. Komplexe Testdateien und Gegenprobe in Office-Anwendungen offen. |
+| 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. LibreOfficeDev mit synthetischen Dateien geprüft. Komplexe Fremddateien und Microsoft Office offen. |
 | 10 | Rückkehr | Synthetische Probe erfolgreich. Produktivartefakt, Cachewechsel und Wiederanlauf auf separatem Ziel prüfen. |
 | 11 | Release-Build | Ausstehend. Die bisherigen Builds sind Entwicklungsversionen. |
 | 12 | Veröffentlichungsdokumentation | Prüfbericht und Roadmap vorhanden. Endgültige Testergebnisse, Prüfsummen und Freigabeentscheidung fehlen. |

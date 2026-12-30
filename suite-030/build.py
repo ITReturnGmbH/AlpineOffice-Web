@@ -23,6 +23,13 @@ def patch(anchor, replacement):
 patch('yn=`0.2.13`',f'yn=`{version}`')
 patch('d=a.render({doc:n,','d=enhance030(a,{doc:n,')
 patch('f=[t(h(`Speichern`),$(()=>or(n)))','f=[t(h(`Speichern`),$(()=>or(n))),...recovery030(n,alpQueueRecovery,alpRecoveryDialog,Z)')
+# En tracks the latest write per document, including failures until a retry commits.
+patch('En.set(e.id,t),Hn(h(`Wird gespeichert …`))','En.set(e.id,t),Hn(h(`Wird gespeichert …`),e.id)')
+patch('.catch(t=>{Hn(h(`Speichern fehlgeschlagen`),e.id),Z(h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+t.message)})',
+      '.catch(error=>{if(En.get(e.id)!==t)return;t.failed=true;Hn(h(`Speichern fehlgeschlagen`),e.id);Z(h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+error.message)})')
+patch('t&&(t.textContent=e)}}function Un(e)', 't&&(t.textContent=e);const retry=document.getElementById("retry-save");if(retry)retry.hidden=!En.get(Y)?.failed}}function Un(e)')
+patch('En.has(n.id)?h(`Speichern ausstehend`):h(`Lokal gespeichert`)),d.zoomControls',
+      'En.get(n.id)?.failed?h(`Speichern fehlgeschlagen`):En.has(n.id)?h(`Speichern ausstehend`):h(`Lokal gespeichert`)),e("button",{id:"retry-save",type:"button",hidden:!En.get(n.id)?.failed,onclick:()=>{if(En.get(n.id)?.failed)Vn(n)}},h("Erneut speichern")),d.zoomControls')
 # Keep the existing recovery dialog and all 0.2.13 settings keys.
 start=code.index('function alpQueueRecovery(')
 stop=code.index('async function alpRecoveryDialog',start)
