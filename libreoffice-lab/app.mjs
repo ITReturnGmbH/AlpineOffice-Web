@@ -112,7 +112,7 @@ inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
 // NOT a persistent editable canvas cursor (future work).
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" maxlength="1800" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Eingabe bleibt aktiv, bis du mit Strg+Enter bestätigst. Noch kein dauerhaft eingeblendeter nativer Dokumentcursor.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">← Löschen</button><button type="button" id="caret-delete">→ Löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" maxlength="1800" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Eingabe bleibt aktiv, bis du mit Strg+Enter bestätigst. Noch kein dauerhaft eingeblendeter nativer Dokumentcursor.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -186,8 +186,11 @@ caretForm.addEventListener('keydown',event=>{
  if(event.key==='Escape')closeCaret();
  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();caretForm.requestSubmit();}
 });
-// Delete one character at the clicked LibreOfficeKit caret position.
-// Reject every unexpected change, including paragraph/object structure edits.
+// Narrow, fail-closed one-character deletion in a UNIQUE clicked word.
+// A LOK single-click cursor can give an empty selection after CharRightSel
+// in the pinned WASM build. Do not claim arbitrary caret Backspace/Delete.
+// Reuse the independently tested native literal-selection and replacement
+// primitive. The buttons deliberately name exact edge-of-word semantics.
 function isSingleDeletion(before,after){
  if(before.length!==after.length+1)return false;
  for(let i=0;i<before.length;i++)
@@ -201,31 +204,28 @@ async function deleteAtCaret(direction){
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
   const old=before.paragraphs.map(p=>flatten(p,state.format));
+  const text=old.join('\n');
+  // Resolve the clicked word on an unmodified native document.
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
-  let result,modified;
-  try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretDelete',[...snapshot.point,direction]);}
-  finally{modified=await editor.close();}
-  if(!result?.success||!modified?.length)throw Error('Native Löschung fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
-  const after=await readPackage(modified,state.format);
-  const changed=after.paragraphs.map(p=>flatten(p,state.format));
-  const changedIndices=old.map((v,i)=>v!==changed[i]?i:-1).filter(i=>i>=0);
-  if(changed.length!==old.length||changedIndices.length!==1||
-     !isSingleDeletion(old[changedIndices[0]],changed[changedIndices[0]])||
-     objectSignature(before)!==objectSignature(after)){
-   const diagnostic={
-    originalParagraphs:old.length,afterParagraphs:changed.length,
-    changedParagraphs:changedIndices.length,
-    firstChanged:changedIndices[0]??-1,
-    beforeLength:changedIndices.length===1?old[changedIndices[0]].length:null,
-    afterLength:changedIndices.length===1?changed[changedIndices[0]].length:null,
-    selectedLength:typeof result?.data?.selected==='string'?result.data.selected.length:null,
-    sameObjects:objectSignature(before)===objectSignature(after)
-   };
-   throw Error('Cursor-Löschung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert. Diagnose: '+JSON.stringify(diagnostic));
-  }
-  const next=await inspect(modified,state.format,state.page);
-  remember();state.bytes=copy(modified);show(next);
-  status('Native Cursor-Löschung verifiziert.');
+  let result;
+  try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineSelectAt',snapshot.point);}
+  finally{await editor.close();}
+  const word=result?.data?.text;
+  if(!result?.success||typeof word!=='string'||[...word].length<2||word.length>500||
+     /[\r\n\t]/.test(word)||count(text,word)!==1)
+   throw Error('Bitte ein eindeutiges Wort mit mindestens zwei Zeichen anklicken.');
+  const offset=text.indexOf(word);
+  if(offset<0||offset>3000)throw Error('Dieses Wort liegt außerhalb des nativen Bearbeitungsbereichs.');
+  const replacement=direction==='backspace'?word.slice(0,-1):word.slice(1);
+  const expected=text.slice(0,offset)+replacement+text.slice(offset+word.length);
+  const check=(oldPkg,changedPkg)=>{
+   const newer=changedPkg.paragraphs.map(p=>flatten(p,state.format));
+   const changedIndices=old.map((v,i)=>v!==newer[i]?i:-1).filter(i=>i>=0);
+   return newer.length===old.length&&changedIndices.length===1&&
+     isSingleDeletion(old[changedIndices[0]],newer[changedIndices[0]]);
+  };
+  await nativeTransform('alpineReplaceFirst',[word,replacement,offset],expected,check);
+  status('Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert.');
  });
 }
 $('caret-backspace').onclick=()=>deleteAtCaret('backspace');

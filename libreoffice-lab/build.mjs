@@ -27,30 +27,6 @@ const bridge=`alpineSelectAt(page,fx,fy){
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
-alpineCaretDelete(page,fx,fy,direction){
- try{
-  if(this.getDocumentType()!=="writer"||!["backspace","delete"].includes(direction))
-    return {success:false,error:"Unsupported caret deletion"};
-  const hit=this.alpineSelectAt(page,fx,fy);
-  if(!hit.success||!hit.data?.text)
-    return {success:false,error:"No editable text near cursor"};
-  const l=this.lok,p=this.docPtr;
-  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
-  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
-    return {success:false,error:"Page rectangle unavailable"};
-  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
-  l.resetSelection(p);
-  l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
-  l.flushCallbacks(p);
-  l.postUnoCommand(p,direction==="backspace"?".uno:CharLeftSel":".uno:CharRightSel");
-  l.flushCallbacks(p);
-  const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
-  if(!selected||[...selected].length!==1||[9,10,13].some(code=>selected.includes(String.fromCharCode(code))))
-    return {success:false,error:"No single text character selectable for deletion"};
-  l.postUnoCommand(p,".uno:Delete");l.flushCallbacks(p);
-  return {success:true,data:{selected,direction}};
- }catch(e){return {success:false,error:"Native caret deletion: "+String(e)}}
-}
 alpineCaretTypeBlock(page,fx,fy,lines){
  try{
   if(this.getDocumentType()!=="writer"||!Array.isArray(lines)||lines.length<2||lines.length>12||

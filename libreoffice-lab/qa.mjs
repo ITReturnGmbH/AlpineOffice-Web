@@ -164,10 +164,10 @@ try{
   await page.locator('#canvas').click({position:xy});
   await page.locator('#caret-edit').waitFor({state:'visible'});
   await page.locator('#caret-delete').click();
-  await page.waitForFunction(()=>/^(Native Cursor-Löschung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
-  assert.match(await page.locator('#status').innerText(),/Native Cursor-Löschung verifiziert/);
+  await page.waitForFunction(()=>/^(Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert/);
   await download('DOCX','native-caret-delete.docx');
-  console.log('PASS native one-character deletion by page click and verified DOCX export');
+  console.log('PASS one-character deletion at unique clicked word with verified native DOCX export');
  }catch(e){failures.push('Native page deletion: '+e.message);console.error('FAIL '+failures.at(-1));}
  if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
  await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
