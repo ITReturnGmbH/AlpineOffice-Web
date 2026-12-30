@@ -1,0 +1,92 @@
+"""Forward selection in a synthetic DOCX with a table. Run the lab on port 4173."""
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from docx import Document
+
+repo = Path(__file__).resolve().parents[1]
+test = r"""
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage({acceptDownloads:true});
+ const folder=process.argv[2];
+ await page.goto('http://127.0.0.1:4173/');
+ const status=page.locator('#status'),field=page.locator('#caret-text');
+ await page.locator('#init').click();
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled,null,{timeout:180000});
+ await page.locator('#file').setInputFiles(folder+'/original.docx');
+ await page.waitForFunction(()=>/^(Dokument geöffnet|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:240000});
+ assert.match(await status.innerText(),/^Dokument geöffnet/);
+ const canvas=page.locator('#canvas');
+ const position=await canvas.evaluate(c=>{
+  const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+  for(let y=10;y<h;y++)for(let x=10;x<w-10;x++){
+   const k=(y*w+x)*4;
+   if(data[k]<100&&data[k+3]>200)return {x:(x+8)*r.width/w,y:(y+3)*r.height/h};
+  }
+ });
+ await canvas.click({position});
+ async function press(key,pattern){
+  await field.press(key);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled,null,{timeout:60000});
+  assert.match(await status.innerText(),pattern);
+ }
+ async function save(name){
+  const download=page.waitForEvent('download');
+  await field.press('Control+s');
+  await (await download).saveAs(folder+'/'+name+'.docx');
+  await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
+ }
+ await field.fill('Probe');
+ await press('Control+Enter',/^Native Cursor/);
+ await save('before');
+ await press('ArrowLeft',/^Einfügemarke/);
+ await press('Shift+ArrowRight',/^Textauswahl/);
+ assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „e“');
+ await field.fill('ö\nü');
+ await press('Control+Enter',/^Fehler:/);
+ assert.equal(await field.inputValue(),'ö\nü');
+ await field.fill('en');
+ await press('Control+Enter',/^Auswahl ersetzt/);
+ await save('after');
+ await press('Control+z',/^Dokumentstand/);
+ await save('undo');
+ await press('Control+Shift+z',/^Dokumentstand/);
+ await save('redo');
+}finally{await browser.close();}
+"""
+def check(in_table):
+    with TemporaryDirectory(prefix='writer-selection-') as name:
+        target = Path(name)
+        doc = Document()
+        if not in_table:
+            doc.add_paragraph('AlpineOffice Test')
+        table = doc.add_table(rows=2, cols=2)
+        table.cell(0, 0).text = 'AlpineOffice Test' if in_table else 'Unverändert'
+        table.cell(0, 1).text = 'AlpineOffice Test'
+        table.cell(1, 0).text = 'Menge'
+        table.cell(1, 1).text = '012'
+        if in_table:
+            doc.add_paragraph('Unverändert')
+        doc.save(target/'original.docx')
+        subprocess.run(['node', '--input-type=module', '-', target], input=test, text=True,
+                       cwd=repo/'libreoffice-lab', timeout=480, check=True)
+        for key, word in [('before', 'Probe'), ('after', 'Proben')]:
+            copy = Document(target/(key+'.docx'))
+            assert len(copy.tables) == 1
+            rows = [[cell.text for cell in row.cells] for row in copy.tables[0].rows]
+            assert len(rows) == 2 and len(rows[0]) == 2
+            assert rows[0][1] == 'AlpineOffice Test' and rows[1] == ['Menge', '012'], rows
+            text = rows[0][0] if in_table else copy.paragraphs[0].text
+            assert text.count(word) == 1 and text.replace(word, '') == 'AlpineOffice Test', text
+            assert (copy.paragraphs[0].text if in_table else rows[0][0]) == 'Unverändert'
+        for a,b in [('before','undo'),('after','redo')]:
+            assert (target/(a+'.docx')).read_bytes() == (target/(b+'.docx')).read_bytes()
+        print('table' if in_table else 'paragraph', 'PASS DOCX forward selection, rejected multiline draft, replacement, table and exact undo/redo')
+
+
+if __name__ == '__main__':
+    check(True)
+    check(False)

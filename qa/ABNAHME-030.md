@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 417c7aa – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 970f314 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -19,10 +19,14 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 
 ## 3. Experimentelle Funktionen
 
-Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
+Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Tastaturauswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Der ausgewählte Text steht im Eingabeformular. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
 
+- [Web-Integration für 970f314](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52854312133) bestand die Tests der sechs Module, die Dateiprüfungen in Chromium, Firefox und WebKit, Signaturtests, Rückkehrprobe und Inventarvergleich.
+- [LibreOfficeKit für 970f314](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52854312231) bestand die native Bearbeitung, die unabhängige Strukturprüfung, drei Kaltstarts und die Änderung am letzten Absatz des langen Testdokuments.
+- Für 970f314 bestanden lokal 74 Node-Tests, der gezielte LibreOfficeKit-Test in Chromium, die unabhängige ODT-Prüfung und die Offline-Prüfung der Web-App. Die Auswahl „ße“ wurde mit Strg+C aus dem ODT kopiert. Ersetzen, Löschen und Rücknahme wurden mit „Grüße“ geprüft.
+- Der [DOCX-Test zur Vorwärtsauswahl](word-selection.py) markierte das letzte Zeichen von „Probe“, wies einen mehrzeiligen Ersatz unter Erhalt des Entwurfs ab und ersetzte dann „e“ durch „en“. Die Probe lief einmal im Fließtext und einmal in der ersten Zelle einer Tabelle mit zwei Zeilen und zwei Spalten. python-docx bestätigte die Änderung am Ziel und den unveränderten Inhalt der Nachbarzelle mit gleichem Ausgangstext sowie die führende Null in „012“. Rücknahme und Wiederholung stellten beide Dateistände bytegenau wieder her. Zum Wiederholen das gebaute Writer-Labor lokal auf Port 4173 starten und im Repository-Stamm `python3 qa/word-selection.py` ausführen.
 - [Gemeinsamer Build 417c7aa](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52852708832) mit Calc-Textersatz und PPTX-Ausrichtung. Alle Schritte bestanden, einschließlich der Prüfung in Chromium, Firefox und WebKit, unabhängiger Dateikontrolle, Rückkehrprobe, Signaturtests und Inventarvergleich. Lokal bestanden 73 Node-Tests, der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten und die erweiterten Touch-Proben.
 - [Textersatz in Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52852422833) für cbae6ed in Chromium, Firefox und WebKit mit unabhängiger Kontrolle der XLSX- und ODS-Dateien bestanden.
 - [Integration für 983cda1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850835224) mit sechs Modulen, Word-Seitenabständen, neuen Tabellen, Notizbildern und Beschriftungen. Firefox, WebKit und Chromium unter Linux, Rückkehrprobe, Signaturtests und Inventarvergleich bestanden.
@@ -30,7 +34,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-417c7aa.sha256) enthält 467 Dateien. Zwei lokale Builds von 417c7aa in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `a79b922f85b52df4ff348819677ed3d4943d98701acdbb417b381a2cfa5f6561`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-417c7aa.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-970f314.sha256) enthält 467 Dateien. Zwei lokale Builds von 970f314 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `0f1df209aa0ffe3068dd15e11046b2e4e527d69b16370b4a5c8e405408bf0238`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-970f314.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -48,7 +52,7 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 |---|---|
 | [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
 | [Calc-Textersatz](office-replacement.py) | Nach dem Wechsel in beide Richtungen zwischen ODS und XLSX blieben „=1+2“ und „=1+2 und =1+2“ Text, die Zahl 7 numerisch und die Formel mit Ergebnis 14 aktiv. |
-| [Native Writer-Eingabe](office-writer-input.py) | Alle fünf Ausgaben mit Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
+| [Native Writer-Eingabe](office-writer-input.py) | Alle sieben Ausgaben mit Auswahlersatz, Auswahllöschung, Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
 | [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
 
 **Seitenumbruch im lokalen Vergleich.** Die vier Ausgaben haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea. Im Browser-PDF bezeichnet Helvetica die durchsuchbare Textebene. Der Browser zeichnet die sichtbaren Zeichen mit der verfügbaren Schrift. Die korrigierten Zellinnenabstände beseitigten die zusätzliche ODT-Seite. Die Messung der natürlichen Zeilenhöhe brachte das Browser-PDF von 22 auf 24 Seiten. Bei 621c178 begannen dennoch 133 Absätze auf einer anderen Seite. Nach Korrektur des oberen Seitenrands stimmen in dieser Umgebung alle 600 Absatzanfänge überein. Die Prüfung `python3 qa/office-writer-volume.py --strict-layout` vergleicht Seitenanzahl, Tabellenmarkierungen und Absatzseiten. Sie prüft keine pixelgenaue Übereinstimmung.
@@ -81,7 +85,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 983cda1 und die GitHub-Probe für 417c7aa erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 970f314 und die GitHub-Probe für 970f314 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
