@@ -25,11 +25,12 @@ jobs:
       - name: Build private web suite with archived baseline
         run: |
           npm ci --prefix office-modules-lab --no-audit --no-fund
-          python -m pip install openpyxl==3.1.5 python-pptx==1.0.2 python-docx==1.2.0 odfpy==1.4.1
+          python -m pip install openpyxl==3.1.5 python-pptx==1.0.2 python-docx==1.2.0 odfpy==1.4.1 fonttools==4.61.1
           if ! command -v pdftoppm || ! command -v pdftotext; then
             sudo apt-get update && sudo apt-get install -y poppler-utils
           fi
           bash suite-030/base.sh
+          python suite-030/engine_inventory.py
           node --test suite-030/*.test.mjs
       - name: Check pinned PDF toolchain for high severity advisories
         run: npm audit --prefix suite-030/pdf-deps --audit-level=high
@@ -85,6 +86,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: alpineoffice-development-inventory
-          path: suite-030/results/inventory.json
+          path: |
+            suite-030/results/inventory.json
+            suite-030/results/engine-inventory.json
           retention-days: 14
           if-no-files-found: error

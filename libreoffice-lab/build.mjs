@@ -18,6 +18,8 @@ for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js'])
 }
 for(const f of ['engine-sources.json','LICENSE-MPL-2.0.txt'])await cp(f,dest+'/'+f);
 await cp('build.mjs',dest+'/engine-changes.mjs.txt');
+for(const f of ['LibreOffice-NOTICE.txt','LibreOffice-license.xml.txt'])
+ await cp('licenses/'+f,dest+'/'+f);
 // The pinned Emscripten runtime creates four threads before startup. In
 // Chromium the first ODT load can synchronously wait for another thread
 // before its new worker has loaded. Keep the extra workers ready up front.
@@ -189,8 +191,9 @@ License text: LICENSE-MPL-2.0.txt
 Converter source: ${sources.source}
 Local modifications: engine-changes.mjs.txt (Kit-only startup, thread pool and editor bridge)
 Original engine file hashes: engine-sources.json
-LibreOffice source repository: https://git.libreoffice.org/core
-The exact LibreOffice core revision and bundled third-party notices still require review.
+Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}
+Core notices and full unfiltered licence catalogue: LibreOffice-NOTICE.txt and LibreOffice-license.xml.txt
+Additional patches, build inputs and third-party notices still require review.
 This experimental build is not cleared for distribution.
 `);
 console.log('Engine assets bundled for local test only.');

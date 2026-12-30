@@ -1,0 +1,3 @@
+# Preserve upstream Git blob IDs on platforms with automatic CRLF conversion.
+LibreOffice-NOTICE.txt -text whitespace=-blank-at-eof
+LibreOffice-license.xml.txt -text

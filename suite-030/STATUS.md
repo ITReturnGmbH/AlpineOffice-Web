@@ -81,3 +81,7 @@ Die manuelle Sicherung meldet Erfolg erst nach Abschluss der IndexedDB-Transakti
 ## Lokaler Writer-Durchlauf nach dem Umbau
 
 Der vollständige lokale Chromium-156-Durchlauf für den Kit-Start aus 62ce704 bestand einschließlich der nachgelagerten Prüfung mit verify.py. Geprüft wurden unter anderem die Eingabe mehrerer Absätze, die Navigation im Dokument mit 150 Absätzen, Bildobjekte, Offline-Export nach Initialisierung, Wiederherstellung und portable Sicherungen. Die Browserkonsole meldete auch im erfolgreichen Lauf Warnungen aus der Engine. Die Abnahme auf mobilen Geräten und die vollständige Lizenzprüfung sind offen.
+
+## Abnahme des Zwischenstands 5c7467d
+
+Die GitHub-Prüfungen [Writer](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987230) und [Web-Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987234) bestanden. Der lokale Rückwechsel auf 0.2.13 bestätigte unveränderte Projektdaten und Sicherungseinträge online und offline. Die Prüfung umfasst zwölf Projekte mit Bearbeitung in fünf Modulen je Stand sowie je einen leeren PDF-Arbeitsbereich. Die zusätzlichen Schrift- und Lizenznachweise sind im [Lizenzbericht](LICENSE-REVIEW.md) beschrieben.

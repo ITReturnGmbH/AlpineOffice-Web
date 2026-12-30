@@ -274,7 +274,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Notes|Schlagwörter|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Notizen sortieren|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Lokale Datenspeicherung|Offline nach Neustart geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
-|Notes|Automatische Sicherungen|Offen|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Automatische Sicherungen|Chromium mit Rückkehrprobe geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Wiederherstellung|Als Kopie geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Exportmöglichkeiten|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Smartphone- und Tablet-Unterstützung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
