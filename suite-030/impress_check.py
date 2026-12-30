@@ -53,7 +53,7 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
         assert not any(term in ''.join(text) for term in ('Zweiter Vortrag', 'Grüße', 'Nur intern'))
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'odp', '--outdir', target,
-                    results/'notes-copy.pptx'], check=True, timeout=240, env=env)
+                    results/'notes-copy.pptx', results/'breaks.pptx'], check=True, timeout=240, env=env)
     with ZipFile(target/'notes-copy.odp') as odp:
         document = ET.fromstring(odp.read('content.xml'))
     pages = document.findall('.//{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}page')
@@ -62,3 +62,11 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
     assert len(notes)==2 and 'Zweiter Vortrag' in notes[0] and 'Grüße' not in notes[0], notes
     assert 'Grüße <Team> & Gäste' in notes[1] and 'Nur intern' in notes[1] and 'Zweiter Vortrag' not in notes[1], notes
     print('PASS Impress associates speaker notes with reordered slides and excludes them from PDF')
+    with ZipFile(target/'breaks.odp') as odp:
+        document = ET.fromstring(odp.read('content.xml'))
+    text_ns='{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+    for br in document.iter(text_ns+'line-break'):
+        br.text='\n'
+    paragraphs=[''.join(p.itertext()) for p in document.iter(text_ns+'p')]
+    assert 'Alpen\n\n& Täler' in paragraphs and 'Erste Zeile\nZweite Zeile' in paragraphs, paragraphs
+    print('PASS Impress preserves PPTX title and speaker note breaks in ODP')

@@ -19,3 +19,14 @@ test('CSV rejects malformed, oversized or non-UTF8 inputs before opening a docum
   await assert.rejects(read(bad));
  assert.equal((await read('x\n'.repeat(200))).cells.A200,'x');
 });
+test('CSV quote boundaries disambiguate equal separator counts',async()=>{
+ for(const [raw,expected] of [
+  ['"Artikel",Preis;EUR\n"Öl",3;EUR','3;EUR'],
+  ['Artikel;Name,"Preis"\nÖl;Graz,"3,20"','3,20'],
+  ['"Artikel";Preis,EUR\n"Öl";3,20','3,20'],
+  ['"a"",b";Preis,EUR\n"Öl";3,20','3,20']
+ ]){
+  assert.equal((await read(raw)).cells.B2,expected);
+ }
+ await assert.rejects(read('"A",B\n"C";D'),/Anführungszeichen/);
+});

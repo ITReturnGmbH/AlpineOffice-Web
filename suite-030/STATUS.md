@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### CSV-Trennzeichen und Zeilenumbrüche in PPTX
+
+Calc lehnte gültige CSV-Dateien mit gleicher Anzahl von Kommas und Semikolons teilweise ab. Der Test mit `"Öl",3;EUR` schlug vor der Korrektur fehl. Jetzt erkennt Calc das Komma am schließenden Anführungszeichen und liest „3;EUR“ als ein Feld. Dateien ohne eindeutiges Signal bleiben mehrdeutig.
+
+Die mehrzeiligen PPTX-Felder erhalten Umbrüche beim Einfügen. Chromium und python-pptx prüften einen Titel mit Leerzeile, fett formatierte Notizen, die Rückkehr zum einzeiligen Titel und unveränderte übrige Paketteile. Impress übernahm beide Umbrüche im Titel und den Umbruch in den Notizen in ODP. Nach erneutem Öffnen lassen sich die Zeilen einzeln bearbeiten. Das Zusammenführen bestehender Abschnitte und die Sichtkontrolle auf Überlauf bleiben offen.
+
 ### Weiterschreiben am bestätigten Cursor
 
 Das Writer-Labor verwendet die letzte Positionsmeldung von LibreOfficeKit nach dem Einfügen. Die sichtbare Marke skaliert mit der Seite. Die nächste Einfügung wird am zuvor verifizierten Textindex geprüft. Für die DOCX-Probe fügt Chromium im ersten Wort „CursorXY“ ein, bewegt die Marke mit beiden Pfeiltasten und löscht Y mit Entf sowie X mit Rücktaste. Ohne erneuten Klick folgt „Probe“. Die unabhängige Prüfung verlangt im exportierten DOCX genau eine Änderung zu „CursorProbe“ im ursprünglichen Wort sowie unveränderte Absatz-, Tabellen- und Zeichnungsanzahl. Bei einem neuen ODT prüft der Test die Fortsetzung der Eingabe in einem Absatz und nach einer Leerzeile, den ODT- und DOCX-Export und zwei Rücknahmen bis zur bytegleichen Ausgangsdatei.

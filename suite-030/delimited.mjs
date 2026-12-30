@@ -9,9 +9,16 @@ function delimiter(text){
   if(commas||semis)rows.push([commas,semis]);
   commas=semis=0;
  }
- for(const c of text){
-  if(c==='"')quoted=!quoted;
-  else if(!quoted){
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(quoted&&text[i+1]==='"'){i++;continue;}
+   // A separator touching the outside of a quoted field is decisive.
+   // The strict parser below still rejects inconsistent quoting.
+   const outside=text[quoted?i+1:i-1];
+   if(outside===','||outside===';')return outside;
+   quoted=!quoted;
+  }else if(!quoted){
    if(c===';')semis++;
    if(c===',')commas++;
    if(c==='\n'||c==='\r')record();

@@ -153,6 +153,37 @@ function formatRun(node,input,index,changed){
  return details;
 }
 
+// Split only edited runs on a private copy. The live document stays editable
+// across multiple downloads, including removal of previously entered breaks.
+function exportPart(part,budget){
+ const {xml,multiline}=part;
+ if(!multiline?.size)return xml;
+ let extra=0;
+ const copy=xml.cloneNode(true);
+ const originals=Array.from(xml.getElementsByTagNameNS(drawing,'t'));
+ const targets=Array.from(copy.getElementsByTagNameNS(drawing,'t'));
+ originals.forEach((text,index)=>{
+  if(!multiline.has(text))return;
+  const target=targets[index],run=target.parentElement;
+  const lines=text.textContent.split('\n');
+  budget.left-=lines.length-1;
+  if(budget.left<0||targets.length+extra+lines.length-1>5000)
+   throw Error('Zu viele Textabschnitte. Bitte weniger Zeilenumbrüche verwenden.');
+  extra+=lines.length-1;
+  if(run.parentElement?.localName!=='p'||run.getElementsByTagNameNS(drawing,'extLst').length)
+   throw Error('Zeilenumbrüche in diesem speziellen Textabschnitt werden nicht unterstützt.');
+  target.textContent=lines[0];
+  const fragment=copy.createDocumentFragment();
+  for(let i=1;i<lines.length;i++){
+   const next=run.cloneNode(true);
+   first(next,drawing,'t').textContent=lines[i];
+   fragment.append(copy.createElementNS(drawing,'a:br'),next);
+  }
+  run.after(fragment);
+ });
+ return copy;
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'ppt/presentation.xml');
@@ -194,7 +225,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie vorhandene Sprechernotizen bearbeiten. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie vorhandene Sprechernotizen bearbeiten. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -235,10 +266,13 @@ export async function editPresentation030(file){
   if(positions)fields.append(positions);
   function editRuns(part,caption){
    part.runs.forEach((node,i)=>{
-    const label=document.createElement('label'),input=document.createElement('input');
+    const label=document.createElement('label'),input=document.createElement('textarea');input.rows=2;
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
     input.oninput=()=>{
      node.textContent=input.value;part.dirty=true;
+     part.multiline??=new Set();
+     if(input.value.includes('\n'))part.multiline.add(node);
+     else part.multiline.delete(node);
      if(part===slide)select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
      status.textContent='Ungesicherte Änderung';
     };
@@ -260,8 +294,11 @@ export async function editPresentation030(file){
  save.onclick=async()=>{
   save.disabled=true;nav.inert=true;fields.inert=true;
   try{
-   for(const {path,xml,dirty} of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
+   const budget={left:5000-total};
+   for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
+    const {path,dirty}=part;
     if(!dirty)continue;
+    const xml=exportPart(part,budget);
     const source=new XMLSerializer().serializeToString(xml);
     parseXml(source);zip.file(path,source,{createFolders:false});
    }

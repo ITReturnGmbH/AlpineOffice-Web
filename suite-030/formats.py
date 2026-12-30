@@ -20,6 +20,7 @@ if argv[1]=='generate':
         writer.writerow(['Artikel; Bezeichnung','ID','Text','Anzahl'])
         writer.writerow(['Öl, "mild"','00123','=1+2',7])
         writer.writerow(['Kaffee','12345678901234567',' @Text',-3])
+    (root/'quoted.csv').write_text('"Artikel",Preis;EUR\n"Öl",3;EUR',encoding='utf-8')
     (root/'structured.tsv').write_text('Ort\tPreis\nGraz; Wien\t3,5',encoding='utf-8')
     from odf.opendocument import OpenDocumentSpreadsheet
     from odf.table import Table, TableRow, TableCell
@@ -311,6 +312,18 @@ elif argv[1]=='verify':
             if entry not in ['ppt/presentation.xml',note_part]:
                 assert source.read(entry)==output.read(entry),entry
     print('PASS speaker notes, mismatched part numbers, preserved formatting and exact slide parts')
+    for name,title in [('breaks.pptx','Alpen\v\v& Täler'),('breaks-reset.pptx','Wieder einzeilig')]:
+        slide=Presentation(root/name).slides[1]
+        assert slide.shapes.title.text==title,slide.shapes.title.text
+        frame=slide.notes_slide.notes_text_frame
+        assert frame.text=='Erste Zeile\vZweite Zeile\nNur intern',frame.text
+        assert len(frame.paragraphs[0].runs)==2
+        assert all(run.font.bold for run in frame.paragraphs[0].runs)
+        with ZipFile(root/'notes-copy.pptx') as source, ZipFile(root/name) as output:
+            for entry in source.namelist():
+                if entry not in ['ppt/slides/slide1.xml',note_part]:
+                    assert source.read(entry)==output.read(entry),entry
+    print('PASS PPTX soft breaks, empty line, styled notes and repeated export')
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'

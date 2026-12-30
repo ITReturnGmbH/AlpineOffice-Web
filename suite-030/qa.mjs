@@ -251,6 +251,9 @@ try{
  assert.equal(await label('C2').inputValue(),'=1+2');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'structured-copy.xlsx');
  await save('Aktives Blatt (.csv)','structured-copy.csv');
+ await open('quoted.csv');
+ assert.equal(await label('A2').inputValue(),'Öl');
+ assert.equal(await label('B2').inputValue(),'3;EUR');
  await open('structured.tsv');
  assert.equal(await label('A2').inputValue(),'Graz; Wien');
  assert.equal(await label('B2').inputValue(),'3,5');
@@ -351,6 +354,18 @@ try{
  await label('Folie').selectOption('1');
  assert.equal(await label('Notiz 1').inputValue(),'Grüße <Team> & Gäste');
  assert.equal(await label('Text 1').inputValue(),'Alpen & Täler');
+ phase='PPTX soft line breaks';
+ await label('Text 1').fill('Alpen\n\n& Täler');
+ await label('Notiz 1').fill('Erste Zeile\nZweite Zeile');
+ await save('PPTX-Kopie herunterladen','breaks.pptx');
+ await label('Text 1').fill('Wieder einzeilig');
+ await save('PPTX-Kopie herunterladen','breaks-reset.pptx');
+ await click('Schließen');
+ await open('breaks.pptx');
+ await label('Folie').selectOption('1');
+ for(const [name,value] of [['Text 1','Alpen'],['Text 2',''],['Text 3','& Täler'],
+  ['Notiz 1','Erste Zeile'],['Notiz 2','Zweite Zeile'],['Notiz 3','Nur intern']])
+  assert.equal(await label(name).inputValue(),value);
  await click('Schließen');
  console.log('PASS PPTX notes, close warning, keyboard save, reorder and reopen');
  phase='Slides';
