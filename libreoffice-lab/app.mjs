@@ -112,7 +112,7 @@ inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
 // NOT a persistent editable canvas cursor (future work).
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">An dieser Position schreiben (Vorschau)</label><input id="caret-text" maxlength="500" autocomplete="off" placeholder="Text einfügen"><button type="submit">Einfügen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">An dieser Position schreiben (Vorschau)</label><input id="caret-text" maxlength="500" autocomplete="off" placeholder="Text einfügen"><button type="submit">Einfügen</button><button type="button" id="caret-backspace">← Löschen</button><button type="button" id="caret-delete">→ Löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -180,6 +180,41 @@ caretForm.onsubmit=event=>{
  });
 };
 caretForm.addEventListener('keydown',event=>{if(event.key==='Escape')closeCaret();});
+// Delete one character at the clicked LibreOfficeKit caret position.
+// Reject every unexpected change, including paragraph/object structure edits.
+function isSingleDeletion(before,after){
+ if(before.length!==after.length+1)return false;
+ for(let i=0;i<before.length;i++)
+  if(after===before.slice(0,i)+before.slice(i+1))return true;
+ return false;
+}
+async function deleteAtCaret(direction){
+ const snapshot=pendingCaret;
+ if(!snapshot||state.busy)return;
+ await task(async()=>{
+  if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
+  const before=await readPackage(state.bytes,state.format);checkEditable(before);
+  const old=before.paragraphs.map(p=>flatten(p,state.format));
+  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+  let result,modified;
+  try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretDelete',[...snapshot.point,direction]);}
+  finally{modified=await editor.close();}
+  if(!result?.success||!modified?.length)throw Error('Native Löschung fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
+  const after=await readPackage(modified,state.format);
+  const changed=after.paragraphs.map(p=>flatten(p,state.format));
+  const changedIndices=old.map((v,i)=>v!==changed[i]?i:-1).filter(i=>i>=0);
+  if(changed.length!==old.length||changedIndices.length!==1||
+     !isSingleDeletion(old[changedIndices[0]],changed[changedIndices[0]])||
+     objectSignature(before)!==objectSignature(after))
+   throw Error('Cursor-Löschung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
+  const next=await inspect(modified,state.format,state.page);
+  remember();state.bytes=copy(modified);show(next);
+  status('Native Cursor-Löschung verifiziert.');
+ });
+}
+$('caret-backspace').onclick=()=>deleteAtCaret('backspace');
+$('caret-delete').onclick=()=>deleteAtCaret('delete');
+
 // A new document is an ordinary minimal ODT package, not an app-specific file.
 const newDoc=document.createElement('button');newDoc.textContent='Neues Textdokument';newDoc.disabled=true;$('init').after(newDoc);
 newDoc.onclick=()=>task(async()=>{
@@ -335,7 +370,7 @@ const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
- $('caret-text').disabled=state.busy;caretForm.querySelector('button[type=submit]').disabled=state.busy;
+ $('caret-text').disabled=state.busy;$('caret-backspace').disabled=state.busy;$('caret-delete').disabled=state.busy;caretForm.querySelector('button[type=submit]').disabled=state.busy;
  $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;

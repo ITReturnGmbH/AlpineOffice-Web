@@ -154,3 +154,18 @@ with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret.docx') as ne
  assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native caret insertion lost table'
  assert len(list(original_root.iter(w+'drawing')))==len(list(updated_root.iter(w+'drawing'))),'Native caret insertion changed image count'
 print('PASS independent native click-position text insertion and object preservation')
+
+# Native one-character deletion must preserve paragraph count and content order.
+with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret-delete.docx') as new_zip:
+ original_root=ET.fromstring(old_zip.read('word/document.xml'))
+ updated_root=ET.fromstring(new_zip.read('word/document.xml'))
+ before=paras(original_root)
+ after=paras(updated_root)
+ assert len(before)==len(after),'Native deletion changed paragraph count'
+ changed=[i for i,(before_text,after_text) in enumerate(zip(before,after)) if before_text!=after_text]
+ assert len(changed)==1,(changed,before,after)
+ idx=changed[0]
+ assert len(before[idx])==len(after[idx])+1,(idx,before[idx],after[idx])
+ assert any(after[idx]==before[idx][:i]+before[idx][i+1:] for i in range(len(before[idx]))),(idx,before[idx],after[idx])
+ assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native deletion changed table count'
+print('PASS independent native one-character deletion preserves document structure')

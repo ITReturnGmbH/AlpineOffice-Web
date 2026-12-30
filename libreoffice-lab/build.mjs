@@ -27,6 +27,28 @@ const bridge=`alpineSelectAt(page,fx,fy){
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
+alpineCaretDelete(page,fx,fy,direction){
+ try{
+  if(this.getDocumentType()!=="writer"||!["backspace","delete"].includes(direction))
+    return {success:false,error:"Unsupported caret deletion"};
+  const hit=this.alpineSelectAt(page,fx,fy);
+  if(!hit.success||!hit.data?.text)
+    return {success:false,error:"No editable text near cursor"};
+  const l=this.lok,p=this.docPtr;
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
+    return {success:false,error:"Page rectangle unavailable"};
+  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
+  l.resetSelection(p);
+  l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
+  l.flushCallbacks(p);
+  const charCode=direction==="backspace"?8:46,keyCode=direction==="backspace"?1283:1286;
+  l.postKeyEvent(p,0,charCode,keyCode);
+  l.postKeyEvent(p,1,charCode,keyCode);
+  l.flushCallbacks(p);
+  return {success:true,data:{anchor:hit.data.text,direction}};
+ }catch(e){return {success:false,error:"Native caret deletion: "+String(e)}}
+}
 alpineCaretInsert(page,fx,fy,inserted){
  try{
   if(this.getDocumentType()!=="writer"||typeof inserted!=="string"||!inserted||inserted.length>500||
