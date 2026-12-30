@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand d4a0293 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand afcb0fb – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -22,6 +22,12 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Tastaturauswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Integration für afcb0fb](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52863893500) scheiterte in WebKit bei der PDF-Textübernahme in PPTX. Chromium, Signaturprüfung und Rückkehrprobe waren erfolgreich. Der Test bleibt verpflichtend.
+
+- Für afcb0fb bestanden 81 Node-Tests, zwei identische Builds, die Rückkehrprobe und der Offline-Neustart mit 381 Cache-Einträgen. Offline waren drei Office-Lizenztexte lesbar. Das neue PPTX-Paket bestand die Tabellenprüfung mit Impress. Der [zusätzliche Impress-Test](office-pdf-slides.py) bestätigte bearbeitbare Textobjekte und dieselbe Wortfolge auf beiden Seiten nach PDF → PPTX → ODP bzw. PDF. Geprüft wurde ein synthetisches Dokument mit Umlauten und Eurozeichen.
+
+- [Desktop-Import](desktop-import.mjs) für afcb0fb mit LibreOfficeDev 26.8 unter Linux. Nach `python3 suite-030/formats.py generate` bei laufendem lokalem Server `node qa/desktop-import.mjs` im Repository-Stamm ausführen. Impress und Calc speicherten die Testdateien erneut. Nach Bearbeitung in Chromium und erneutem Öffnen in der Web-App und in LibreOffice blieben zwei Folien, das Bild und beide Titel sowie zwei Tabellenblätter, die Formel und die neu berechnete Summe 12 erhalten.
 
 - [LibreOfficeKit für d4a0293](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52862591299) bestand die native Bearbeitung, die unabhängige DOCX- und ODT-Prüfung, drei Kaltstarts und den Test mit 1200 Absätzen. Lokal bestanden 81 Node-Tests und die Offline-Prüfung mit 379 Cache-Einträgen. Der zusätzliche DOCX-Test bestätigte den Erhalt eines Entwurfs und die Ablehnung eines simulierten zusätzlichen Kursivstils in der Nachbarzelle. Die Änderung der drei direkten Zeichenattribute wurde in einfachen Absätzen getestet. Geerbte Stile und komplexe Absätze sind nicht vollständig abgedeckt.
 
@@ -48,7 +54,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-d4a0293.sha256) enthält 467 Dateien. Zwei lokale Builds von d4a0293 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `f072597298221c9e52a0d3158614dabf245f5ad7fb2ba691c7157163eace55b6`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-d4a0293.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-afcb0fb.sha256) enthält 467 Dateien. Zwei lokale Builds von afcb0fb in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `77ced65c44ee65fdbf68d6e4a2300031380997754b29ec4871bb1f00eb135ed1`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-afcb0fb.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -103,7 +109,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für d4a0293 und die GitHub-Probe für d4a0293 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für afcb0fb und die GitHub-Probe für d4a0293 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
