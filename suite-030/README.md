@@ -29,7 +29,11 @@ python3 formats.py generate
 node qa.mjs
 python3 formats.py verify
 node offline.mjs
+node concurrent.mjs
+node writer-keys.mjs
 ```
+
+Die beiden letzten Befehle verwenden ein isoliertes Chromium-Profil. Der erste prüft die parallele Bearbeitung desselben Writer-Projekts, der zweite die Zwischenablage, die Auswahl über Absätze und die Rückkehr zum gespeicherten Stand nach 160 weiteren Zeilen.
 
 Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Oberfläche nutzt die mitgelieferten lokalen Bibliotheken SheetJS, JSZip und PptxGenJS. `build.py` ergänzt den kompilierten 0.2.13-Code an eindeutigen Stellen und bricht bei geänderten Ankern ab. Der Quellstand der ursprünglichen App liegt nur als versioniertes Build-Archiv mit Anpassungsskripten vor.
 
