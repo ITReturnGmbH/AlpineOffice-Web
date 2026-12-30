@@ -358,7 +358,7 @@ try{
   const bounds=await focused.evaluate(async b=>{
    await new Promise(resolve=>requestAnimationFrame(resolve));
    const box=b.getBoundingClientRect(),bar=b.parentElement;
-   return {left:box.left,right:box.right,width:innerWidth,scroll:bar.scrollLeft,client:bar.clientWidth};
+   return {left:box.left,right:box.right,height:box.height,width:innerWidth,scroll:bar.scrollLeft,client:bar.clientWidth,zoom:getComputedStyle(b).zoom};
   });
   assert.ok(bounds.left>=-1&&bounds.right<=bounds.width+1,kind+' focus must be visible '+JSON.stringify(bounds));
   phase=kind+' wrap and activate File';

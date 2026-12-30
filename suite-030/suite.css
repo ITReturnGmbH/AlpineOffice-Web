@@ -94,3 +94,8 @@ body:has(#retry-save:not([hidden])) #notice:not(:empty) {
  top:calc(1rem + env(safe-area-inset-top,0px));
  bottom:auto;
 }
+
+/* WebKit reports zoomed button bounds in a different coordinate space
+   from the scroller. Keep keyboard targets and their 44px touch height
+   at normal scale. Only the tool groups below the tabs may auto-fit. */
+.suite-writer .writer-ribbon-tabs > .ribbon-tabs > button { zoom: 1 }
