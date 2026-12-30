@@ -97,6 +97,13 @@ try{
  await open('input.pptx');
  await label('Text 1').fill('Änderung <2026>');
  await save('PPTX-Kopie herunterladen','copy.pptx');
+ assert.ok(await button('Folie nach vorne').isDisabled());
+ await click('Folie nach hinten');
+ assert.equal(await label('Text 1').inputValue(),'Änderung <2026>');
+ assert.ok(await button('Folie nach hinten').isDisabled());
+ await save('PPTX-Kopie herunterladen','reordered.pptx');
+ await click('Folie nach vorne');
+ await save('PPTX-Kopie herunterladen','order-restored.pptx');
  await click('Schließen');
  await start('Slides');
  await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');

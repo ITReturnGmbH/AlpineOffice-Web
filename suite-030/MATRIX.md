@@ -213,7 +213,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folien hinzufügen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien löschen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien duplizieren|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien verschieben|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien verschieben|PPTX-Reihenfolge und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien sortieren|Vorhanden, natives Projekt|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Texte frei positionieren|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
@@ -234,8 +234,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Präsentationsmodus|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|PPTX importieren|Separater Textdialog, zwei Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX bearbeiten|Textänderung mit Bild und Geometrie geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Separater Dialog für Text und Reihenfolge, zwei Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Text und Reihenfolge mit Bild und Geometrie geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Offen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

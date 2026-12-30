@@ -98,6 +98,15 @@ elif argv[1]=='verify':
     def geometry(page):
         return [(s.left,s.top,s.width,s.height) for s in page.shapes]
     assert geometry(a)==geometry(deck.slides[0])
+    moved=Presentation(root/'reordered.pptx')
+    assert [s.shapes.title.text for s in moved.slides]==['Übersicht','Änderung <2026>']
+    assert geometry(a)==geometry(moved.slides[1])
+    with ZipFile(root/'copy.pptx') as source, ZipFile(root/'reordered.pptx') as changed, ZipFile(root/'order-restored.pptx') as restored:
+        for entry in source.namelist():
+            if entry!='ppt/presentation.xml':
+                assert source.read(entry)==changed.read(entry),entry
+            assert source.read(entry)==restored.read(entry),entry
+    print('PASS slide reordering, geometry, untouched media and exact part restoration')
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'

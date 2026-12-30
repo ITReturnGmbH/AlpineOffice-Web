@@ -31,3 +31,6 @@
  .workspace .toolbar:not(.writer-toolbar,.alp-pdf-file-toolbar) {max-width:100%;overflow-x:auto}
  .workspace .work-title[data-kind] {max-width:100%;min-width:0}
 }
+.pptx-navigation {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-block:1rem}
+.pptx-navigation select {min-width:0;max-width:100%;flex:1 1 16rem;font:inherit;color:inherit;background:Canvas;padding:.5rem;border:1px solid #879bb7;border-radius:6px}
+.pptx-navigation button:disabled {cursor:default;opacity:.55}

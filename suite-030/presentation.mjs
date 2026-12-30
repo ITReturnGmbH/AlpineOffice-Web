@@ -52,7 +52,12 @@ export async function editPresentation030(file){
  const rels=await read('ppt/_rels/presentation.xml.rels');
  const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
   link=>[link.getAttribute('Id'),link.getAttribute('Target')]));
- const ids=manifest.getElementsByTagNameNS('*','sldId');
+ const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
+ const list=Array.from(manifest.documentElement.children).find(el=>el.namespaceURI===presentation&&el.localName==='sldIdLst');
+ const ids=Array.from(list?.children||[]).filter(el=>el.namespaceURI===presentation&&el.localName==='sldId');
+ const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
+ const allowMove=!sections&&ids.length===list?.children.length;
+ const originalOrder=await zip.file('ppt/presentation.xml').async('uint8array');
  if(!ids.length||ids.length>200)throw Error('Unterstützt werden 1 bis 200 Folien.');
  const slides=[],usedPaths=new Set();
  let total=0;
@@ -65,58 +70,93 @@ export async function editPresentation030(file){
   const xml=await read(path);
   const runs=Array.from(xml.getElementsByTagNameNS(drawing,'t'));
   if((total+=runs.length)>5000)throw Error('Mehr als 5000 Textabschnitte.');
-  slides.push({path,xml,runs,dirty:false});
+  slides.push({id,path,xml,runs,dirty:false});
  }
- if(!total)throw Error('Keine bearbeitbaren Textabschnitte in dieser Präsentation.');
+ const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
+ const changed=()=>reordered()||slides.some(slide=>slide.dirty);
  // Edit only text nodes in their original shapes. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
  dialog.className='office-dialog';
- dialog.setAttribute('aria-label','AlpineSlides · PPTX-Text bearbeiten');
- const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX-Text bearbeiten';
+ dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
+ const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
  help.textContent='Textabschnitte im Originalformat. Bilder und Layout bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
- slides.forEach(({runs},i)=>select.add(new Option('Folie '+(i+1)+' · '+runs.length+' Abschnitte',i)));
+ const nav=document.createElement('div');nav.className='pptx-navigation';
+ const back=document.createElement('button'),forward=document.createElement('button');
+ back.textContent='Folie nach vorne';forward.textContent='Folie nach hinten';
+ nav.append(select,back,forward);
+ if(!allowMove)help.textContent+=' Bei Abschnitten oder erweiterten Folienlisten ist die Reihenfolge geschützt.';
+ function title(slide,index){
+  const first=slide.runs.find(run=>run.textContent.trim());
+  return 'Folie '+(index+1)+' · '+(first?.textContent.trim().slice(0,55)||'Ohne Text');
+ }
+ function refresh(index){
+  select.replaceChildren();
+  slides.forEach((slide,i)=>select.add(new Option(title(slide,i),i)));
+  select.selectedIndex=index;render();
+ }
+ function move(delta){
+  const index=select.selectedIndex,next=index+delta;
+  if(!allowMove||save.disabled||!slides[next])return;
+  [slides[index],slides[next]]=[slides[next],slides[index]];
+  refresh(next);
+  status.textContent='Folie auf Position '+(next+1)+' von '+slides.length+'.';
+  select.focus();
+ }
+ back.onclick=()=>move(-1);
+ forward.onclick=()=>move(1);
  const fields=document.createElement('section'),footer=document.createElement('footer');
  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
  function render(){
   const slide=slides[select.selectedIndex];
+  back.disabled=!allowMove||select.selectedIndex===0;
+  forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
+  if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
   slide.runs.forEach((node,i)=>{
    const label=document.createElement('label'),input=document.createElement('input');
    label.textContent='Text '+(i+1);input.value=node.textContent;
-   input.oninput=()=>{node.textContent=input.value;slide.dirty=true;status.textContent='Ungesicherte Änderung';};
+   input.oninput=()=>{node.textContent=input.value;slide.dirty=true;select.selectedOptions[0].textContent=title(slide,select.selectedIndex);status.textContent='Ungesicherte Änderung';};
    label.append(input);fields.append(label);
   });
  }
  select.onchange=render;
  save.onclick=async()=>{
-  save.disabled=true;select.disabled=true;fields.inert=true;
+  save.disabled=true;nav.inert=true;fields.inert=true;
   try{
    for(const {path,xml,dirty} of slides){
     if(!dirty)continue;
     const source=new XMLSerializer().serializeToString(xml);
     parseXml(source);zip.file(path,source);
    }
+   // Keep slide IDs and relationship targets together. Moving an existing
+   // element changes the show order without renaming any media or slide parts.
+   if(reordered()){
+    for(const slide of slides)list.appendChild(slide.id);
+    const source=new XMLSerializer().serializeToString(manifest);
+    parseXml(source);
+    zip.file('ppt/presentation.xml',source);
+   }else zip.file('ppt/presentation.xml',originalOrder);
    download(file.name.replace(/\.pptx$/i,'-Kopie.pptx'),await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'}));
    status.textContent='Download angefordert. Bitte die Kopie vor dem Schließen prüfen.';
   }catch(error){status.textContent=error.message;}
-  finally{save.disabled=false;select.disabled=false;fields.inert=false;}
+  finally{save.disabled=false;nav.inert=false;fields.inert=false;}
  };
  function exit(){
-  if(!save.disabled&&(!slides.some(s=>s.dirty)||confirm('Schließen? Änderungen sind nur in heruntergeladenen Kopien enthalten.')))dialog.close();
+  if(!save.disabled&&(!changed()||confirm('Schließen? Änderungen sind nur in heruntergeladenen Kopien enthalten.')))dialog.close();
  }
  close.onclick=exit;dialog.oncancel=event=>{event.preventDefault();exit();};
  function warnBeforeExit(event){
-  if(slides.some(s=>s.dirty)){event.preventDefault();event.returnValue=true;}
+  if(changed()){event.preventDefault();event.returnValue=true;}
  }
  window.addEventListener('beforeunload',warnBeforeExit);
  dialog.onclose=()=>{
   window.removeEventListener('beforeunload',warnBeforeExit);
   dialog.remove();
  };
- footer.append(save,close);dialog.append(heading,help,select,fields,status,footer);
- document.body.append(dialog);render();dialog.showModal();
+ footer.append(save,close);dialog.append(heading,help,nav,fields,status,footer);
+ document.body.append(dialog);refresh(0);dialog.showModal();
 }
