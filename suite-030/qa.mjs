@@ -388,7 +388,13 @@ try{
  await label('F9').fill(wrapped);
  await click('Format');await click('Zellgestaltung');
  await label('Textumbruch').selectOption('pre-wrap');await click('Gestaltung übernehmen');
- await page.waitForFunction(()=>document.querySelector('.sheet textarea[aria-label="F9"]').offsetHeight>48);
+ phase='Calc wrap';
+ const dimensions=await label('F9').evaluate(async el=>{
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  return {height:el.offsetHeight,css:el.style.height,content:el.scrollHeight,width:el.clientWidth,
+   focus:el===document.activeElement,wrap:el.wrap,whiteSpace:getComputedStyle(el).whiteSpace,length:el.value.length};
+ });
+ assert.ok(dimensions.height>48,JSON.stringify(dimensions));
  assert.equal(await label('F9').inputValue(),wrapped);
  assert.equal(await label('F9').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
  await click('Zellgestaltung');await label('Textumbruch').selectOption('');await click('Gestaltung übernehmen');

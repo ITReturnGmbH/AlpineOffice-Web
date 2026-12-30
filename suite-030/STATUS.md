@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Textumbruch nach Rückkehr in das Eingabefeld
+
+Im [Browserlauf für a0b15c1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52839697986) überschritt Firefox im Test für Zellgestaltung die Wartezeit für die geänderte Zellenhöhe. Chromium und WebKit meldeten dort keinen Fehler. Die Aktualisierung ließ die fokussierte Zelle aus, um Entwürfe zu schonen. Jetzt wird beim Formatwechsel auch ihre Höhe gemessen, ohne den Entwurf durch einen berechneten Wert zu ersetzen. Der Test kontrolliert nach zwei Bildwechseln dieselbe Mindesthöhe und gibt bei Abweichung die tatsächlichen Maße aus. Ein Regressionstest simuliert eine fokussierte Zelle mit abweichendem Entwurf. Alle 63 Node-Tests bestanden lokal.
+
 ### Vergleich der Entwicklungsbuilds
 
 Bei zwei Builds in verschiedenen Verzeichnissen unterschieden sich vier Signatur-Worker und dadurch der Cache-Schlüssel in `sw.js`. esbuild schrieb relative Pfade zum temporären Archiv in Kommentare und einen Funktionsnamen. Der Build vereinheitlicht diese Angaben für die vorab geprüften Quelldateien. Zwei lokale Ausgaben auf derselben Linux-Maschine mit verschiedenen Verzeichnissen enthielten danach dieselben 464 Dateien. SHA-256 der lokalen Liste `web.sha256` war `2f96cf96ad7fe7f892bcaf82cff1e4de91e3b61c1c162f6da8d0a65aacc5de5c`. Der Vergleich mit dem ursprünglichen Build erkannte alle fünf Abweichungen. Die Prüfung ist auf diese Entwicklungsfassung begrenzt.

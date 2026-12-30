@@ -166,7 +166,13 @@ export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
   // Formulas can refer to any sheet. All literal cells except the edited
   // one are unchanged. Structural and formatting changes refresh all.
   if(!edit)renderTypography(field,sheet.typography?.[key]);
-  if(field===focused||edit&&key!==active&&!sheet.cells[key]?.startsWith('='))continue;
+  // Firefox may return focus to the cell after closing the dialog.
+  // Keep the live draft intact but still measure its new wrapping style.
+  if(field===focused){
+   if(!edit)fitRows(field);
+   continue;
+  }
+  if(edit&&key!==active&&!sheet.cells[key]?.startsWith('='))continue;
   const value=showNumber(sheet,key,calculate(key),plain);
   if(field.value!==value)field.value=value;
   fitRows(field);
