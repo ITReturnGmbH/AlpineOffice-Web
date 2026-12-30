@@ -1035,6 +1035,24 @@ try{
   assert.ok(html.includes('<table')&&html.includes('&lt;A&gt;')&&!html.includes('Interne Tabelle'));
   console.log('PASS Slides table grid, input validation, cancel, grouped undo, reload, presentation and three exports');
  }
+ phase='PDF text to PPTX with private JSZip';
+ await home();
+ const converted=page.waitForEvent('download');
+ await page.evaluate(async data=>{
+  const pdfjs=await import('./assets/pdfjs/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.min.mjs',location.href).href;
+  const {slidesReconstruct}=await import('./assets/pdf-convert-0199.js');
+  const {download}=await import('./assets/presentation.js');
+  const previous=globalThis.JSZip;
+  const document=await pdfjs.getDocument({data:Uint8Array.from(data),isEvalSupported:false}).promise;
+  try{
+   const bytes=await slidesReconstruct(document);
+   if(globalThis.JSZip!==previous)throw Error('PPTX generator replaced global JSZip');
+   download('pdf-to-slides.pptx',new Blob([bytes]));
+  }finally{await document.destroy();}
+ },[...await readFile(root+'slides.pdf')]);
+ await (await converted).saveAs(root+'pdf-to-slides.pptx');
+ console.log('PASS PDF text to PPTX with private JSZip');
  phase='Draw';
  await start('Draw');
  await click('Rechteck');

@@ -135,3 +135,9 @@ Die fünf Pakete `@tesseract.js-data` in Version 1.0.0 nennen MIT in ihren npm-M
 Für Deutsch, Englisch, Polnisch, Rumänisch und Ukrainisch stimmen die Gzip-Dateien des Builds bytegenau mit dem jeweiligen npm-Paket und dem Verzeichnis `4.0.0_best_int` des Distributors überein. Die Umwandlung der fünf unkomprimierten Ausgangsdateien aus tessdata_best mit `combine_tessdata -c` in Version 5.5.0 reproduzierte alle entpackten Sprachmodelle bytegenau. Die lokale Prüfung lehnte in einem Testverzeichnis eine gekürzte Datei und ein zusätzliches Modell ab.
 
 Für die Wiederholung im gebauten Entwicklungszweig die fünf Originaldateien `deu.traineddata`, `eng.traineddata`, `pol.traineddata`, `ron.traineddata` und `ukr.traineddata` aus dem verlinkten Commit in einem Verzeichnis bereitstellen. `python3 suite-030/ocr_check.py VERZEICHNIS` arbeitet mit temporären Kopien und vergleicht auch die mitgelieferten Hinweise. Der reguläre Build prüft ohne zusätzliche Downloads Modellbestand, npm-Kopien, Prüfsummen und Lizenztexte. Das lokale Inventar zählt anschließend 454 Dateien und 89 Hinweispfade.
+
+## PPTX-Export und Office-Bibliotheken
+
+Das vorgefertigte Browserpaket aus PptxGenJS 3.12.0 enthielt JSZip 3.5.0, obwohl die Sperrdatei für die npm-Abhängigkeit 3.10.2 auswies. Ein Audit der Sperrdatei allein erfasst diese eingebettete Kopie nicht. Der Build kombiniert nun die separate PptxGenJS-Datei mit der gesperrten JSZip-Version 3.10.2 in einem privaten Gültigkeitsbereich. Dadurch sinkt die Größe von 477 529 auf 384 356 Byte. Die MIT-Lizenztexte für beide Bibliotheken und der Apache-2.0-Text für SheetJS sind im Offline-Cache.
+
+Nach dem Build vergleicht `python3 qa/office-bundles.py` aus dem Repository-Stamm beide MIT-Texte mit den npm-Paketen. Der Vergleich der separaten JSZip- und SheetJS-Module einschließlich Lizenzdateien reicht bis zum archivierten Webpaket 0.1.17. Eine unabhängige Reproduktion dieser beiden Module aus den ursprünglichen Quellen steht aus.

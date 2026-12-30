@@ -441,6 +441,13 @@ elif argv[1]=='verify':
                 if entry not in ['ppt/slides/slide1.xml',note_part]:
                     assert source.read(entry)==output.read(entry),entry
     print('PASS PPTX soft breaks, empty line, styled notes and repeated export')
+    reconstructed=Presentation(root/'pdf-to-slides.pptx')
+    assert len(reconstructed.slides)==2
+    for slide,words in zip(reconstructed.slides,[['Alpine','030'],['Zweite','Grüße','aus','Österreich','Budget','50','€']]):
+        visible=' '.join(s.text for s in slide.shapes if s.has_text_frame).split()
+        assert visible==words,visible
+        assert not slide.has_notes_slide or not slide.notes_slide.notes_text_frame.text.strip()
+    print('PASS PDF to PPTX editable text, page order, Unicode and no speaker notes')
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'

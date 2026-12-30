@@ -312,6 +312,7 @@ files = ['assets/'+n for n in ('suite.js','word-spacing.js','slide-table.js','ch
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
 files.extend(['assets/pdf-tools/ieee754-license.txt','assets/pdf-tools/signature-notices.txt','assets/pdf-tools/fontkit-notices.txt'])
+files.extend(['licenses/jszip-LICENSE.markdown','licenses/xlsx-LICENSE'])
 files.extend(ocr_check.install(assets/"pdf-tools"))
 # Each OCR wrapper already embeds its own engine. Retain all four variants
 # for offline use without downloading a second copy of each binary.
@@ -346,6 +347,7 @@ sw+='\n'+isolation
 for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
     digest.update(worker.read_bytes())
 digest.update((here/'pdf-deps/package-lock.json').read_bytes())
+digest.update((assets/'pdf-tools/pptxgen.bundle.js').read_bytes())
 for f in files:
     digest.update((out/f).read_bytes())
 sw = sw.replace('const files = [','const files = ['+json.dumps(files)[1:-1]+',',1)

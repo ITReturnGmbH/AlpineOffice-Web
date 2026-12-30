@@ -173,3 +173,5 @@ Nach der Browserprüfung und `python3 formats.py verify` im Verzeichnis `suite-0
 
 
 Die ergänzende Prüfung `python3 impress_check.py` verwendet dieselben synthetischen Testdateien, LibreOffice Impress und PyMuPDF (lokal 1.26.6). Sie vergleicht die Bildposition und -größe auf von Impress ausgegebenen PDF-Seiten nach Skalierung, Zentrierung und Zurücksetzen mit den erwarteten Werten. Pro Koordinate gilt eine Toleranz unter einem PDF-Punkt.
+
+Nach dem Build prüft `python3 qa/office-bundles.py` aus dem Repository-Stamm die Herkunft der Office-Module und die Version der eingebetteten ZIP-Bibliothek im PPTX-Exporter. Einzelheiten und Grenzen stehen in [der Lizenzprüfung](LICENSE-REVIEW.md). Der Offline-Test liest zusätzlich die Lizenztexte für JSZip, SheetJS und PptxGenJS ohne Netzverbindung.

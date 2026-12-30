@@ -25,6 +25,17 @@ try{
  });
  assert.ok(count>300);
  await ctx.setOffline(true);
+ const [zipLicense,sheetLicense,deckLicense]=await page.evaluate(()=>Promise.all(
+  ['licenses/jszip-LICENSE.markdown','licenses/xlsx-LICENSE','assets/pdf-tools/pptxgenjs-license.txt'].map(async path=>{
+   const response=await fetch('./'+path);
+   if(!response.ok)throw Error('Missing '+path);
+   return response.text();
+  })
+ ));
+ assert.match(zipLicense,/Stuart Knightley/);
+ assert.match(sheetLicense,/SheetJS LLC/);
+ assert.match(deckLicense,/Brent Ely/);
+ console.log('PASS offline JSZip, SheetJS and PptxGenJS licenses');
  const [signatureNotices,bsd,fontNotices]=await page.evaluate(()=>Promise.all(
   ['signature-notices.txt','ieee754-license.txt','fontkit-notices.txt'].map(async name=>{
    const response=await fetch('./assets/pdf-tools/'+name);

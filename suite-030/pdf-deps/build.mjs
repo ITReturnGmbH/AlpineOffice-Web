@@ -117,3 +117,31 @@ await writeFile(resolve(output,'fontkit-notices.txt'),[
  'Brotli',google[0],apache,
  'pako '+pako.version,mit,await npmText('pako/lib/zlib/README')
 ].join('\n\n')+'\n');
+
+// The prebuilt PptxGenJS 3.12.0 bundle embeds JSZip 3.5.0 independently of
+// the package lock. Build the browser-only distribution with the locked ZIP
+// implementation in a private scope, shared by Slides and PDF conversion.
+const pptx=JSON.parse(await npmText('pptxgenjs/package.json'));
+const zip=JSON.parse(await npmText('jszip/package.json'));
+assert.equal(pptx.version,'3.12.0');
+assert.equal(zip.version,'3.10.2');
+const deck=await npmText('pptxgenjs/dist/pptxgen.min.js');
+assert.ok(deck.startsWith('/* PptxGenJS '+pptx.version+' '));
+assert.equal(deck.match(/\bJSZip\b/g)?.length,1);
+const target=resolve(output,'pptxgen.bundle.js');
+assert.equal(await readFile(target,'utf8'),await npmText('pptxgenjs/dist/pptxgen.bundle.js'));
+assert.equal(await readFile(resolve(output,'pptxgenjs-license.txt'),'utf8'),await npmText('pptxgenjs/LICENSE'));
+assert.equal(await readFile(resolve(output,'../../licenses/jszip-LICENSE.markdown'),'utf8'),await npmText('jszip/LICENSE.markdown'));
+const slides=await build({
+ absWorkingDir:here,bundle:true,write:false,platform:'browser',format:'iife',
+ // Drop the package's conditional Node filesystem and HTTPS code.
+ define:{require:'undefined'},minify:true,metafile:true,legalComments:'inline',
+ stdin:{resolveDir:here,sourcefile:'presentation-entry.js',contents:
+  'import JSZip from "jszip/dist/jszip.min.js";\n'+deck+'\nglobalThis.PptxGenJS=PptxGenJS;'}
+});
+assert.deepEqual(Object.keys(slides.metafile.inputs).sort(),['node_modules/jszip/dist/jszip.min.js','presentation-entry.js']);
+const result=slides.outputFiles[0].text;
+assert.ok(result.includes('JSZip v'+zip.version+' ')&&result.includes('globalThis.PptxGenJS='));
+assert.ok(result.includes('.version="'+zip.version+'"'));
+assert.ok(!result.includes('.version="3.5.0"'));
+await writeFile(target,'/* PptxGenJS '+pptx.version+' (MIT), JSZip '+zip.version+' (MIT). See pptxgenjs-license.txt and ../../licenses/jszip-LICENSE.markdown. */\n'+result);
