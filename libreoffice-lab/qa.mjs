@@ -20,13 +20,14 @@ try{
   const marker=page.locator('#caret-marker');
   const start=await marker.boundingBox();
   assert.ok(start&&start.height>0);
-  for(const key of ['ArrowLeft','ArrowRight']){
+  for(const key of erase?['ArrowLeft','ArrowRight']:['ArrowLeft','ArrowRight','Control+ArrowLeft','Control+ArrowRight']){
    const x=(await marker.boundingBox()).x;
    await page.keyboard.press(key);
    await page.waitForFunction(()=>/^(Einfügemarke|Fehler:)/.test(document.querySelector('#status').textContent));
    assert.match(await page.locator('#status').innerText(),/^Einfügemarke/);
    const delta=(await marker.boundingBox()).x-x;
-   assert.ok(key==='ArrowLeft'?delta<0:delta>0);
+   assert.ok(key.endsWith('ArrowLeft')?delta<0:delta>0);
+   if(key.startsWith('Control'))assert.ok(Math.abs(delta)>10);
   }
   assert.ok(Math.abs((await marker.boundingBox()).x-start.x)<1);
   if(erase){

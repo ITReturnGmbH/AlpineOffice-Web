@@ -72,11 +72,12 @@ alpineCursor(page){
   return box&&pageBox?{box,pageBox}:null;
  }catch{return null;}
 }
-alpineCaretStep(page,fx,fy,direction,expected,erase){
+alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
-     typeof expected!=="string"||!expected||expected.length>32)
+     typeof expected!=="string"||!expected||expected.length>64||
+     !Number.isInteger(steps)||steps<1||steps>expected.length||(erase&&steps!==1))
    return {success:false,error:"Invalid cursor movement"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
@@ -84,7 +85,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase){
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
   l.setEditMode(p,1);l.resetSelection(p);l.setTextSelection(p,2,x,y);
   l.flushCallbacks(p);l.clearCallbackQueue();
-  l.postUnoCommand(p,direction<0?".uno:CharLeftSel":".uno:CharRightSel");
+  for(let i=0;i<steps;i++)l.postUnoCommand(p,direction<0?".uno:CharLeftSel":".uno:CharRightSel");
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(selected!==expected)return {success:false,error:"Character mismatch"};

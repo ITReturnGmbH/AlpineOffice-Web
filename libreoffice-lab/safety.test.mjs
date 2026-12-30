@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,adjacentText} from './safety.mjs';
+import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -189,4 +189,15 @@ test('portable backups reject changed headers, truncation and oversized input',a
   await assert.rejects(unpackBackup(invalid));
  await assert.rejects(unpackBackup({size:maxBackupSize+1}),/groß/);
  await assert.rejects(packBackup({...source,bytes:new Uint8Array()}),/Dokumente/);
+});
+
+test('word movements respect German words, punctuation, graphemes and paragraph boundaries',()=>{
+ const text='Vor\nÜber,  die\tEnde';
+ assert.deepEqual(wordTarget(text,14,-1),{value:'die',offset:11,steps:3});
+ assert.deepEqual(wordTarget(text,11,-1),{value:'Über,  ',offset:4,steps:7});
+ assert.deepEqual(wordTarget(text,4,1),{value:'Über,  ',offset:11,steps:7});
+ assert.deepEqual(wordTarget(text,11,1),{value:'die',offset:14,steps:3});
+ assert.deepEqual(wordTarget('a\u0308!',0,1),{value:'a\u0308!',offset:3,steps:2});
+ for(const [offset,direction] of [[4,-1],[14,1],[0,-1],[19,1],[3,1]])assert.equal(wordTarget(text,offset,direction),null);
+ assert.equal(wordTarget('x'.repeat(65),0,1),null);
 });

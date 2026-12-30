@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Wortweise Navigation im LibreOffice-Labor
+
+Strg+← und Strg+→ bewegen die Einfügemarke im leeren Eingabefeld nach bestätigter Eingabe. Die Engine selektiert den Weg in einer temporären Sitzung. Nur bei exakter Textübereinstimmung und gültigem Cursorrechteck wird die Position übernommen. Die Arbeitskopie bleibt beim Sprung unverändert. Tabulatoren, Absatzgrenzen und mehr als 64 UTF-16-Codeeinheiten begrenzen die Bewegung. Gedrückthalten, gemischte Schreibrichtungen und physische Mobilgeräte bleiben offen.
+
+Der lokale Chromium-Test sprang im neuen ODT über „Österreich“ und über „die“ im letzten Absatz von „Über die“ in beide Richtungen. Die Marke kehrte jeweils zur Ausgangsposition zurück. Die anschließende Eingabe und das Rückgängigmachen bis zum leeren Dokument wurden geprüft. 56 lokale Node-Tests bestanden. Der [Lauf für lange Dokumente](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52834401914) bestand unter Linux in Chromium, Firefox und WebKit.
+
 ### Längere Writer-Dokumente und beschädigte Bilder
 
 Bei einem fehlenden Medieneintrag im DOCX legte Writer bisher trotz Bildverlust eine lokale Kopie an. Der [Vergleich beim Import](README.md#office-import-und-grenzen) erkennt in der Probe null von einem erwarteten Bild. Chromium prüfte Abbruch ohne neuen Eintrag sowie bewusstes Öffnen mit vollständigem Schlussabsatz. Eine solche Kopie enthält das fehlende Bild auch nach erneutem Speichern nicht.

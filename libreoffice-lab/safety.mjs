@@ -131,3 +131,26 @@ export function adjacentText(text,offset,direction){
  if(direction<0?hit.index+hit.segment.length!==offset:hit.index!==offset)return null;
  return {value:hit.segment,offset:offset+direction*hit.segment.length};
 }
+
+// Work within a single paragraph. The worker must select the exact same
+// text before accepting its new cursor rectangle. Never erase a word here.
+export function wordTarget(text,offset,direction){
+ if(!adjacentText(text,offset,direction))return null;
+ const start=Math.max(text.lastIndexOf('\n',offset-1),text.lastIndexOf('\t',offset-1),text.lastIndexOf('\r',offset-1))+1;
+ const stop=text.slice(offset).search(/[\r\n\t]/);
+ const end=stop<0?text.length:offset+stop;
+ const words=new Intl.Segmenter(undefined,{granularity:'word'}).segment(text.slice(start,end));
+ let target=direction<0?start:end;
+ for(const word of words){
+  if(!word.isWordLike)continue;
+  const index=start+word.index;
+  if(direction<0){
+   if(index>=offset)break;
+   target=index;
+  }else if(index>offset){target=index;break;}
+ }
+ const value=text.slice(Math.min(offset,target),Math.max(offset,target));
+ if(!value||value.length>64)return null;
+ const steps=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length;
+ return {value,offset:target,steps};
+}
