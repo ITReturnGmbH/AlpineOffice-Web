@@ -461,35 +461,62 @@ const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const ODF='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 const OFFICE='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 const XML='http://www.w3.org/XML/1998/namespace';
-// Guard against compressed Office archives that expand enormously in memory.
-// JSZip 3.10.1 exposes declared uncompressed central-directory sizes on
-// CompressedObject._data; if unavailable or invalid, refuse to decompress.
-// This is a conservative preview limit, not a complete untrusted-file audit.
-async function readPackage(data,format){
- if(!['docx','odt'].includes(format)||!data||data.length>30*1024*1024)
-  throw Error('Office-Datei überschreitet das Sicherheitslimit (30 MB).');
- const zip=await JSZip.loadAsync(data);
- const entries=Object.values(zip.files);
- if(entries.length>2000)throw Error('Office-Archiv überschreitet das Sicherheitslimit für Dateieinträge.');
- let total=0;
- for(const entry of entries){
-  // JSZip sanitizes traversal during load; reject instead of silently
-  // accepting a package whose original paths were unsafe.
-  const path=entry.unsafeOriginalName||entry.name;
-  if(path.includes('\\')||path.startsWith('/')||path.split('/').includes('..')||
-     path.includes('\0'))
-   throw Error('Office-Archiv enthält einen unsicheren Dateipfad.');
-  const size=entry._data?.uncompressedSize;
-  if(!Number.isSafeInteger(size)||size<0)
-   throw Error('Office-Archiv hat unbekannte oder ungültige Dateigrößen.');
-  total+=size;
-  if(size>24*1024*1024||total>96*1024*1024)
-   throw Error('Office-Archiv überschreitet das Sicherheitslimit für entpackte Daten.');
+// Check raw ZIP central-directory byte sizes BEFORE JSZip can decompress any
+// entry. Do not rely on JSZip's private _data representation: freshly generated
+// ZIPs and stored entries can legitimately have different internal metadata.
+// This conservative parser rejects ZIP64, encryption and multi-volume files.
+function checkOfficeZipSizes(bytes,documentName){
+ const len=bytes?.length||0;
+ if(len<22||len>30*1024*1024)throw Error('Office-Datei überschreitet das Sicherheitslimit (30 MB).');
+ const view=new DataView(bytes.buffer,bytes.byteOffset,len);
+ const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+ let eocd=-1;
+ for(let i=len-22;i>=Math.max(0,len-65557);i--){
+  if(u32(i)===0x06054b50&&i+22+u16(i+20)===len){eocd=i;break;}
  }
+ if(eocd<0)throw Error('Office-Archiv hat kein gültiges ZIP-Endverzeichnis.');
+ const entries=u16(eocd+10),offset=u32(eocd+16),size=u32(eocd+12);
+ if(u16(eocd+4)!==0||u16(eocd+6)!==0||u16(eocd+8)!==entries||
+    entries>2000||entries===65535||offset===0xffffffff||size===0xffffffff||
+    offset+size!==eocd)
+  throw Error('Office-Archiv hat ein unzulässiges ZIP-Verzeichnis.');
+ let p=offset,total=0,documentSize=null;
+ const names=new Set();
+ const utf8=new TextDecoder('utf-8',{fatal:true});
+ const latin1=new TextDecoder('iso-8859-1');
+ for(let i=0;i<entries;i++){
+  if(p+46>eocd||u32(p)!==0x02014b50)throw Error('Office-Archiv hat einen beschädigten ZIP-Eintrag.');
+  const flags=u16(p+8),method=u16(p+10),compressed=u32(p+20),expanded=u32(p+24);
+  const nameLength=u16(p+28),extraLength=u16(p+30),commentLength=u16(p+32);
+  const local=u32(p+42),end=p+46+nameLength+extraLength+commentLength;
+  if(end>eocd||!nameLength||nameLength>1024||
+     [compressed,expanded,local].includes(0xffffffff)||
+     flags&1||![0,8].includes(method))
+   throw Error('Office-Archiv enthält einen ungültigen oder verschlüsselten ZIP-Eintrag.');
+  let name;
+  try{name=(flags&0x800?utf8:latin1).decode(bytes.subarray(p+46,p+46+nameLength));}
+  catch{throw Error('Office-Archiv enthält einen ungültigen Dateinamen.');}
+  if(!name||name.includes('\\')||name.includes('\0')||name.startsWith('/')||
+     name.split('/').includes('..')||/^[A-Za-z]:/.test(name)||names.has(name))
+   throw Error('Office-Archiv enthält einen unsicheren oder doppelten Dateipfad.');
+  names.add(name);
+  if(local+30>offset||u32(local)!==0x04034b50||
+     local+30+u16(local+26)+u16(local+28)+compressed>offset)
+   throw Error('Office-Archiv hat einen beschädigten lokalen ZIP-Eintrag.');
+  if(expanded>24*1024*1024||(total+=expanded)>96*1024*1024)
+   throw Error('Office-Archiv überschreitet das Sicherheitslimit für entpackte Daten.');
+  if(name===documentName)documentSize=expanded;
+  p=end;
+ }
+ if(p!==eocd||documentSize===null)throw Error('Office-Datei enthält keinen gültigen Dokumenttext.');
+ if(documentSize>10*1024*1024)throw Error('Dokument-XML überschreitet das Sicherheitslimit (10 MB).');
+}
+async function readPackage(data,format){
+ if(!['docx','odt'].includes(format))throw Error('Office-Format nicht unterstützt.');
  const name=format==='docx'?'word/document.xml':'content.xml';
+ checkOfficeZipSizes(data,name);
+ const zip=await JSZip.loadAsync(data);
  const entry=zip.file(name);if(!entry)throw Error('Office-Datei enthält keinen Dokumenttext.');
- if(entry._data.uncompressedSize>10*1024*1024)
-  throw Error('Dokument-XML überschreitet das Sicherheitslimit (10 MB).');
  const source=await entry.async('string');
  if(/<!DOCTYPE\b/i.test(source))throw Error('DOCTYPE in Office-Dokumenten ist nicht zugelassen.');
  const xml=new DOMParser().parseFromString(source,'application/xml');
