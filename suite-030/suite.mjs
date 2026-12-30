@@ -42,7 +42,7 @@ export async function openSheet030(file,name,parse,open){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
  await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
- if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Formate, Diagramme und Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für reine Zahlenänderungen verfügbar. Das Original bleibt erhalten.'))return;
+ if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlenformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für reine Zahlenänderungen verfügbar. Das Original bleibt erhalten.'))return;
  const data=parse(bytes);
  rememberSource(data,file);
  await open('calc',name,data);
@@ -180,5 +180,5 @@ function workbookHistory(ctx,view,tool){
   view.body.querySelector('.sheet input[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
  }));
- view.ribbon={Start:view.toolbar,Bearbeiten:tools};
+ view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',view.numberTools.copyRange)]};
 }

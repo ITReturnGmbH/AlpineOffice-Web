@@ -37,6 +37,8 @@ patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(
 patch('const data=await importOdt(await t.arrayBuffer())','const data=await importOdt(await writerBytes030(t,"content.xml"))')
 patch('r=await e(await t.arrayBuffer());r.html=G(r.html)','r=await e(await writerBytes030(t,"word/document.xml"));r.html=G(r.html)')
 patch('await Q(`calc`,n,e(await t.arrayBuffer())),Z(h(`XLSX als Kopie importiert.', 'if(!await openSheet030(t,n,e,Q))return;Z(h(`XLSX als Kopie importiert.')
+patch('Z(h(`XLSX als Kopie importiert. Formatierungen und Diagramme werden nicht übernommen.',
+      'Z(h(`XLSX als Datenkopie importiert. Nur ausgewählte Zahlenformate bleiben erhalten.')
 # Replace only the file import. The clipboard parser has different rules.
 begin=code.index('let r=await t.text();if(/\\.(csv|tsv)')
 end=code.index('if(/\\.txt$/i.test(t.name))',begin)
@@ -55,13 +57,22 @@ patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.d
 patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
 patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
 patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
+patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
+# Keep edits and CSV output on raw values. Localized formatting applies to
+# the grid and print copy, including evaluated formula results.
+patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,sheetIndex:()=>a')
+patch('function m(){for(let[e,t]of p)document.activeElement!==t&&(t.value=nn(c(e)))',
+      'function m(){numberTools.sync();for(let[e,t]of p)document.activeElement!==t&&(t.value=showNumber(s(),e,c(e),nn))')
+patch('o=i,d.textContent=i,a.value=f.value=s().cells[i]', 'o=i,numberTools.sync(),d.textContent=i,a.value=f.value=s().cells[i]')
+patch('a.value=nn(c(i))','a.value=showNumber(s(),i,c(i),nn)')
+patch('t.nextElementSibling.textContent=nn(c(e))','t.nextElementSibling.textContent=showNumber(s(),e,c(e),nn)')
 patch('e&&(s().name=e,r.change(),_())','e&&rename030(i.sheets,a,e,r,_)')
 patch('d=enhance030(a,{doc:n,','d=enhance030(a,{calculate030:j,doc:n,')
 patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:index=>{l=index;g()},toolbar:y,body:e(`div`,{class:`pages-stage`}')
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
-code='import {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -71,9 +82,9 @@ shutil.copytree(src,out,dirs_exist_ok=True)
 calc, = (src/'assets').glob('calc-xlsx-*.js')
 sheet = calc.read_text()
 assert sheet.count('cellFormula:!0') == 1
-sheet = sheet.replace('cellFormula:!0','cellFormula:!0,sheetStubs:!0')
+sheet = sheet.replace('cellFormula:!0','cellFormula:!0,sheetStubs:!0,cellNF:!0')
 assert sheet.count('function u(e,t){')==1 and sheet.count('let i=a(s,r,c);')==1
-sheet='import {translate030} from "./references.js";\n'+sheet.replace(
+sheet='import {excelFormat} from "./number-format.js";\nimport {translate030} from "./references.js";\n'+sheet.replace(
     'function u(e,t){','function u(e,t,names){return translate030(e,part=>translatePart(part,t),names)}function translatePart(e,t){')
 sheet=sheet.replace('let i=a(s,r,c);','let i=a(s,r,c,eSheets);')
 assert sheet.count('function p(e){let r=t.book_new()')==1
@@ -81,6 +92,12 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 # Excel reserves HISTORY. Resolve every exported sheet name before writing
 # formulas so forward references also follow any necessary renaming.
 for anchor, replacement in [
+    ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
+    ('n.f?t[e]=', 'if(excelFormat(n.z))formats[e]=n.z;n.f?t[e]='),
+    ('return{name:e,cells:t,textCells:i}', 'return{name:e,cells:t,textCells:i,formats}'),
+    ('return{sheets:n.SheetNames.map', 'if(n.Workbook?.WBProps?.date1904)throw Error("Das Datumssystem 1904 wird noch nicht unterstützt.");return{sheets:n.SheetNames.map'),
+    ('for(let{name:n,cells:s,textCells:c}of e.sheets)', 'for(let{name:n,cells:s,textCells:c,formats}of e.sheets)'),
+    ('}e[`!ref`]=t.encode_range', 'if(excelFormat(formats?.[r]))e[r].z=formats[r]}e[`!ref`]=t.encode_range'),
     ('o=new Set([`HISTORY`]);', 'o=new Set([`HISTORY`]),names=new Map(eSheets.map(s=>[s.name.toUpperCase(),f(s.name,o)]));'),
     ('t=u(o.slice(1),!0)', 't=u(o.slice(1),!0,names)'),
     ('t.book_append_sheet(r,e,f(n,o))','t.book_append_sheet(r,e,names.get(n.toUpperCase()))')
@@ -89,7 +106,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','presentation','workbook','ods','references','page-pdf','recovery','delimited']:
+for name in ['suite','presentation','workbook','ods','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -97,7 +114,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','page-pdf.js','recovery.js','delimited.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','presentation.js','workbook.js','ods.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

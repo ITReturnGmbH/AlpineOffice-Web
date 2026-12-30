@@ -38,6 +38,11 @@ export async function numericCopy(file,original,updated){
  for(const [index,before] of original.entries()){
   const after=updated[index],sheet=sheets[index];
   if(before.name!==after.name||before.name!==sheet.getAttribute('name'))throw unsupported();
+  const keys=new Set([...Object.keys(before.formats??{}),...Object.keys(after.formats??{})]);
+  for(const key of keys){
+   if(before.formats?.[key]!==after.formats?.[key])
+    throw Error('Zahlenformat geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
+  }
   const target=paths.get(sheet.getAttributeNS(rel,'id'));
   if(!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(target))throw unsupported();
   const path=target.startsWith('/')?target.slice(1):'xl/'+target;

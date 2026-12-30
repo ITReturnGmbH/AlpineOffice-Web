@@ -113,6 +113,13 @@ elif argv[1]=='verify':
     assert cache['Bericht']['C1'].value==42
     assert cache['Bericht']['A1'].value==19 and cache['Bericht']['B1'].value==11
     print('PASS cross-sheet ranges, renamed references and recalculated XLSX caches')
+    formatted=load_workbook(root/'formatted.xlsx')['Mengen']
+    assert formatted['A1'].number_format=='0.000' and formatted['A1'].value==3
+    assert formatted['B1'].number_format=='0.00%' and formatted['B1'].value==5
+    assert formatted['C1'].number_format=='#,##0.00 "€"' and formatted['C1'].value=='=SUM(A1:B1)'
+    assert formatted['D1'].number_format=='dd.mm.yyyy' and formatted['D1'].value.date().isoformat()=='2024-01-01'
+    assert load_workbook(root/'formatted.xlsx',data_only=True)['Mengen']['C1'].value==8
+    print('PASS XLSX precision, percent, currency, dates, formula and cached value')
     layout=load_workbook(root/'layout.xlsx')
     assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
     assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'
