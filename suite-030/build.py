@@ -57,6 +57,14 @@ patch('const records=(await S(J,"settings","readonly",x=>x.getAll())).filter(x=>
 patch('versions.length?null:e("p",{},"Noch keine Wiederherstellungspunkte vorhanden.")',
       'skipped?e("p",{role:"alert"},"Ungültige Sicherungseinträge übersprungen ("+skipped+"). Gespeicherte Daten blieben unverändert."):null,versions.length?null:e("p",{},"Keine lesbaren Wiederherstellungspunkte vorhanden.")')
 patch('new Date(v.saved).toLocaleString("de-AT")', 'new Date(v.saved).toLocaleString("de-AT")+(v.version===1?" · Prüfsumme geprüft":" · Altbestand ohne Prüfsumme")')
+# Retain the v1 backup schema, restore as copies in one add-only transaction.
+start=code.index('function Qn(){n(`AlpineOffice-Sicherung.json`')
+end=code.index('await S(J,`documents`,`readwrite`,e=>{for(let t of n)e.add(t)});',start)
+patch(code[start:end],"""function Qn(){return exportBackup(J,S,En,q,Rn,n,Z)}function $n(){Jn(`.json`,async e=>{
+ const {documents,verified}=await readBackup(e);
+ let n=documents.map(Yn);
+ const message=verified?"Prüfsumme bestätigt. ":"Ältere Sicherung ohne Prüfsumme. Nur aus vertrauenswürdiger Quelle verwenden. ";
+ if(await Rn(message+h(`{count} Dokumente als Kopien wiederherstellen?`,{count:n.length}))){""")
 patch('Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},', 'const preference=await recoveryPreference(J,S,alpRecoveryClock);Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},preference,')
 patch('Der aktuelle Dokumentstand wird unabhängig davon automatisch gespeichert.', 'Die Einstellung gilt in diesem Browser. Das aktuelle Projekt wird weiterhin lokal gespeichert. Manuelle Sicherungen bleiben möglich.')
 patch('Alle automatischen Wiederherstellungspunkte löschen?', 'Alle automatischen und manuellen Wiederherstellungspunkte löschen?')
@@ -150,7 +158,7 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
-code='import {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

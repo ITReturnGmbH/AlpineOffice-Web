@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {queueRecovery,recoveryKey,recoveryList} from './recovery.mjs';
+import {queueRecovery,recoveryKey,recoveryList,makeBackup,readBackup,exportBackup} from './recovery.mjs';
 
 // The browser test covers actual IndexedDB commit/abort behaviour. Here the
 // transaction is stepped manually to check limits and synchronous failures.
@@ -139,4 +139,39 @@ test('PDF snapshot checks immutable payload and mutable metadata against zlib',(
   entry.doc.data.pdf='B'+pdf.slice(1);
   assert.equal(list().skipped,1);
  }
+});
+
+test('portable backup checks order, content and count before import and recognizes legacy copies',async()=>{
+ const docs=[{title:'Übung',kind:'notes',data:{text:'Österreich'}},{title:'Blatt',kind:'calc',data:{}}];
+ const file=await makeBackup(docs);
+ assert.deepEqual(await readBackup(file),{documents:docs,verified:true});
+ const legacy={format:'alpine-backup',version:1,documents:docs};
+ const blob=obj=>new Blob([JSON.stringify(obj)]);
+ assert.deepEqual(await readBackup(blob(legacy)),{documents:docs,verified:false});
+ for(const change of [b=>b.documents.reverse(),b=>b.documents.pop(),b=>b.documents[0].title='X',
+   b=>b.integrity=null,b=>b.integrity.algorithm='unknown',b=>b.integrity.digest='broken']){
+  const b=JSON.parse(await file.text());
+  change(b);
+  await assert.rejects(readBackup(blob(b)),/beschädigt/);
+ }
+ await assert.rejects(readBackup(new Blob(['{'])),/beschädigt/);
+ await assert.rejects(readBackup({size:250*1024*1024+1}),/250 MiB/);
+});
+test('failed save exports a detached draft alongside the newer committed version only on consent',async()=>{
+ const committed={id:'a',title:'Kopie',data:{text:'anderer Tab'}};
+ const original={...committed,data:{text:'lokaler Entwurf'}};
+ const open=new Map([['a',original]]);
+ const files=[];
+ const run=answers=>exportBackup({},async()=>[committed],new Map([['a',{}]]),open,
+  async()=>answers.shift(),(_,file)=>files.push(file),assert.fail);
+ await run([false]);await run([true,false]);
+ assert.equal(files.length,0);
+ await run([true,true]);
+ const {documents}=await readBackup(files[0]);
+ assert.equal(documents.length,2);
+ assert.deepEqual(documents[0],committed);
+ assert.equal(documents[1].title,'Kopie – Entwurf');
+ assert.notEqual(documents[1].id,original.id);
+ assert.deepEqual(documents[1].data,original.data);
+ assert.equal(original.title,'Kopie');
 });

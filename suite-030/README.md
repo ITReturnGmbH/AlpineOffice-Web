@@ -82,6 +82,16 @@ Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzei
 
 Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.
 
+## Gesamtsicherung aller Dokumente
+
+Unter **Einstellungen → Sicherung exportieren** erstellt die Suite nach Bestätigung eine unverschlüsselte JSON-Datei. Sie enthält die lokalen Dokumente aus der gemeinsamen Datenbank. Die Wiederherstellungspunkte, Browser-Einstellungen und der getrennte Laborstand gehören nicht dazu. Die Sicherung kann vertrauliche Daten enthalten. Bewahre sie geschützt auf.
+
+Die Anwendung liest alle bereits gespeicherten Änderungen anderer Tabs. Bei ausstehenden oder fehlgeschlagenen Schreibvorgängen im aktuellen Tab kann sie nach einer weiteren Bestätigung die ungespeicherten Entwürfe als zusätzliche Kopien aufnehmen. Noch offene Eingaben anderer Tabs sind erst nach erfolgreichem lokalem Speichern enthalten.
+
+Bei **Sicherung wiederherstellen** prüft die Suite Dateien bis 250 MiB. Neue Sicherungen enthalten ein zusätzliches Feld `integrity`. Die Prüfsumme ist SHA-256 über die UTF-8-Kodierung von `JSON.stringify(["alpine-backup",1,digests])`. Die Liste enthält je Dokument den SHA-256-Wert seiner mit `JSON.stringify` serialisierten UTF-8-Daten in der Reihenfolge der Datei, als Hexadezimaltext in Kleinbuchstaben. Die Prüfsumme erkennt versehentliche Änderungen. Sie schützt weder vor gezielter Manipulation noch vor Einsichtnahme. Version 1 ohne Prüfsumme bleibt mit Warnhinweis lesbar. Verwende nur vertrauenswürdige Sicherungen. Neue Kopien erhalten eigene IDs und werden gemeinsam in einer Transaktion hinzugefügt.
+
+Mit `node portable-backup.mjs` im Verzeichnis `suite-030` lassen sich Export, Prüfung, Abbruch und Wiederherstellung der sechs Module auf Port 4181 nachvollziehen.
+
 ## Lokale Rückkehrprobe
 
 Nach dem Erstellen der Alpha mit derselben Ausgangsversion im Repository-Stamm ausführen.

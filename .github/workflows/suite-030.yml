@@ -51,6 +51,7 @@ jobs:
           node offline.mjs
           ulimit -c 0
           node crash-recovery.mjs
+          node portable-backup.mjs
           node concurrent.mjs
           node writer-keys.mjs
           node accessibility.mjs

@@ -163,6 +163,13 @@ try{
  await modal.getByText(/Ausgeschaltet/).waitFor();
  await click('Dialog schließen');
  console.log('PASS recovery list includes both generations, preference changed before rollback');
+ await page.reload();await click('Einstellungen');
+ await click('Sicherung exportieren');
+ const pending=page.waitForEvent('download');
+ await click('Bestätigen');
+ const exported=await pending;
+ const raw=await readFile(await exported.path());
+ assert.equal(JSON.parse(raw).integrity.algorithm,'SHA-256');
  await switchBuild(previous);
  assert.deepEqual(await records(),both);
  assert.deepEqual(await records('settings'),backups);
@@ -173,6 +180,21 @@ try{
  assert.deepEqual(await records('settings'),backups);
  assert.deepEqual(errors,[]);
  console.log('PASS 0.2.13 restored and available offline, all twelve projects and recovery records unchanged');
+ // Exercise the real 0.2.13 v1 reader, still offline, after all preservation checks.
+ await click('Einstellungen');
+ const choose=page.waitForEvent('filechooser');
+ await click('Sicherung wiederherstellen');
+ await (await choose).setFiles({name:'Sicherung.json',mimeType:'application/json',buffer:raw});
+ await click('Bestätigen');
+ await page.getByText('12 Dokumente wiederhergestellt.',{exact:true}).waitFor({timeout:20000});
+ const restored=await records();
+ assert.equal(restored.length,24);
+ const known=new Set(both.map(doc=>doc.id));
+ assert.deepEqual(restored.filter(doc=>known.has(doc.id)),both);
+ const content=docs=>docs.map(({kind,title,data})=>JSON.stringify([kind,title,data])).sort();
+ assert.deepEqual(content(restored.filter(doc=>!known.has(doc.id))),content(both));
+ assert.deepEqual(errors,[]);
+ console.log('PASS 0.2.13 restores all twelve documents from a new portable backup as independent copies');
 }finally{
  await browser?.close();
  server.closeAllConnections();

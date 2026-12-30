@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Gemeinsame Sicherung aus mehreren Tabs
+
+Der alte Export las ausschließlich die beim Laden des Tabs gefüllte Projektliste. Nachträglich in anderen Tabs gespeicherte Dokumente konnten fehlen. Die Gesamtsicherung liest jetzt direkt aus IndexedDB. Nach Bestätigung können zusätzlich die noch ungespeicherten Entwürfe des aktuellen Tabs aufgenommen werden. Der Download ist unverschlüsselt. Fremde Sicherungen bleiben auch mit Prüfsumme ein Risiko.
+
+Der Chromium-Test öffnete zuerst die Einstellungen und erstellte anschließend in einem zweiten Tab sechs Projekte. Ein unabhängiger Vergleich mit Node bestätigte die SHA-256-Prüfsumme und den vollständigen Inhalt. Eine geänderte Datei wurde abgelehnt, eine alte Sicherung nach Warnung abgebrochen und die gültige Datei als sechs zusätzliche Kopien übernommen. Die Originaldaten blieben unverändert. Alle 55 Einzeltests bestanden, darunter Ablehnung falscher Reihenfolge, fehlender Dokumente und ungültiger Prüfsummen sowie die getrennte Sicherung ausstehender Schreibvorgänge.
+
+Die [GitHub-Integration der Schrifthinweise und Folienbilder](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832251848) und der [Durchlauf mit aktualisierten Entwicklungsworkflows](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832542230) bestanden.
+
 ### HTML-Ausgabe und Entwicklungsworkflows
 
 Die eigenständigen HTML-Dateien von Writer und Slides begrenzen durch eine Content Security Policy unter anderem Skripte, externe Ressourcen, Basisadressen und Formularversand. Inline-Stile und eingebettete Bilder bleiben zulässig. Der Chromium-Test liest die exportierten Dateien und stellt ihren Inhalt in einem leeren Offline-Kontext dar. Text mit spitzen Klammern blieb Text, beide PNG-Dateien waren lesbar. Die Präsentation enthielt den Alternativtext und keine Sprechernotizen. Es gab keine HTTP-Anfragen. Der direkte Start über `file://` war in der Cloud gesperrt. Die Prüfung deckt weder alle Browser noch die gesamte Importverarbeitung ab.

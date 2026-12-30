@@ -164,3 +164,67 @@ export function recoveryList(settings,prefix,validate){
  versions.sort((a,b)=>b.saved-a.saved);
  return {records,versions,skipped};
 }
+
+// Add an optional checksum to the existing v1 container. 0.2.13 can still
+// read the documents. Hash one document at a time to bound scratch space.
+const limit=250*MiB;
+const tooLarge='Die Gesamtsicherung überschreitet 250 MiB. Bitte Projekte einzeln exportieren.';
+const invalidBackup='Die Sicherung ist beschädigt. Es wurden keine Dokumente übernommen.';
+async function sha256(bytes){
+ if(!globalThis.crypto?.subtle)throw Error('Die Prüfsumme benötigt einen sicheren Browserkontext.');
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function fingerprint(documents,parts){
+ const enc=new TextEncoder(),digests=[];
+ let size=0;
+ for(const doc of documents){
+  const bytes=enc.encode(JSON.stringify(doc));
+  size+=bytes.length+1;
+  if(size>limit)throw Error(tooLarge);
+  if(parts){
+   if(digests.length)parts.push(',');
+   parts.push(new Blob([bytes]));
+  }
+  digests.push(await sha256(bytes));
+ }
+ return sha256(enc.encode(JSON.stringify(['alpine-backup',1,digests])));
+}
+export async function makeBackup(documents){
+ const parts=['{"format":"alpine-backup","version":1,"documents":['];
+ const digest=await fingerprint(documents,parts);
+ parts.push('],"integrity":{"algorithm":"SHA-256","digest":"'+digest+'"}}');
+ const blob=new Blob(parts,{type:'application/json'});
+ if(blob.size>limit)throw Error(tooLarge);
+ return blob;
+}
+export async function readBackup(file){
+ if(file.size>limit)throw Error(tooLarge);
+ let data;
+ try{data=JSON.parse(await file.text());}catch{throw Error(invalidBackup);}
+ if(data?.format!=='alpine-backup'||data.version!==1||!Array.isArray(data.documents))
+  throw Error('Unbekanntes Sicherungsformat.');
+ const verified=Object.hasOwn(data,'integrity');
+ if(verified&&(data.integrity?.algorithm!=='SHA-256'||typeof data.integrity.digest!=='string'||
+    data.integrity.digest!==await fingerprint(data.documents)))throw Error(invalidBackup);
+ return {documents:data.documents,verified};
+}
+
+export async function exportBackup(db,transaction,pending,open,ask,download,report){
+ try{
+  if(!await ask('Alle lokal gespeicherten Dokumente als unverschlüsselte JSON-Datei sichern? Die Datei kann vertrauliche Inhalte enthalten.'))return;
+  const drafts=[];
+  for(const id of pending.keys()){
+   const doc=open.get(id);
+   if(!doc)continue;
+   const suffix=' – Entwurf';
+   const title=doc.title.slice(0,200-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;
+   drafts.push({...structuredClone(doc),id:crypto.randomUUID(),title});
+  }
+  if(drafts.length&&!await ask('Ungespeicherte Änderungen in diesem Tab. Zusätzlich zum gespeicherten Stand '+drafts.length+' Entwürfe als getrennte Kopien sichern?'))return;
+  // A different tab may have committed data since this tab was opened.
+  const documents=await transaction(db,'documents','readonly',store=>store.getAll());
+  const file=await makeBackup(documents.concat(drafts));
+  download('AlpineOffice-Sicherung.json',file,'application/json');
+ }catch(error){report(error.message);}
+}
