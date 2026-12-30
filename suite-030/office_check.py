@@ -24,7 +24,21 @@ def report_row(path):
     return sheet.find('.//' + table + 'table-row').findall(table + 'table-cell')
 
 
+def verify_typography(folder):
+    styled = load_workbook(folder / 'typography.xlsx').active
+    assert styled['A1'].value == 'Titel'
+    assert styled['C1'].value is None and styled['C1'].alignment.horizontal == 'right'
+    assert styled['B1'].value == '=1+2' and styled['B1'].number_format == '0.00%'
+    for address, align in [('A1','center'),('B1','right')]:
+        cell = styled[address]
+        assert cell.font.name == 'Georgia' and cell.font.sz == 16
+        assert cell.font.bold and cell.font.italic and cell.font.underline == 'single'
+        assert cell.alignment.horizontal == align, (address, cell.alignment.horizontal)
+    print('PASS LibreOffice reads ODS text styles, alignment and percentage formula')
+
+
 def verify(folder):
+    verify_typography(folder)
     multi=load_workbook(folder / 'multiline.xlsx').active
     assert [cell.value for cell in multi[2][:3]]==['Zeile 1\nZeile 2','Neu\nText','Formel\nLeiste']
     print('PASS LibreOffice preserves imported and edited ODS line breaks')
@@ -94,8 +108,8 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['multiline.ods','linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['typography.ods','multiline.ods','linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
-                            *(results / f for f in files)], check=True, timeout=240, env=env)
+                            *(results / f for f in files)], check=True, timeout=max(240, 90*len(files)), env=env)
         verify(target)

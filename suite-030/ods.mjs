@@ -1,5 +1,5 @@
 import {odsSerial} from './number-format.js';
-import {number,style,readFormats,odsFormats} from './ods-numbers.js';
+import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
 import Zip from './jszip.min-Brn995oq.js';
 import {officeArchive,parseXml,download} from './presentation.js';
@@ -42,7 +42,7 @@ export async function readOds(file){
  if(await zip.file('mimetype')?.async('text')!==mime)throw unsupported();
  const xml=parseXml(await zip.file('content.xml').async('text'));
  const styles=zip.file('styles.xml');
- const mask=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);
+ const {mask,texts}=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);
  const tables=xml.getElementsByTagNameNS(table,'table');
  const sheets=[],names=new Set();
  let budget=2000000;
@@ -51,7 +51,7 @@ export async function readOds(file){
   const name=sheet.getAttributeNS(table,'name');
   if(!name||name.length>31||names.has(name.toUpperCase())||sheet.parentNode.localName!=='spreadsheet')throw unsupported();
   names.add(name.toUpperCase());
-  const cells={},textCells={},formats={},columns=[];
+  const cells={},textCells={},formats={},typography={},columns=[];
   for(const column of sheet.getElementsByTagNameNS(table,'table-column')){
    const count=repeat(column,table,'number-columns-repeated',16384);
    const name=column.getAttributeNS(table,'default-cell-style-name');
@@ -68,6 +68,11 @@ export async function readOds(file){
     const type=cell.getAttributeNS(office,'value-type'),expr=cell.getAttributeNS(table,'formula');
     if(!expr&&!type&&!cell.childElementCount){
      if(cell.textContent.trim()||cell.hasAttributeNS(office,'value')||cell.hasAttributeNS(office,'string-value'))throw unsupported();
+     const properties=texts.get(cell.getAttributeNS(table,'style-name'));
+     if(properties){
+      for(let y=row;y<Math.min(200,row+height);y++)for(let x=col;x<Math.min(26,col+width);x++)
+       typography[address(x,y)]={...properties};
+     }
      col+=width;
      continue;
     }
@@ -94,9 +99,10 @@ export async function readOds(file){
     for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++){
      const key=address(x,y);
      cells[key]=value;
+     const name=cell.getAttributeNS(table,'style-name')??tr.getAttributeNS(table,'default-cell-style-name')??columns[x];
+     if(texts.get(name))typography[key]={...texts.get(name)};
      if(literal)textCells[key]=true;
      else{
-      const name=cell.getAttributeNS(table,'style-name')??tr.getAttributeNS(table,'default-cell-style-name')??columns[x];
       const code=mask(name,type,cell.getAttributeNS(office,'currency'));
       if(code)formats[key]=code;
      }
@@ -105,13 +111,13 @@ export async function readOds(file){
    }
    row+=height;
   }
-  sheets.push({name,cells,textCells,...(Object.keys(formats).length?{formats}:{})});
+  sheets.push({name,cells,textCells,...(Object.keys(typography).length?{typography}:{}),...(Object.keys(formats).length?{formats}:{})});
  }
  return {sheets};
 }
 
 export async function openOds(file,name,open){
- if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage, ausgewählte Formeln und einfache Zahlenformate. Andere Währungen als EUR und USD erscheinen als Zahlen. Individuelle Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
+ if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage, ausgewählte Formeln sowie einfache Zahlen- und Schriftformate. Andere Währungen als EUR und USD erscheinen als Zahlen. Weitere Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
  const data=await readOds(file);
  await open('calc',name,data);
 }
@@ -123,7 +129,7 @@ function escape(value){
 function tableXml(sheet,calculate,sheets,formats){
  const {name,cells,textCells}=sheet;
  let width=1,height=1;
- for(const key of Object.keys(cells)){
+ for(const key of new Set([...Object.keys(cells),...Object.keys(sheet.typography??{})])){
   if(!/^[A-Z][1-9]\d{0,2}$/.test(key)||Number(key.slice(1))>200)throw unsupported();
   width=Math.max(width,key.charCodeAt(0)-64);
   height=Math.max(height,Number(key.slice(1)));
@@ -133,7 +139,7 @@ function tableXml(sheet,calculate,sheets,formats){
   xml+='<table:table-row>';
   for(let x=0;x<width;x++){
    const key=address(x,y),raw=cells[key];
-   if(raw===undefined){xml+='<table:table-cell/>';continue;}
+   if(raw===undefined){xml+='<table:table-cell '+formats.empty(sheet.typography?.[key])+'/>';continue;}
    if(raw.length>32767)throw unsupported();
    const value=calculate(cells,key,textCells,sheets);
    const expr=!textCells?.[key]&&raw.startsWith('=');
@@ -153,7 +159,7 @@ export async function writeOds(doc,calculate){
  const formats=odsFormats();
  const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets,formats)).join('');
  zip.file('mimetype',mime,{compression:'STORE'});
- zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:number="'+number+'" xmlns:style="'+style+'" xmlns:of="'+ns+'of:1.2" office:version="1.2"><office:automatic-styles>'+formats.xml()+'</office:automatic-styles><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
+ zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:number="'+number+'" xmlns:style="'+style+'" xmlns:fo="'+fo+'" xmlns:of="'+ns+'of:1.2" office:version="1.2">'+formats.faces()+'<office:automatic-styles>'+formats.xml()+'</office:automatic-styles><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
  zip.file('META-INF/manifest.xml','<manifest:manifest xmlns:manifest="'+ns+'manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="'+mime+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
  const file=await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'});
  const copy=await readOds(file);
@@ -161,6 +167,10 @@ export async function writeOds(doc,calculate){
  for(const [index,sheet] of doc.data.sheets.entries()){
   const saved=copy.sheets[index];
   if(saved.name!==sheet.name||Object.keys(saved.cells).length!==Object.keys(sheet.cells).length)throw unsupported();
+  for(const [key,properties] of Object.entries(sheet.typography??{})){
+   if(Object.entries(properties).some(([field,value])=>saved.typography?.[key]?.[field]!==value))
+    throw Error(sheet.name+' · '+key+' – Schriftgestaltung beim ODS-Export verändert. Export abgebrochen.');
+  }
   for(const key of Object.keys(sheet.cells)){
    const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets);
    const restored=calculate(saved.cells,key,saved.textCells,copy.sheets);

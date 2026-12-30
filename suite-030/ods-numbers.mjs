@@ -1,4 +1,4 @@
-import {excelFormat,formatCode,formatSpec,odsDate,showNumber} from './number-format.js';
+import {validTypography,excelFormat,formatCode,formatSpec,odsDate,showNumber} from './number-format.js';
 
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 export const number=ns+'datastyle:1.0',style=ns+'style:1.0';
@@ -26,32 +26,89 @@ function dataStyle(code,spec){
  return ['currency',kind==='euro'?value+literal(' ')+money:money+value];
 }
 
+export const fo=ns+'xsl-fo-compatible:1.0';
+const svg=ns+'svg-compatible:1.0';
+function textStyle(data){
+ if(!data)return '';
+ // Never interpolate arbitrary CSS from a project into XML.
+ if(!validTypography({A1:data}))throw Error('Ungültige Zellgestaltung.');
+ const {align,weight,slant,underline,size,family}=data;
+ const direction=align==='left'?'start':align==='right'?'end':align;
+ const paragraph=direction?'<style:table-cell-properties style:text-align-source="fix"/>'+
+  '<style:paragraph-properties fo:text-align="'+direction+'"/>':'';
+ const attrs=[
+  weight&&'fo:font-weight="bold"',slant&&'fo:font-style="italic"',
+  underline&&'style:text-underline-style="solid" style:text-underline-type="single"',
+  size&&'fo:font-size="'+size+'"',family&&'style:font-name="'+family+'"'
+ ].filter(Boolean);
+ return paragraph+(attrs.length?'<style:text-properties '+attrs.join(' ')+'/>':'');
+}
+
+function readTextStyle(node,faces){
+ const result={};
+ function add(key,value){
+  if(value&&validTypography({A1:{[key]:value}}))result[key]=value;
+ }
+ for(const part of node.children){
+  if(part.namespaceURI!==style)continue;
+  if(part.localName==='paragraph-properties'){
+   const align=part.getAttributeNS(fo,'text-align');
+   add('align',align==='start'?'left':align==='end'?'right':align);
+  }
+  if(part.localName!=='text-properties')continue;
+  add('weight',part.getAttributeNS(fo,'font-weight'));
+  add('slant',part.getAttributeNS(fo,'font-style'));
+  if(part.getAttributeNS(style,'text-underline-style')==='solid')result.underline='underline';
+  add('size',part.getAttributeNS(fo,'font-size'));
+  const name=part.getAttributeNS(style,'font-name');
+  add('family',faces.get(name)??part.getAttributeNS(fo,'font-family')??name);
+ }
+ if(Object.keys(result).length)return result;
+}
+
 export function odsFormats(){
- const styles=new Map();
+ const numbers=new Map(),styles=new Map(),families=new Set();
+ function cellStyle(data,code){
+  const spec=formatSpec(code);
+  if(!data&&!spec)return '';
+  const text=textStyle(data);
+  if(data?.family)families.add(data.family);
+  if(spec&&!numbers.has(code)){
+   const [kind,body]=dataStyle(code,spec);
+   const id='N'+(numbers.size+1),tag='number:'+kind+'-style';
+   numbers.set(code,{id,xml:'<'+tag+' style:name="'+id+'">'+body+'</'+tag+'>'});
+  }
+  const value=spec?' style:data-style-name="'+numbers.get(code).id+'"':'';
+  const key=value+text;
+  if(!styles.has(key)){
+   const id='ce'+(styles.size+1);
+   styles.set(key,{id,xml:'<style:style style:name="'+id+'" style:family="table-cell"'+value+'>'+text+'</style:style>'});
+  }
+  return 'table:style-name="'+styles.get(key).id+'" ';
+ }
  return {
+  empty(data){return cellStyle(data);},
+  faces(){
+   if(!families.size)return '';
+   return '<office:font-face-decls xmlns:svg="'+svg+'">'+[...families].map(f=>
+    '<style:font-face style:name="'+f+'" svg:font-family="'+f+'"/>').join('')+'</office:font-face-decls>';
+  },
   cell(sheet,key,value){
-   if(typeof value==='boolean')return {attributes:'office:value-type="boolean" office:boolean-value="'+value+'"',label:value?'WAHR':'FALSCH'};
-   if(typeof value!=='number')return {attributes:'office:value-type="string"',label:String(value)};
+   const code=typeof value==='number'?sheet.formats?.[key]:undefined,spec=formatSpec(code);
+   const prefix=cellStyle(sheet.typography?.[key],code);
+   if(typeof value==='boolean')return {attributes:prefix+'office:value-type="boolean" office:boolean-value="'+value+'"',label:value?'WAHR':'FALSCH'};
+   if(typeof value!=='number')return {attributes:prefix+'office:value-type="string"',label:String(value)};
    if(!Number.isFinite(value))throw Error('Ungültiger Zahlenwert in '+key);
-   const code=sheet.formats?.[key],spec=formatSpec(code);
    const plain='office:value-type="float" office:value="'+value+'"';
-   if(!spec)return {attributes:plain,label:String(value)};
-   if(!styles.has(code)){
-    const [kind,body]=dataStyle(code,spec);
-    const id=styles.size+1;
-    const tag='number:'+kind+'-style';
-    const xml='<'+tag+' style:name="N'+id+'">'+body+'</'+tag+'>'+
-     '<style:style style:name="ce'+id+'" style:family="table-cell" style:data-style-name="N'+id+'"/>';
-    styles.set(code,{id,xml});
-   }
+   if(!spec)return {attributes:prefix+plain,label:String(value)};
    const money=currencies[spec.kind];
    let attributes=plain;
    if(spec.kind==='date')attributes='office:value-type="date" office:date-value="'+odsDate(value)+'"';
    if(spec.kind==='percent')attributes='office:value-type="percentage" office:value="'+value+'"';
    if(money)attributes='office:value-type="currency" office:currency="'+money+'" office:value="'+value+'"';
-   return {attributes:'table:style-name="ce'+styles.get(code).id+'" '+attributes,label:showNumber(sheet,key,value,String)};
+   return {attributes:prefix+attributes,label:showNumber(sheet,key,value,String)};
   },
-  xml(){return [...styles.values()].map(item=>item.xml).join('');}
+  xml(){return [...numbers.values(),...styles.values()].map(item=>item.xml).join('');}
  };
 }
 
@@ -83,7 +140,13 @@ function readStyle(node){
 // LibreOffice often stores cell styles in content.xml, the corresponding
 // number definitions in styles.xml, and applies them through column defaults.
 export function readFormats(...documents){
- const data=new Map(),cells=new Map();
+ const data=new Map(),cells=new Map(),faces=new Map(),texts=new Map();
+ for(const xml of documents){
+  for(const node of xml.getElementsByTagNameNS(style,'font-face')){
+   const name=node.getAttributeNS(style,'name'),family=node.getAttributeNS(svg,'font-family');
+   if(name&&family)faces.set(name,family);
+  }
+ }
  for(const xml of documents){
   for(const node of xml.getElementsByTagNameNS(number,'*')){
    const name=node.getAttributeNS(style,'name');
@@ -91,10 +154,13 @@ export function readFormats(...documents){
   }
   for(const node of xml.getElementsByTagNameNS(style,'style')){
    const name=node.getAttributeNS(style,'name');
-   if(name&&node.getAttributeNS(style,'family')==='table-cell')cells.set(name,node.getAttributeNS(style,'data-style-name'));
+   if(name&&node.getAttributeNS(style,'family')==='table-cell'){
+    cells.set(name,node.getAttributeNS(style,'data-style-name'));
+    texts.set(name,readTextStyle(node,faces));
+   }
   }
  }
- return (name,type,currency)=>{
+ return {texts,mask(name,type,currency){
   const mask=data.get(cells.get(name)),spec=formatSpec(mask);
   if(type==='date')return spec?.kind==='date'?mask:'yyyy-mm-dd';
   if(type==='percentage')return spec?.kind==='percent'?mask:'0.00%';
@@ -104,5 +170,5 @@ export function readFormats(...documents){
    return spec?.kind===kind?mask:formatCode(kind,spec?.digits??2);
   }
   if(type==='float'&&spec?.kind!=='date')return mask;
- };
+ }};
 }

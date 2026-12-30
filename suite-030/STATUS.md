@@ -4,15 +4,21 @@
 
 ## Aktueller Prüfstand
 
+### ODS mit Schriftgestaltung
+
+Calc kombiniert Zahlen- und Textstile und prüft vor der Ausgabe die unterstützten Eigenschaften durch Wiedereinlesen. Chromium und odfpy bestätigten einen zentrierten Titel, eine rechtsbündige Prozentformel und eine rechtsbündige Leerzelle. LibreOfficeDev 26.8 übernahm im ersten Versuch die Ausrichtung der Formel als Automatik. Mit expliziter fester Ausrichtung und den ODF-Werten `start` und `end` bestätigte openpyxl nach der LibreOffice-Konvertierung alle drei Ausrichtungen, Georgia mit 16 pt, Fett, Kursiv, einfache Unterstreichung, Formel und Prozentformat. Direkter XLSX-Export mit Schriftformatierung und komplexe ODS-Stilvererbung bleiben offen.
+
 ### Calc-Schriftgestaltung im Projekt
 
-Chromium prüfte Schriftart, Größe, Fett, Kursiv, Unterstreichung und horizontale Ausrichtung auf einem Bereich mit Text und Formel. Die Druckelemente erhielten die Formatierung ebenfalls. Die Probe umfasste Rückgängig, Wiederholen, lokales Wiederöffnen, gemischte Ausrichtung und Zurücksetzen. Die Formel lieferte durchgehend 3. Alle drei Datenexporte warnten vor dem Verlust der Schriftgestaltung. Die Übertragung in Office-Dateien und die visuelle Druckabnahme bleiben offen. 51 automatisierte Einzeltests bestanden, darunter ungültige Projektdaten und das Verschieben der Formatierung mit Zeilen und Spalten.
+Chromium prüfte Schriftart, Größe, Fett, Kursiv, Unterstreichung und horizontale Ausrichtung auf einem Bereich mit Text und Formel. Die Druckelemente erhielten die Formatierung ebenfalls. Die Probe umfasste Rückgängig, Wiederholen, lokales Wiederöffnen, gemischte Ausrichtung und Zurücksetzen. Die Formel lieferte durchgehend 3. XLSX und CSV warnen vor dem Verlust der Schriftgestaltung. Die Übertragung in XLSX sowie die visuelle Druckabnahme bleiben offen. 51 automatisierte Einzeltests bestanden, darunter ungültige Projektdaten und das Verschieben der Formatierung mit Zeilen und Spalten.
 
 LibreOfficeDev 26.8 konvertierte drei XLSX- und sechs ODS-Dateien. Die Überprüfung bestätigte Zeilenumbrüche, Wahrheitswerte, verschobene Bezüge, blattübergreifende Formeln, 39 Zahlenmasken und Datumswerte.
 
 Die lokale Rückkehrprobe überschritt bei gleichzeitigem Neubau des Testverzeichnisses die Wartezeit für die Versionsanzeige. Ein weiterer Durchlauf mit unverändertem Build bestätigte die Rückkehr zu 0.2.13 einschließlich Offline-Start und unveränderten zwölf Projekten samt Sicherungen. Auch die erweiterte Wiederholung mit einer fett formatierten Calc-Zelle bestand.
 
 ### Writer auf statischen Webservern
+
+Der [GitHub-Test mit statischem Projektpfad](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52828836417) bestand einschließlich Offline-Probe und Rückkehr.
 
 Chromium startete das Labor über **Datei** unter dem lokalen Projektpfad `/AlpineOffice-Web/` ohne serverseitige COOP- und COEP-Header. Der Service Worker ergänzt die fehlenden Header gezielt für die Laborseite und ihre Worker. Die Hauptanwendung blieb ohne Isolation und lud beim Start keine Engine. Das Labor erstellte im separaten Tab ein ODT ohne Zugriff auf das Hauptfenster. Der ursprüngliche Text blieb in Writer erhalten. Explizite Servervorgaben blieben unverändert. Ein Erstaufruf des Labors ohne Isolation blockierte den Start vor dem Laden der Engine. Pages und weitere Browser sind gesondert zu prüfen.
 

@@ -348,11 +348,23 @@ try{
  assert.deepEqual(await fontState('A1'),style);
  assert.equal(await label('B1').inputValue(),'3');
  await click('Datei');
- for(const name of [/Excel-Arbeitsmappe/,/OpenDocument-Tabelle/,'Aktives Blatt (.csv)']){
+ for(const name of [/Excel-Arbeitsmappe/,'Aktives Blatt (.csv)']){
   const warning=page.waitForEvent('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung'));
   await click(name);await warning;
  }
- console.log('PASS Calc export warnings for XLSX, ODS and CSV');
+ console.log('PASS Calc export warnings for XLSX and CSV');
+ await click('Format');await click('Bearbeiten');await click('Rückgängig');
+ await label('B1').click();await click('Format');
+ await label('Zahlenformat').focus();await label('Zahlenformat').selectOption('percent');
+ await click('Datei');await save(/OpenDocument-Tabelle/,'typography.ods');
+ await open('typography.ods');
+ assert.deepEqual(await fontState('A1'),style);
+ assert.deepEqual(await fontState('B1'),style.map((v,i)=>i===5?'right':v));
+ assert.equal((await fontState('C1'))[5],'right');
+ assert.match(await label('B1').inputValue(),/300,00\s*%/);
+ await label('B1').click();
+ assert.equal(await label('Formelleiste').inputValue(),'=1+2');
+ console.log('PASS ODS text, empty style and formula with both font and percent format');
  console.log('PASS Calc native typography, print styles, range, history, reopen and mixed reset');
  phase='Calc full grid';
  await home();

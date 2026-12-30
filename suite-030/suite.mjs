@@ -416,7 +416,7 @@ function workbookHistory(ctx,view,tool){
   textDialog(ctx,sheets[view.sheetIndex()],keys,range,()=>view.refreshCells(false));
  });
  for(const [name,output] of Object.entries(view.output)){
-  if(!/\.(xlsx|ods|csv)\)/i.test(name))continue;
+  if(!/\.(xlsx|csv)\)/i.test(name))continue;
   view.output[name]=(...args)=>{
    if(sheets.some(s=>Object.keys(s.typography??{}).length)&&
       !confirm('Diese Datenkopie enthält keine Schriftformatierung oder Ausrichtung. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;

@@ -225,7 +225,7 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   label.append(title,select);form.append(label);
  }
  const message=document.createElement('p'),save=document.createElement('button'),reset=document.createElement('button');
- message.textContent='Schrift und Ausrichtung bleiben im AlpineOffice-Projekt und beim Drucken erhalten. Datenkopien in XLSX, ODS und CSV enthalten diese Gestaltung nicht.';
+ message.textContent='Schrift und Ausrichtung bleiben im AlpineOffice-Projekt und beim Drucken erhalten. ODS übernimmt einfache Schriftformate. Datenkopien in XLSX und CSV enthalten diese Gestaltung nicht.';
  reset.type='button';reset.textContent='Schrift zurücksetzen';
  reset.onclick=()=>{for(const {select} of fields.values())select.value='';};
  save.type='submit';save.className='primary';save.textContent='Schrift übernehmen';

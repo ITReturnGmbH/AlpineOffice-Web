@@ -150,6 +150,21 @@ elif argv[1]=='verify':
     print('PASS literal CSV fields, protected CSV export and XLSX types')
     from odf.opendocument import load
     from odf.table import Table, TableCell
+    from odf.style import Style,TextProperties,ParagraphProperties
+    typed=load(str(root/'typography.ods'))
+    attrs={s.getAttribute('name'):s for s in typed.automaticstyles.getElementsByType(Style)}
+    styled=typed.spreadsheet.getElementsByType(TableCell)
+    assert len(styled)==3 and styled[1].getAttribute('formula')=='of:=1+2'
+    assert styled[1].getAttribute('valuetype')=='percentage' and float(styled[1].getAttribute('value'))==3
+    for i,cell in enumerate(styled):
+        spec=attrs[cell.getAttribute('stylename')]
+        paragraph,=spec.getElementsByType(ParagraphProperties)
+        assert paragraph.getAttribute('textalign')==('center' if i==0 else 'end')
+        if i<2:
+            text,=spec.getElementsByType(TextProperties)
+            fields=('fontname','fontweight','fontstyle','fontsize','textunderlinestyle')
+            assert [text.getAttribute(key) for key in fields]==['Georgia','bold','italic','16pt','solid']
+    print('PASS ODS font, emphasis, alignment, styled blank and percentage formula')
     ods=load(str(root/'copy.ods'))
     sheets=ods.spreadsheet.getElementsByType(Table)
     assert [s.getAttribute('name') for s in sheets]==['Büro','Mengen']
