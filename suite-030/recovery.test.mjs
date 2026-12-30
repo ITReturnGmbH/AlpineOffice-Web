@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {queueRecovery} from './recovery.mjs';
+import {queueRecovery,recoveryKey,recoveryList} from './recovery.mjs';
 
 // The browser test covers actual IndexedDB commit/abort behaviour. Here the
 // transaction is stepped manually to check limits and synchronous failures.
@@ -22,7 +22,9 @@ function harness(){
   request=undefined;
   queueRecovery(db,clock,'writer-recovery:',m=>messages.push(m),doc,force);
   if(!request)return;
+  const first=request;
   request.onsuccess();
+  if(first!==request)request.onsuccess();
   return tx;
  }
  return {messages,clock,records,db,queue};
@@ -61,4 +63,37 @@ test('empty PDFs have no snapshot and valid PDFs keep two versions',()=>{
  for(const pdf of ['','AA==','AQ==','Ag=='])queue({id:'2',kind:'pdf',data:{pdf}})?.oncomplete();
  assert.match(messages[0],/PDF-Datei/);
  assert.deepEqual(records.get('writer-recovery:2').versions.map(v=>v.doc.data.pdf),['Ag==','AQ==']);
+});
+
+test('automatic snapshots respect a shared opt-out while manual backups remain available',()=>{
+ const {records,queue,clock}=harness();
+ const key='writer-recovery:1';
+ queue(note('A'),false).oncomplete();
+ assert.equal(records.get(key).versions[0].doc.data.text,'A');
+ records.set(recoveryKey,false);
+ clock.clear();
+ queue({...note('B'),updated:2},false).oncomplete();
+ assert.deepEqual(records.get(key).versions.map(v=>v.doc.data.text),['A']);
+ queue(note('C')).oncomplete();
+ assert.deepEqual(records.get(key).versions.map(v=>v.doc.data.text),['C','A']);
+ records.set(recoveryKey,true);
+ clock.clear();
+ queue({...note('D'),updated:3},false).oncomplete();
+ assert.deepEqual(records.get(key).versions.map(v=>v.doc.data.text),['D','C','A']);
+});
+
+test('bad snapshots do not hide other versions or change stored data',()=>{
+ const valid={doc:note('vorher'),saved:2};
+ const newer={doc:note('später'),saved:3};
+ const records=[false,{key:4},{key:'test:1',versions:[
+  null,{saved:0,doc:{id:'2'}},valid,{doc:note('kaputt'),saved:4},newer,{...valid,saved:Infinity}
+ ]},{key:'test:3',versions:'broken'}];
+ const before=structuredClone(records);
+ const result=recoveryList(records,'test:',doc=>{
+  if(doc.data.text==='kaputt')throw Error('invalid project');
+ });
+ assert.equal(result.skipped,5);
+ assert.equal(result.records.length,2);
+ assert.deepEqual(result.versions,[newer,valid]);
+ assert.deepEqual(records,before);
 });

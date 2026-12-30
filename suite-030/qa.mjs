@@ -460,6 +460,73 @@ try{
  await home();await click('Notizbuch – Wiederhergestellt');
  assert.equal(await label('Inhalt').inputValue(),'Geänderter Entwurf');
  console.log('PASS repeated quota exceptions, edits and retry after recovery');
+ phase='Optional recovery points';
+ const preference=page.getByRole('checkbox',{name:'Automatische Wiederherstellungspunkte für alle sechs Module'});
+ const recoveryMenu=async()=>{
+  await click('Datei');await click('Wiederherstellung');
+  await preference.waitFor();
+ };
+ const recoveryValues=async()=>page.evaluate(async()=>{
+  const db=await new Promise((ok,fail)=>{
+   const open=indexedDB.open('alpineoffice');
+   open.onsuccess=()=>ok(open.result);open.onerror=()=>fail(open.error);
+  });
+  const read=store=>new Promise((ok,fail)=>{
+   const req=db.transaction(store).objectStore(store).getAll();
+   req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
+  });
+  try{
+   const notes=docs=>docs.filter(d=>d?.kind==='notes').map(d=>d.data.pages[0].text);
+   const current=notes(await read('documents'));
+   const history=notes((await read('settings')).flatMap(s=>s?.versions?.map(v=>v.doc)??[]));
+   return {current,history};
+  }finally{db.close();}
+ });
+ await recoveryMenu();
+ assert.ok(await preference.isChecked());
+ await preference.uncheck();
+ await page.locator('#modal').getByText(/Ausgeschaltet/).waitFor();
+ const previous=(await recoveryValues()).history;
+ await start('Notes');
+ await label('Inhalt').fill('Nur aktuelles Projekt');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await recoveryMenu();
+ assert.equal(await preference.isChecked(),false);
+ const disabled=await recoveryValues();
+ assert.ok(disabled.current.includes('Nur aktuelles Projekt'));
+ assert.deepEqual(disabled.history,previous);
+ await click('Dialog schließen');
+ await click('Sicherungsstand');
+ await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ assert.ok((await recoveryValues()).history.includes('Nur aktuelles Projekt'));
+ await click('Wiederherstellung');
+ await preference.check();
+ await page.locator('#modal').getByText('Eingeschaltet.',{exact:true}).waitFor();
+ await click('Dialog schließen');
+ await label('Inhalt').fill('Mit automatischem Stand');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ assert.ok((await recoveryValues()).history.includes('Mit automatischem Stand'));
+ console.log('PASS optional recovery points, independent document save and manual backup');
+ phase='Corrupt recovery entry';
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const open=indexedDB.open('alpineoffice');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result;
+   const tx=db.transaction('settings','readwrite');
+   const key='writer-recovery:broken';
+   tx.objectStore('settings').put({key,versions:[null,{saved:Date.now(),doc:{id:'broken',kind:'notes',title:'Unlesbar',data:null}}]},key);
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await recoveryMenu();
+ assert.match(await page.locator('#modal [role=alert]').innerText(),/übersprungen \(2\)/);
+ assert.equal(await page.locator('#modal').getByText('Unlesbar').count(),0);
+ await page.locator('#modal').getByText('Als Kopie öffnen',{exact:true}).first().click();
+ await label('Inhalt').waitFor();
+ assert.equal(await label('Inhalt').inputValue(),'Mit automatischem Stand');
+ console.log('PASS invalid recovery entries skipped and latest valid copy opened');
  phase='Writer import';
  for(const name of ['input.docx','input.odt']){
   await open(name);

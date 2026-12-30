@@ -130,6 +130,18 @@ try{
  assert.equal(expected.filter(d=>d.kind!=='pdf').length,5);
  assert.deepEqual(fresh.map(doc=>doc.id).sort(),expected.map(doc=>doc.id).sort());
  for(const entry of initialRecovery)assert.deepEqual(backups.find(item=>item.key===entry.key),entry);
+ // The new reader must list both generations before switching back.
+ const click=name=>page.getByRole('button',{name,exact:true}).first().click();
+ await click('Datei');await click('Wiederherstellung');
+ const modal=page.locator('#modal');
+ await modal.getByRole('checkbox',{name:/Automatische Wiederherstellungspunkte/}).waitFor();
+ assert.equal(await modal.locator('[role=alert]').count(),0);
+ assert.equal(await modal.getByRole('button',{name:'Als Kopie öffnen'}).count(),
+  backups.reduce((count,row)=>count+row.versions.length,0));
+ await modal.getByRole('checkbox',{name:/Automatische Wiederherstellungspunkte/}).uncheck();
+ await modal.getByText(/Ausgeschaltet/).waitFor();
+ await click('Dialog schließen');
+ console.log('PASS recovery list includes both generations, preference changed before rollback');
  await switchBuild(previous);
  assert.deepEqual(await records(),both);
  assert.deepEqual(await records('settings'),backups);

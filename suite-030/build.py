@@ -45,6 +45,13 @@ if hashlib.sha256(previous.encode()).hexdigest()!='3c567f30f6ef4d90194b751583588
     raise ValueError('Review recovery storage compatibility')
 patch(previous,'function alpQueueRecovery(doc,force=false){queueRecovery(J,alpRecoveryClock,alpRecoveryPrefix,Z,doc,force)}\n')
 patch('alpQueueRecovery(n,true);Z("Sicherungsstand angefordert. Öffne Wiederherstellung zur Kontrolle.")','alpQueueRecovery(n,true)')
+patch('const records=(await S(J,"settings","readonly",x=>x.getAll())).filter(x=>x?.key?.startsWith(alpRecoveryPrefix)&&Array.isArray(x.versions));const versions=records.flatMap(x=>x.versions.map(v=>({...v,key:x.key}))).sort((a,b)=>b.saved-a.saved);',
+      'const {records,versions,skipped}=recoveryList(await S(J,"settings","readonly",x=>x.getAll()),alpRecoveryPrefix,Yn);')
+patch('versions.length?null:e("p",{},"Noch keine Wiederherstellungspunkte vorhanden.")',
+      'skipped?e("p",{role:"alert"},"Ungültige Sicherungseinträge übersprungen ("+skipped+"). Gespeicherte Daten blieben unverändert."):null,versions.length?null:e("p",{},"Keine lesbaren Wiederherstellungspunkte vorhanden.")')
+patch('Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},', 'const preference=await recoveryPreference(J,S,alpRecoveryClock);Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},preference,')
+patch('Der aktuelle Dokumentstand wird unabhängig davon automatisch gespeichert.', 'Die Einstellung gilt in diesem Browser. Das aktuelle Projekt wird weiterhin lokal gespeichert. Manuelle Sicherungen bleiben möglich.')
+patch('Alle automatischen Wiederherstellungspunkte löschen?', 'Alle automatischen und manuellen Wiederherstellungspunkte löschen?')
 patch('Bis zu drei Writer-Sicherungen (je 4 MB)','Bis zu drei Projektstände (je 4 Millionen Zeichen)')
 patch('xlsx`,Xn)', 'xlsx,.pptx,.ods`,Xn)')
 patch('||`Import`;if(/\\.pdf$/i.test(t.name))', '||`Import`;if(/\\.pptx$/i.test(t.name))return editPresentation030(t);if(/\\.ods$/i.test(t.name))return openOds(t,n,Q);if(/\\.pdf$/i.test(t.name))')
@@ -91,7 +98,7 @@ patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
 patch('e(`nav`,{class:`ribbon-tabs`,"aria-label":h(`Menüband`)})', 'e(`div`,{class:`ribbon-tabs`,role:"toolbar","aria-label":h(`Menüband`)})')
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
-code='import {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

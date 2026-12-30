@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Gemeinsame Wiederherstellung
+
+Die bisher eingeschalteten automatischen Wiederherstellungspunkte lassen sich jetzt für alle sechs Module zusammen deaktivieren. Die Einstellung und das Schreiben der automatisch erzeugten Stände nutzen denselben IndexedDB-Speicher. Eine Transaktion prüft die Einstellung unmittelbar vor dem Anlegen eines Stands. Die lokale Speicherung des aktuellen Projekts bleibt davon unabhängig.
+
+In Chromium blieb die Einstellung nach Neuladen erhalten. Der Test verglich den Verlauf vor und nach einer Bearbeitung mit ausgeschalteter Automatik, erstellte einen manuellen Stand und prüfte nach dem Einschalten die nächste automatische Sicherung. Ein leerer Eintrag und ein Projekt mit ungültigen Daten verhinderten das Öffnen des neuesten gültigen Stands als Kopie nicht. Der Dialog meldete beide Fehler. Eine Inhaltsprüfsumme für die integrierten Wiederherstellungspunkte fehlt weiterhin.
+
 ### Portable und automatische Sicherungen in AlpineWriter
 
 Ältere portable Dateien aus dem Labor enthalten Prüfsummen für beide Dokumentstände, aber keine für ihren Namen. Neue Dateien ergänzen die Kopfprüfsumme bei gleichem ALPINEWB1-Aufbau. Der Chromium-Test verändert nacheinander den Namen, den Prüfsummenschlüssel und jeweils ein Byte in beiden Dokumenten. Anschließend muss die Arbeitskopie bytegleich exportierbar sein. Python prüft die Prüfsummen unabhängig. Namen, die der frühere Leser zurückweist, erhalten beim Export einen neutralen Ersatz. Die Sicherung ist weder signiert noch verschlüsselt.
