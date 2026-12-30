@@ -71,3 +71,41 @@ for(const name of [...included.keys()].sort()){
 assert.ok(included.has('ieee754')&&included.has('node-forge'));
 await copyFile(resolve(here,'node_modules/ieee754/LICENSE'),resolve(output,'ieee754-license.txt'));
 await writeFile(resolve(output,'signature-notices.txt'),notices.join('\n\n')+'\n');
+
+// The archived fontkit bundle lost upstream comments during bundling. Only
+// attach notices to a build reproduced from the exact npm lockfile inputs.
+const fontEntry=await readFile(resolve(original,'fontkit-0200-entry.js'),'utf8');
+const fontBundle=await build({
+ absWorkingDir:here,bundle:true,platform:'browser',format:'esm',write:false,
+ stdin:{contents:fontEntry,sourcefile:'fontkit-0200-entry.js',resolveDir:here}
+});
+const archived=await readFile(resolve(output,'fontkit-0200.js'),'utf8');
+const normalized=archived.replaceAll('pdf-local-tools/node_modules/','node_modules/')
+ .replace('// pdf-local-tools/fontkit-0200-entry.js','// fontkit-0200-entry.js');
+assert.ok(normalized===fontBundle.outputFiles[0].text,'Review changed fontkit bundle and licensing');
+const npmText=path=>readFile(resolve(here,'node_modules',path),'utf8');
+const font=JSON.parse(await npmText('@pdf-lib/fontkit/package.json'));
+assert.equal(font.version,'1.1.1');
+assert.equal(font.license,'MIT');
+const source=await npmText('@pdf-lib/fontkit/dist/fontkit.es.js');
+const joyent=source.match(/  \/\/ Copyright Joyent[^\n]*(?:\n  \/\/[^\n]*)+/)?.[0].replace(/^  \/\/ ?/gm,'');
+assert.ok(joyent?.endsWith('THE SOFTWARE.'));
+const base64=source.match(/\/\*\s+\* base64-arraybuffer[\s\S]*?\*\//)?.[0];
+assert.ok(base64?.includes('2012 Niklas von Hertzen'));
+const google=source.match(/Copyright 2013 Google Inc\.[\s\S]*?limitations under the License\./g);
+assert.equal(google?.length,6);
+assert.equal(new Set(google.map(comment=>comment.replace(/\s+/g,' '))).size,1);
+const apache=await npmText('tesseract.js/LICENSE.md');
+assert.ok(apache.includes('END OF TERMS AND CONDITIONS'));
+const pako=JSON.parse(await npmText('pako/package.json'));
+const mit=await npmText('pako/LICENSE');
+assert.ok(mit.includes('Permission is hereby granted'));
+await writeFile(resolve(output,'fontkit-notices.txt'),[
+ 'AlpineOffice Web — fontkit-0200.js',
+ font.name+' '+font.version+' ('+font.license+')\n'+font.homepage,
+ [font.author,...font.contributors].join('\n'),
+ base64,mit.slice(mit.indexOf('Permission is hereby granted')),
+ 'string_decoder',joyent,
+ 'Brotli',google[0],apache,
+ 'pako '+pako.version,mit,await npmText('pako/lib/zlib/README')
+].join('\n\n')+'\n');

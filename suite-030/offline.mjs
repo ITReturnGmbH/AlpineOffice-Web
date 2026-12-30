@@ -21,13 +21,17 @@ try{
  });
  assert.ok(count>300);
  await ctx.setOffline(true);
- const [signatureNotices,bsd]=await page.evaluate(()=>Promise.all(
-  ['signature-notices.txt','ieee754-license.txt'].map(async name=>{
+ const [signatureNotices,bsd,fontNotices]=await page.evaluate(()=>Promise.all(
+  ['signature-notices.txt','ieee754-license.txt','fontkit-notices.txt'].map(async name=>{
    const response=await fetch('./assets/pdf-tools/'+name);
    if(!response.ok)throw Error('Missing '+name);
    return response.text();
   })
  ));
+ for(const text of ['@pdf-lib/fontkit 1.1.1','Andrew Dillon','Devon Govett','Niklas von Hertzen',
+                    'Copyright Joyent','2013 Google Inc.','END OF TERMS AND CONDITIONS','Jean-loup Gailly'])
+  assert.ok(fontNotices.includes(text),text);
+ console.log('PASS offline fontkit and bundled component notices');
  assert.match(bsd,/Fair Oaks Labs/);
  assert.ok(signatureNotices.includes(bsd));
  for(const text of ['Digital Bazaar','Jean-loup Gailly and Mark Adler','Copyright (c) Microsoft Corporation',

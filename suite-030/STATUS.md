@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Offline-Hinweise zur PDF-Schriftbibliothek
+
+Der [Bündelvergleich](LICENSE-REVIEW.md#pdf-schriftbibliothek) bestätigte den unveränderten Stand und wies eine abweichende Testkopie ab. Im lokalen Offline-Test standen die Lizenzhinweise nach der Installation zur Verfügung. Chromium speicherte eine Notiz, erzeugte ein Folien-PDF mit lokaler Schrift und erkannte fünf Testwörter in fünf Sprachen. Die Offline-Prüfung deckt weder alle Browser noch den realen Pages-Server ab.
+
 ### Bildposition und Größe in Slides
 
 In Chromium wechselte das Bild von rechts nach links. Rücknahme und Wiederholen stellten 100 und 75 Prozent wieder her. Nach erneutem Öffnen zeigte der Editor die gewählten 50 Prozent links vom Text, ebenso die Präsentation und HTML. python-pptx und Poppler bestätigten die neue Position, das unveränderte Seitenverhältnis und den Abstand zum Text. Das 480 × 240 Pixel große Bild blieb in PPTX mit Alternativtext erhalten. Im PDF ergab sich ein Bildrechteck von 184 × 92 Punkten. Freies Ziehen nativer Bilder und mehrere Bilder pro Folie bleiben offen.

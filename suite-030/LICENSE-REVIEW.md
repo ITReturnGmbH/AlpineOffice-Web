@@ -15,7 +15,7 @@ Der lokale Probelauf erfasste 88 Installationen einschließlich Mehrfachinstalla
 | PDF.js 5.6.205, Tesseract.js 5.1.1 | Apache-2.0 | Bytegleiche Lizenztexte. Sprachdateien separat gegen die Modellquellen geprüft. Abschließende NOTICE-Prüfung offen. |
 | PptxGenJS 3.12.0, flag-icons 7.3.2 | MIT | Bytegleiche Texte im Build. Weitere Inhalte der Bündel getrennt prüfen. |
 | qpdf-WASM-Wrapper 0.1.0 | MIT | Lizenz und THIRD_PARTY_LICENSES bytegleich. Die enthaltenen Bibliotheken einzeln zuordnen. |
-| @pdf-lib/fontkit 1.1.1 | MIT | Kein eigenständiger Text im Paketstamm gefunden. Fontkit und ausgelieferte Schriftdateien einzeln prüfen. |
+| @pdf-lib/fontkit 1.1.1 | MIT | Bündel reproduziert und enthaltene Hinweise ergänzt. Weitere eingebettete Komponenten und Schriften einzeln prüfen. |
 | node-forge 1.7.0 | BSD-3-Clause oder GPL-2.0 | Bytegleiche Lizenzdatei. Gewählte Lizenz und Pflichten dokumentieren. |
 | Hyphen 1.14.1 | ISC | ISC-Text und Browsermodul geprüft. Hinweise für beide Trennmuster ergänzt. |
 
@@ -34,6 +34,14 @@ Für die Prüfung das npm-Archiv und beide TeX-Dateien aus dem verlinkten Commit
 2. Pakettexte und Urheberhinweise abgleichen. Für jede Lizenz die zutreffenden Pflichten erfüllen, Quellen bereitstellen und die bereitgestellten Links aus einem unabhängigen Browser prüfen.
 3. Verbleibende Funde ohne erkannten Text zuordnen. Darunter sind im Probelauf auch isarray, tr46, https, undici-types und das plattformspezifische esbuild-Paket. Die Verwendung im Browser separat nachweisen.
 4. Die Versions- und Sicherheitsprüfung einschließlich der älteren Binärdateien getrennt dokumentieren. Abschließende Belege und Prüfsummen langfristig zusammen mit dem freigegebenen Artefakt sichern.
+
+## PDF-Schriftbibliothek
+
+Der Entwicklungsbuild reproduziert `assets/pdf-tools/fontkit-0200.js` aus dem archivierten Einstieg und den gesperrten npm-Paketen mit esbuild. Nach Angleichung der von esbuild erzeugten Verzeichnispfade stimmen die Inhalte überein. Das unveränderte Archivmodul hat die SHA-256-Prüfsumme `e6d1edb87355542518357553f78beda8916c5c65cce231c144a635870991ef28`. Ein zusätzlicher Kommentar in einer separaten Testkopie stoppte den Build.
+
+Die [Paketfassung 1.1.1](https://registry.npmjs.org/@pdf-lib/fontkit/-/fontkit-1.1.1.tgz) benennt Andrew Dillon und Devon Govett und gibt MIT an. Die Metadaten enthalten keine eigene Copyright-Zeile. Der Build übernimmt die Namensangaben und den MIT-Erlaubnistext aus der mitgelieferten pako-Lizenz. Aus `dist/fontkit.es.js` übernimmt er auch die beim Bündeln entfernten Hinweise von Niklas von Hertzen, Joyent und Google. Die sechs gleichlautenden Google-Hinweise werden einmal ausgegeben. Der vollständige Apache-2.0-Text stammt aus der lokalen Tesseract-Installation. Die Datei enthält zusätzlich die pako-Lizenz und den zlib-Hinweis.
+
+`node offline.mjs` prüft den Zugriff auf `assets/pdf-tools/fontkit-notices.txt` ohne Netzwerk. Das reproduzierte npm-Modul ist selbst ein Bündel. Die Zuordnung weiterer Bestandteile ohne eingebettete Lizenzkommentare und mögliche zusätzliche NOTICE-Pflichten sind offen.
 
 ## Lizenztexte für die PDF-Signaturmodule
 
