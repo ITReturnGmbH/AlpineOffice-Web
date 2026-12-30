@@ -279,7 +279,7 @@ jobs:
           node --check site/dist/assets/alpinepdf-0211.js
           node --check site/dist/assets/pdf-pro-0211.js
           node --check site/dist/sw.js
-      - name: Add desktop launch, Writer guides and professional PDF workflows
+      - name: Add Writer guides and professional PDF workflows
         run: |
           python3 release-assets/apply-0212.py site/dist release-assets
           node --check site/dist/assets/index-*-0212.js
@@ -324,86 +324,14 @@ jobs:
           path: site/dist
           retention-days: 7
           if-no-files-found: error
-  windows:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: verified-web-0212
-          path: release-assets/desktop-0212/dist
-      - name: Build Windows x64 installer
-        working-directory: release-assets/desktop-0212
-        shell: pwsh
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          python prepare-icons.py
-          npm install --save-dev --save-exact electron@latest electron-builder@26.0.12 playwright-core@latest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npx electron-builder --win nsis --x64 --publish never --config.directories.output=desktop-output
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path desktop-output/AlpineOffice-Setup-0.2.12.exe)) { throw "Installer fehlt" }
-      - name: Install, validate file associations and double-click import, uninstall
-        working-directory: release-assets/desktop-0212
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          New-Item 'HKCU:\Software\Classes\.acalc' -Force | Out-Null
-          Set-Item 'HKCU:\Software\Classes\.acalc' 'AlpineQA.Existing'
-          $install = Start-Process (Resolve-Path 'desktop-output/AlpineOffice-Setup-0.2.12.exe') -ArgumentList '/S' -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter AlpineOffice.exe -Recurse -File | Select-Object -First 1
-          if (!$exe) { throw "AlpineOffice.exe fehlt" }
-          foreach ($kind in @('Writer','Calc','Slides','Notes','PDF','Draw')) {
-            $ext = '.a' + $kind.ToLowerInvariant()
-            $prog = "AlpineOffice.$kind"
-            $key = Get-Item "HKCU:\Software\Classes\$prog\DefaultIcon"
-            $icon = $key.GetValue('').Split(',')[0]
-            if (!(Test-Path $icon)) { throw "Icon fehlt: $kind" }
-            $command = (Get-Item "HKCU:\Software\Classes\$prog\shell\open\command").GetValue('')
-            if (!$command.Contains($exe.FullName) -or !$command.Contains('"%1"')) { throw "Öffnen-Befehl fehlt: $kind" }
-            if ((Get-Item "HKCU:\Software\Classes\$ext\OpenWithProgids").GetValueNames() -notcontains $prog) { throw "Dateizuordnung fehlt: $kind" }
-          }
-          if ((Get-Item 'HKCU:\Software\Classes\.acalc').GetValue('') -ne 'AlpineQA.Existing') { throw 'Bestehende Standardzuordnung überschrieben' }
-          node qa-desktop.cjs $exe.FullName
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $uninstaller = Get-ChildItem $exe.DirectoryName -Filter 'Uninstall*.exe' | Select-Object -First 1
-          if (!$uninstaller) { throw 'Uninstaller fehlt' }
-          $uninstall = Start-Process $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
-          if ($uninstall.ExitCode -ne 0) { throw 'Uninstaller fehlgeschlagen' }
-          if (Test-Path 'HKCU:\Software\Classes\AlpineOffice.Writer') { throw 'Dateizuordnung nicht entfernt' }
-          if ((Get-Item 'HKCU:\Software\Classes\.acalc').GetValue('') -ne 'AlpineQA.Existing') { throw 'Fremde Dateizuordnung entfernt' }
-          Write-Host 'QA PASS Windows install, six file icons, associations, existing default and uninstall'
-          $hash = (Get-FileHash desktop-output/AlpineOffice-Setup-0.2.12.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  AlpineOffice-Setup-0.2.12.exe" | Set-Content -Encoding ascii desktop-output/SHA256.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer-0212
-          path: |
-            release-assets/desktop-0212/desktop-output/AlpineOffice-Setup-0.2.12.exe
-            release-assets/desktop-0212/desktop-output/SHA256.txt
-          if-no-files-found: error
-          retention-days: 14
   assemble:
-    needs: [build, windows]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: verified-web-0212
           path: site/dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-installer-0212
-          path: site/dist/downloads
-      - run: |
-          cd site/dist/downloads
-          sha256sum --check SHA256.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
