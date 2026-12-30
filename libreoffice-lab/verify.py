@@ -137,3 +137,11 @@ assert (p/'autosave-original.odt').read_bytes()==(p/'autosave-restored.odt').rea
 with ZipFile(p/'autosave-restored.odt') as z:
  assert 'Auto-Sicherung mit äöü' in ''.join(ET.fromstring(z.read('content.xml')).itertext())
 print('PASS independent exact opt-in local autosave recovery')
+
+with ZipFile(p/'native-caret.docx') as z:
+ root=ET.fromstring(z.read('word/document.xml'))
+ text=''.join(x.text or '' for x in next(root.iter(w+'p')).iter(w+'t'))
+ assert text.count('CursorProbe')==1,text
+ assert text.replace('CursorProbe','')=='AlpineOffice Test',text
+ assert len(list(root.iter(w+'tbl')))==1,'Native caret insertion lost table'
+print('PASS independent cursor-position insertion preserves text and table')

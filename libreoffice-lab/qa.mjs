@@ -84,6 +84,28 @@ try{
   await download('DOCX','native-literal.docx');console.log('PASS native literal replacement in later paragraph');
  }catch(e){failures.push('Native literal: '+e.message);console.error('FAIL '+failures.at(-1));}
  await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // On-page single click opens a native point-insertion field rather than
+ // replacing a complete word. Export is independently inspected in verify.py.
+ try{
+  const xy=await page.locator('#canvas').evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const dark=(x,y)=>{const k=(y*w+x)*4;return data[k]<100&&data[k+1]<100&&data[k+2]<100&&data[k+3]>200};
+   for(let y=10;y<h;y++){let first=-1,n=0;for(let x=10;x<w-10;x++)if(dark(x,y)){n++;if(first<0)first=x;}
+    if(n>=4)return {x:(first+8)*r.width/w,y:y*r.height/h};}
+   throw Error('No editable page text pixels');
+  });
+  await page.locator('#canvas').click({position:xy});
+  await page.locator('#caret-edit').waitFor({state:'visible'});
+  assert.equal(await page.locator('#caret-marker').isVisible(),true);
+  await page.locator('#caret-text').fill('CursorProbe');
+  await page.getByRole('button',{name:'Einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
+  await download('DOCX','native-caret.docx');
+  console.log('PASS native point insertion by page click and verified DOCX export');
+ }catch(e){failures.push('Native page cursor: '+e.message);console.error('FAIL '+failures.at(-1));}
+ if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  // Locate the first rendered text line from the actual canvas pixels, then double click.
  try{
   const xy=await page.locator('#canvas').evaluate(c=>{

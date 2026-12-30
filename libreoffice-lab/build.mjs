@@ -27,6 +27,27 @@ const bridge=`alpineSelectAt(page,fx,fy){
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
+alpineCaretInsert(page,fx,fy,inserted){
+ try{
+  if(this.getDocumentType()!=="writer"||typeof inserted!=="string"||!inserted||inserted.length>500||
+     [9,10,13].some(code=>inserted.includes(String.fromCharCode(code))))
+     return {success:false,error:"Unsupported caret insertion"};
+  const hit=this.alpineSelectAt(page,fx,fy);
+  if(!hit.success||!hit.data?.text)return {success:false,error:"No editable word at cursor position"};
+  const l=this.lok,p=this.docPtr;
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
+   return {success:false,error:"Page rectangle unavailable"};
+  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
+  l.resetSelection(p);
+  l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
+  l.flushCallbacks(p);
+  if(!l.paste(p,"text/plain;charset=utf-8",inserted))
+   return {success:false,error:"Native insertion rejected"};
+  l.flushCallbacks(p);
+  return {success:true,data:{anchor:hit.data.text}};
+ }catch(e){return {success:false,error:"Native caret insertion: "+String(e)}}
+}
 alpineReplaceAt(page,fx,fy,expected,replacement){
  const r=this.alpineSelectAt(page,fx,fy);
  if(!r.success||r.data.text!==expected)return {success:false,error:"Native point selection no longer matches"};
