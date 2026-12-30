@@ -83,6 +83,76 @@ async function speakerNotes(zip,read,slidePath,used){
  return {path,xml,runs,dirty:false};
 }
 
+// Protect calculated fields and text in locked shapes or groups. Resolve
+// locks once per object, even for shapes containing thousands of text runs.
+export function editableRuns030(xml){
+ const locked=new WeakSet();
+ for(const kind of ['spLocks','graphicFrameLocks','grpSpLocks']){
+  for(const lock of xml.getElementsByTagNameNS(drawing,kind)){
+   if(!['noTextEdit','noSelect'].some(k=>['1','true'].includes(lock.getAttribute(k))))continue;
+   for(let p=lock.parentElement;p;p=p.parentElement){
+    if(p.namespaceURI===presentation&&['sp','graphicFrame','grpSp'].includes(p.localName)){
+     locked.add(p);break;
+    }
+   }
+  }
+ }
+ const texts=xml.getElementsByTagNameNS(drawing,'t');
+ if(texts.length>5000)throw Error('Mehr als 5000 Textabschnitte.');
+ return Array.from(texts).filter(node=>{
+  const run=node.parentElement;
+  if(run?.namespaceURI!==drawing||run.localName!=='r')return false;
+  for(let parent=run.parentElement;parent;parent=parent.parentElement){
+   if(locked.has(parent))return false;
+  }
+  return true;
+ });
+}
+
+function formatRun(node,input,index,changed){
+ const run=node.parentElement;
+ const details=document.createElement('details'),summary=document.createElement('summary');
+ details.className='pptx-text-style';
+ summary.textContent='Schrift für Text '+index;
+ details.append(summary);
+ let props=first(run,drawing,'rPr');
+ const preview=()=>{
+  const enabled=key=>['1','true'].includes(props?.getAttribute(key));
+  input.style.fontWeight=enabled('b')?'bold':'';
+  input.style.fontStyle=enabled('i')?'italic':'';
+  input.style.textDecoration=props?.hasAttribute('u')&&props.getAttribute('u')!=='none'?'underline':'';
+ };
+ preview();
+ details.ontoggle=()=>{
+  if(!details.open||details.childElementCount>1)return;
+  const panel=document.createElement('div');
+  for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen']]){
+   const label=document.createElement('label'),select=document.createElement('select');
+   label.textContent=name;label.append(select);panel.append(label);
+   select.setAttribute('aria-label',name+' für Text '+index);
+   const current=props?.getAttribute(key);
+   const on=key==='u'?'sng':'1',off=key==='u'?'none':'0';
+   select.add(new Option('Geerbt',''));
+   select.add(new Option('Ein',on));select.add(new Option('Aus',off));
+   const value=key==='u'?current:current==='true'?'1':current==='false'?'0':current;
+   if(value&&value!==on&&value!==off)select.add(new Option('Originalstil',value));
+   select.value=value??'';
+   select.onchange=()=>{
+    if(!props){
+     props=node.ownerDocument.createElementNS(drawing,'a:rPr');
+     run.insertBefore(props,node);
+    }
+    if(select.value)props.setAttribute(key,select.value);
+    else props.removeAttribute(key);
+    if(!props.attributes.length&&!props.childNodes.length){props.remove();props=null;}
+    preview();changed();
+   };
+  }
+  details.append(panel);
+ };
+ return details;
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'ppt/presentation.xml');
@@ -110,7 +180,7 @@ export async function editPresentation030(file){
   if(usedPaths.has(path))throw Error('Doppelte Folienverweise werden nicht unterstützt.');
   usedPaths.add(path);
   const xml=await read(path);
-  const runs=Array.from(xml.getElementsByTagNameNS(drawing,'t'));
+  const runs=editableRuns030(xml);
   const notes=await speakerNotes(zip,read,path,usedPaths);
   if((total+=runs.length+(notes?.runs.length??0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
   slides.push({id,path,xml,runs,notes,dirty:false});
@@ -124,7 +194,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Textabschnitte und vorhandene Sprechernotizen im Originalformat. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie vorhandene Sprechernotizen bearbeiten. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -173,6 +243,9 @@ export async function editPresentation030(file){
      status.textContent='Ungesicherte Änderung';
     };
     label.append(input);fields.append(label);
+    if(part===slide)fields.append(formatRun(node,input,i+1,()=>{
+     slide.dirty=true;status.textContent='Ungesicherte Schriftänderung';
+    }));
    });
   }
   editRuns(slide,'Text');
@@ -190,7 +263,7 @@ export async function editPresentation030(file){
    for(const {path,xml,dirty} of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
     if(!dirty)continue;
     const source=new XMLSerializer().serializeToString(xml);
-    parseXml(source);zip.file(path,source);
+    parseXml(source);zip.file(path,source,{createFolders:false});
    }
    // Keep slide IDs and relationship targets together. Moving an existing
    // element changes the show order without renaming any media or slide parts.
@@ -198,8 +271,8 @@ export async function editPresentation030(file){
     for(const slide of slides)list.appendChild(slide.id);
     const source=new XMLSerializer().serializeToString(manifest);
     parseXml(source);
-    zip.file('ppt/presentation.xml',source);
-   }else zip.file('ppt/presentation.xml',originalOrder);
+    zip.file('ppt/presentation.xml',source,{createFolders:false});
+   }else zip.file('ppt/presentation.xml',originalOrder,{createFolders:false});
    download(file.name.replace(/\.pptx$/i,'-Kopie.pptx'),await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'}));
    status.textContent='Download angefordert. Bitte die Kopie vor dem Schließen prüfen.';
   }catch(error){status.textContent=error.message;}

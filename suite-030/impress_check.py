@@ -19,8 +19,23 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
     env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'pdf', '--outdir', target,
-                    *(results / (key+'.pptx') for key in expected), results/'notes-copy.pptx'],
+                    *(results / (key+'.pptx') for key in expected), results/'notes-copy.pptx',
+                    results/'styled.pptx', results/'styled-off.pptx'],
                    check=True, timeout=240, env=env)
+    for key,styled in [('styled',True),('styled-off',False)]:
+        with pymupdf.open(target / (key+'.pdf')) as pdf:
+            page = pdf[0]
+            spans = [s for block in page.get_text('dict')['blocks']
+                     for line in block.get('lines',[]) for s in line['spans']]
+            assert ''.join(s['text'] for s in spans) == 'Alpen & Täler'
+            for span in spans:
+                assert bool(span['flags'] & pymupdf.TEXT_FONT_BOLD) == styled
+                assert bool(span['flags'] & pymupdf.TEXT_FONT_ITALIC) == styled
+            baseline = spans[0]['origin'][1]
+            underline = any(d['type']=='s' and d['rect'].width>100 and d['rect'].height<1
+                            and abs(d['rect'].y0-baseline)<10 for d in page.get_drawings())
+            assert underline == styled
+            print('PASS Impress rendered bold, italic and underline state', key)
     for key, geometry in expected.items():
         with pymupdf.open(target / (key+'.pdf')) as pdf:
             assert len(pdf) == 2

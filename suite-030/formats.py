@@ -261,6 +261,18 @@ elif argv[1]=='verify':
     def geometry(page):
         return [(s.left,s.top,s.width,s.height) for s in page.shapes]
     assert geometry(a)==geometry(deck.slides[0])
+    for file,flags in [('styled.pptx',(True,True,True)),('styled-off.pptx',(False,None,False))]:
+        styled=Presentation(root/file)
+        title=styled.slides[0].shapes.title
+        assert title.text=='Alpen & Täler' and geometry(styled.slides[0])==geometry(a)
+        font=title.text_frame.paragraphs[0].runs[0].font
+        assert (font.bold,font.italic,font.underline)==flags
+        with ZipFile(root/'input.pptx') as source, ZipFile(root/file) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for entry in source.namelist():
+                if entry!='ppt/slides/slide1.xml':
+                    assert output.read(entry)==source.read(entry),entry
+    print('PASS PPTX character properties, inheritance, geometry and unchanged package parts')
     positioned=Presentation(root/'position.pptx')
     changed=geometry(positioned.slides[0])
     original=geometry(a)

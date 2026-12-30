@@ -217,7 +217,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folien sortieren|Vorhanden, natives Projekt|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Texte frei positionieren|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Schriftformatierung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Schriftformatierung|Fett, Kursiv, Unterstreichung und Vererbung in PPTX sowie Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder einfügen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder skalieren|PPTX proportional mit Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder verschieben|PPTX mit Maus, Tasten und Koordinaten geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|

@@ -99,3 +99,7 @@ body:has(#retry-save:not([hidden])) #notice:not(:empty) {
    from the scroller. Keep keyboard targets and their 44px touch height
    at normal scale. Only the tool groups below the tabs may auto-fit. */
 .suite-writer .writer-ribbon-tabs > .ribbon-tabs > button { zoom: 1 }
+.pptx-text-style summary {cursor:pointer;padding:.35rem 0;font-weight:600}
+.pptx-text-style summary:focus-visible {outline:3px solid Highlight;outline-offset:2px}
+.pptx-text-style > div {display:flex;flex-wrap:wrap;gap:.75rem}
+.pptx-text-style select {font:inherit;min-height:44px;background:Canvas;color:CanvasText;border:1px solid #879bb7;border-radius:6px;padding:.3rem}

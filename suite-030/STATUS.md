@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Direkte Schriftformatierung in PPTX
+
+Der Test in Chromium setzt Fett, Kursiv und Unterstrichen für den Titel, verschiebt die Folie und prüft nach erneutem Öffnen die Eigenschaften. Eine zweite Kopie schaltet Fett und Unterstrichen aus und lässt Kursiv erben. Der erste Dateivergleich zeigte zwei zusätzliche ZIP-Verzeichniseinträge. Der Export erzeugt sie jetzt nicht mehr. python-pptx bestätigt die drei Eigenschaften und die Objektgeometrie. Die Kopien haben jeweils dieselben Einträge wie die Vorlage. Nur der Inhalt der ersten Folien-XML unterscheidet sich. Impress bestätigte die Schriftmerkmale und die Unterstreichung im PDF. Berechnete Felder und gesperrte Formen sind von der Bearbeitung ausgenommen. Freie Textauswahl und vollständige Vorlagenvorschau bleiben offen.
+
 ### Suche in Tabellen und direkte Eingabe auf leeren Seiten
 
 Der [Writer-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52807278005) und die [Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52807277711) für 6600d1d bestanden. Der Klick auf eine leere Seite im LibreOffice-Labor fokussiert das Eingabefeld sofort. Der Test prüft einen einzelnen Absatz und einen Text mit leerer Zwischenzeile, beide Exporte als ODT und DOCX sowie das bytegenaue Rückgängigmachen. Ein permanenter nativer Cursor bleibt offen.
