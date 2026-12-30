@@ -4,11 +4,19 @@
 
 ## Aktueller Prüfstand
 
+### Lokale Verarbeitung und Browserzugriff
+
+Der Test `node local-data.mjs` startete alle sechs Module in einem frischen Chromium-Profil ohne freigegebene Berechtigungen. Eingaben in Writer, Calc, Slides und Notes lösten keine beobachteten HTTP-Schreibzugriffe oder Anfragen an fremde Server aus. Der synthetische Text erschien weder in URLs noch in den kontrollierten Anfrageköpfen. Nur die beabsichtigte DOCX-Auswahl öffnete den Dateidialog. Der Export enthielt Änderungen, die ausgewählte Quelldatei blieb bytegleich.
+
+Der Test blockiert Service Worker, überwacht Zugriffe auf Datei- und Ordnerauswahl, Zwischenablage, dauerhaften Speicher, Medien und Benachrichtigungen und bricht unerwartete Netzwerkanfragen ab. Er deckt keine bewussten Freigaben, direkten Schreibzugriffe über Dateihandles, weiteren Browser oder alle Funktionen ab.
+
 ### Gemeinsame Sicherung aus mehreren Tabs
 
 Der alte Export las ausschließlich die beim Laden des Tabs gefüllte Projektliste. Nachträglich in anderen Tabs gespeicherte Dokumente konnten fehlen. Die Gesamtsicherung liest jetzt direkt aus IndexedDB. Nach Bestätigung können zusätzlich die noch ungespeicherten Entwürfe des aktuellen Tabs aufgenommen werden. Der Download ist unverschlüsselt. Fremde Sicherungen bleiben auch mit Prüfsumme ein Risiko.
 
 Der Chromium-Test öffnete zuerst die Einstellungen und erstellte anschließend in einem zweiten Tab sechs Projekte. Ein unabhängiger Vergleich mit Node bestätigte die SHA-256-Prüfsumme und den vollständigen Inhalt. Eine geänderte Datei wurde abgelehnt, eine alte Sicherung nach Warnung abgebrochen und die gültige Datei als sechs zusätzliche Kopien übernommen. Die Originaldaten blieben unverändert. Alle 55 Einzeltests bestanden, darunter Ablehnung falscher Reihenfolge, fehlender Dokumente und ungültiger Prüfsummen sowie die getrennte Sicherung ausstehender Schreibvorgänge.
+
+Nach der Rückkehr zu 0.2.13 las die ältere Version offline eine neue Gesamtsicherung und legte zwölf unabhängige Kopien mit identischem Inhalt an. Die älteren Versionen prüfen die neue Prüfsumme nicht. Der Test vergleicht gleichnamige Projekte anhand ihres Inhalts, da zufällig erzeugte IDs die Reihenfolge ändern.
 
 Die [GitHub-Integration der Schrifthinweise und Folienbilder](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832251848) und der [Durchlauf mit aktualisierten Entwicklungsworkflows](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832542230) bestanden.
 

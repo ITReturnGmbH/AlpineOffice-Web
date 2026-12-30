@@ -82,6 +82,8 @@ Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzei
 
 Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.
 
+Mit `node local-data.mjs` lassen sich die sechs Modulstarts und ein lokaler DOCX-Export mit einer synthetischen Datei aus `formats.py generate` prüfen. Der Test läuft ohne Service Worker und ohne vorab erteilte Browserberechtigungen. Er verweigert Anfragen außerhalb des lokalen Testservers und alle HTTP-Methoden außer GET.
+
 ## Gesamtsicherung aller Dokumente
 
 Unter **Einstellungen → Sicherung exportieren** erstellt die Suite nach Bestätigung eine unverschlüsselte JSON-Datei. Sie enthält die lokalen Dokumente aus der gemeinsamen Datenbank. Die Wiederherstellungspunkte, Browser-Einstellungen und der getrennte Laborstand gehören nicht dazu. Die Sicherung kann vertrauliche Daten enthalten. Bewahre sie geschützt auf.

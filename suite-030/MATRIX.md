@@ -362,9 +362,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherheit|HTML-Injection|Text und Bildbeschreibung in HTML geprüft, weitere Kontexte offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Script-Injection|Skripte per CSP in Writer- und Slides-HTML gesperrt, Import und App offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Schutz lokaler Nutzerdaten|Konfliktkopie, Wiederherstellung und Rückkehr geprüft, Geräteabnahme offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Browser-Berechtigungen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Browser-Berechtigungen|Sechs Modulstarts ohne Freigaben, ausgewählte APIs in Chromium überwacht, weitere Abläufe offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Sicherheitsheader|Chromium lokal mit Serverheadern und per Service Worker im Writer-Labor geprüft, Pages offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Zugriff auf lokale Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Zugriff auf lokale Dateien|Eine bewusste DOCX-Auswahl, separater Download, Original bytegleich, direkte Dateihandles offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Geräte|Windows mit Chrome oder Edge|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|macOS mit Safari oder Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|Linux mit einem aktuellen Browser|Chromium, Firefox und WebKit automatisiert, reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
