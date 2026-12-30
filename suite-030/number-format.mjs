@@ -142,7 +142,21 @@ export function plainNumber(value,locale){
  return plainFormats.get(locale).format(value);
 }
 
+// Measure all wrapped cells in a single layout pass, after the sheet is
+// mounted. Read dimensions before setting any height to avoid reflow loops.
+const pendingWrap=new Set();
+function measureWrap(){
+ const cells=[...pendingWrap].filter(el=>el.isConnected&&el.wrap==='soft');
+ pendingWrap.clear();
+ const heights=cells.map(el=>el.scrollHeight+el.offsetHeight-el.clientHeight);
+ cells.forEach((el,i)=>{if(heights[i])el.style.height=heights[i]+'px';});
+}
 export function fitRows(field){
+ if(field.wrap==='soft'){
+  field.style.height='auto';
+  if(!pendingWrap.size)requestAnimationFrame(measureWrap);
+  pendingWrap.add(field);
+ }
  const rows=Math.min(5,field.value.split('\n',5).length);
  if(field.rows!==rows)field.rows=rows;
 }
@@ -163,6 +177,7 @@ const typography={
  weight:['Fett','fontWeight','bold'],
  slant:['Kursiv','fontStyle','italic'],
  underline:['Unterstrichen','textDecoration','underline'],
+ wrap:['Textumbruch','whiteSpace','pre-wrap'],
  align:['Ausrichtung','textAlign','left','center','right'],
  family:['Schriftart','fontFamily','Arial','Georgia','Verdana','monospace','serif','sans-serif'],
  color:['Schriftfarbe','color','#102a43','#164e85','#155838','#822335','#502475'],
@@ -196,6 +211,8 @@ export function changeTypography(sheet,keys,property,value){
 
 function renderTypography(field,properties){
  if(!properties&&!field.dataset?.formatted)return;
+ field.wrap=properties?.wrap?'soft':'off';
+ if(!properties?.wrap)field.style.height='';
  for(const [,css] of Object.values(typography)){
   field.style[css]='';
   if(field.nextElementSibling)field.nextElementSibling.style[css]='';
@@ -224,7 +241,7 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   if(current.size>1)select.add(new Option('Gemischt beibehalten','mixed'));
   select.add(new Option(values.length===1?'Aus':'Standard',''));
   for(const value of values){
-   const names={'#102a43':'Anthrazit','#164e85':'Dunkelblau','#155838':'Dunkelgrün','#822335':'Bordeaux','#502475':'Violett',
+   const names={'pre-wrap':'Automatisch','#102a43':'Anthrazit','#164e85':'Dunkelblau','#155838':'Dunkelgrün','#822335':'Bordeaux','#502475':'Violett',
     '#ffffff':'Weiß','#dbeafe':'Hellblau','#dcfce7':'Hellgrün','#fef3c7':'Hellgelb','#fce7f3':'Rosa','1px solid #475569':'Alle Seiten',
     bold:'Ein',italic:'Ein',underline:'Ein',left:'Links',center:'Zentriert',right:'Rechts',
     monospace:'Nichtproportional',serif:'Mit Serifen','sans-serif':'Ohne Serifen'};

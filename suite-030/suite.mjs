@@ -1,3 +1,4 @@
+import {chartDialog,series} from './charts.js';
 import {noteTools} from './notes.js';
 import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
@@ -443,6 +444,11 @@ function workbookHistory(ctx,view,tool){
   view.showSheet(index);
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
+ }));
+ tools.push(tool('Diagramm aus Auswahl',()=>{
+  const range=activeRange(),sheet=sheets[view.sheetIndex()];
+  const data=series(rectangle(range),key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
+  chartDialog(ctx,data,range,download);
  }));
  const textTool=tool('Zellgestaltung',()=>{
   const range=activeRange(),{left,top,width,height}=rectangle(range);

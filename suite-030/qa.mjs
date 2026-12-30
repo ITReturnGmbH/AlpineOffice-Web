@@ -327,13 +327,14 @@ try{
  await label('Schriftart').selectOption('Georgia');
  await label('Schriftfarbe').selectOption('#164e85');
  await label('Zellhintergrund').selectOption('#fef3c7');
+ await label('Textumbruch').selectOption('pre-wrap');
  await label('Rahmen').selectOption('1px solid #475569');
  await label('Ausrichtung').selectOption('center');
  await click('Gestaltung übernehmen');
  const fontState=address=>label(address).evaluate(el=>[el.style.fontWeight,el.style.fontStyle,el.style.textDecoration,
   el.style.fontSize,el.style.fontFamily,el.style.textAlign,el.nextElementSibling.style.fontWeight,
-  el.style.color,el.style.backgroundColor,el.style.borderTopStyle,el.nextElementSibling.style.borderLeftStyle]);
- const style=['bold','italic','underline','16pt','Georgia','center','bold','rgb(22, 78, 133)','rgb(254, 243, 199)','solid','solid'];
+  el.style.color,el.style.backgroundColor,el.style.borderTopStyle,el.nextElementSibling.style.borderLeftStyle,el.wrap]);
+ const style=['bold','italic','underline','16pt','Georgia','center','bold','rgb(22, 78, 133)','rgb(254, 243, 199)','solid','solid','soft'];
  assert.deepEqual(await fontState('A1'),style);
  assert.deepEqual(await fontState('B1'),style);
  assert.equal(await label('B1').inputValue(),'3');
@@ -383,7 +384,37 @@ try{
  await page.locator('.calc-stage button').last().click();
  assert.equal((await fontState('F9'))[5],'left');
  assert.equal(await label('F9').inputValue(),'');
+ const wrapped='Langer Inhalt mit genügend Wörtern für mehrere Zeilen';
+ await label('F9').fill(wrapped);
+ await click('Format');await click('Zellgestaltung');
+ await label('Textumbruch').selectOption('pre-wrap');await click('Gestaltung übernehmen');
+ await page.waitForFunction(()=>document.querySelector('.sheet textarea[aria-label="F9"]').offsetHeight>48);
+ assert.equal(await label('F9').inputValue(),wrapped);
+ assert.equal(await label('F9').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ await click('Zellgestaltung');await label('Textumbruch').selectOption('');await click('Gestaltung übernehmen');
+ assert.equal(await label('F9').evaluate(el=>el.wrap),'off');
+ assert.equal(await label('F9').inputValue(),wrapped);
  console.log('PASS Calc native typography, print styles, range, history, reopen and mixed reset');
+ phase='Calc charts';
+ {
+  await start('Calc');
+  for(const [address,value] of Object.entries({A1:'Nord & Ost',B1:'-5',A2:'<Bild>',B2:'0',A3:'Süd',B3:'=B1*(-2)'}))
+   await label(address).fill(value);
+  await label('A1').click({modifiers:['Shift']});
+  await click('Bearbeiten');await click('Diagramm aus Auswahl');
+  const chart=page.locator('.chart-dialog svg');
+  assert.equal(await chart.locator('rect').count(),4);
+  assert.equal(await chart.locator('rect').nth(1).getAttribute('fill'),'#9b3240');
+  await save('Diagramm als SVG','chart-bars.svg');
+  await label('Diagrammtyp').selectOption('line');
+  assert.equal(await chart.locator('circle').count(),3);
+  assert.match(await chart.locator('desc').textContent(),/Nord & Ost -5, <Bild> 0, Süd 10/);
+  await save('Diagramm als SVG','chart-line.svg');
+  await click('Dialog schließen');
+  await label('B3').click();
+  assert.equal(await label('Formelleiste').inputValue(),'=B1*(-2)');
+  console.log('PASS Calc charts with negative, zero and positive formula results');
+ }
  phase='Calc full grid';
  await home();
  const fullGrid=Array.from({length:200},(_,i)=>Array.from({length:26},(_,j)=>String(i*26+j)).join(';')).join('\n');

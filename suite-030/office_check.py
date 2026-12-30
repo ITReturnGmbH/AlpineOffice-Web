@@ -31,6 +31,7 @@ def verify_typography(folder):
     assert styled['B1'].value == '=1+2' and styled['B1'].number_format == '0.00%'
     for address, align in [('A1','center'),('B1','right')]:
         cell = styled[address]
+        assert cell.alignment.wrap_text is True
         assert cell.font.color.rgb[-6:].upper() == '164E85'
         assert cell.fill.patternType == 'solid' and cell.fill.fgColor.rgb[-6:].upper() == 'FEF3C7'
         for side in [cell.border.left, cell.border.right, cell.border.top, cell.border.bottom]:

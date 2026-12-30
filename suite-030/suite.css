@@ -195,3 +195,6 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .note-preview div:empty {min-height:1.55em}
 .note-preview table {border-collapse:collapse;margin:.8rem 0}
 .note-preview :is(th,td) {padding:.4rem .8rem;border:1px solid currentColor}
+.chart-dialog {max-height:68vh;overflow:auto}
+.chart-dialog svg {display:block;width:100%;min-width:40rem;height:auto;margin-block:.6rem}
+.chart-dialog select {font:inherit;padding:.45rem}

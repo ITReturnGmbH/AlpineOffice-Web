@@ -198,6 +198,7 @@ export async function readTypography(zip,data){
   const fill=fills[styleIndex(xf.getAttribute('fillId'))];
   if(fill&&validTypography({A1:{fill}})&&xf.getAttribute('applyFill')!=='0')props.fill=fill;
   if(borders[styleIndex(xf.getAttribute('borderId'))]&&xf.getAttribute('applyBorder')!=='0')props.border='1px solid #475569';
+  if(xf.getAttribute('applyAlignment')!=='0'&&['1','true'].includes(first(xf,'alignment')?.getAttribute('wrapText')))props.wrap='pre-wrap';
   const align=first(xf,'alignment')?.getAttribute('horizontal');
   if(['left','center','right'].includes(align)&&xf.getAttribute('applyAlignment')!=='0')props.align=align;
   if(Object.keys(props).length)return props;
@@ -241,7 +242,7 @@ export async function styledXlsx(data,encode){
   return node;
  }
  function styleId(base,props){
-  const {weight,slant,underline,size,family,align,color,fill,border}=props;
+  const {weight,slant,underline,size,family,align,color,fill,border,wrap}=props;
   let fontId=0;
   if(weight||slant||underline||size||family||color){
    const key=JSON.stringify([weight,slant,underline,size,family,color]);
@@ -271,13 +272,19 @@ export async function styledXlsx(data,encode){
    }
    borderId=borders.childElementCount;borders.append(node);
   }
-  const key=JSON.stringify([base,fontId,align,fill,border]);
+  const key=JSON.stringify([base,fontId,align,fill,border,wrap]);
   if(!formatIds.has(key)){
    const xf=formats.children[base].cloneNode(true);
    if(fill){xf.setAttribute('fillId',fillIds.get(fill));xf.setAttribute('applyFill','1');}
    if(border){xf.setAttribute('borderId',borderId);xf.setAttribute('applyBorder','1');}
    if(fontId){xf.setAttribute('fontId',fontId);xf.setAttribute('applyFont','1');}
-   if(align){xf.setAttribute('applyAlignment','1');xf.append(element(xf,'alignment',{horizontal:align}));}
+   if(align||wrap){
+    xf.setAttribute('applyAlignment','1');
+    const alignment=first(xf,'alignment')??element(xf,'alignment');
+    if(align)alignment.setAttribute('horizontal',align);
+    if(wrap)alignment.setAttribute('wrapText','1');
+    if(!alignment.parentNode)xf.append(alignment);
+   }
    formatIds.set(key,formats.childElementCount);
    formats.append(xf);
   }

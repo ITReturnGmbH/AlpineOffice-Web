@@ -208,6 +208,7 @@ elif argv[1]=='verify':
         if i<2:
             text,=spec.getElementsByType(TextProperties)
             props,=spec.getElementsByType(TableCellProperties)
+            assert props.getAttribute('wrapoption')=='wrap'
             assert props.getAttribute('backgroundcolor')=='#fef3c7'
             assert props.getAttribute('border')=='0.75pt solid #475569'
             assert text.getAttribute('color')=='#164e85'
@@ -513,6 +514,20 @@ elif argv[1]=='verify':
     from PIL import ImageChops
     bounds=ImageChops.difference(drawing,Image.new('RGB',drawing.size,'white')).getbbox()
     assert bounds and all(abs(2*x-y)<6 for x,y in zip(bounds,png.getbbox())),(bounds,png.getbbox())
+    for kind in ['bars','line']:
+        graph=ElementTree.parse(root/f'chart-{kind}.svg').getroot()
+        assert graph.find('{*}desc').text=='Nord & Ost -5, <Bild> 0, Süd 10'
+        assert all(el.tag.split('}')[-1] in {'svg','title','desc','line','text','rect','circle','polyline'} for el in graph.iter())
+        if kind=='bars':
+            _,negative,zero,positive=graph.findall('{*}rect')
+            assert float(zero.get('width'))==0
+            assert float(negative.get('x'))<float(positive.get('x'))
+            assert abs(float(positive.get('width'))-2*float(negative.get('width')))<0.01
+        else:
+            points=[float(el.get('cy')) for el in graph.findall('{*}circle')]
+            assert len(points)==3 and points[0]>points[1]>points[2]
+            assert abs(2*(points[0]-points[1])-(points[1]-points[2]))<0.01
+    print('PASS Calc standalone SVG labels, zero axis, negative bars and line proportions')
     vector=ElementTree.parse(root/'drawing.svg').getroot()
     rect,=vector.findall('{*}rect')
     assert rect.get('fill')=='#fef3c7' and rect.get('stroke-dasharray')=='12 8'

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc-Diagramme und automatischer Textumbruch
+
+Chromium erzeugte Balken und eine Linie aus einer Auswahl mit den Werten −5, 0 und einem berechneten Ergebnis von 10. Die unabhängige SVG-Prüfung bestätigte Beschriftungen, Nulllinie und Größenverhältnisse. Das Ergebnis ist eine eigenständige Grafik. Eine Einbettung in Arbeitsmappen und die Bearbeitung fremder Diagramme bleiben offen.
+
+Der automatische Textumbruch ließ den Zellwert beim Umschalten unverändert. ODS, XLSX und die Konvertierung mit LibreOfficeDev 26.8 von ODS nach XLSX erhielten die Einstellung zusammen mit Schrift, Farben, Rahmen, Ausrichtung, Formel und Zahlenformat. 62 Node-Tests bestanden lokal. Der [Notes-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52838566959) war erfolgreich.
+
 ### Draw und lange Stiftbewegungen
 
 Ab 5.000 Messpunkten überschrieb Draw beim Weiterzeichnen bisher den zweiten Punkt des Stiftpfads. Die Korrektur reduziert bei Bedarf die Zahl der Zwischenpunkte. Ein Test über 25.000 Punkte prüfte Reihenfolge, Anfangsrichtung und Endpunkt. Dabei können Details eines sehr langen Strichs vereinfacht werden. Die lokale Suite bestand alle 60 Node-Tests.
@@ -308,7 +314,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 
 | Nr. | Kriterium | Nachweis oder offene Arbeit |
 |---|---|---|
-| 1 | Vereinbarter Funktionsumfang | Offen laut [Matrix](MATRIX.md), insbesondere Calc-Formatierung und visuelle Folienbearbeitung |
+| 1 | Vereinbarter Funktionsumfang | Offen laut [Matrix](MATRIX.md), insbesondere native Writer-Eingabe, visuelle Folienbearbeitung und nachträgliche Bearbeitung von Zeichnungen |
 | 2 | Eine App mit sechs Modulen | Erfüllt im Entwicklungsbuild. Der Haupteditor und das optionale LibreOffice-Labor sind getrennt. |
 | 3 | Gestaltung nach AlpineWriter | Gemeinsame Oberfläche vorhanden. Menüband, Tastatur, Kontrast und Touch modulübergreifend abnehmen. |
 | 4 | Alle Pflichtprüfungen | Automatisierte Linux-Tests vorhanden. Geräte- und Plattformabnahme sowie umfassende Regressionstests fehlen. |

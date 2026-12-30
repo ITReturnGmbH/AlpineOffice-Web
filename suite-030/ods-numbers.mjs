@@ -34,7 +34,7 @@ function textStyle(data){
  if(!validTypography({A1:data}))throw Error('Ungültige Zellgestaltung.');
  const {align,weight,slant,underline,size,family,color,fill,border}=data;
  const direction=align==='left'?'start':align==='right'?'end':align;
- const cell=[direction&&'style:text-align-source="fix"',fill&&'fo:background-color="'+fill+'"',
+ const cell=[data.wrap&&'fo:wrap-option="wrap"',direction&&'style:text-align-source="fix"',fill&&'fo:background-color="'+fill+'"',
   border&&'fo:border="0.75pt solid #475569"'].filter(Boolean);
  const paragraph=(cell.length?'<style:table-cell-properties '+cell.join(' ')+'/>':'')+
   (direction?'<style:paragraph-properties fo:text-align="'+direction+'"/>':'');
@@ -59,6 +59,7 @@ function readTextStyle(node,faces){
    add('align',align==='start'?'left':align==='end'?'right':align);
   }
   if(part.localName==='table-cell-properties'){
+   if(part.getAttributeNS(fo,'wrap-option')==='wrap')result.wrap='pre-wrap';
    add('fill',part.getAttributeNS(fo,'background-color')?.toLowerCase());
    // LibreOfficeDev 26.8 writes a thin XLSX edge as 0.74pt.
    const border=part.getAttributeNS(fo,'border')?.toLowerCase();
