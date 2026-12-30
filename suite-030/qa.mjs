@@ -13,10 +13,11 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- let cancelSheet=false,cancelPicture=false;
+ let cancelSheet=false,cancelPicture=false,cancelDate=false;
  const pictureWarning='Nicht alle Bilder wurden übernommen';
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
  page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+  cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
   cancelPicture&&d.message().startsWith(pictureWarning)||
   cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
@@ -205,6 +206,27 @@ try{
   await label(key).click();
   assert.equal(await label(key).inputValue(),value);
  }
+ const timestamp='2024-02-29 23:59:59';
+ assert.equal(await label('G1').inputValue(),timestamp);
+ await click('Datei');await save(/OpenDocument-Tabelle/,'timestamp.ods');
+ await open('timestamp.ods');
+ assert.equal(await label('G1').inputValue(),timestamp);
+ await click('Datei');
+ cancelDate=true;
+ const historical=page.waitForEvent('dialog',d=>d.message().startsWith('Historisches Excel-Datum'));
+ let downloads=0;
+ const countDownload=()=>downloads++;
+ page.on('download',countDownload);
+ await click(/Excel-Arbeitsmappe/);
+ assert.match((await historical).message(),/Kalender · D1/);
+ cancelDate=false;
+ assert.equal(await label('G1').inputValue(),timestamp);
+ await save(/Excel-Arbeitsmappe/,'timestamp.xlsx');
+ page.off('download',countDownload);
+ assert.equal(downloads,1);
+ await open('timestamp.xlsx');
+ assert.equal(await label('G1').inputValue(),timestamp);
+ await open('calendar.ods');
  await label('F1').fill('60');await label('F1').press('Tab');
  await click('Datei');await click(/OpenDocument-Tabelle/);
  await page.getByText(/nicht darstellbar/).waitFor();
@@ -215,14 +237,14 @@ try{
  await page.evaluate(async()=>{
   const {writeOds}=await import('./assets/ods.js');
   const {formatCode}=await import('./assets/number-format.js');
-  const codes=['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy'];
+  const codes=['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy','yyyy-mm-dd hh:mm:ss'];
   for(const kind of ['number','group','percent','euro','dollar']){
    for(let digits=0;digits<=6;digits++)codes.push(formatCode(kind,digits));
   }
   const sheet={name:'Alle',cells:{},formats:{}};
   codes.forEach((code,i)=>{
    const key='A'+(i+1);
-   sheet.cells[key]=i<4?'45292':'-1234.125';
+   sheet.cells[key]=i<4?'45292':i===4?'45292.5':'-1234.125';
    sheet.formats[key]=code;
   });
   await writeOds({title:'Masken',data:{sheets:[sheet]}},(cells,key)=>Number(cells[key]));

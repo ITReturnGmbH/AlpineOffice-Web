@@ -1,4 +1,4 @@
-import {validTypography,excelFormat,formatCode,formatSpec,odsDate,showNumber} from './number-format.js';
+import {validTypography,excelFormat,formatCode,formatSpec,odsDate,odsDateTime,showNumber} from './number-format.js';
 
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 export const number=ns+'datastyle:1.0',style=ns+'style:1.0';
@@ -8,6 +8,11 @@ const currencies={euro:'EUR',dollar:'USD'};
 const dateParts={y:'year',m:'month',d:'day'};
 function dataStyle(code,spec){
  if(spec.kind==='date'){
+  if(spec.time){
+   const date=dataStyle('yyyy-mm-dd',{kind:'date'})[1];
+   const time=['hours','minutes','seconds'].map(tag=>'<number:'+tag+' number:style="long"/>').join(literal(':'));
+   return ['date',date+literal(' ')+time];
+  }
   const parts=code.match(/y+|m+|d+|[-./]/g);
   return ['date',parts.map(part=>{
    const name=dateParts[part[0]];
@@ -114,7 +119,7 @@ export function odsFormats(){
    if(!spec)return {attributes:prefix+plain,label:String(value)};
    const money=currencies[spec.kind];
    let attributes=plain;
-   if(spec.kind==='date')attributes='office:value-type="date" office:date-value="'+odsDate(value)+'"';
+   if(spec.kind==='date')attributes='office:value-type="date" office:date-value="'+(spec.time?odsDateTime(value):odsDate(value))+'"';
    if(spec.kind==='percent')attributes='office:value-type="percentage" office:value="'+value+'"';
    if(money)attributes='office:value-type="currency" office:currency="'+money+'" office:value="'+value+'"';
    return {attributes:prefix+attributes,label:showNumber(sheet,key,value,String)};
@@ -130,6 +135,11 @@ function readStyle(node){
   let mask='';
   for(const part of parts){
    if(part.localName==='text'){mask+=part.textContent;continue;}
+   if(['hours','minutes','seconds'].includes(part.localName)){
+    if(part.getAttributeNS(number,'style')!=='long'||Number(part.getAttributeNS(number,'decimal-places')))return;
+    mask+=part.localName[0].repeat(2);
+    continue;
+   }
    if(!['day','month','year'].includes(part.localName))return;
    const long=part.getAttributeNS(number,'style')==='long';
    mask+=part.localName[0].repeat((long?2:1)*(part.localName==='year'?2:1));

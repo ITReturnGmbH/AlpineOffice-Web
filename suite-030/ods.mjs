@@ -1,4 +1,4 @@
-import {odsSerial} from './number-format.js';
+import {odsTimestamp,timestampFormat} from './number-format.js';
 import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
 import Zip from './jszip.min-Brn995oq.js';
@@ -86,7 +86,7 @@ export async function readOds(file){
      if(!['true','false','1','0'].includes(raw))throw unsupported();
      value=raw==='true'||raw==='1'?'=WAHR()':'=FALSCH()';
     }else if(type==='date'){
-     value=String(odsSerial(cell.getAttributeNS(office,'date-value')));
+     value=String(odsTimestamp(cell.getAttributeNS(office,'date-value')));
     }else if(type==='float'||type==='percentage'||type==='currency'){
      value=cell.getAttributeNS(office,'value');
      if(!value||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)||!Number.isFinite(Number(value)))throw unsupported();
@@ -103,7 +103,7 @@ export async function readOds(file){
      if(texts.get(name))typography[key]={...texts.get(name)};
      if(literal)textCells[key]=true;
      else{
-      const code=mask(name,type,cell.getAttributeNS(office,'currency'));
+      const code=type==='date'&&!expr&&!Number.isInteger(Number(value))?timestampFormat:mask(name,type,cell.getAttributeNS(office,'currency'));
       if(code)formats[key]=code;
      }
     }
@@ -117,7 +117,7 @@ export async function readOds(file){
 }
 
 export async function openOds(file,name,open){
- if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage, ausgewählte Formeln sowie ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen. Andere Währungen als EUR und USD erscheinen als Zahlen. Weitere Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
+ if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage mit sekundengenauer Uhrzeit, ausgewählte Formeln sowie ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen. Andere Währungen als EUR und USD erscheinen als Zahlen. Weitere Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
  const data=await readOds(file);
  await open('calc',name,data);
 }

@@ -4,6 +4,15 @@
 
 ## Aktueller Prüfstand
 
+### Datum mit Uhrzeit in Calc
+
+Calc übernimmt ODS-Datumswerte mit ganzen Sekunden ohne Zeitzonenverschiebung. Die neue Maske ist auch im Menü Format verfügbar. Chromium zeigte nach dem Einlesen, Speichern und erneuten Öffnen von ODS und XLSX jeweils `2024-02-29 23:59:59`. Die 79 lokalen Node-Tests umfassen Tagesgrenzen, Sommerzeitwechsel, ungültige Datumsangaben und den Excel-Schalttagsfehler. Bruchteile von Sekunden, reine Uhrzeiten, Zeitzonen und das Excel-Datumssystem 1904 bleiben ausgenommen.
+Beim Gegenlesen beider Formate mit LibreOfficeDev 26.8 blieb der Zeitwert erhalten. LibreOffice interpretierte die XLSX-Seriennummer 59 bei der Konvertierung nach ODS als 27. Februar 1900. In Excel bezeichnet sie den 28. Februar 1900. Vor dem Export einer Arbeitsmappe mit einem solchen Datum zeigt Calc die erste betroffene Zelle und bietet Abbruch an. Ein automatisches Verschieben der Seriennummer würde die Anzeige in Excel verfälschen.
+
+### Eingabe in verbundenen Writer-Zellen
+
+Die lokale Chromium-Probe mit LibreOfficeKit bearbeitete horizontal und vertikal verbundene Zellen in DOCX und ODT. Die Gegenprüfung las die XML-Zellspannen, überdeckten Zellen und Nachbarwerte im ODT. Beide Dateiformate bestanden die bytegenaue Rücknahme und Wiederholung. Für die ODT-Testdateien benötigt `python3 qa/word-selection.py` zusätzlich eine lokale Installation von LibreOffice.
+
 ### Schutz der Tabellenstruktur im Writer-Labor
 
 Native Änderungen werden vor der Übernahme zusätzlich auf Zellgrenzen, Absatzanzahl in Zellen, Verschachtelung und Verbindungen geprüft. 77 Node-Tests bestanden lokal. In Chromium wies Writer die simulierte Verschiebung eines DOCX-Absatzes in die Nachbarzelle zurück. Die heruntergeladene Arbeitskopie blieb bytegleich, der Entwurf blieb verfügbar. Ohne die simulierte Verschiebung waren Ersetzen, Rücknahme und Wiederholung erfolgreich. Zusätzliche Absätze innerhalb einer Zelle werden vorsorglich abgewiesen. Komplexe verbundene Tabellen aus Fremddateien und die Erhaltung der Zellformate bleiben zu prüfen.

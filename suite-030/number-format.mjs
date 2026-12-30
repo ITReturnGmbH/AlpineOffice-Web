@@ -9,6 +9,9 @@ for(let digits=0;digits<=6;digits++){
 }
 for(const code of ['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy'])formats.set(code,{kind:'date'});
 
+export const timestampFormat='yyyy-mm-dd hh:mm:ss';
+formats.set(timestampFormat,{kind:'date',time:true});
+
 export function excelFormat(code){
  return formats.has(code)?code:undefined;
 }
@@ -37,7 +40,36 @@ export function odsSerial(value){
   const serial=days+(days>=60?1:0);
   if(Number.isInteger(serial)&&odsDate(serial)===iso)return serial;
  }
- throw Error('ODS-Datum ungültig oder mit Uhrzeit. Unterstützt werden Kalendertage ab 1900.');
+ throw Error('ODS-Datum ungültig. Unterstützt werden Datumswerte ab 1900 mit ganzen Sekunden ohne Zeitzone.');
+}
+
+// A civil timestamp has no timezone. Preserve whole seconds only when the
+// resulting Excel double converts back exactly, including near midnight.
+export function odsTimestamp(value){
+ const match=/^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.0+)?$/.exec(value);
+ if(!match)return odsSerial(value);
+ return odsSerial(match[1])+(Number(match[2])*3600+Number(match[3])*60+Number(match[4]))/86400;
+}
+
+// Excel counts day 1 from 1899-12-31, while Calc normally uses 1899-12-30.
+// Changing the serial to match one reader would corrupt the other.
+export function earlyExcelDate(sheets,calculate){
+ for(const sheet of sheets){
+  for(const [key,code] of Object.entries(sheet.formats??{})){
+   if(formats.get(code)?.kind!=='date'||sheet.textCells?.[key]||!sheet.cells[key])continue;
+   const value=calculate(sheet.cells,key,sheet.textCells,sheets);
+   if(typeof value==='number'&&value>=1&&value<61)return sheet.name+' · '+key;
+  }
+ }
+}
+
+export function odsDateTime(serial){
+ const day=Math.floor(serial),date=odsDate(day);
+ const seconds=Math.round((serial-day)*86400);
+ if(seconds>=86400||day+seconds/86400!==serial)
+  throw Error('Zeitanteil nicht sekundengenau als ODS darstellbar.');
+ const pad=n=>String(n).padStart(2,'0');
+ return date+'T'+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':');
 }
 
 function calendar(serial,code){
@@ -59,6 +91,9 @@ export function showNumber(sheet,key,value,plain){
  const code=sheet.formats?.[key],spec=formats.get(code);
  if(!spec||typeof value!=='number'||!Number.isFinite(value))return plain(value);
  const {kind,digits}=spec;
+ if(spec.time){
+  try{return odsDateTime(value).replace('T',' ');}catch{return '########';}
+ }
  if(kind==='date')return calendar(value,code);
  if(!cache.has(code)){
   const options={minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:kind!=='number'&&kind!=='percent'};
@@ -108,7 +143,7 @@ export function formatTools(ctx,sheet,active,refresh){
  }
  const kind=select('Zahlenformat',[['','Standard'],...Object.entries(labels),
   ['dd.mm.yyyy','Datum TT.MM.JJJJ'],['yyyy-mm-dd','Datum JJJJ-MM-TT'],
-  ['m/d/yy','Datum M/T/JJ'],['mm-dd-yy','Datum MM-TT-JJ']]);
+  ['m/d/yy','Datum M/T/JJ'],['mm-dd-yy','Datum MM-TT-JJ'],[timestampFormat,'Datum mit Uhrzeit (Sekunden)']]);
  const digits=select('Dezimalstellen',Array.from({length:7},(_,i)=>[String(i),String(i)]));
  function sync(){
   const code=sheet().formats?.[active()],spec=formats.get(code);

@@ -109,3 +109,34 @@ test('returning focus to a newly wrapped cell measures its actual draft without 
   else delete globalThis.requestAnimationFrame;
  }
 });
+
+test('civil date and time preserves seconds across the Excel leap-day gap and DST',async()=>{
+ const {odsTimestamp,odsDateTime,timestampFormat}=await import('./number-format.mjs');
+ for(const day of ['1900-01-01','1900-02-28','1900-03-01','2024-02-29','2024-03-31','2024-10-27','9999-12-31']){
+  for(const time of ['00:00:00','00:00:01','02:30:00','12:34:56','23:59:59']){
+   const iso=day+'T'+time,serial=odsTimestamp(iso);
+   assert.equal(odsDateTime(serial),iso);
+   assert.equal(show(timestampFormat,serial),day+' '+time);
+   assert.equal(odsTimestamp(iso+'.000'),serial);
+  }
+ }
+ for(const time of ['12:34:56.1','23:59:60','24:00:00','00:60:00','01:02:03Z','00:00:00+02:00'])
+  assert.throws(()=>odsTimestamp('2024-01-01T'+time));
+ for(const serial of [60.5,0.5,45292.0000001,Infinity,NaN])assert.throws(()=>odsDateTime(serial));
+});
+
+test('historical Excel date warning checks typed dates and formulas across sheets',async()=>{
+ const {earlyExcelDate,timestampFormat}=await import('./number-format.mjs');
+ const sheet={name:'Kalender',cells:{A1:'59',B1:'59',C1:'61',D1:'=59+1'},
+  textCells:{B1:true},formats:{A1:'0',B1:'dd.mm.yyyy',C1:'yyyy-mm-dd',D1:timestampFormat}};
+ const sheets=[{cells:{}},sheet];
+ const evaluate=(cells,key,text,book)=>{
+  assert.equal(book,sheets);
+  return key==='D1'?60:Number(cells[key]);
+ };
+ assert.equal(earlyExcelDate(sheets,evaluate),'Kalender · D1');
+ delete sheet.cells.D1;
+ assert.equal(earlyExcelDate(sheets,evaluate),undefined);
+ sheet.cells.C1='59.5';
+ assert.equal(earlyExcelDate(sheets,evaluate),'Kalender · C1');
+});

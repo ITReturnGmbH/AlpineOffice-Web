@@ -74,23 +74,31 @@ def verify(folder):
     assert '%' in ''.join(formatted[1].itertext())
     print('PASS LibreOffice reads formatted XLSX dates, percentages, currency and linked formulas')
     masks = load_workbook(folder / 'masks.xlsx').active
-    assert masks.max_row == 39
+    assert masks.max_row == 40
+    stamp = load_workbook(folder / 'timestamp.xlsx')['Kalender']['G1']
+    assert stamp.value.isoformat() == '2024-02-29T23:59:59', stamp.value
+    stamp_ods = report_row(folder / 'timestamp.ods')[6]
+    assert stamp_ods.get(office+'date-value') == '2024-02-29T23:59:59', stamp_ods.attrib
+    print('PASS LibreOffice civil timestamps from ODS and XLSX')
     for i, row in enumerate(masks, start=1):
         cell = row[0]
         if i < 5:
             assert cell.value.date().isoformat() == '2024-01-01'
             continue
+        if i == 5:
+            assert cell.value.isoformat() == '2024-01-01T12:00:00'
+            continue
         assert cell.value == -1234.125 and cell.number_format != 'General'
-        digits = (i-5) % 7
+        digits = (i-6) % 7
         mask = re.sub(r"\[[^]]*\]", "", cell.number_format)
         assert mask.count("0") == digits+1, cell.number_format
-        if i >= 33:
+        if i >= 34:
             assert '$$' in cell.number_format or '"$"' in cell.number_format
-        elif i >= 26:
+        elif i >= 27:
             assert '€' in cell.number_format
-        elif i >= 19:
+        elif i >= 20:
             assert '%' in cell.number_format
-    print('PASS 39 LibreOffice Calc formats')
+    print('PASS 40 LibreOffice Calc formats')
     checked = load_workbook(folder / 'formatted.xlsx')['Mengen']
     assert checked['A1'].number_format == '0.000' and checked['B1'].number_format == '0.00%'
     assert '€' in checked['C1'].number_format and checked['C1'].value == '=SUM(A1:B1)'
@@ -113,7 +121,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['typography.ods','multiline.ods','linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx','timestamp.xlsx']), ('xlsx', ['typography.ods','multiline.ods','linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods','timestamp.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
                             *(results / f for f in files)], check=True, timeout=max(240, 90*len(files)), env=env)

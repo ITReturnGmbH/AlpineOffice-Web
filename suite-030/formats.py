@@ -63,7 +63,7 @@ if argv[1]=='generate':
     row.addElement(TableCell(valuetype='float',value='1234.125'))
     row.addElement(TableCell(valuetype='currency',currency='USD',value='-2.5'))
     row.addElement(TableCell(valuetype='percentage',value='0.125'))
-    for day in ['1900-02-28','1900-03-01','2024-02-29T00:00:00']:
+    for day in ['1900-02-28','1900-03-01','2024-02-29T00:00:00','2024-02-29T23:59:59']:
         row.addElement(TableCell(valuetype='date',datevalue=day))
     tab.addElement(row)
     calendar.spreadsheet.addElement(tab)
@@ -296,13 +296,21 @@ elif argv[1]=='verify':
     assert via['C1'].value=='=SUM(A1:B1)' and via['D1'].value==formatted['D1'].value
     assert load_workbook(root/'formatted-via-ods.xlsx',data_only=True)['Mengen']['C1'].value==9
     print('PASS ODS native number types, calendar date, masks and edited formula cache')
+    calendar=load_workbook(root/'timestamp.xlsx')['Kalender']
+    assert calendar['D1'].value.date().isoformat()=='1900-02-28'
+    stamp=calendar['G1']
+    assert stamp.number_format=='yyyy-mm-dd hh:mm:ss' and stamp.value.isoformat()=='2024-02-29T23:59:59',stamp.value
+    stamp_ods=load(str(root/'timestamp.ods')).spreadsheet.getElementsByType(TableCell)[6]
+    assert stamp_ods.getAttribute('valuetype')=='date' and stamp_ods.getAttribute('datevalue')=='2024-02-29T23:59:59'
+    print('PASS ODS and XLSX civil date and time with seconds')
     masks=load(str(root/'masks.ods')).spreadsheet.getElementsByType(TableCell)
-    assert len(masks)==39 and len({c.getAttribute('stylename') for c in masks})==39
-    assert [c.getAttribute('valuetype') for c in masks]==['date']*4+['float']*14+['percentage']*7+['currency']*14
+    assert len(masks)==40 and len({c.getAttribute('stylename') for c in masks})==40
+    assert [c.getAttribute('valuetype') for c in masks]==['date']*5+['float']*14+['percentage']*7+['currency']*14
     assert all(c.getAttribute('datevalue')=='2024-01-01' for c in masks[:4])
-    assert all(c.getAttribute('value')=='-1234.125' for c in masks[4:])
+    assert all(c.getAttribute('value')=='-1234.125' for c in masks[5:])
     assert [c.getAttribute('currency') for c in masks[-14:]]==['EUR']*7+['USD']*7
-    print('PASS 39 ODS number formats with native values')
+    assert masks[4].getAttribute('datevalue')=='2024-01-01T12:00:00'
+    print('PASS 40 ODS number formats with native values')
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
