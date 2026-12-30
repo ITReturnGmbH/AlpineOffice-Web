@@ -133,7 +133,7 @@ export function adjacentText(text,offset,direction){
 }
 
 // Work within a single paragraph. The worker must select the exact same
-// text before accepting its new cursor rectangle. Never erase a word here.
+// text before accepting its new cursor rectangle or issuing a delete command.
 export function wordTarget(text,offset,direction){
  if(!adjacentText(text,offset,direction))return null;
  const start=Math.max(text.lastIndexOf('\n',offset-1),text.lastIndexOf('\t',offset-1),text.lastIndexOf('\r',offset-1))+1;

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Wortbereiche im Writer-Labor löschen
+
+Strg+Rücktaste und Strg+Entf wirken bei leerem Eingabefeld nach einer bestätigten Einfügung bis zum Ziel des jeweiligen Wortsprungs. Vor dem Löschen muss die native Auswahl exakt stimmen. Danach müssen Absatztexte, Absatzanzahl und erfasste Objekte der erwarteten Änderung entsprechen. Keine Überschreitung von Absatzgrenzen oder Tabulatoren, höchstens 64 UTF-16-Codeeinheiten. Satzzeichen und Leerraum innerhalb des Bereichs werden mit entfernt.
+
+Lokales Chromium mit LibreOfficeKit löschte „Grüße“ aus „Österreich – Grüße“ von beiden Seiten. Der separate XML-Test beider ODT-Downloads bestätigte den übrigen Text einschließlich des Leerzeichens hinter dem Gedankenstrich. Strg+Z stellte den Bearbeitungsstand mit Cursor wieder her. Mehrdeutige Einfügepositionen und komplexe Layouts bleiben offen.
+
 ### Zeichenobjekte auswählen und anordnen
 
 Draw zeigt die Objekte von hinten nach vorne in einer Liste. Neue Striche und Änderungen der Reihenfolge teilen sich einen Verlauf. Die Projektdaten behalten ihr bisheriges Format. Der lokale Chromium-Test prüfte Auswahl, beide Richtungen, Rückgängig, Wiederholen und erneutes Öffnen. Ein unabhängiger XML-Test prüfte die Reihenfolge im SVG ohne Auswahlmarkierung. Alle 64 Node-Tests bestanden. Freies Verschieben, Drehen und Mehrfachauswahl bleiben offen.

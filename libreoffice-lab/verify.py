@@ -91,6 +91,15 @@ with ZipFile(p/'native-format.docx') as z:
    prop=run.find(f'{w}rPr/{w}{key}')
    assert prop is not None and prop.get(w+'val','1') not in ('0','false','off','none'),key
 print('PASS independent real DOCX bold italic underline properties')
+for key in ('Backspace','Delete'):
+ with ZipFile(p/f'word-{key}.odt') as archive:
+  root=ET.fromstring(archive.read('content.xml'))
+  text_ns='{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+  for node in root.iter(text_ns+'s'):
+   node.text=' '*int(node.get(text_ns+'c','1'))
+  remaining=[''.join(line.itertext()) for line in root.iter(text_ns+'p')]
+  assert remaining==['Österreich – '],(key,remaining)
+print('PASS independent ODT word deletion in both directions retains punctuation and space')
 for mode,expected in [('single',['Österreich – Grüße']),('multi',['Erster Absatz','','Über die Alpen'])]:
  for ext,part in [('odt','content.xml'),('docx','word/document.xml')]:
   with ZipFile(p/f'blank-{mode}.{ext}') as z:

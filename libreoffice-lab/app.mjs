@@ -136,7 +136,7 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -364,7 +364,7 @@ async function stepCaret(snapshot,direction,erase,word=false){
    const next=await inspect(modified,state.format,state.page);
    remember();state.bytes=copy(modified);show(next);
    beginCaret({...position,offset:start});
-   status('Zeichen am Cursor gelöscht und geprüft.');
+   status(word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
    beginCaret({...position,offset:target.offset});
    status(word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
@@ -385,7 +385,6 @@ caretForm.addEventListener('keydown',event=>{
  if(event.key==='Escape')closeCaret();
  if(event.target===$('caret-text')&&!event.target.value&&pendingCaret?.offset!==undefined&&
     !event.altKey&&!event.metaKey&&!event.shiftKey&&
-    (!event.ctrlKey||['ArrowLeft','ArrowRight'].includes(event.key))&&
     ['ArrowLeft','ArrowRight','Backspace','Delete'].includes(event.key)){
   event.preventDefault();
   if(!event.repeat)stepCaret(pendingCaret,['ArrowLeft','Backspace'].includes(event.key)?-1:1,

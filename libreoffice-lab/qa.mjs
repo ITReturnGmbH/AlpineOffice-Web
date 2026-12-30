@@ -419,6 +419,25 @@ try{
     assert.ok((await marker.boundingBox()).x<end.x);
     await shortcut('Control+Shift+z');
     assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
+    for(const key of ['Backspace','Delete']){
+     if(key==='Delete'){
+      await page.keyboard.press('Control+ArrowLeft');
+      await page.waitForFunction(()=>/^Einfügemarke wortweise/.test(document.querySelector('#status').textContent));
+     }
+     await page.keyboard.press('Control+'+key);
+     await page.waitForFunction(()=>/^(Wortbereich|Fehler:)/.test(document.querySelector('#status').textContent));
+     assert.match(await page.locator('#status').innerText(),/^Wortbereich/);
+     assert.ok((await marker.boundingBox()).x<end.x);
+     const saved=page.waitForEvent('download');
+     await page.keyboard.press('Control+s');
+     await (await saved).saveAs(out+'/word-'+key+'.odt');
+     await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
+     await shortcut('Control+z');
+    }
+    await page.keyboard.press('Control+ArrowRight');
+    await page.waitForFunction(()=>/^Einfügemarke wortweise/.test(document.querySelector('#status').textContent));
+    assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
+    console.log('PASS verified Ctrl+Backspace and Ctrl+Delete with undo');
     const saveKey=page.waitForEvent('download');
     await page.keyboard.press('Control+s');
     await (await saveKey).saveAs(out+'/blank-shortcut.odt');

@@ -77,7 +77,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1){
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
      typeof expected!=="string"||!expected||expected.length>64||
-     !Number.isInteger(steps)||steps<1||steps>expected.length||(erase&&steps!==1))
+     !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean")
    return {success:false,error:"Invalid cursor movement"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);

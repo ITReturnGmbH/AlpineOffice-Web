@@ -56,8 +56,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Cursorbewegung mit Tastatur|Zeichenweise im Absatz in DOCX und ODT geprüft, wortweise in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Textmarkierung|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Markieren über mehrere Absätze|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft, Strg+Rücktaste in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft, Strg+Entf in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kopieren|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Ausschneiden|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Einfügen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
