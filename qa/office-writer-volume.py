@@ -1,0 +1,43 @@
+"""Compare visible text and pagination with the synthetic 600-paragraph source."""
+import os
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+
+source = Path(__file__).resolve().parents[1] / 'suite-030' / 'results'
+
+
+def render(target, name, env):
+    folder = target / name
+    folder.mkdir()
+    subprocess.run(['soffice', '-env:UserInstallation=' + (target / 'profile').as_uri(),
+                    '--headless', '--convert-to', 'pdf', '--outdir', folder, source / name],
+                   check=True, env=env, timeout=180)
+    pdf = folder / Path(name).with_suffix('.pdf')
+    images = subprocess.check_output(['pdfimages', '-list', pdf], timeout=60).decode()
+    assert len(re.findall(r'^\s*\d+\s+\d+\s+image\s', images, re.MULTILINE)) == 6, name
+    return pdf
+
+
+def read(name, pdf):
+    text = subprocess.check_output(['pdftotext', '-layout', '-enc', 'UTF-8', pdf, '-'],
+                                   timeout=60).decode()
+    markers = [int(n) for n in re.findall(r'Absatz\s+(\d{4})', text)]
+    assert markers == list(range(1, 601)), name
+    assert text.count('Innsbruck') == 6 and text.count('Österreich') == 600, name
+    tables = [i + 1 for i, page in enumerate(text.split('\f')) if 'Innsbruck' in page]
+    print(name, text.count('\f'), 'pages, table markers on', tables)
+    return text.split()
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory(prefix='alpine-volume-') as name:
+        target = Path(name)
+        env = dict(os.environ, XDG_CACHE_HOME=str(target / 'cache'))
+        original = 'volume.docx'
+        expected = read(original, render(target, original, env)) + ['Schlussprüfung.']
+        for document in ['volume-copy.docx', 'volume-copy.odt']:
+            assert read(document, render(target, document, env)) == expected, document
+        assert read('Browser PDF', source / 'volume-copy.pdf') == expected
+        print('PASS identical words in order including final edit, ignoring whitespace')

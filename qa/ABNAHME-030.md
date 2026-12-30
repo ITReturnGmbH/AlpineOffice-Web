@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand a47694d – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 5b3400f – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -10,8 +10,8 @@
 | Calc | 5.200 Zellen, Blattbezüge, Zahlen- und Schriftformate, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
 | Slides | Folien, Notizen, Bild und Tabelle mit sechs Zellen in PPTX. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro Folie ein Bild oder eine Tabelle. Freie Layoutbearbeitung fehlt |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
-| Notes | Markdown, Tabelle, Verlauf, Wiederherstellung und Offline-Speichern | Bilder und native Eingabe sehr großer Textmengen offen |
-| Draw | Formen, Füllungen und Stift, Auswahl per Liste, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Textobjekte und freie Manipulation bestehender Formen offen |
+| Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
+| Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Bearbeiten bestehender Formen offen |
 
 ## 2. Offener Funktionsumfang
 
@@ -23,9 +23,11 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
-- [Integration für eef316f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52842871196) nach Behebung der verzögerten Höhenmessung in Firefox, mit allen sechs Modulen.
-- [LibreOfficeKit für eef316f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52842870915) mit Kaltstarts und Bearbeitung des letzten Absatzes im langen Dokument.
-- Lokal für a47694d bestanden 67 Node-Tests. Chromium erzeugte die neuen Tabellenbeispiele. Unabhängige Leser prüften die Downloads. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
+- [Integration für 5b3400f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560048) mit den neuen Tabellen, Notizbildern und Beschriftungen in allen sechs Modulen.
+- [LibreOfficeKit für 5b3400f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560042) mit Kaltstarts und Bearbeitung des letzten Absatzes im langen Dokument.
+- Lokal für 5b3400f bestanden 68 Node-Tests sowie der vollständige Chromium-Durchlauf mit separater Dateiprüfung. Chromium erzeugte die neuen Tabellenbeispiele. Unabhängige Leser prüften die Downloads. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
+
+Die [Prüfsummenliste des Entwicklungsbuilds](web-5b3400f.sha256) enthält 466 Dateien. Zwei lokale Builds von 5b3400f in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `b444a48c36d8a0e56ce19d646bf4703269f116fd2c99403426765c222369af3a`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-5b3400f.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -35,9 +37,36 @@ Automatisiert geprüft werden ausgewählte Abläufe unter Linux mit Chromium, Fi
 
 Die [Testanleitung](../suite-030/README.md) beschreibt unterstützte Teilmengen und Warnungen. Word- und OpenDocument-Dokumente, CSV, XLSX, ODS, PPTX, PDF, HTML, Markdown, SVG und PNG wurden an Beispielen geprüft. LibreOfficeDev konvertierte die neue XLSX-Tabelle mit Filterbereich zu ODS und die PPTX-Tabelle mit allen sechs Zellen zu ODP. Der ODP-Test belegt die Konvertierung in Impress. AlpineSlides bietet damit keinen eigenen ODP-Export. Die Gegenprüfung in Microsoft Office steht aus.
 
+### Gegenprobe mit LibreOfficeDev 26.8.0.0.alpha0
+
+Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der Web-Build verlangt keine lokale Office-Installation. Die drei Skripte benötigen für die Gegenprobe `soffice` und Poppler. Sie verwenden ein temporäres Office-Profil.
+
+| Prüfweg | Ergebnis |
+|---|---|
+| [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
+| [Native Writer-Eingabe](office-writer-input.py) | Alle fünf Ausgaben mit Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
+| [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
+
+**Abweichung beim Seitenumbruch.** Alle vier PDF-Dateien haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea, der direkte Browser-Export Helvetica. Beim DOCX-Export änderten sich die Abstände der Kopf- und Fußzeile von je 720 auf je 200 Twips. Die Ursachen für den Seitenumbruch sind damit nicht abschließend bestimmt. Für die Abnahme sind ein Vergleich der Seiten- und Absatzformate sowie Proben mit weiteren Dokumenten erforderlich.
+
+| Datei und Ausgabeweg | Seiten | Seiten mit Tabellenmarkierung |
+|---|---:|---|
+| DOCX-Original, mit LibreOffice gerendert | 24 | 2, 6, 10, 14, 18, 22 |
+| DOCX-Kopie, mit LibreOffice gerendert | 24 | 2, 6, 10, 14, 18, 22 |
+| ODT-Kopie, mit LibreOffice gerendert | 25 | 2, 7, 11, 15, 19, 23 |
+| Direktes PDF aus dem Browser | 22 | 2, 6, 10, 13, 17, 21 |
+
+Die Ausgangsdatei und die Downloads müssen aus demselben Testlauf stammen. Nach der Web-Prüfung mit `suite-030/qa.mjs` und dem nativen Durchlauf mit `libreoffice-lab/qa.mjs` die folgenden Befehle im Repository-Stamm ausführen.
+
+```sh
+python3 qa/office-tables.py
+python3 qa/office-writer-input.py
+python3 qa/office-writer-volume.py
+```
+
 ## 7. Sicherheit und Datenschutz
 
-Archivgrenzen, abgelehnte externe Referenzen, inaktive HTML-Inhalte und synthetische Schwärzungen sind Teil der Tests. Vor Freigabe die ausgelieferten Fremdbibliotheken und aktiven Dokumentinhalte abschließend prüfen. Gesamtsicherungen und Notfall-ZIP können vertraulichen Klartext enthalten. Die Nutzer müssen die Dateien geschützt aufbewahren. Automatische Wiederherstellung bleibt lokal.
+Archivgrenzen, abgelehnte externe Word-Felder und Beziehungen, inaktive HTML-Inhalte und synthetische Schwärzungen sind Teil der Tests. Für die drei npm-Installationen ergab die lokale Prüfung keine gemeldeten Sicherheitslücken. Vor Freigabe die ausgelieferten Fremdbibliotheken und aktiven Dokumentinhalte abschließend prüfen. Gesamtsicherungen und Notfall-ZIP können vertraulichen Klartext enthalten. Die Nutzer müssen die Dateien geschützt aufbewahren. Automatische Wiederherstellung bleibt lokal.
 
 ## 8. Lizenzen
 
@@ -45,7 +74,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe arbeitet mit zwölf synthetischen Projekten. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für ecec5db erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 

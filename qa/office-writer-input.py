@@ -1,0 +1,38 @@
+"""Render only synthetic native typing and deletion fixtures from the Writer lab."""
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+source = Path(__file__).resolve().parents[1] / 'libreoffice-lab' / 'qa-output'
+expected = {
+    'word-Backspace.odt': 'Österreich –',
+    'word-Delete.odt': 'Österreich –',
+    'blank-shortcut.odt': 'Österreich – Grüße',
+    'blank-single.docx': 'Österreich – Grüße',
+    'blank-multi.docx': 'Erster Absatz Über die Alpen',
+}
+
+
+def verify(target):
+    for name, text in expected.items():
+        pdf = target / Path(name).with_suffix('.pdf')
+        output = subprocess.check_output(['pdftotext', '-enc', 'UTF-8', pdf, '-'],
+                                         timeout=60).decode()
+        assert output.count('\f') == 1, name
+        assert ' '.join(output.split()) == text, (name, output)
+        print('PASS desktop Writer rendering', name)
+    # The PDF reader collapses whitespace. XML validation in verify.py
+    # separately checks the retained space and the empty paragraph.
+    assert (source / 'blank-undo.odt').read_bytes() == (source / 'blank-original.odt').read_bytes()
+    assert (source / 'blank-shortcut.odt').read_bytes() == (source / 'blank-single.odt').read_bytes()
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory(prefix='alpine-input-') as name:
+        target = Path(name)
+        env = dict(os.environ, XDG_CACHE_HOME=str(target / 'cache'))
+        subprocess.run(['soffice', '-env:UserInstallation=' + (target / 'profile').as_uri(),
+                        '--headless', '--convert-to', 'pdf', '--outdir', target,
+                        *(source / file for file in expected)], env=env, check=True, timeout=300)
+        verify(target)
