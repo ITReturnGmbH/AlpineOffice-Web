@@ -5,7 +5,7 @@ const out='qa-output';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const failures=[];
 try{
- const page=await browser.newPage({acceptDownloads:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(45000);
+ const page=await browser.newPage({acceptDownloads:true,hasTouch:true,viewport:{width:1200,height:850}});page.setDefaultTimeout(45000);
  page.on('pageerror',e=>console.error('Page error',e.message));
  page.on('requestfailed',r=>console.error('Failed asset',r.url(),r.failure()?.errorText));
  page.on('console',m=>{if(m.type()==='error')console.error('Browser error',m.text().slice(0,500));});
@@ -149,6 +149,36 @@ try{
   await download('DOCX','native-keyboard.docx');
   console.log('PASS continuous Unicode keyboard composition with Enter and verified native DOCX export');
  }catch(e){failures.push('Continuous keyboard composition: '+e.message);console.error('FAIL '+failures.at(-1));}
+ if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Synthetic Chromium touchscreen regression: a 390px mobile-sized viewport
+ // must permit choosing an exact location on the rendered page, composing
+ // Unicode text and exporting without corrupting the original DOCX.
+ try{
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#canvas').scrollIntoViewIfNeeded();
+  const tap=await page.locator('#canvas').evaluate(canvas=>{
+   const w=canvas.width,h=canvas.height,pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+   const dark=(x,y)=>{const k=(y*w+x)*4;return pixels[k]<100&&pixels[k+1]<100&&pixels[k+2]<100&&pixels[k+3]>200};
+   const rect=canvas.getBoundingClientRect();
+   for(let y=10;y<h;y++){let first=-1,count=0;
+    for(let x=10;x<w-10;x++)if(dark(x,y)){count++;if(first<0)first=x;}
+    if(count>=4)return {x:rect.left+(first+8)*rect.width/w,y:rect.top+y*rect.height/h};
+   }
+   throw Error('No dark text pixels available for touchscreen hit test');
+  });
+  assert.ok(tap.x>=0&&tap.y>=0&&tap.x<=390&&tap.y<=844,JSON.stringify(tap));
+  await page.touchscreen.tap(tap.x,tap.y);
+  await page.locator('#caret-edit').waitFor({state:'visible'});
+  assert.equal(await page.locator('#caret-marker').isVisible(),true);
+  await page.locator('#caret-text').fill('Mobil Probe äöü');
+  await page.getByRole('button',{name:'Einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
+  await download('DOCX','native-touch.docx');
+  console.log('PASS synthetic Chromium touchscreen page tap and Unicode insertion at 390px width');
+ }catch(e){failures.push('Touch page edit: '+e.message);console.error('FAIL '+failures.at(-1));}
+ await page.setViewportSize({width:1200,height:850});
  if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
  await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  // Native forward deletion at a clicked position must preserve all other

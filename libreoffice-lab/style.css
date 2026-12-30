@@ -12,3 +12,5 @@
 .caret-marker{position:absolute;width:2px;height:24px;z-index:6;background:var(--accent);box-shadow:0 0 0 1px var(--panel);pointer-events:none;animation:caret-blink 1.15s step-end infinite}.caret-marker[hidden]{display:none}@keyframes caret-blink{50%{opacity:0}}.caret-edit{z-index:7}
 
 .caret-edit textarea{width:100%;min-width:100%;min-height:80px;max-width:100%;resize:vertical;font:inherit;line-height:1.45;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.6rem}.caret-edit .note{width:100%}
+
+@media (pointer:coarse){.caret-edit button,.inline-edit button{min-height:44px}.caret-edit textarea{min-height:105px}#caret-marker{width:3px}}

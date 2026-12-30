@@ -199,3 +199,19 @@ with ZipFile(p/'original.docx') as source, ZipFile(p/'native-keyboard.docx') as 
  assert any(new_text==old_text[:i]+inserted+old_text[i:] for i in range(len(old_text)+1)),(old_text,new_text)
  assert len(list(before_root.iter(w+'tbl')))==len(list(after_root.iter(w+'tbl'))),'Keyboard typing changed table count'
 print('PASS independent native Unicode keyboard paragraphs and document preservation')
+
+# Touchscreen synthetic Chromium tap: only one Unicode insertion may change
+# original plain text; paragraph count, table and drawing counts must remain.
+with ZipFile(p/'original.docx') as source, ZipFile(p/'native-touch.docx') as mobile:
+ before_root=ET.fromstring(source.read('word/document.xml'))
+ after_root=ET.fromstring(mobile.read('word/document.xml'))
+ before=paras(before_root);after=paras(after_root)
+ assert len(after)==len(before),'Touch insertion altered paragraph count'
+ changed=[i for i,(old,new) in enumerate(zip(before,after)) if old!=new]
+ assert len(changed)==1,(changed,before,after)
+ idx=changed[0]
+ assert after[idx].count('Mobil Probe äöü')==1,after[idx]
+ assert after[idx].replace('Mobil Probe äöü','',1)==before[idx],(before[idx],after[idx])
+ for kind in ('tbl','drawing'):
+  assert len(list(before_root.iter(w+kind)))==len(list(after_root.iter(w+kind))),'Touch changed '+kind
+print('PASS independent Chromium touchscreen Unicode DOCX and object preservation')

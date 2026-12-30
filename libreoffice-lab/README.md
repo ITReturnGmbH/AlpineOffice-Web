@@ -22,3 +22,6 @@ Sources:
 - https://github.com/LibreOffice/core/blob/master/static/README.wasm.md
 - https://www.libreoffice.org/licenses/
 - https://github.com/matbeedotcom/libreoffice-document-converter (MPL-2.0, pinned npm build 2.7.2)
+
+## Synthetic touchscreen QA
+The Chromium QA uses an emulated touch-enabled browser context and a 390px viewport to tap a pixel position in a native-rendered Writer page, enter Unicode text and independently verify the resulting DOCX and object counts. This **does not** certify Safari/iOS, Android hardware keyboards, virtual keyboard viewport behavior or real device acceptance; those remain release blockers.
