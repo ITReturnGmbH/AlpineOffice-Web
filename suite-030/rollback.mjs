@@ -136,6 +136,10 @@ try{
  const modal=page.locator('#modal');
  await modal.getByRole('checkbox',{name:/Automatische Wiederherstellungspunkte/}).waitFor();
  assert.equal(await modal.locator('[role=alert]').count(),0);
+ const oldCount=initialRecovery.reduce((sum,row)=>sum+row.versions.length,0);
+ assert.equal(await modal.getByText(/Altbestand ohne Prüfsumme/).count(),oldCount);
+ assert.equal(await modal.getByText(/Prüfsumme geprüft/).count(),
+  backups.reduce((sum,row)=>sum+row.versions.length,0)-oldCount);
  assert.equal(await modal.getByRole('button',{name:'Als Kopie öffnen'}).count(),
   backups.reduce((count,row)=>count+row.versions.length,0));
  await modal.getByRole('checkbox',{name:/Automatische Wiederherstellungspunkte/}).uncheck();

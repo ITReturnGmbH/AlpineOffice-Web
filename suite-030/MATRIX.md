@@ -324,7 +324,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Wiederherstellung nach Browserabsturz|Notes in Chromium nach Abbruch, erneutem Speichern und Prozessabsturz geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|ALPINEWB1, ältere Dateien und lange Namen im Writer-Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Integritätskontrollen|SHA-256 für Kopfzeile und beide Dokumente im Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Integritätskontrollen|CRC-32 für neue gemeinsame Stände und SHA-256 im Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Fehlerhafte Einträge im gemeinsamen Dialog übersprungen, portable Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

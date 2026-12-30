@@ -591,6 +591,17 @@ try{
   open.onsuccess=()=>{
    const db=open.result;
    const tx=db.transaction('settings','readwrite');
+   const store=tx.objectStore('settings');
+   const all=store.getAll();
+   all.onsuccess=()=>{
+    const record=all.result.find(r=>r?.versions?.[0]?.doc?.data?.pages?.[0]?.text==='Mit automatischem Stand');
+    if(!record||record.versions[0].version!==1){tx.abort();return;}
+    const bad=structuredClone(record.versions[0]);
+    bad.doc.data.pages[0].text='Unbemerkte Inhaltsänderung';
+    bad.doc.title='Falscher Stand';
+    record.versions.unshift(bad);
+    store.put(record,record.key);
+   };
    const key='writer-recovery:broken';
    tx.objectStore('settings').put({key,versions:[null,{saved:Date.now(),doc:{id:'broken',kind:'notes',title:'Unlesbar',data:null}}]},key);
    tx.oncomplete=()=>{db.close();resolve();};
@@ -598,8 +609,10 @@ try{
   };
  }));
  await recoveryMenu();
- assert.match(await page.locator('#modal [role=alert]').innerText(),/übersprungen \(2\)/);
+ assert.match(await page.locator('#modal [role=alert]').innerText(),/übersprungen \(3\)/);
  assert.equal(await page.locator('#modal').getByText('Unlesbar').count(),0);
+ assert.equal(await page.locator('#modal').getByText('Falscher Stand').count(),0);
+ await page.locator('#modal').getByText(/Prüfsumme geprüft/).first().waitFor();
  await page.locator('#modal').getByText('Als Kopie öffnen',{exact:true}).first().click();
  await label('Inhalt').waitFor();
  assert.equal(await label('Inhalt').inputValue(),'Mit automatischem Stand');

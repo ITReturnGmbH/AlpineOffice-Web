@@ -97,3 +97,46 @@ test('bad snapshots do not hide other versions or change stored data',()=>{
  assert.deepEqual(result.versions,[newer,valid]);
  assert.deepEqual(records,before);
 });
+
+import {crc32} from 'node:zlib';
+test('snapshots cover Unicode, time, identity and content while legacy copies stay readable',()=>{
+ const {records,queue}=harness();
+ const source=note('Grüße aus Wien 🇦🇹');
+ queue(source).oncomplete();
+ const entry=records.get('writer-recovery:1').versions[0];
+ assert.equal(entry.version,1);
+ const payload=Buffer.from(JSON.stringify([1,entry.saved,source]),'utf16le');
+ assert.equal(entry.crc32,crc32(payload));
+ const broken=[
+  {...entry,saved:entry.saved+1},
+  {...entry,doc:note('Grüße aus Bern 🇨🇭')},
+  {...entry,version:2},
+  {...entry,crc32:undefined},
+  {...entry,crc32:entry.crc32+1},
+  {...entry,version:undefined}
+ ];
+ const legacy={saved:entry.saved-1,doc:note('Altbestand')};
+ const result=recoveryList([{key:'writer-recovery:1',versions:[...broken,legacy,entry]}],
+  'writer-recovery:',()=>{});
+ assert.equal(result.skipped,broken.length);
+ assert.deepEqual(result.versions,[entry,legacy]);
+});
+
+test('PDF snapshot checks immutable payload and mutable metadata against zlib',()=>{
+ for(const title of ['A','ÄB','🎬','']){
+  const {records,queue}=harness();
+  const pdf='JVBERi0xLjQK'.repeat(10000);
+  const doc={id:'1',kind:'pdf',title,data:{pdf,settings:{zoom:90}}};
+  const tx=queue(doc);
+  doc.data.pdf='AAAA';
+  doc.data.settings.zoom=10;
+  tx.oncomplete();
+  const entry=records.get('writer-recovery:1').versions[0];
+  const metadata=JSON.stringify([1,entry.saved,{id:'1',kind:'pdf',title,data:{settings:{zoom:90}}},pdf.length]);
+  assert.equal(entry.crc32,crc32(Buffer.from(metadata+pdf,'utf16le')));
+  const list=()=>recoveryList([...records.values()],'writer-recovery:',()=>{});
+  assert.equal(list().versions.length,1);
+  entry.doc.data.pdf='B'+pdf.slice(1);
+  assert.equal(list().skipped,1);
+ }
+});

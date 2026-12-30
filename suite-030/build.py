@@ -49,6 +49,7 @@ patch('const records=(await S(J,"settings","readonly",x=>x.getAll())).filter(x=>
       'const {records,versions,skipped}=recoveryList(await S(J,"settings","readonly",x=>x.getAll()),alpRecoveryPrefix,Yn);')
 patch('versions.length?null:e("p",{},"Noch keine Wiederherstellungspunkte vorhanden.")',
       'skipped?e("p",{role:"alert"},"Ungültige Sicherungseinträge übersprungen ("+skipped+"). Gespeicherte Daten blieben unverändert."):null,versions.length?null:e("p",{},"Keine lesbaren Wiederherstellungspunkte vorhanden.")')
+patch('new Date(v.saved).toLocaleString("de-AT")', 'new Date(v.saved).toLocaleString("de-AT")+(v.version===1?" · Prüfsumme geprüft":" · Altbestand ohne Prüfsumme")')
 patch('Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},', 'const preference=await recoveryPreference(J,S,alpRecoveryClock);Ln("Automatische Wiederherstellung",e("div",{class:"alp-feature-list"},preference,')
 patch('Der aktuelle Dokumentstand wird unabhängig davon automatisch gespeichert.', 'Die Einstellung gilt in diesem Browser. Das aktuelle Projekt wird weiterhin lokal gespeichert. Manuelle Sicherungen bleiben möglich.')
 patch('Alle automatischen Wiederherstellungspunkte löschen?', 'Alle automatischen und manuellen Wiederherstellungspunkte löschen?')

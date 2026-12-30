@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Integrität der gemeinsamen Wiederherstellungspunkte
+
+Neue Einträge enthalten die Version 1 und eine CRC-32-Prüfsumme. Sie umfasst den Speicherzeitpunkt und alle serialisierten Projektdaten. Bei PDF-Projekten fließt der Base64-Inhalt mit Längenangabe separat in die Prüfsumme ein. Das vermeidet eine zusätzliche vollständige JSON-Kopie der PDF-Daten. Die Prüfung erfolgt synchron und kann bei großen Dateien das Öffnen des Dialogs verzögern. Die Sicherungen sind weder verschlüsselt noch signiert.
+
+Der Chromium-Test änderte Titel und Inhalt einer ansonsten gültigen Notiz in IndexedDB. Der Dialog schloss diese Kopie und zwei strukturell beschädigte Einträge aus. Die intakte Version öffnete sich als separate Kopie. Die Node-Tests vergleichen Unicode und PDF-Prüfsummen mit zlib. Alte Einträge bleiben lesbar und werden als ungeprüfter Altbestand gekennzeichnet.
+
 ### Bildschirmpräsentation in AlpineSlides
 
 Chromium unter Linux zeigte die aktive Folie im Vollbild an. Der Test wechselte mit Tasten und Schaltflächen zwischen zwei Folien und prüfte nach dem Schließen, dass die ausgeblendeten Sprechernotizen im Editor erhalten blieben. Bei simulierter Ablehnung durch den Browser füllt die Präsentation das Browserfenster. Eine Sichtprüfung deckte einen 20 Pixel breiten Rand auf. Die korrigierte Ansicht nutzt im Test alle 390 × 844 Pixel. Native Vollbildfunktionen auf weiteren Systemen und echte Touchgeräte sind offen.
@@ -20,7 +26,7 @@ Die GitHub-Prüfungen für den [Writer-Sicherungskopf](https://github.com/ITRetu
 
 Die bisher eingeschalteten automatischen Wiederherstellungspunkte lassen sich jetzt für alle sechs Module zusammen deaktivieren. Die Einstellung und das Schreiben der automatisch erzeugten Stände nutzen denselben IndexedDB-Speicher. Eine Transaktion prüft die Einstellung unmittelbar vor dem Anlegen eines Stands. Die lokale Speicherung des aktuellen Projekts bleibt davon unabhängig.
 
-In Chromium blieb die Einstellung nach Neuladen erhalten. Der Test verglich den Verlauf vor und nach einer Bearbeitung mit ausgeschalteter Automatik, erstellte einen manuellen Stand und prüfte nach dem Einschalten die nächste automatische Sicherung. Ein leerer Eintrag und ein Projekt mit ungültigen Daten verhinderten das Öffnen des neuesten gültigen Stands als Kopie nicht. Der Dialog meldete beide Fehler. Eine Inhaltsprüfsumme für die integrierten Wiederherstellungspunkte fehlt weiterhin.
+In Chromium blieb die Einstellung nach Neuladen erhalten. Der Test verglich den Verlauf vor und nach einer Bearbeitung mit ausgeschalteter Automatik, erstellte einen manuellen Stand und prüfte nach dem Einschalten die nächste automatische Sicherung. Ein leerer Eintrag und ein Projekt mit ungültigen Daten verhinderten das Öffnen des neuesten gültigen Stands als Kopie nicht. Der Dialog meldete beide Fehler. Bei alten Ständen bleibt eine inhaltlich veränderte, strukturell gültige Kopie ohne Prüfsumme möglicherweise unerkannt.
 
 ### Portable und automatische Sicherungen in AlpineWriter
 
