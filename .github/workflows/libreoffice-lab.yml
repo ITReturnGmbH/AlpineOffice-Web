@@ -13,7 +13,7 @@ jobs:
   native-browser:
     if: github.ref == 'refs/heads/experimental/libreoffice-030'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 36
     defaults:
       run:
         working-directory: libreoffice-lab
@@ -45,6 +45,16 @@ jobs:
         run: |
           command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           python verify.py
+      - name: Require three fresh Writer starts without recovery
+        if: ${{ !cancelled() && hashFiles('libreoffice-lab/qa-output/fixture.odt') != '' }}
+        timeout-minutes: 24
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node serve.mjs > cold-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
+          node cold-start.mjs
       - name: Upload synthetic test outputs only
         if: always()
         uses: actions/upload-artifact@v4
