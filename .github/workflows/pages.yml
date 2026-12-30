@@ -2,7 +2,10 @@ name: AlpineOffice Web Deployment
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml']
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'release-assets/**'
+      - 'office-v0117-*.txt'
   workflow_dispatch:
 concurrency:
   group: alpineoffice-pages
