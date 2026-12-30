@@ -2,9 +2,13 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const playwright=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
 const root=fileURLToPath(new URL('./results/',import.meta.url));
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+const engine=process.env.SUITE_BROWSER||'chromium';
+assert.ok(['chromium','firefox','webkit'].includes(engine));
+const browser=await playwright[engine].launch(engine==='chromium'?{executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'}:{});
+let phase='start';
+console.log('Suite browser',engine,browser.version());
 try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
@@ -30,6 +34,7 @@ try{
   const download=page.waitForEvent('download');
   await click(name);await (await download).saveAs(root+path);
  }
+ phase='XLSX cancellation';
  cancelSheet=true;
  const cancelled=page.waitForEvent('dialog',d=>d.message().startsWith('XLSX als Datenkopie'));
  await open('input.xlsx');
@@ -38,6 +43,7 @@ try{
  assert.equal(await page.getByText(/^XLSX als Kopie importiert/).count(),0);
  assert.equal(await label('A1').count(),0);
  cancelSheet=false;
+ phase='XLSX and archive import';
  await open('input.xlsx');
  const checks=await page.evaluate(async()=>{
   const {officeArchive}=await import('./assets/presentation.js');
@@ -69,6 +75,7 @@ try{
  assert.match(checks[2],/Aktive/);assert.match(checks[3],/Dokumenttyp/);
  assert.match(checks[4],/Aktive/);assert.match(checks[5],/externen/);
  console.log('PASS rejected external relationships, macros and DTD');
+ phase='Calc edit and layout export';
  await label('A1').fill('7');await label('A1').press('Tab');
  await click('Bearbeiten');
  await click('Rückgängig');assert.equal(await label('A1').inputValue(),'3');
@@ -77,10 +84,12 @@ try{
  await click('Bearbeiten');await click('Mehr Zeilen');await label('A49').waitFor();
  await click('Start');await click('Blatt nach rechts');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'copy.xlsx');
+ phase='ODS export and reimport';
  await save(/OpenDocument-Tabelle/,'copy.ods');
  await open('copy.ods');
  assert.equal(await label('A1').inputValue(),'Graz');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'via-ods.xlsx');
+ phase='ODS literal cells';
  await open('literal.ods');
  assert.equal(await label('A2').inputValue(),'00123');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'literal.xlsx');
@@ -94,6 +103,7 @@ try{
  await open('copy.xlsx');
  assert.equal(await label('A1').inputValue(),'Graz');
  console.log('PASS Calc import, edit, move and export');
+ phase='PPTX edit and reorder';
  await open('input.pptx');
  await label('Text 1').fill('Änderung <2026>');
  await save('PPTX-Kopie herunterladen','copy.pptx');
@@ -105,11 +115,13 @@ try{
  await click('Folie nach vorne');
  await save('PPTX-Kopie herunterladen','order-restored.pptx');
  await click('Schließen');
+ phase='Slides';
  await start('Slides');
  await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');
  await label('Folientitel').fill('Zweite');await label('Sprechernotizen').fill('Sprechertext');
  await click('Datei');await save(/PowerPoint/,'new.pptx');
  console.log('PASS Slides edit, copy and new presentation');
+ phase='Draw';
  await start('Draw');
  await click('Rechteck');
  const box=await page.locator('svg.drawing').boundingBox();
@@ -117,6 +129,7 @@ try{
  await page.mouse.move(box.x+150,box.y+130);await page.mouse.up();
  await click('Datei');await save('Bild (.png)','drawing.png');
  console.log('PASS Draw');
+ phase='Notes';
  await start('Notes');
  await label('Seitentitel').fill('Einkauf');
  await label('Inhalt').fill('Öl und Brot');
@@ -127,20 +140,24 @@ try{
  await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
  await label('Inhalt').waitFor();assert.equal(await label('Inhalt').inputValue(),'Öl und Brot');
  console.log('PASS Notes search and recovery');
+ phase='Writer import';
  for(const name of ['input.docx','input.odt']){
   await open(name);
   const text=await page.locator('article.paper[contenteditable]').first().innerText();
   assert.match(text,/Grüße aus Österreich/);
  }
  console.log('PASS Writer DOCX and ODT imports');
+ phase='Writer';
  await start('Writer');
  const editor=page.locator('article.paper[contenteditable]').first();
  await editor.click();await page.keyboard.type('Test');await page.keyboard.press('Enter');
  await page.keyboard.insertText('Österreich');await page.keyboard.press('Backspace');
  assert.match(await editor.innerText(),/Test\s+Österreic/);
  console.log('PASS Writer direct keyboard input');
+ phase='PDF';
  await start('PDF');await click('Seiten');await page.locator('.toolbar button').first().waitFor();
  console.log('PASS PDF page tools');
+ phase='narrow displays';
  await page.setViewportSize({width:390,height:844});
  for(const kind of ['Writer','Calc','Slides','PDF','Notes','Draw']){
   await start(kind);
@@ -148,4 +165,10 @@ try{
  }
  assert.deepEqual(errors,[]);
  console.log('PASS six narrow viewports');
+}catch(error){
+ if(process.env.GITHUB_ACTIONS==='true'){
+  const detail=String(error.message).split('\n').slice(0,5).join(' ').slice(0,350).replaceAll('%','%25').replaceAll('\r',' ');
+  console.error('::error title='+engine+' '+phase+'::'+detail);
+ }
+ throw error;
 }finally{await browser.close();}

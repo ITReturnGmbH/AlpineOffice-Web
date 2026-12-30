@@ -50,6 +50,24 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           node suite-030/rollback.mjs "$SUITE_PREVIOUS_DIST"
+      - name: Check Firefox and WebKit on Linux with independent file validation
+        working-directory: suite-030
+        run: |
+          ../office-modules-lab/node_modules/.bin/playwright-core install --with-deps firefox webkit
+          export SUITE_URL=http://127.0.0.1:4181/
+          PORT=4181 node ../libreoffice-lab/serve.mjs &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$SUITE_URL" >/dev/null
+          failed=0
+          for engine in firefox webkit; do
+            echo "Testing $engine"
+            if ! (python formats.py generate && SUITE_BROWSER="$engine" node qa.mjs && python formats.py verify); then
+              echo "::error title=$engine::Browser or independent format checks failed"
+              failed=1
+            fi
+          done
+          exit "$failed"
       - name: Retain dependency and file inventory for review
         if: always()
         uses: actions/upload-artifact@v4
