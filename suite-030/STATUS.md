@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Tabellenabstände und Seitenumbruch
+
+Die ersten beiden Absätze hatten in der DOCX- und ODT-Ausgabe von LibreOffice jeweils 24,8 Punkt Zeilenabstand. Die erste Abweichung zeigte sich an der Tabelle nach Absatz 50. Word verwendete aus der Standardvorlage vertikal 0 und horizontal 108 Twips. Der ODT-Export setzte an allen Seiten 0,1 cm ein. Eine Gegenprobe mit ausschließlich geänderten Bildabständen ergab weiterhin 25 Seiten. Die Korrektur der Zellinnenabstände allein ergab 24 Seiten.
+
+Der Haupteditor übernimmt jetzt einheitliche Abstände aus der Word-Standardvorlage oder direkt an allen Tabellen gesetzte Werte. Er schreibt sie in DOCX und ODT. Die Gegenprobe DOCX → ODT → DOCX bestätigte auch nach erneutem Einlesen die vier Werte. Gemischte Tabellen und abweichende Zellen wurden im Chromium-Test von der Übernahme als gemeinsamer Standard ausgeschlossen. 70 Node-Tests bestanden lokal. Im langen synthetischen Test erhielten Original, DOCX-Kopie und ODT-Kopie in LibreOfficeDev jeweils 24 Seiten. Alle sechs Tabellenmarkierungen standen auf den Seiten 2, 6, 10, 14, 18 und 22. Das Browser-PDF blieb bei 22 Seiten. Identische Seitenzahlen belegen keine vollständige Layouttreue. Komplexe Vorlagen und unterschiedliche Zellabstände bleiben offen.
+
 ### Abstände von Kopf- und Fußzeilen in DOCX
 
 Der [Prüfbericht zu 5b3400f](../qa/ABNAHME-030.md) zeigte feste Abstände von 200 Twips nach dem Export. Der Haupteditor übernimmt jetzt für Word-Dateien mit einem Abschnitt beide vorhandenen Abstände getrennt als ganze Twips von 0 bis 31.680. Bei fehlenden oder ungültigen Werten sowie mehreren Abschnitten gilt weiterhin die bisherige Vorgabe. Der Offline-Cache berücksichtigt Änderungen des Word-Exportmoduls.

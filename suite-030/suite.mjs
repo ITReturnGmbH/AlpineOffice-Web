@@ -1,3 +1,4 @@
+import {commonWordPadding,commonOdtPadding} from './word-spacing.js';
 import {editTable,updateTable} from './slide-table.js';
 import {chartDialog,series} from './charts.js';
 import {noteTools} from './notes.js';
@@ -52,6 +53,8 @@ export async function importWriter030(file,part,parse,sanitize){
  const data=await parse(bytes);
  // Only a single page setup maps unambiguously to the main editor.
  // Preserve Word's distances in twips independently of the body margins.
+ const padding=odt?commonOdtPadding(xml):await commonWordPadding(xml,zip,parseXml);
+ if(padding)data.tablePaddingTwips=padding;
  if(!odt){
   const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const sections=xml.getElementsByTagNameNS(ns,'sectPr');

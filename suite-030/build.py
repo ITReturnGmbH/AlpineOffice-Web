@@ -242,7 +242,22 @@ if word.count('header:200,footer:200')!=1:
 word=word.replace('header:200,footer:200', ','.join(
     f'{name}:Number.isInteger(e.{name}DistanceTwips)&&e.{name}DistanceTwips>=0&&e.{name}DistanceTwips<=31680?e.{name}DistanceTwips:200'
     for name in ('header','footer')))
+for anchor, replacement in [
+    ('await b_(r.content,{config:n,heading:i})','await b_(r.content,{config:n,heading:i,tableMargins:wordPadding(e.tablePaddingTwips)})'),
+    ('new pc({rows:e,columnWidths:', 'new pc({rows:e,margins:t.tableMargins,columnWidths:')]:
+    if word.count(anchor)!=1:
+        raise ValueError('Review Word table margins')
+    word=word.replace(anchor,replacement)
+word='import {wordPadding} from "./word-spacing.js";\n'+word
 (assets/writer.name).write_text(word)
+odt=src/'assets/odt-0184.js'
+odt_code=odt.read_text()
+anchor='add(cell,"fo:padding","0.1cm")'
+if odt_code.count(anchor)!=1:
+    raise ValueError('Review ODT table margins')
+odt_code='import {odtPadding} from "./word-spacing.js";\n'+odt_code.replace(
+    anchor,'for(const [key,val] of odtPadding(data.tablePaddingTwips))add(cell,key,val)')
+(assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')
 sheet = calc.read_text()
@@ -273,7 +288,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
+for name in ['suite','word-spacing','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -281,7 +296,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','word-spacing.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
@@ -311,7 +326,7 @@ for data,expected in [
 if 'assets/'+notice not in sw:
     files.append('assets/'+notice)
 (assets/notice).write_bytes(original+patterns)
-digest = hashlib.sha256((code+sheet+word).encode())
+digest = hashlib.sha256((code+sheet+word+odt_code).encode())
 digest.update(original+patterns)
 digest.update(json.dumps(redundant).encode())
 isolation=(here/'writer-isolation.js').read_text()

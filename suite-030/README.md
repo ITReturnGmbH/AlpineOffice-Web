@@ -106,6 +106,8 @@ Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fün
 
 ## Office-Import und Grenzen
 
+Für Tabellen mit einheitlichen Zellinnenabständen übernimmt Writer vier explizite Word-Angaben in Twips oder die gemeinsame Word-Standardvorlage. Die Ausgabe in ODT verwendet Punktwerte. Solche expliziten ODT-Werte sind beim Wiederöffnen lesbar. Gemischte Tabellen, abweichende Zellvorgaben und komplexe Vererbung werden nicht vereinheitlicht und können beim Export auf die Standardabstände zurückfallen.
+
 Writer erhält beim Bearbeiten eines DOCX mit einem Abschnitt die Abstände der Kopf- und Fußzeile beim DOCX-Export. Das garantiert weder den Erhalt aller Inhalte der Kopf- und Fußzeile noch identische Seitenumbrüche beim Formatwechsel.
 
 Writer vergleicht bei DOCX, DOTX und ODT die Anzahl der Bildverweise im Hauptteil mit der Anzahl der übernommenen Bilder. Bei einer Abweichung nach unten kann die unvollständige Kopie verworfen oder ausdrücklich geöffnet werden. Der Vergleich prüft weder Bildidentität noch Kopf- und Fußzeilen oder alle alternativen Darstellungen. Bei einem nicht lesbaren Bild im Editor werden DOCX, DOTX, ODT, HTML und der direkte PDF-Download gestoppt. Das Bild vor einem erneuten Versuch ersetzen oder löschen. Die ursprüngliche Datei separat aufbewahren.

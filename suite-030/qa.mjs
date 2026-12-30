@@ -1225,6 +1225,17 @@ try{
  }
  console.log('PASS Writer DOCX and ODT imports');
  phase='Writer rich document';
+ await home();
+ const paddingChecks=await page.evaluate(async()=>{
+  const {commonWordPadding}=await import('./assets/word-spacing.js');
+  const parse=text=>new DOMParser().parseFromString(text,'application/xml');
+  const table=top=>'<w:tbl><w:tblPr><w:tblCellMar>'+
+   ['top','left','bottom','right'].map(k=>'<w:'+k+' w:type="dxa" w:w="'+(k==='top'?top:100)+'"/>').join('')+
+   '</w:tblCellMar></w:tblPr></w:tbl>';
+  return Promise.all([table(0)+table(0),table(1)+table(0),table(0)+'<w:tcMar/>',table(-1)].map(content=>
+   commonWordPadding(parse('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+content+'</w:document>'),null,parse)));
+ });
+ assert.deepEqual(paddingChecks,[{top:0,left:100,bottom:100,right:100},undefined,undefined,undefined]);
  await open('rich-writer.docx');
  const paper=page.locator('article.paper[contenteditable]').first();
  const lastCell=paper.locator('td').nth(3);
@@ -1252,6 +1263,7 @@ try{
   await open('writer-output.'+ext);
   await checkPaper();
  }
+ await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
  {
   phase='Missing Writer picture';

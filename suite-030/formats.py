@@ -1,4 +1,5 @@
 """Generate independent inputs and validate real downloads in a fresh directory."""
+from xml.etree import ElementTree
 from pathlib import Path
 import csv
 from subprocess import check_output
@@ -465,6 +466,25 @@ elif argv[1]=='verify':
     long_doc=Document(root/'volume-copy.docx')
     assert long_doc.sections[0].header_distance.twips==720
     assert long_doc.sections[0].footer_distance.twips==720
+    with ZipFile(root/'volume-copy.docx') as source:
+        word_xml=ElementTree.fromstring(source.read('word/document.xml'))
+        word_ns='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+        settings=word_xml.findall('.//'+word_ns+'tblCellMar')
+        assert len(settings)==6
+        for margin in settings:
+            assert {side.tag.split('}')[-1]:side.get(word_ns+'w') for side in margin}=={
+                'top':'0','right':'108','bottom':'0','left':'108'}
+    with ZipFile(root/'volume-copy.odt') as source:
+        odt_xml=ElementTree.fromstring(source.read('content.xml'))
+        fo='{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}'
+        properties=odt_xml.findall('.//{*}table-cell-properties')
+        assert properties and all([node.get(fo+'padding-'+k) for k in ('top','right','bottom','left')]==
+            ['0pt','5.4pt','0pt','5.4pt'] for node in properties)
+    with ZipFile(root/'writer-via-odt.docx') as source:
+        margin=ElementTree.fromstring(source.read('word/document.xml')).find('.//'+word_ns+'tblCellMar')
+        assert {side.tag.split('}')[-1]:side.get(word_ns+'w') for side in margin}=={
+            'top':'0','right':'108','bottom':'0','left':'108'}
+    print('PASS Word table padding from default style in DOCX, ODT and reimported ODT')
     long_odt=load(str(root/'volume-copy.odt'))
     assert len(long_doc.tables)==len(long_doc.inline_shapes)==6
     assert len(long_odt.text.getElementsByType(Table))==len(long_odt.text.getElementsByType(OdfImage))==6
@@ -520,7 +540,6 @@ elif argv[1]=='verify':
     channels=left.split()
     mask=ImageChops.multiply(channels[0].point(lambda x:255 if x<5 else 0),channels[2].point(lambda x:255 if abs(x-128)<5 else 0))
     assert all(abs(a-b)<=2 for a,b in zip(mask.getbbox(),(152,284,336,376))),mask.getbbox()
-    from xml.etree import ElementTree
     bounds=ElementTree.fromstring(check_output(['pdftotext','-bbox',root/'picture-left.pdf','-']))
     words=bounds.findall('.//{*}word')
     assert [word.text for word in words]==visible
