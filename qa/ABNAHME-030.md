@@ -1,14 +1,14 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 983cda1 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 417c7aa – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
 | Modul | Nachweis | Einschränkung |
 |---|---|---|
 | Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, im lokalen Vergleich 24 Seiten mit gleichen Absatzanfängen in DOCX, ODT und PDF | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
-| Calc | 5.200 Zellen, Blattbezüge, Zahlen- und Schriftformate, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
-| Slides | Folien, Notizen, Bild und Tabelle mit sechs Zellen in PPTX. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro Folie ein Bild oder eine Tabelle. Freie Layoutbearbeitung fehlt |
+| Calc | 5.200 Zellen, Textersatz mit Rücknahme, Blattbezüge, Zahlen- und Schriftformate, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
+| Slides | Folien, Notizen, Bild und Tabelle mit sechs Zellen in PPTX. Sieben Ausrichtungen im Importdialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro Folie ein Bild oder eine Tabelle. Freie Layoutbearbeitung fehlt |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
 | Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
 | Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Bearbeiten bestehender Formen offen |
@@ -23,12 +23,14 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- [Gemeinsamer Build 417c7aa](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52852708832) mit Calc-Textersatz und PPTX-Ausrichtung. Alle Schritte bestanden, einschließlich der Prüfung in Chromium, Firefox und WebKit, unabhängiger Dateikontrolle, Rückkehrprobe, Signaturtests und Inventarvergleich. Lokal bestanden 73 Node-Tests, der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten und die erweiterten Touch-Proben.
+- [Textersatz in Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52852422833) für cbae6ed in Chromium, Firefox und WebKit mit unabhängiger Kontrolle der XLSX- und ODS-Dateien bestanden.
 - [Integration für 983cda1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850835224) mit sechs Modulen, Word-Seitenabständen, neuen Tabellen, Notizbildern und Beschriftungen. Firefox, WebKit und Chromium unter Linux, Rückkehrprobe, Signaturtests und Inventarvergleich bestanden.
 - [LibreOfficeKit für 983cda1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850835240) mit Kaltstarts, Sprüngen zum Absatzanfang und -ende sowie Bearbeitung von Absatz 1200.
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-983cda1.sha256) enthält 467 Dateien. Drei lokale Builds von 983cda1 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `a1f989a38c05ede0f6ca724fcf554faf9a60f8ea5da5ffc0448a68a3d429a396`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-983cda1.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-417c7aa.sha256) enthält 467 Dateien. Zwei lokale Builds von 417c7aa in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `a79b922f85b52df4ff348819677ed3d4943d98701acdbb417b381a2cfa5f6561`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-417c7aa.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -40,11 +42,12 @@ Die [Testanleitung](../suite-030/README.md) beschreibt unterstützte Teilmengen 
 
 ### Gegenprobe mit LibreOfficeDev 26.8.0.0.alpha0
 
-Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der Web-Build verlangt keine lokale Office-Installation. Die drei Skripte benötigen für die Gegenprobe `soffice` und Poppler. Sie verwenden ein temporäres Office-Profil.
+Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der Web-Build verlangt keine lokale Office-Installation. Die vier Skripte benötigen für die Gegenprobe `soffice` und Poppler. Sie verwenden ein temporäres Office-Profil. Der Textersatztest benötigt außerdem openpyxl.
 
 | Prüfweg | Ergebnis |
 |---|---|
 | [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
+| [Calc-Textersatz](office-replacement.py) | Nach dem Wechsel in beide Richtungen zwischen ODS und XLSX blieben „=1+2“ und „=1+2 und =1+2“ Text, die Zahl 7 numerisch und die Formel mit Ergebnis 14 aktiv. |
 | [Native Writer-Eingabe](office-writer-input.py) | Alle fünf Ausgaben mit Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
 | [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
 
@@ -63,6 +66,7 @@ Die Ausgangsdatei und die Downloads müssen aus demselben Testlauf stammen. Nach
 
 ```sh
 python3 qa/office-tables.py
+python3 qa/office-replacement.py
 python3 qa/office-writer-input.py
 python3 qa/office-writer-volume.py --strict-layout
 ```
@@ -77,7 +81,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 983cda1 erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 983cda1 und die GitHub-Probe für 417c7aa erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 

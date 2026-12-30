@@ -1,6 +1,7 @@
 // Test touch interaction with the web UI in Chromium. This does not
 // simulate a mobile IME, an on-screen keyboard or device hardware.
 import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
 const url=new URL(process.env.SUITE_URL||'http://127.0.0.1:4181/');
@@ -54,12 +55,38 @@ try{
   assert.equal(await page.locator('.slide-content h2').innerText(),'Berg und Tal');
   await tap('Dialog schließen');
   console.log('PASS',viewport.width,'Slides insert, table, present and return to text');
+  await page.goto(url.href);
+  const picker=page.waitForEvent('filechooser');
+  await page.getByRole('button',{name:/Öffnen/}).first().tap();
+  await (await picker).setFiles(fileURLToPath(new URL('../suite-030/results/input.pptx',import.meta.url)));
+  await field('Ausrichtung auf der Folie').selectOption('center');
+  await tap('Ausrichten');
+  const box=await button('Bild 1').boundingBox();
+  const map=await page.locator('.position-map').boundingBox();
+  assert.ok(Math.abs(box.x+box.width/2-map.x-map.width/2)<1);
+  assert.ok(Math.abs(box.y+box.height/2-map.y-map.height/2)<1);
+  await tap('Position und Größe zurücksetzen');
+  assert.equal(await field('Links (cm)').inputValue(),'2.54');
+  assert.equal(await field('Oben (cm)').inputValue(),'5.08');
+  console.log('PASS',viewport.width,'PPTX object alignment and reset');
   await open('Calc');
   await type('A1','=1+2');await field('B1').tap();
   assert.equal(await field('A1').inputValue(),'3');
   await stored();
   assert.equal(await field('A1').inputValue(),'3');
-  console.log('PASS',viewport.width,'Calc formula and reload');
+  await type('B1','Öl');
+  await tap('Bearbeiten');await tap('Text ersetzen');
+  await type('Suchtext','Öl');await type('Ersetzen durch','=1+2');
+  await tap('Treffer prüfen');
+  assert.ok(await page.locator('#modal').evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+  await tap('Alle ersetzen');
+  assert.equal(await field('B1').inputValue(),'=1+2');
+  await tap('Rückgängig');
+  assert.equal(await field('B1').inputValue(),'Öl');
+  await tap('Wiederholen');await stored();
+  assert.equal(await field('A1').inputValue(),'3');
+  assert.equal(await field('B1').inputValue(),'=1+2');
+  console.log('PASS',viewport.width,'Calc formula, literal replacement, undo and reload');
   await open('Writer');
   const paper=page.locator('article.paper[contenteditable]').first();
   await paper.tap();await page.keyboard.insertText('Grüße aus Wien');

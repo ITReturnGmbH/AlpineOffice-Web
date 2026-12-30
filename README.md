@@ -12,14 +12,14 @@
 
 ### Aktuelle Prüfergebnisse
 
-[Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
+[Browserprüfung für 417c7aa](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52852708832) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
 
 | Bereich | Geprüfter Umfang | Grenzen |
 |---|---|---|
 | Writer | [Tabellenzelle und Absatz bearbeiten](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52831128980), formatierten Text und Bild über DOCX, ODT und PDF ausgeben | [600 Absätze mit Bildern und Tabellen](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52849612473) geprüft, Abstände von Kopf- und Fußzeilen für DOCX mit einem Abschnitt geprüft. Im [lokalen Vergleich](qa/office-writer-volume.py) jetzt jeweils 24 Seiten. Alle 600 Absätze beginnen in diesem Beispiel auf den erwarteten Seiten. Weitere Schriftumgebungen sind offen. |
 | Writer-Labor | [Neues ODT über das Dateimenü](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52828836417) mit lokalem Service Worker ohne eigene Serverheader | Der offene Text bleibt im Haupteditor. Die Engine benötigt beim ersten Laden eine Verbindung. |
-| Calc | Fünf Schriftfarben, fünf Zellfarben und dünne Rahmen. Schriftgestaltung im [Projekt](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52829435500), in [ODS](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830077110) und in [XLSX](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830608558), auch zusammen mit einer Prozentformel | Ausgewählte Schriftarten und Größen. Komplexe Stilvorlagen bleiben offen. |
-| Slides | PNG oder JPEG einfügen, ersetzen und entfernen. Bild in Präsentation, PPTX, PDF und HTML anzeigen | Ein Bild je nativer Folie, links oder rechts, drei Größen. Alternativ eine kleine Tabelle |
+| Calc | Text im aktiven Blatt ersetzen, Vorschau und gemeinsame Rücknahme. Fünf Schriftfarben, fünf Zellfarben und dünne Rahmen. Schriftgestaltung im [Projekt](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52829435500), in [ODS](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830077110) und in [XLSX](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830608558), auch zusammen mit einer Prozentformel | Ausgewählte Schriftarten und Größen. Komplexe Stilvorlagen bleiben offen. |
+| Slides | Im PPTX-Dialog bewegliche Objekte am Rand oder mittig ausrichten. PNG oder JPEG einfügen, ersetzen und entfernen. Bild in Präsentation, PPTX, PDF und HTML anzeigen | Ein Bild je nativer Folie, links oder rechts, drei Größen. Alternativ eine kleine Tabelle |
 | Tabellen | Calc speichert den markierten Bereich als Excel-Tabelle mit Filtern. Slides übernimmt tabulatorgetrennte Werte als native PPTX-Tabelle | Auswahl als Werte ohne Formeln. Folientabellen mit höchstens vier Spalten und sechs Zeilen |
 | PDF | [Schwärzung mit Prüfung der eingebetteten Bilddaten](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837792314), Offline-OCR in fünf Sprachen | Synthetische Dokumente |
 | Notes | [Markdown mit Bild, Tabelle und Wiederherstellung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52844494283) | Ein Bild pro Seite, große native Einfügevorgänge offen |
