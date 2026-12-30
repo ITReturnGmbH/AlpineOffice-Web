@@ -2,8 +2,48 @@
 from base64 import b64encode
 from hashlib import sha256, sha512
 from pathlib import Path
+import json
+import re
 import sys
 import tarfile
+
+def verify_patterns(source, module):
+    """Compare pattern weights and exceptions without executing TeX or JS."""
+    body = module.decode().split('})(this, ', 1)[1].strip().removesuffix(');')
+    weights, trie, exceptions = json.loads(re.sub(r'([{,]\s*)(\w+)\s*:', r'\1"\2":', body))
+    actual = {}
+
+    def visit(branch, prefix):
+        for char, value in branch.items():
+            path = prefix + char
+            if isinstance(value, list):
+                value, index = value
+                actual[path] = weights[index]
+            if isinstance(value, dict):
+                visit(value, path)
+            else:
+                actual[path] = weights[value]
+
+    visit(trie, '')
+    tex = re.sub(r'%[^\n]*', '', source.decode())
+    patterns = re.search(r'\\patterns\s*\{([^}]*)\}', tex)[1].split()
+    expected = {}
+    for pattern in patterns:
+        # A digit marks the weight before the following letter. A boundary
+        # dot needs no implicit zero. Trailing zero weights are omitted.
+        key = re.sub('[1-9]', '', pattern)
+        values = re.sub(r'(?<![1-9])(?=[^1-9.])', '0', pattern)
+        expected[key] = [int(x) for x in re.sub('[^0-9]', '', values).rstrip('0')]
+    if actual != expected:
+        raise ValueError('Pattern weights differ from TeX')
+    markers = {}
+    for group in re.findall(r'\\hyphenation\s*\{([^}]*)\}', tex):
+        for word in group.split():
+            markers[word.lower().replace('-', '')] = [i for i, c in enumerate(word) if c == '-']
+    if markers != exceptions:
+        raise ValueError('Exceptions differ from TeX')
+    print('PASS TeX comparison', len(expected), 'patterns and', len(markers), 'exceptions')
+
 
 assets = Path(__file__).parent / 'dist/assets'
 archive = Path(sys.argv[1])
@@ -15,8 +55,10 @@ with tarfile.open(archive, 'r:gz') as package:
     if not (assets/'hyphenation-license.txt').read_bytes().startswith(notice):
         raise ValueError('Missing or changed ISC notice')
     parts = []
+    modules = {}
     for path in ('hyphen.js', 'patterns/de-1996.js', 'patterns/en-us.js'):
         data = package.extractfile('package/'+path).read()
+        modules[path] = data
         parts.append(data.replace(b'})(this,', b'})(globalThis,', 1))
 
 parts.append(b"""export const hyphenateDe=globalThis.createHyphenator(globalThis.hyphenationPatternsDe1996);
@@ -35,4 +77,5 @@ for tag, lines, digest in [
     data = (Path(sys.argv[2])/('hyph-'+tag+'.tex')).read_bytes()
     if sha256(data).hexdigest()!=digest or combined.count(b''.join(data.splitlines(keepends=True)[:lines]))!=1:
         raise ValueError('Source or pattern notice mismatch for '+tag)
+    verify_patterns(data, modules['patterns/'+tag+'.js'])
     print('PASS original pattern notice',tag)

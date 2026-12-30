@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Nachweise für den aktuellen Entwicklungsstand
+
+Die Prüfungen für den Writer-Entwurf bestanden im [LibreOffice-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52813735735) und in der [integrierten Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52813735757). Der [Lauf für CSV und PPTX](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52814341755) bestand in Chromium, Firefox und WebKit unter Linux. Lokal bestanden 33 Node-Tests. Der Offline-Test las die ergänzten Lizenzhinweise der Silbentrennung. Die [Quellenprüfung](LICENSE-REVIEW.md#silbentrennung-im-writer) bestätigt die deutschen und US-englischen Trennmuster einschließlich Ausnahmen. Die Prüfung weiterer Schriftquellen bleibt offen.
+
 ### CSV-Trennzeichen und Zeilenumbrüche in PPTX
 
 Calc lehnte gültige CSV-Dateien mit gleicher Anzahl von Kommas und Semikolons teilweise ab. Der Test mit `"Öl",3;EUR` schlug vor der Korrektur fehl. Jetzt erkennt Calc das Komma am schließenden Anführungszeichen und liest „3;EUR“ als ein Feld. Dateien ohne eindeutiges Signal bleiben mehrdeutig.
