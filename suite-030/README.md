@@ -19,7 +19,7 @@ Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Wri
 
 ## Prüfungen
 
-In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 und python-docx 1.2.0 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
+In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 sowie python-docx 1.2.0 und odfpy 1.4.1 ausführen. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
 
 ```sh
 export CHROME_PATH=/usr/bin/chromium
@@ -35,12 +35,13 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 ## Dateigrenzen
 
 - Calc unterstützt im integrierten Raster maximal 200 Zeilen und 26 Spalten je Blatt. Der normale XLSX-Export erzeugt eine Datenkopie. Der zusätzliche Layout-Export arbeitet nur in der Importsitzung mit dem Originalpaket und unveränderter Blattstruktur. Er übernimmt einfache geänderte Zahlen, entfernt potenziell veraltete Formelwerte und überlässt die Neuberechnung der öffnenden Tabellenkalkulation. Diagrammdaten können bis zur Aktualisierung veraltet sein. Vorhandene versteckte Daten bleiben enthalten.
+- ODS wird als Datenkopie mit bis zu 16 Blättern, jeweils 200 Zeilen und 26 Spalten, verarbeitet. Unterstützt sind Texte, einfache Zahlen und eine Teilmenge von OpenFormula mit Bezügen im selben Blatt. Prozent- und Währungswerte werden als Zahlen übernommen. Datumszellen, blattübergreifende Bezüge und wiederholte Formelzellen sind nicht unterstützt. Der Export erfordert numerische Formelergebnisse. Vor dem Download werden die erzeugten Tabellen erneut eingelesen und die berechneten Zellwerte verglichen. Formatierung, Objekte und Ausblendungen werden nicht übertragen.
 - Slides erstellt neue PPTX-Dateien mit Hintergrund, Titel, Text und Sprechernotizen. Der gesonderte PPTX-Dialog ändert Textabschnitte im importierten Paket. Bilder, Positionen und Layoutteile bleiben erhalten. Es gibt keine vollständige Layoutvorschau, keine automatische Sicherung dieses Dialogs und keine Garantie gegen Textüberlauf. Vor dem Schließen die Kopie herunterladen und prüfen.
 - Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
-- Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
+- Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX, ODS und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
 
 ## Office-Import und Grenzen
 
-Der gemeinsame Import für DOCX, DOTX, ODT, XLSX und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.
+Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.
 
 Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.

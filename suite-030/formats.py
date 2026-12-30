@@ -13,6 +13,21 @@ from pptx.util import Inches
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    from odf.opendocument import OpenDocumentSpreadsheet
+    from odf.table import Table, TableRow, TableCell
+    from odf.text import P
+    sample=OpenDocumentSpreadsheet()
+    tab=Table(name='Artikel')
+    row=TableRow(numberrowsrepeated=2)
+    for literal in ['00123','=1+2','Grüße & Öl']:
+        cell=TableCell(valuetype='string')
+        cell.addElement(P(text=literal))
+        row.addElement(cell)
+    tab.addElement(row)
+    sample.spreadsheet.addElement(tab)
+    sample.save(str(root/'literal.ods'))
+    row.setAttribute('numberrowsrepeated',201)
+    sample.save(str(root/'too-many.ods'))
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')
@@ -43,6 +58,23 @@ if argv[1]=='generate':
     book.create_sheet('Büro')['A1']='Graz'
     book.save(root/'input.xlsx')
 elif argv[1]=='verify':
+    from odf.opendocument import load
+    from odf.table import Table, TableCell
+    ods=load(str(root/'copy.ods'))
+    sheets=ods.spreadsheet.getElementsByType(Table)
+    assert [s.getAttribute('name') for s in sheets]==['Büro','Mengen']
+    cells=sheets[1].getElementsByType(TableCell)
+    assert cells[2].getAttribute('formula')=='of:=SUM([.A1:.B1])'
+    assert float(cells[2].getAttribute('value'))==12
+    literal=load_workbook(root/'literal.xlsx')['Artikel']
+    for i in [1,2]:
+        assert literal['A'+str(i)].value=='00123'
+        assert literal['B'+str(i)].data_type=='s' and literal['B'+str(i)].value=='=1+2'
+        assert literal['C'+str(i)].value=='Grüße & Öl'
+    via=load_workbook(root/'via-ods.xlsx')
+    assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
+    assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'
+    print('PASS ODS via odfpy, roundtrip to XLSX with formulas and values')
     layout=load_workbook(root/'layout.xlsx')
     assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
     assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'

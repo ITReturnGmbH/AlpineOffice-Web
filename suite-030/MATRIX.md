@@ -197,8 +197,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|XLSX wieder speichern|Datenkopie und eingeschränkte Layoutkopie geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS importieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS exportieren|Getestet im Calc-Labor|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS importieren|Datenkopie getestet, wiederholte Zeilen und Textwerte|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS exportieren|Zwei Blätter, SUM und Rückimport als XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

@@ -40,3 +40,11 @@ Lokaler Stand bis c830a3a. [Anleitung und Formatgrenzen](README.md). Die Ergebni
 - **Nächste Schritte.** Kaltstarts mit identischen Parametern mehrfach messen, die Ladephasen getrennt erfassen und die verifizierten Exportpfade weiter ausbauen. Die zwölf Freigabevoraussetzungen bleiben verbindlich.
 
 [Komponenten und Lizenzprüfung](LICENSE-REVIEW.md)
+
+## Kaltstarts und Calc-Datenaustausch
+
+Der neue Pflichtlauf prüft drei frische Chromium-Profile und wertet jeden automatischen Neustart als Fehlversuch. [Der erste GitHub-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52779492404) scheiterte trotz bestandener regulärer Writer-Tests. Der [Folgelauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52780174080) erreichte die erste gerenderte Seite nach 2803, 2730 und 2785 ms. Die App war zwischen diesen beiden Messungen unverändert. Die zweite Messung belegt keine allgemeine Stabilität.
+
+Lokal mit Chromium 156 erreichte keiner von drei Versuchen die Seite ohne automatischen Neustart. Nur im zweiten Profil öffnete sich die Datei nach dem Neustart, nach 143743 ms. Der erste Versuch endete im Zeitlimit für die Initialisierung, der dritte in getDocumentInfo. Die getestete Standardkonfiguration bleibt experimentell. Das primäre Writer-Dokumentmodell läuft ohne Start des Labors.
+
+Calc kann ODS in der gemeinsamen Oberfläche als Datenkopie öffnen und speichern. Die Prüfung umfasst XLSX → ODS → XLSX mit zwei Blättern, Zellwerten und SUM sowie eine von odfpy erstellte ODS mit wiederholten Zeilen, Umlauten, führenden Nullen und einem als Text gespeicherten Gleichheitszeichen. Der Import lehnt 201 gefüllte Zeilen ab. Unabhängige Kontrolle mit odfpy und openpyxl bestanden. Für die Abnahme fehlen reale Desktop-Dateien und weitere Formelvarianten.

@@ -1,5 +1,6 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
 const root=fileURLToPath(new URL('./results/',import.meta.url));
@@ -67,6 +68,20 @@ try{
  await click('Bearbeiten');await click('Mehr Zeilen');await label('A49').waitFor();
  await click('Start');await click('Blatt nach rechts');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'copy.xlsx');
+ await save(/OpenDocument-Tabelle/,'copy.ods');
+ await open('copy.ods');
+ assert.equal(await label('A1').inputValue(),'Graz');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'via-ods.xlsx');
+ await open('literal.ods');
+ assert.equal(await label('A2').inputValue(),'00123');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'literal.xlsx');
+ const rejected=await page.evaluate(async encoded=>{
+  const {readOds}=await import('./assets/ods.js');
+  const file=new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))]);
+  try{await readOds(file);return 'accepted';}catch(e){return e.message;}
+ },(await readFile(root+'too-many.ods')).toString('base64'));
+ assert.match(rejected,/200 Zeilen/);
+ assert.equal(await label('A2').inputValue(),'00123');
  await open('copy.xlsx');
  assert.equal(await label('A1').inputValue(),'Graz');
  console.log('PASS Calc import, edit, move and export');

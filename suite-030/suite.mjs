@@ -1,3 +1,4 @@
+import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport} from './workbook.js';
 import {download,officeArchive,writePresentation} from './presentation.js';
 export {editPresentation030} from './presentation.js';
@@ -86,7 +87,7 @@ async function drawPng(ctx,view){
 export function enhance030(module,ctx){
  const view=module.render(ctx),doc=ctx.doc;
  const tool=(title,fn)=>button(title,fn,ctx.notice);
- if(doc.kind==='calc'){sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view);}
+ if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view);}
  if(doc.kind==='slides'){
   view.output['PowerPoint (.pptx)']=()=>writePresentation(doc.title,structuredClone(doc.data.pages));
  }
