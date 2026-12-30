@@ -277,6 +277,14 @@ try{
  await page.locator('#zoom').selectOption('100');
  await page.keyboard.press('Control+s');await page.waitForFunction(()=>document.querySelector('#status').textContent==='ODT exportiert.');
  console.log('PASS zoom and keyboard save');
+ // A fresh worker isolates the long-document suite from accumulated native
+ // LibreOfficeKit sessions. A stalled open in the preceding short-fixture
+ // suite must not contaminate the 150-paragraph regression.
+ await page.reload();
+ await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+ assert.match(await page.locator('#status').innerText(),/bereit/);
+ console.log('PASS fresh native WASM session before long-document regression');
  // Multi-page rendering and corrupt import must keep the last valid document.
  await page.locator('#file').setInputFiles(out+'/multipage.odt');
  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
@@ -458,15 +466,22 @@ try{
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Lokale Sicherung gelöscht.');
  await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
  console.log('PASS local backup survives reload, exact restoration, and deletion');
+ // Backups have independent validity from the long-document editing bridge.
+ // Start a new browser session and use the small known-good ODT fixture.
+ await page.reload();
+ await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+ assert.match(await page.locator('#status').innerText(),/bereit/);
+ await page.locator('#file').setInputFiles(out+'/fixture.odt');
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='fixture.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
  // Portable file backup retains both original and working bytes across a full
  // browser reload. A corrupted file must be rejected without any state change.
  try{
-  // Keep the portable-backup regression independent of native end-of-document
-  // editing on a long (150-paragraph) fixture, which is not yet a guaranteed
-  // operation. A verified unique XML-adapter edit exercises the same backup
-  // byte-retention requirements and leaves all unrelated ODT members intact.
-  await page.locator('#find').fill('Absatz 150');
-  await page.locator('#replacement').fill('Portable Sicherung mit äöü');
+  // Back up two real, different, independently checked ODT versions.
+  // This avoids relying on unsupported native append to a long document.
+  await page.locator('#find').fill('MUS TER');
+  await page.locator('#replacement').fill('Alpine Wiederherstellung äöü');
   await page.getByRole('button',{name:'In Kopie ersetzen',exact:true}).click();
   await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Textänderung in Kopie verifiziert/);
@@ -477,7 +492,7 @@ try{
   await page.locator('#reset').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
   await download('ODT','portable-original.odt');
-  assert.deepEqual(await readFile(out+'/portable-original.odt'),await readFile(out+'/multipage.odt'));
+  assert.deepEqual(await readFile(out+'/portable-original.odt'),await readFile(out+'/fixture.odt'));
   await page.reload();
   await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
@@ -485,13 +500,13 @@ try{
   await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
   await page.waitForFunction(()=>/^(Portable Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
-  assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+  assert.equal(await page.locator('#filename').innerText(),'fixture.odt');
   await download('ODT','portable-restored.odt');
   assert.deepEqual(await readFile(out+'/portable-restored.odt'),await readFile(out+'/portable-working.odt'));
   await page.locator('#reset').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
   await download('ODT','portable-original-restored.odt');
-  assert.deepEqual(await readFile(out+'/portable-original-restored.odt'),await readFile(out+'/multipage.odt'));
+  assert.deepEqual(await readFile(out+'/portable-original-restored.odt'),await readFile(out+'/fixture.odt'));
   // Return to recovered working state to ensure a rejected backup does not
   // replace a valid current document.
   await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');

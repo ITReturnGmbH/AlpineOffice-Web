@@ -36,3 +36,6 @@ Portable backup CI uses a verified unique text replacement in the synthetic 150-
 
 ## Browser file drag and drop
 The rendered document workspace now accepts DOCX/ODT files through native browser drag-and-drop without uploading content or changing the installed software. It uses the same bounded ZIP validation and native rendering pipeline as the file picker. Invalid drops leave the last valid document intact; the automated browser regression checks an accepted ODT and a rejected corrupt DOCX with byte-for-byte export comparison.
+
+## Regression session isolation
+The native synthetic QA now starts a fresh browser/worker before the 150-paragraph suite instead of reusing a session after dozens of LibreOfficeKit opens. The portable-backup byte-integrity regression runs from the small independently verified ODT fixture in a fresh session; this prevents long-document editing limitations from masking backup failures. An actual persistent LibreOfficeKit loader stall still fails CI and remains a product-release blocker, not a feature declared fixed.

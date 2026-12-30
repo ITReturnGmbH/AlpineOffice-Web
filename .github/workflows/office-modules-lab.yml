@@ -16,6 +16,16 @@ jobs:
           node-version: '22'
       - name: Validate Calc Slides data model
         run: node office-modules-lab/test.mjs
+      - name: Exercise Calc and Slides UI in real Chromium
+        run: |
+          npm install --prefix office-modules-lab --no-save --no-package-lock --no-audit --no-fund playwright-core@1.51.1
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory office-modules-lab > office-modules-lab/server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_PATH"
+          node office-modules-lab/qa-browser.mjs
       - name: Verify static preview files
         run: |
           test -s office-modules-lab/index.html
