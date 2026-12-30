@@ -69,6 +69,21 @@ export function positionPanel(manifest,slide,changed){
   move(active,active.x,active.y,nextW,nextH);
  };
  scaleLabel.append(scale);tools.append(scaleLabel);
+ const alignment=element('select'),apply=element('button','Ausrichten');
+ alignment.setAttribute('aria-label','Ausrichtung auf der Folie');
+ for(const [key,title] of [['center','Folienmitte'],['left','Linker Rand'],['middleX','Horizontal zentrieren'],
+   ['right','Rechter Rand'],['top','Oberer Rand'],['middleY','Vertikal zentrieren'],['bottom','Unterer Rand']])
+  alignment.add(new Option(title,key));
+ apply.type='button';
+ apply.onclick=()=>{
+  const dx=width-active.w,dy=height-active.h;
+  const [x,y]={
+   center:[dx/2,dy/2],left:[0,active.y],middleX:[dx/2,active.y],right:[dx,active.y],
+   top:[active.x,0],middleY:[active.x,dy/2],bottom:[active.x,dy]
+  }[alignment.value];
+  move(active,x,y);
+ };
+ tools.append(alignment,apply);
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);

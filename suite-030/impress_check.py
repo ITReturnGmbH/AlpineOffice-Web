@@ -11,6 +11,7 @@ import pymupdf
 results = Path(__file__).parent.resolve() / 'results'
 expected = {
     'scaled': (1530000, 2160000, 1714500, 1238250),
+    'aligned': (3714750, 2809875, 1714500, 1238250),
     'position-reset': (914400, 1828800, 1143000, 825500),
 }
 

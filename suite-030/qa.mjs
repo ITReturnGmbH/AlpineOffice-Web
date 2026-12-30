@@ -659,6 +659,19 @@ try{
  await label('Größe (%)').fill('150');await label('Größe (%)').press('Tab');
  assert.equal(await label('Größe (%)').inputValue(),'150');
  await save('PPTX-Kopie herunterladen','scaled.pptx');
+ const alignObject=async(mode,x,y)=>{
+  await label('Ausrichtung auf der Folie').selectOption(mode);
+  await click('Ausrichten');
+  assert.ok(Math.abs(Number(await label('Links (cm)').inputValue())-x)<0.0001,mode);
+  assert.ok(Math.abs(Number(await label('Oben (cm)').inputValue())-y)<0.0001,mode);
+  assert.equal(await label('Größe (%)').inputValue(),'150');
+ };
+ const dx=(9144000-1714500)/360000,dy=(6858000-1238250)/360000;
+ await alignObject('left',0,6);await alignObject('bottom',0,dy);
+ await alignObject('middleX',dx/2,dy);await alignObject('top',dx/2,0);
+ await alignObject('right',dx,0);await alignObject('middleY',dx,dy/2);
+ await alignObject('center',dx/2,dy/2);
+ await save('PPTX-Kopie herunterladen','aligned.pptx');
  await click('Position und Größe zurücksetzen');
  await save('PPTX-Kopie herunterladen','position-reset.pptx');
  await click('Schließen');

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Bilder und Formen an der Folie ausrichten
+
+Die PPTX-Bearbeitung bietet für bewegliche Objekte sieben Ausrichtungen. Seitenränder und einzelne Achsen ändern nur die gewählte Koordinate. Die Folienmitte zentriert beide Achsen. Chromium prüfte alle sieben Varianten nach Skalierung auf 150 Prozent sowie das Zurücksetzen. python-pptx bestätigte die exakte Mitte bei unveränderter Objektgröße. Die übrigen Objekte behielten ihre Geometrie, alle Paketteile außerhalb der geänderten Folie blieben bytegleich. Die unabhängige Impress-Probe bestätigte Position und Abmessungen von Bild, zentriertem Bild und zurückgesetztem Bild mit weniger als einem PDF-Punkt Abweichung pro Wert. Die schematische Ansicht zeigt ausschließlich unterstützte Objekte.
+
+Die ergänzende Desktop-Prüfung mit LibreOfficeDev 26.8 bestätigte auch die zehn Tabellenkonvertierungen aus dem vorherigen Chromium-Gesamtlauf. Dazu gehören die 39 Zahlen- und Datumsmasken, die Berechnung nach Verschieben von Zellen und Bezüge zwischen Blättern. Diese Probe ist getrennt von der Prüfung des neuen Textersatzes mit openpyxl und odfpy.
+
 ### Text in AlpineCalc ersetzen
 
 Die Vorschau zählt die betroffenen Zellen des aktiven Blatts und nennt die ersten zwölf Adressen. Änderungen am Such- oder Ersatztext verwerfen die Vorschau. Die Übernahme prüft den Arbeitsmappenstand und die Größenlimits vor dem ersten Schreibzugriff. Zellgestaltung und Zahlenformate bleiben erhalten. Die gesamte Aktion ist gemeinsam rückgängig zu machen.

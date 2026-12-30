@@ -381,6 +381,17 @@ elif argv[1]=='verify':
     scaled=geometry(Presentation(root/'scaled.pptx').slides[0])
     assert scaled[-1]==(1530000,2160000,1714500,1238250)
     assert scaled[:-1]==original[:-1]
+    aligned=Presentation(root/'aligned.pptx')
+    centered=geometry(aligned.slides[0])
+    x,y,w,h=centered[-1]
+    assert (w,h)==scaled[-1][2:] and centered[:-1]==original[:-1]
+    assert 2*x+w==aligned.slide_width and 2*y+h==aligned.slide_height
+    with ZipFile(root/'scaled.pptx') as source, ZipFile(root/'aligned.pptx') as output:
+        assert set(source.namelist())==set(output.namelist())
+        for entry in source.namelist():
+            if entry!='ppt/slides/slide1.xml':
+                assert source.read(entry)==output.read(entry),entry
+    print('PASS centered PPTX picture, unchanged size and unrelated package parts')
     assert geometry(Presentation(root/'position-reset.pptx').slides[0])==original
     with ZipFile(root/'copy.pptx') as source, ZipFile(root/'position.pptx') as output:
         for entry in source.namelist():
