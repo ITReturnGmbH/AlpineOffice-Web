@@ -2,10 +2,21 @@
 // destroy() itself waits for a reply, so a stalled worker needs termination.
 export function guardWorker(engine,onStop,operationMs=40000,startMs=150000){
  const send=engine.sendMessage.bind(engine);
- let failure;
+ let failure,observed;
+ const fail=()=>stop(Error('LibreOffice-Worker ausgefallen. Bitte erneut starten.'));
+ // The worker can fail between requests while the user is typing.
+ function observe(worker){
+  if(worker===observed)return;
+  for(const name of ['error','messageerror']){
+   observed?.removeEventListener(name,fail);
+   worker?.addEventListener(name,fail);
+  }
+  observed=worker;
+ }
  function stop(error){
   if(failure)return;
   failure=error;
+  observe(null);
   engine.worker?.terminate();
   engine.worker=null;
   for(const request of engine.pendingRequests.values())request.reject(error);
@@ -14,16 +25,11 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000){
  }
  engine.sendMessage=async(type,...args)=>{
   if(failure)throw failure;
-  const worker=engine.worker;
-  const fail=()=>stop(Error('LibreOffice-Worker ausgefallen. Bitte erneut starten.'));
-  worker?.addEventListener('error',fail);
-  worker?.addEventListener('messageerror',fail);
+  observe(engine.worker);
   const timer=setTimeout(()=>stop(new DOMException('Zeitlimit für LibreOffice ('+type+'). Bitte erneut starten.','TimeoutError')),type==='init'?startMs:operationMs);
   try{return await send(type,...args);}
   finally{
    clearTimeout(timer);
-   worker?.removeEventListener('error',fail);
-   worker?.removeEventListener('messageerror',fail);
   }
  };
  return stop;

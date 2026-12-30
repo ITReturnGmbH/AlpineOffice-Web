@@ -502,7 +502,13 @@ async function start(retry=true){
  let workerFailure;
  const stop=guardWorker(engine,error=>{
   workerFailure=error;
-  if(state.engine===engine)state.engine=null;
+  if(state.engine===engine){
+   state.engine=null;
+   if(!state.busy){
+    controls();
+    status('Fehler: '+error.message+(state.bytes?' Die letzte Arbeitskopie kann weiterhin gespeichert werden.':''));
+   }
+  }
  },40000,retry?45000:95000);
  try{
   await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');

@@ -477,6 +477,14 @@ try{
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
   await download('ODT','portable-original.odt');
   assert.deepEqual(await readFile(out+'/portable-original.odt'),await readFile(out+'/fixture.odt'));
+  await page.addInitScript(()=>{
+   window.Worker=class extends Worker{
+    constructor(...args){
+     super(...args);
+     if(String(args[0]).endsWith('/browser.worker.js'))window.writerTestWorker=this;
+    }
+   };
+  });
   await page.reload();
   await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
@@ -502,6 +510,17 @@ try{
   assert.match(await page.locator('#status').innerText(),/Prüfsumme/);
   await download('ODT','portable-after-rejected.odt');
   assert.deepEqual(await readFile(out+'/portable-after-rejected.odt'),await readFile(out+'/portable-working.odt'));
+  await page.evaluate(()=>window.writerTestWorker.dispatchEvent(new Event('messageerror')));
+  assert.match(await page.locator('#status').innerText(),/Arbeitskopie/);
+  assert.ok(await page.locator('#init').isEnabled());
+  assert.ok(await page.locator('#file').isDisabled());
+  assert.ok(await page.locator('#backup-save').isEnabled());
+  assert.ok(await page.locator('[data-format="pdf"]').isDisabled());
+  const rescue=page.waitForEvent('download');
+  await page.locator('[data-format="odt"]').click();
+  await (await rescue).saveAs(out+'/rescued.odt');
+  assert.deepEqual(await readFile(out+'/rescued.odt'),await readFile(out+'/portable-working.odt'));
+  console.log('PASS exact working copy available after idle worker failure');
   console.log('PASS portable original and working file backup, browser reload, hashes and corruption no-change retention');
  }catch(e){failures.push('Portable file backup: '+e.message);console.error('FAIL '+failures.at(-1));}
 

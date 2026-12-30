@@ -74,3 +74,18 @@ test('archive checks run before expansion and reject active parts',async()=>{
  const active=await zip.generateAsync({type:'uint8array'});
  assert.throws(()=>checkOfficeZipSizes(active,'content.xml'),/Aktive Office/);
 });
+
+test('idle worker failure after successful initialization disables the engine once',async()=>{
+ let stops=0;
+ const worker=Object.assign(new EventTarget(),{terminate(){this.stopped=true;}});
+ const engine={worker,pendingRequests:new Map(),sendMessage:async()=>true};
+ guardWorker(engine,()=>stops++);
+ await engine.sendMessage('init');
+ await engine.sendMessage('render');
+ worker.dispatchEvent(new Event('messageerror'));
+ worker.dispatchEvent(new Event('error'));
+ assert.equal(stops,1);
+ assert.ok(worker.stopped);
+ assert.equal(engine.worker,null);
+ await assert.rejects(engine.sendMessage('render'),/ausgefallen/);
+});
