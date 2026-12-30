@@ -62,9 +62,11 @@ try{
     if(title==='Alpha'){
      await cell.click();
      await page.getByRole('button',{name:'Format',exact:true}).click();
-     await page.getByRole('button',{name:'Schrift und Ausrichtung',exact:true}).click();
+     await page.getByRole('button',{name:'Zellgestaltung',exact:true}).click();
      await page.getByLabel('Fett',{exact:true}).selectOption('bold');
-     await page.getByRole('button',{name:'Schrift übernehmen',exact:true}).click();
+     await page.getByLabel('Zellhintergrund',{exact:true}).selectOption('#fef3c7');
+     await page.getByLabel('Rahmen',{exact:true}).selectOption('1px solid #475569');
+     await page.getByRole('button',{name:'Gestaltung übernehmen',exact:true}).click();
     }
    }else if(name==='Slides'){
     await page.getByLabel('Folientitel',{exact:true}).first().fill('Slides '+title);
@@ -137,7 +139,8 @@ try{
  assert.equal(both.length,old.length+kinds.length);
  assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
  assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
- assert.ok(both.some(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1?.weight==='bold'));
+ assert.deepEqual(both.find(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1)?.data.sheets[0].typography.A1,
+  {weight:'bold',fill:'#fef3c7',border:'1px solid #475569'});
  assert.ok(both.some(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild'));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));

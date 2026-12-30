@@ -164,9 +164,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Schriftarten|Sechs Optionen, Darstellung abhängig von lokalen Schriften im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftgrößen|Acht Größen von 10 bis 24 pt im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Fett, Kursiv und Unterstrichen|Einzeln und gemeinsam im Bereich im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Schriftfarben|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellhintergründe|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Rahmen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftfarben|Fünf Farben, Datenkopien in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellhintergründe|Fünf Hintergrundfarben, 25 Kontrastpaare geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rahmen|Vier dünne Kanten je Zelle in ODS und XLSX geprüft, einzelne Kanten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|39 ODS-Masken lokal geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Währungen|Euro und USD in ODS geprüft, Euro-Formel über XLSX und ODS|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Prozentwerte|ODS und XLSX mit unskaliertem Zahlenwert geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -202,7 +202,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellformatierungen|Zahlenformate und Schrift im Bereich geprüft, Rahmen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellformatierungen|Zahlenformate, Schrift, Farben und Rahmen im Bereich geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|39 ODS-Masken lokal geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Diagramme|Nur Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|

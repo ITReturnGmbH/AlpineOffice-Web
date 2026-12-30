@@ -32,11 +32,14 @@ function textStyle(data){
  if(!data)return '';
  // Never interpolate arbitrary CSS from a project into XML.
  if(!validTypography({A1:data}))throw Error('Ungültige Zellgestaltung.');
- const {align,weight,slant,underline,size,family}=data;
+ const {align,weight,slant,underline,size,family,color,fill,border}=data;
  const direction=align==='left'?'start':align==='right'?'end':align;
- const paragraph=direction?'<style:table-cell-properties style:text-align-source="fix"/>'+
-  '<style:paragraph-properties fo:text-align="'+direction+'"/>':'';
+ const cell=[direction&&'style:text-align-source="fix"',fill&&'fo:background-color="'+fill+'"',
+  border&&'fo:border="0.75pt solid #475569"'].filter(Boolean);
+ const paragraph=(cell.length?'<style:table-cell-properties '+cell.join(' ')+'/>':'')+
+  (direction?'<style:paragraph-properties fo:text-align="'+direction+'"/>':'');
  const attrs=[
+  color&&'fo:color="'+color+'"',
   weight&&'fo:font-weight="bold"',slant&&'fo:font-style="italic"',
   underline&&'style:text-underline-style="solid" style:text-underline-type="single"',
   size&&'fo:font-size="'+size+'"',family&&'style:font-name="'+family+'"'
@@ -55,7 +58,14 @@ function readTextStyle(node,faces){
    const align=part.getAttributeNS(fo,'text-align');
    add('align',align==='start'?'left':align==='end'?'right':align);
   }
+  if(part.localName==='table-cell-properties'){
+   add('fill',part.getAttributeNS(fo,'background-color')?.toLowerCase());
+   // LibreOfficeDev 26.8 writes a thin XLSX edge as 0.74pt.
+   const border=part.getAttributeNS(fo,'border')?.toLowerCase();
+   if(['0.74pt solid #475569','0.75pt solid #475569'].includes(border))result.border='1px solid #475569';
+  }
   if(part.localName!=='text-properties')continue;
+  add('color',part.getAttributeNS(fo,'color')?.toLowerCase());
   add('weight',part.getAttributeNS(fo,'font-weight'));
   add('slant',part.getAttributeNS(fo,'font-style'));
   if(part.getAttributeNS(style,'text-underline-style')==='solid')result.underline='underline';

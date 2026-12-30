@@ -61,7 +61,7 @@ export async function openSheet030(file,name,parse,open){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
  const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
- if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlen- und Schriftformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
+ if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Ausgewählte Zahlenformate, Schriftstile, Farben und Rahmen bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
  const data=parse(bytes);
  await readTypography(zip,data);
  rememberSource(data,file);
@@ -437,7 +437,7 @@ function workbookHistory(ctx,view,tool){
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
  }));
- const textTool=tool('Schrift und Ausrichtung',()=>{
+ const textTool=tool('Zellgestaltung',()=>{
   const range=activeRange(),{left,top,width,height}=rectangle(range);
   const keys=[];
   for(let y=top;y<top+height;y++)for(let x=left;x<left+width;x++)keys.push(String.fromCharCode(x)+y);
@@ -447,7 +447,7 @@ function workbookHistory(ctx,view,tool){
   if(!name.endsWith('(.csv)'))continue;
   view.output[name]=(...args)=>{
    if(Object.keys(sheets[view.sheetIndex()].typography??{}).length&&
-      !confirm('Diese Datenkopie enthält keine Schriftformatierung oder Ausrichtung. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;
+      !confirm('Diese Datenkopie enthält keine Schriftformatierung, Ausrichtung, Zellfarben oder Rahmen. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;
    return output(...args);
   };
  }

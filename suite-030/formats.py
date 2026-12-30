@@ -47,13 +47,15 @@ if argv[1]=='generate':
     row.setAttribute('numberrowsrepeated',201)
     sample.save(str(root/'too-many.ods'))
     from odf.table import TableColumn
-    from odf.style import Style
+    from odf.style import Style, TableCellProperties
     from odf.number import NumberStyle, Number
     calendar=OpenDocumentSpreadsheet()
     money=NumberStyle(name='N42')
     money.addElement(Number(decimalplaces='4',minintegerdigits='1',grouping='true'))
     calendar.styles.addElement(money)
-    calendar.automaticstyles.addElement(Style(name='ce42',family='table-cell',datastylename='N42'))
+    localized=Style(name='ce42',family='table-cell',datastylename='N42')
+    localized.addElement(TableCellProperties(border='0.74pt solid #475569'))
+    calendar.automaticstyles.addElement(localized)
     tab=Table(name='Kalender')
     tab.addElement(TableColumn(defaultcellstylename='ce42'))
     row=TableRow()
@@ -187,7 +189,7 @@ elif argv[1]=='verify':
     print('PASS literal CSV fields, protected CSV export and XLSX types')
     from odf.opendocument import load
     from odf.table import Table, TableCell
-    from odf.style import Style,TextProperties,ParagraphProperties
+    from odf.style import Style,TextProperties,ParagraphProperties,TableCellProperties
     from office_check import verify_typography
     verify_typography(root)
     assert load_workbook(root/'typography.xlsx',data_only=True).active['B1'].value==3
@@ -205,6 +207,10 @@ elif argv[1]=='verify':
         assert paragraph.getAttribute('textalign')==('center' if i==0 else 'end')
         if i<2:
             text,=spec.getElementsByType(TextProperties)
+            props,=spec.getElementsByType(TableCellProperties)
+            assert props.getAttribute('backgroundcolor')=='#fef3c7'
+            assert props.getAttribute('border')=='0.75pt solid #475569'
+            assert text.getAttribute('color')=='#164e85'
             fields=('fontname','fontweight','fontstyle','fontsize','textunderlinestyle')
             assert [text.getAttribute(key) for key in fields]==['Georgia','bold','italic','16pt','solid']
     print('PASS ODS font, emphasis, alignment, styled blank and percentage formula')

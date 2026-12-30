@@ -165,6 +165,9 @@ const typography={
  underline:['Unterstrichen','textDecoration','underline'],
  align:['Ausrichtung','textAlign','left','center','right'],
  family:['Schriftart','fontFamily','Arial','Georgia','Verdana','monospace','serif','sans-serif'],
+ color:['Schriftfarbe','color','#102a43','#164e85','#155838','#822335','#502475'],
+ fill:['Zellhintergrund','backgroundColor','#ffffff','#dbeafe','#dcfce7','#fef3c7','#fce7f3'],
+ border:['Rahmen','border','1px solid #475569'],
  size:['Schriftgröße','fontSize','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt']
 };
 export function validTypography(map){
@@ -202,6 +205,12 @@ function renderTypography(field,properties){
   field.style[css]=value;
   if(field.nextElementSibling)field.nextElementSibling.style[css]=value;
  }
+ // Preserve contrast in both themes when only one color is set.
+ for(const el of [field,field.nextElementSibling]){
+  if(!el)continue;
+  if(properties?.color&&!properties.fill)el.style.backgroundColor='#ffffff';
+  if(properties?.fill&&!properties.color)el.style.color='#102a43';
+ }
  if(properties)field.dataset.formatted='1';
  else delete field.dataset.formatted;
 }
@@ -215,7 +224,9 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   if(current.size>1)select.add(new Option('Gemischt beibehalten','mixed'));
   select.add(new Option(values.length===1?'Aus':'Standard',''));
   for(const value of values){
-   const names={bold:'Ein',italic:'Ein',underline:'Ein',left:'Links',center:'Zentriert',right:'Rechts',
+   const names={'#102a43':'Anthrazit','#164e85':'Dunkelblau','#155838':'Dunkelgrün','#822335':'Bordeaux','#502475':'Violett',
+    '#ffffff':'Weiß','#dbeafe':'Hellblau','#dcfce7':'Hellgrün','#fef3c7':'Hellgelb','#fce7f3':'Rosa','1px solid #475569':'Alle Seiten',
+    bold:'Ein',italic:'Ein',underline:'Ein',left:'Links',center:'Zentriert',right:'Rechts',
     monospace:'Nichtproportional',serif:'Mit Serifen','sans-serif':'Ohne Serifen'};
    select.add(new Option(names[value]??value,value));
   }
@@ -225,10 +236,10 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   label.append(title,select);form.append(label);
  }
  const message=document.createElement('p'),save=document.createElement('button'),reset=document.createElement('button');
- message.textContent='Schrift und Ausrichtung bleiben im AlpineOffice-Projekt und beim Drucken erhalten. ODS übernimmt einfache Schriftformate. CSV-Dateien enthalten diese Gestaltung nicht.';
- reset.type='button';reset.textContent='Schrift zurücksetzen';
+ message.textContent='Schrift, Ausrichtung, Farben und Rahmen bleiben im Projekt sowie in ODS- und XLSX-Datenkopien erhalten. CSV enthält keine Gestaltung.';
+ reset.type='button';reset.textContent='Gestaltung zurücksetzen';
  reset.onclick=()=>{for(const {select} of fields.values())select.value='';};
- save.type='submit';save.className='primary';save.textContent='Schrift übernehmen';
+ save.type='submit';save.className='primary';save.textContent='Gestaltung übernehmen';
  form.append(message,reset,save);
  form.onsubmit=event=>{
   event.preventDefault();
@@ -241,5 +252,5 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   ctx.close();
   if(changed){ctx.change();refresh();}
  };
- ctx.show('Schrift und Ausrichtung · '+range,form);
+ ctx.show('Zellgestaltung · '+range,form);
 }

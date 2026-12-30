@@ -74,3 +74,18 @@ test('native text formatting is allowlisted, atomic and independent of data and 
  changeTypography(sheet,['A1'],'size','');
  assert.deepEqual(sheet,before);
 });
+test('Calc palette preserves contrast and only accepts supported colors and borders',()=>{
+ const light=hex=>{
+  const [r,g,b]=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
+   .map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
+  return 0.2126*r+0.7152*g+0.0722*b;
+ };
+ for(const color of ['#102a43','#164e85','#155838','#822335','#502475']){
+  for(const fill of ['#ffffff','#dbeafe','#dcfce7','#fef3c7','#fce7f3']){
+   assert.ok(validTypography({A1:{color,fill,border:'1px solid #475569'}}));
+   assert.ok((light(fill)+0.05)/(light(color)+0.05)>=4.5,[color,fill].join(' '));
+  }
+ }
+ for(const props of [{color:'#ffffff'},{fill:'url(test)'},{border:'solid'},{fill:'#000000'}])
+  assert.equal(validTypography({B1:props}),false);
+});

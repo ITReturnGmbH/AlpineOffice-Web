@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Farben und Rahmen in Calc
+
+Unter **Format → Zellgestaltung** sind fünf Schriftfarben, fünf Hintergrundfarben und ein dünner Rahmen um jede ausgewählte Zelle verfügbar. Alle 25 Kombinationen erreichen mindestens 4,5 zu 1 Kontrast. Chromium prüfte Bereich, gemischte Auswahl, Zurücksetzen, Rücknahme, ODS und XLSX. openpyxl und odfpy bestätigten Schrift, Füllung, Rahmen und die Formel mit Prozentdarstellung. Bei der Konvertierung mit LibreOfficeDev 26.8 von XLSX nach ODS änderte sich die dünne Linie von 0,75 auf 0,74 Punkt und fehlte beim erneuten Öffnen. Beide Werte werden jetzt erkannt. Nach der Korrektur zeigten beide Konvertierungsrichtungen im Browser den Rahmen, beide Farben und 300,00 Prozent.
+
+Die lokale Rückkehrprobe erhielt zwölf Projekte einschließlich des neuen Calc-Stils und ihrer Sicherungen. 0.2.13 zeigt die neuen Formate nicht an. 57 Node-Tests bestanden. Der [Writer-Importtest](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52835463694) bestand in allen drei Linux-Browsern.
+
 ### Wortweise Navigation im LibreOffice-Labor
 
 Strg+← und Strg+→ bewegen die Einfügemarke im leeren Eingabefeld nach bestätigter Eingabe. Die Engine selektiert den Weg in einer temporären Sitzung. Nur bei exakter Textübereinstimmung und gültigem Cursorrechteck wird die Position übernommen. Die Arbeitskopie bleibt beim Sprung unverändert. Tabulatoren, Absatzgrenzen und mehr als 64 UTF-16-Codeeinheiten begrenzen die Bewegung. Gedrückthalten, gemischte Schreibrichtungen und physische Mobilgeräte bleiben offen.

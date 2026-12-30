@@ -180,6 +180,7 @@ try{
  console.log('PASS ODS masks, calendar day and currency formula recalculation');
  phase='Independent ODS calendar and column styles';
  await open('calendar.ods');
+ assert.equal(await label('A1').evaluate(el=>el.style.borderTopStyle),'solid');
  assert.match(await label('A1').inputValue(),/1[.\s]?234,1250/);
  assert.match(await label('B1').inputValue(),/\$/);
  assert.match(await label('C1').inputValue(),/12,50\s*%/);
@@ -318,17 +319,21 @@ try{
  await label('A1').fill('Titel');
  await label('B1').fill('=1+2');
  await label('A1').click({modifiers:['Shift']});
- await click('Format');await click('Schrift und Ausrichtung');
+ await click('Format');await click('Zellgestaltung');
  await label('Fett').selectOption('bold');
  await label('Kursiv').selectOption('italic');
  await label('Unterstrichen').selectOption('underline');
  await label('Schriftgröße').selectOption('16pt');
  await label('Schriftart').selectOption('Georgia');
+ await label('Schriftfarbe').selectOption('#164e85');
+ await label('Zellhintergrund').selectOption('#fef3c7');
+ await label('Rahmen').selectOption('1px solid #475569');
  await label('Ausrichtung').selectOption('center');
- await click('Schrift übernehmen');
+ await click('Gestaltung übernehmen');
  const fontState=address=>label(address).evaluate(el=>[el.style.fontWeight,el.style.fontStyle,el.style.textDecoration,
-  el.style.fontSize,el.style.fontFamily,el.style.textAlign,el.nextElementSibling.style.fontWeight]);
- const style=['bold','italic','underline','16pt','Georgia','center','bold'];
+  el.style.fontSize,el.style.fontFamily,el.style.textAlign,el.nextElementSibling.style.fontWeight,
+  el.style.color,el.style.backgroundColor,el.style.borderTopStyle,el.nextElementSibling.style.borderLeftStyle]);
+ const style=['bold','italic','underline','16pt','Georgia','center','bold','rgb(22, 78, 133)','rgb(254, 243, 199)','solid','solid'];
  assert.deepEqual(await fontState('A1'),style);
  assert.deepEqual(await fontState('B1'),style);
  assert.equal(await label('B1').inputValue(),'3');
@@ -338,14 +343,14 @@ try{
  await calcSaved();await reopenCalc();
  assert.deepEqual(await fontState('B1'),style);
  await label('B1').click();await label('C1').click({modifiers:['Shift']});
- await click('Format');await click('Schrift und Ausrichtung');
+ await click('Format');await click('Zellgestaltung');
  assert.equal(await label('Fett').inputValue(),'mixed');
  await label('Ausrichtung').selectOption('right');
- await click('Schrift übernehmen');
+ await click('Gestaltung übernehmen');
  assert.equal((await fontState('B1'))[0],'bold');
  assert.equal((await fontState('C1'))[0],'');
  assert.equal((await fontState('C1'))[5],'right');
- await click('Schrift und Ausrichtung');await click('Schrift zurücksetzen');await click('Schrift übernehmen');
+ await click('Zellgestaltung');await click('Gestaltung zurücksetzen');await click('Gestaltung übernehmen');
  assert.equal((await fontState('B1'))[0],'');
  assert.equal((await fontState('C1'))[5],'');
  assert.deepEqual(await fontState('A1'),style);
@@ -370,8 +375,8 @@ try{
   console.log('PASS text, empty style and formula with both font and percent format',path);
  }
  await click('Start');await click('Blatt hinzufügen');
- await label('F9').click();await click('Format');await click('Schrift und Ausrichtung');
- await label('Ausrichtung').selectOption('left');await click('Schrift übernehmen');
+ await label('F9').click();await click('Format');await click('Zellgestaltung');
+ await label('Ausrichtung').selectOption('left');await click('Gestaltung übernehmen');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'typography-extra.xlsx');
  await open('typography-extra.xlsx');
  assert.deepEqual(await fontState('A1'),style);
