@@ -219,9 +219,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Schriftformatierung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder einfügen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Bilder skalieren|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Bilder verschieben|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Formen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder skalieren|PPTX proportional mit Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder verschieben|PPTX mit Maus, Tasten und Koordinaten geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Formen|Einfache Positionierung importierter Formen, Neuanlage offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Folienhintergründe|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
@@ -235,7 +235,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Vollbilddarstellung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|PPTX importieren|Separater Dialog für Text und Reihenfolge, zwei Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX bearbeiten|Text und Reihenfolge mit Bild und Geometrie geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Text, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

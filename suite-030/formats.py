@@ -152,6 +152,21 @@ elif argv[1]=='verify':
     def geometry(page):
         return [(s.left,s.top,s.width,s.height) for s in page.shapes]
     assert geometry(a)==geometry(deck.slides[0])
+    positioned=Presentation(root/'position.pptx')
+    changed=geometry(positioned.slides[0])
+    original=geometry(a)
+    assert changed[:-1]==original[:-1]
+    assert changed[-1]==(1530000,2160000,*original[-1][2:])
+    assert positioned.slides[0].shapes.title.text=='Änderung <2026>'
+    scaled=geometry(Presentation(root/'scaled.pptx').slides[0])
+    assert scaled[-1]==(1530000,2160000,1714500,1238250)
+    assert scaled[:-1]==original[:-1]
+    assert geometry(Presentation(root/'position-reset.pptx').slides[0])==original
+    with ZipFile(root/'copy.pptx') as source, ZipFile(root/'position.pptx') as output:
+        for entry in source.namelist():
+            if entry!='ppt/slides/slide1.xml':
+                assert source.read(entry)==output.read(entry),entry
+    print('PASS PPTX object offsets, size, other objects, media and reset')
     moved=Presentation(root/'reordered.pptx')
     assert [s.shapes.title.text for s in moved.slides]==['Übersicht','Änderung <2026>']
     assert geometry(a)==geometry(moved.slides[1])

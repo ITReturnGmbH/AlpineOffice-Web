@@ -1,3 +1,4 @@
+import {positionPanel} from './slide-position.js';
 import JSZip from './jszip.min-Brn995oq.js';
 import {readOfficePackage,parseXml} from './archive.js';
 
@@ -74,14 +75,14 @@ export async function editPresentation030(file){
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
  const changed=()=>reordered()||slides.some(slide=>slide.dirty);
- // Edit only text nodes in their original shapes. Keep layouts, pictures,
+ // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
  dialog.className='office-dialog';
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Textabschnitte im Originalformat. Bilder und Layout bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Textabschnitte im Originalformat. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -116,6 +117,10 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
+  const positions=positionPanel(manifest,slide,()=>{
+   slide.dirty=true;status.textContent='Ungesicherte Position';
+  });
+  if(positions)fields.append(positions);
   slide.runs.forEach((node,i)=>{
    const label=document.createElement('label'),input=document.createElement('input');
    label.textContent='Text '+(i+1);input.value=node.textContent;

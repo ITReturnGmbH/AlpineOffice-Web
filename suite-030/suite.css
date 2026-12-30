@@ -50,3 +50,41 @@
  border-radius:var(--office-radius);
  padding:.35rem;
 }
+
+.position-panel {border-block:1px solid #879bb7;padding-block:.75rem}
+.position-panel h3 {margin:0}
+.position-panel p {font-size:.9rem}
+.position-map {
+ position:relative;
+ width:100%;
+ margin:auto;
+ background-color:#f8fbff;
+ background-image:radial-gradient(#9fb5cf 1px, transparent 1px);
+ background-size:16px 16px;
+ outline:1px solid #879bb7;
+}
+.office-dialog .position-map button {
+ position:absolute;
+ display:block;
+ min-height:0;
+ min-width:0;
+ padding:0;
+ overflow:hidden;
+ background:#bed8f7cc;
+ color:#063562;
+ border:1px solid #4774a6;
+ border-radius:2px;
+ font-size:.8rem;
+ touch-action:none;
+ cursor:grab;
+ user-select:none;
+}
+.office-dialog .position-map button[aria-pressed=true] {
+ outline:2px solid #0064b1;
+ background:#21588dcc;
+ color:white;
+}
+.office-dialog .position-map button:focus-visible {outline:3px solid #d16200}
+.position-tools {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.7rem}
+.position-tools select {max-width:100%;flex:1 1 11rem;padding:.45rem;background:Canvas;color:CanvasText}
+.position-tools label {min-width:0;flex:0 1 7rem}
