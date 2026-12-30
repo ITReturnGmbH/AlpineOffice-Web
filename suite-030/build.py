@@ -149,7 +149,10 @@ patch('i?typeof e.notes==`string`','i?validPicture(e.picture)&&typeof e.notes==`
 patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updatePicture(o,t),o.style.color=slideInk(t.color)')
 patch('function _(e){c.splice(++l,0,e)', 'function _(e){if(i&&e.picture&&JSON.stringify([...c,e]).length>3900000)return s.notice("Zu viele Bilddaten für eine weitere Kopie.");c.splice(++l,0,e)')
 patch('an(e.text)+`</p></section>`','an(e.text)+`</p>`+pictureMarkup(e)+`</section>`')
-patch('section{padding:8vw;min-height:65vh;', 'section img{max-width:100%;max-height:55vh}section{padding:8vw;min-height:65vh;')
+patch('section{padding:8vw;min-height:65vh;', 'section img{max-width:100%;max-height:55vh;object-fit:contain;place-self:center}'
+      '@media(min-width:601px),print{section:has(img){display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}'
+      'section:has(.image-left){grid-template-columns:1fr 1.2fr}.image-left{grid-area:2/1}h1{grid-column:1/-1}p{overflow-wrap:anywhere}}'
+      'section{padding:8vw;min-height:65vh;')
 patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
       'c.map(t=>updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),i?t:{}))')
 # Preview may still open damaged sources. A PDF must never silently omit an

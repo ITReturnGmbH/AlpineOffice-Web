@@ -484,6 +484,22 @@ elif argv[1]=='verify':
     mask=ImageChops.multiply(channels[0].point(lambda x:255 if x<5 else 0),channels[2].point(lambda x:255 if abs(x-128)<5 else 0))
     assert all(abs(a-b)<=2 for a,b in zip(mask.getbbox(),(532,238,900,422))),mask.getbbox()
     print('PASS Slides picture geometry, aspect ratio, notes and alt text in PPTX and rendered PDF')
+    moved=Presentation(root/'picture-left.pptx').slides[0]
+    photo,=[s for s in moved.shapes if s.shape_type==MSO_SHAPE_TYPE.PICTURE]
+    body,=[s for s in moved.shapes if s.has_text_frame and s.text=='Blick vom Berg']
+    assert [photo.left.pt,photo.top.pt,photo.width.pt,photo.height.pt]==[152,284,184,92]
+    assert photo.left+photo.width<body.left
+    assert photo.image.size==(480,240) and photo.element.nvPicPr.cNvPr.get('descr')=='Der Berg "Blau" & See'
+    left=render('picture-left.pdf')
+    channels=left.split()
+    mask=ImageChops.multiply(channels[0].point(lambda x:255 if x<5 else 0),channels[2].point(lambda x:255 if abs(x-128)<5 else 0))
+    assert all(abs(a-b)<=2 for a,b in zip(mask.getbbox(),(152,284,336,376))),mask.getbbox()
+    from xml.etree import ElementTree
+    bounds=ElementTree.fromstring(check_output(['pdftotext','-bbox',root/'picture-left.pdf','-']))
+    words=bounds.findall('.//{*}word')
+    assert [word.text for word in words]==visible
+    assert min(float(word.get('xMin')) for word in words[1:])>=455
+    print('PASS scaled left picture and separate right text in PPTX and rendered PDF')
     slide=render('slides.pdf')
     assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
     assert slide.crop((40,20,900,150)).convert('L').getextrema()[1]==255

@@ -17,7 +17,7 @@ export async function drawingPdf(title,png){
 
 // Keep the full text selectable. Measure before painting and refuse a partial
 // download if the text cannot fit even at the minimum readable font size.
-function textBlock(page,font,text,top,height,preferred,ink,width=840){
+function textBlock(page,font,text,top,height,preferred,ink,width=840,x=60){
  if(!text)return;
  if(text.length>10000)throw Error('Zu viel Text für eine Folie.');
  const paragraphs=text.replace(/\r\n?/g,'\n').replaceAll('\t','    ').split('\n');
@@ -37,7 +37,7 @@ function textBlock(page,font,text,top,height,preferred,ink,width=840){
   }
   if(lines.length*size*1.25>height||lines.some(l=>font.widthOfTextAtSize(l,size)>width))continue;
   lines.forEach((line,i)=>{
-   if(line)page.drawText(line,{font,size,x:60,y:540-top-size-i*size*1.25,color:ink});
+   if(line)page.drawText(line,{font,size,x,y:540-top-size-i*size*1.25,color:ink});
   });
   return;
  }
@@ -64,7 +64,7 @@ export async function slidesPdf(title,slides){
    const page=pdf.addPage([960,540]);
    page.drawRectangle({x:0,y:0,width:960,height:540,color});
    textBlock(page,font,slide.title,34,112,38,ink);
-   textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840);
+   textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840,slide.picture?.side==='left'?460:60);
    if(slide.picture){
     const {x,y,width,height}=pictureBox(slide.picture);
     const image=await pdf.embedPng(slide.picture.data);

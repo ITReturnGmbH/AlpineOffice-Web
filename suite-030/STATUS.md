@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Bildposition und Größe in Slides
+
+In Chromium wechselte das Bild von rechts nach links. Rücknahme und Wiederholen stellten 100 und 75 Prozent wieder her. Nach erneutem Öffnen zeigte der Editor die gewählten 50 Prozent links vom Text, ebenso die Präsentation und HTML. python-pptx und Poppler bestätigten die neue Position, das unveränderte Seitenverhältnis und den Abstand zum Text. Das 480 × 240 Pixel große Bild blieb in PPTX mit Alternativtext erhalten. Im PDF ergab sich ein Bildrechteck von 184 × 92 Punkten. Freies Ziehen nativer Bilder und mehrere Bilder pro Folie bleiben offen.
+
+Die [LibreOffice-Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52835793205) und die [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52835793285) für die Wortsprünge waren erfolgreich.
+
 ### Farben und Rahmen in Calc
 
 Unter **Format → Zellgestaltung** sind fünf Schriftfarben, fünf Hintergrundfarben und ein dünner Rahmen um jede ausgewählte Zelle verfügbar. Alle 25 Kombinationen erreichen mindestens 4,5 zu 1 Kontrast. Chromium prüfte Bereich, gemischte Auswahl, Zurücksetzen, Rücknahme, ODS und XLSX. openpyxl und odfpy bestätigten Schrift, Füllung, Rahmen und die Formel mit Prozentdarstellung. Bei der Konvertierung mit LibreOfficeDev 26.8 von XLSX nach ODS änderte sich die dünne Linie von 0,75 auf 0,74 Punkt und fehlte beim erneuten Öffnen. Beide Werte werden jetzt erkannt. Nach der Korrektur zeigten beide Konvertierungsrichtungen im Browser den Rahmen, beide Farben und 300,00 Prozent.

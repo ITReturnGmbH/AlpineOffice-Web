@@ -29,7 +29,8 @@ export function rasterSize(bytes){
 
 export function validPicture(pic){
  if(pic===undefined)return true;
- if(!pic||typeof pic.alt!=='string'||pic.alt.length>250||typeof pic.data!=='string'||
+ if(!pic||!['left','right',undefined].includes(pic.side)||![50,75,100,undefined].includes(pic.percent)||
+    typeof pic.alt!=='string'||pic.alt.length>250||typeof pic.data!=='string'||
     pic.data.length>maxEncoded||!pic.data.startsWith(prefix))return false;
  const raw=pic.data.slice(prefix.length);
  if(raw.length<44||raw.length%4||!/^[a-z0-9+/]+={0,2}$/i.test(raw))return false;
@@ -41,14 +42,16 @@ export function validPicture(pic){
 }
 export function pictureBox(pic){
  if(!pic||!validPicture(pic))throw Error('Ungültiges Folienbild.');
- const scale=Math.min(368/pic.width,334/pic.height);
+ const scale=Math.min(368/pic.width,334/pic.height)*(pic.percent??100)/100;
  const width=pic.width*scale,height=pic.height*scale;
- return {x:716-width/2,y:330-height/2,width,height};
+ return {x:(pic.side==='left'?244:716)-width/2,y:330-height/2,width,height};
 }
 function pictureNode(pic){
  pictureBox(pic);
  const image=document.createElement('img');
  image.alt=pic.alt;image.src=pic.data;image.className='slide-image';
+ if(pic.side==='left')image.classList.add('image-left');
+ image.style.width=(pic.percent??100)+'%';
  return image;
 }
 export function updatePicture(element,page){
@@ -89,11 +92,16 @@ export function editPicture(ctx,page,apply){
  form.className='slide-picture-form';
  file.type='file';file.accept='image/png,image/jpeg';file.required=!page.picture;
  alt.maxLength=250;alt.value=page.picture?.alt??'';
- for(const [text,input] of [['Bild auswählen (PNG oder JPEG)',file],['Alternativtext',alt]]){
+ const side=document.createElement('select'),size=document.createElement('select');
+ side.add(new Option('Rechts vom Text','right'));side.add(new Option('Links vom Text','left'));
+ side.value=page.picture?.side??'right';
+ for(const percent of [100,75,50])size.add(new Option(percent+' %',String(percent)));
+ size.value=String(page.picture?.percent??100);
+ for(const [text,input] of [['Bild auswählen (PNG oder JPEG)',file],['Alternativtext',alt],['Bildposition',side],['Bildgröße',size]]){
   const label=document.createElement('label');
-  label.append(text,input);form.append(label);
+  input.setAttribute('aria-label',text);label.append(text,input);form.append(label);
  }
- info.textContent='Ein Bild rechts neben dem Text. Die Kopie wird auf höchstens 1024 Pixel je Seite verkleinert.';
+ info.textContent='Die Größe bezieht sich auf den Bildbereich. Die Kopie wird auf höchstens 1024 Pixel je Seite verkleinert.';
  info.setAttribute('role','status');
  save.textContent='Bild übernehmen';save.className='primary';save.type='submit';
  form.append(info,save);
@@ -108,6 +116,8 @@ export function editPicture(ctx,page,apply){
   const fileToUse=file.files[0];
   try{
    const next=fileToUse?await normalize(fileToUse,alt.value.trim()):{...page.picture,alt:alt.value.trim()};
+   next.side=side.value;next.percent=Number(size.value);
+   if(!validPicture(next))throw Error('Ungültige Bildposition oder Größe.');
    if(form.isConnected&&form.closest('dialog')?.open)apply(next);
   }catch(error){info.textContent=error.message||message;}
   finally{save.disabled=remove.disabled=false;}

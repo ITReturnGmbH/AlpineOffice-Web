@@ -798,6 +798,36 @@ try{
   await click('Rückgängig');await picture.evaluate(img=>img.decode());
   assert.equal(await picture.evaluate(img=>img.naturalWidth),480);
   console.log('PASS JPEG replacement, bounded resolution and original PNG restored');
+  await click('Folienbild');await label('Bildposition').selectOption('left');
+  await label('Bildgröße').selectOption('75');await click('Bild übernehmen');
+  await page.locator('#modal').waitFor({state:'hidden'});
+  assert.equal(await picture.evaluate(el=>el.style.width),'75%');
+  await click('Rückgängig');
+  assert.equal(await picture.evaluate(el=>el.style.width),'100%');
+  await click('Wiederholen');await click('Folienbild');
+  assert.equal(await label('Bildposition').inputValue(),'left');
+  assert.equal(await label('Bildgröße').inputValue(),'75');
+  await label('Bildgröße').selectOption('50');await click('Bild übernehmen');
+  await page.locator('#modal').waitFor({state:'hidden'});
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  const leftOfText=async(img,body)=>{
+   await img.evaluate(el=>el.decode());
+   const a=await img.boundingBox(),b=await body.boundingBox();
+   assert.ok(a.width>20&&a.x+a.width<=b.x+1,JSON.stringify([a,b]));
+   assert.equal(await img.evaluate(el=>el.style.width),'50%');
+  };
+  await leftOfText(picture,label('Inhalt'));
+  await click('Präsentieren');await leftOfText(audience.locator('img'),audience.locator('p'));
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'picture-left.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','picture-left.pdf');
+  await click('Datei');await save('Folien (.html)','picture-left.html');
+  const htmlPage=await browser.newPage();
+  await htmlPage.setContent(await readFile(root+'picture-left.html','utf8'));
+  await leftOfText(htmlPage.locator('img'),htmlPage.locator('p'));
+  await htmlPage.close();
+  console.log('PASS Slides left image at half size in editor, presentation and HTML');
  }
  phase='Draw';
  await start('Draw');

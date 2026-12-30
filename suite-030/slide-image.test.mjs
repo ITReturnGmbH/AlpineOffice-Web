@@ -19,6 +19,9 @@ test('reject unsupported image bytes, oversized dimensions and false metadata',(
 test('fit slide image without distortion to the right of text',()=>{
  const pic={data:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',width:1,height:1,alt:'Punkt'};
  assert.deepEqual(pictureBox(pic),{x:549,y:163,width:334,height:334});
+ assert.deepEqual(pictureBox({...pic,side:'left',percent:50}),{x:160.5,y:246.5,width:167,height:167});
+ assert.throws(()=>pictureBox({...pic,percent:'50'}));
+ assert.throws(()=>pictureBox({...pic,side:'center'}));
  assert.throws(()=>pictureBox({...pic,width:2}));
  assert.throws(()=>pictureBox({...pic,alt:'x'.repeat(251)}));
 });

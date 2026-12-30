@@ -40,6 +40,7 @@ export async function writePresentation(name,pages){
    const {x,y,width,height}=pictureBox(page.picture);
    slide.addImage({data:page.picture.data,altText:page.picture.alt,x:x/72,y:y/72,w:width/72,h:height/72});
    options.w=6.1;
+   if(page.picture.side==='left')options.x=460/72;
   }
   slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
   if(page.notes)slide.addNotes(page.notes);
