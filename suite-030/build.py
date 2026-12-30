@@ -231,7 +231,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
+for name in ['suite','notes','project-storage','presentation','slide-position','slide-color','slide-image','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -239,7 +239,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','notes.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

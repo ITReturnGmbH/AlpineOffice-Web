@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Markdown und lange Notizen
+
+Notes speichert die [neuen Formatierungen](README.md#notizen) im bisherigen Textfeld. Bei 2.500 Zeilen überschritten sowohl das direkte Befüllen als auch der Tastatureingabetest die Testfrist. Große mehrzeilige Einfügungen ab 8.192 Zeichen nutzen jetzt eine eigene Ersetzung im markierten Bereich. Das simulierte Einfügeereignis mit CRLF dauerte in Chromium lokal unter einer Sekunde. Eingabe über andere Wege und die echte mobile Zwischenablage sind damit nicht geprüft.
+
+Die Probe bestätigte den verbleibenden Text hinter der Auswahl, Rücknahme, Wiederholen, zwei Seiten nach erneutem Öffnen, Markdown-Vorschau, Tabelle, unverändert sichtbare HTML-Zeichen, Export und die bestehende Wiederherstellung nach einer abgebrochenen Sicherung. Alle 59 lokalen Node-Tests bestanden. Die [GitHub-Prüfung der Folienbilder](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837042807) und die [Offline-Prüfung der Lizenzhinweise](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837400795) waren erfolgreich.
+
 ### Schwärzung in AlpinePDF
 
 Zwei entgegengesetzt gezogene Markierungen verdeckten Text und Formularfeld in einem synthetischen PDF. Die gespeicherte Bildkopie enthielt keine extrahierbare Schrift, die OCR-Kopie nur das sichtbare Wort PUBLIC. Poppler und Pillow bestätigten schwarze Pixel sowohl beim Rendern als auch im extrahierten Seitenbild. Formularfeld, Annotation, ursprünglicher Titel und Anhang waren in beiden Kopien nicht mehr vorhanden. Die Quelldatei blieb bytegleich. Gedrehte Seiten, abweichende Ausschnitte, Ebenen und weitere Sprachen sind separat zu prüfen.

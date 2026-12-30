@@ -1,3 +1,4 @@
+import {noteTools} from './notes.js';
 import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
@@ -111,7 +112,7 @@ export function enhance030(module,ctx){
  const tool=(title,fn)=>button(title,fn,ctx.notice);
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){
-  slideHistory(ctx,view,tool);
+  pageHistory(ctx,view,tool);
   view.output['Folien als PDF (.pdf)']=async()=>{
    const pages=structuredClone(doc.data.pages);
    await (await import('./page-pdf.js')).slidesPdf(doc.title,pages);
@@ -119,6 +120,8 @@ export function enhance030(module,ctx){
   view.output['PowerPoint (.pptx)']=()=>writePresentation(doc.title,structuredClone(doc.data.pages));
  }
  if(doc.kind==='notes'){
+  const endEdit=pageHistory(ctx,view,tool);
+  noteTools(ctx,view,tool,endEdit);
   let next=0,previous='';
   view.toolbar.push(tool('Notizen durchsuchen',async()=>{
    const query=await ctx.ask('Titel, Abschnitt oder Inhalt suchen',previous);
@@ -191,7 +194,7 @@ function slideColors(ctx,view,pages,index){
  ctx.show('Folienfarben',form);
 }
 
-function slideHistory(ctx,view,tool){
+function pageHistory(ctx,view,tool){
  const pages=ctx.doc.data.pages,persist=ctx.change;
  const undo=[],redo=[];
  let prior=JSON.stringify(pages),index=0,editing=null;
@@ -226,6 +229,10 @@ function slideHistory(ctx,view,tool){
   prior=entry.data;
   view.selectPage(entry.index);
   sync();persist();
+ }
+ if(ctx.doc.kind==='notes'){
+  view.toolbar.push(back,forward);sync();
+  return ()=>{editing=null;};
  }
  const picture=tool('Folienbild',()=>{
   const current=pages[index];

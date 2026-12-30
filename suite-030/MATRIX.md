@@ -265,9 +265,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Notes|Einzelne Notizen|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Ordner|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kategorien|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
-|Notes|Textformatierung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Textformatierung|Markdown für Überschrift, Fett und Kursiv, Vorschau und Verlauf|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Bilder|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
-|Notes|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Tabellen|Tabulatorauswahl in Markdown umwandeln, Vorschau und Export|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Aufgabenlisten|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kontrollkästchen|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Suchfunktion|Suche im Inhalt geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
@@ -276,7 +276,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Notes|Lokale Datenspeicherung|Offline nach Neustart geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Automatische Sicherungen|Chromium mit Rückkehrprobe geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Wiederherstellung|Als Kopie geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
-|Notes|Exportmöglichkeiten|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Exportmöglichkeiten|Markdown samt formatierter Tabelle geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Smartphone- und Tablet-Unterstützung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Draw|Linien|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Rechtecke|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|

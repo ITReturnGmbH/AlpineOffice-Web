@@ -77,6 +77,12 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 - Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
 - Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX, ODS und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
 
+## Notizen
+
+**Format** ergänzt ausgewählten Text mit Markdown-Zeichen für Fett oder Kursiv. **Überschrift** schaltet die aktuelle Zeile um. **Tabelle** setzt ein Beispiel ein oder wandelt eine Auswahl mit Tabulatoren in eine Tabelle um. Dafür die Kopfzeile und mindestens eine Datenzeile markieren. Unterstützt sind zwei bis zwölf Spalten, höchstens 100 Zeilen und keine senkrechten Striche im Zelltext.
+
+**Markdown-Vorschau** zeigt einfache Überschriften, Hervorhebungen und Tabellen auf der aktuellen Seite. Sie lädt keine externen Inhalte und zeigt HTML als Text. Die Vorschau ist auf 200.000 Zeichen und 5.000 Zeilen begrenzt. Das Projekt und die Markdown-Datei behalten den Quelltext. Externe Markdown-Programme können HTML und Verweise anders behandeln. Über **Start** lassen sich Änderungen innerhalb der laufenden Sitzung zurücknehmen und wiederholen. Der Verlauf ist auf 40 Schritte und vier Millionen serialisierte Zeichen pro Richtung begrenzt.
+
 ## Office-Import und Grenzen
 
 Writer vergleicht bei DOCX, DOTX und ODT die Anzahl der Bildverweise im Hauptteil mit der Anzahl der übernommenen Bilder. Bei einer Abweichung nach unten kann die unvollständige Kopie verworfen oder ausdrücklich geöffnet werden. Der Vergleich prüft weder Bildidentität noch Kopf- und Fußzeilen oder alle alternativen Darstellungen. Bei einem nicht lesbaren Bild im Editor werden DOCX, DOTX, ODT, HTML und der direkte PDF-Download gestoppt. Das Bild vor einem erneuten Versuch ersetzen oder löschen. Die ursprüngliche Datei separat aufbewahren.
