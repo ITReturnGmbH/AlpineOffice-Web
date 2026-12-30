@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {extendStroke,shapeHistory} from './draw.mjs';
+import {extendStroke,shapeHistory,validCaptions,readObjects,storeObjects} from './draw.mjs';
 
 test('long pen gestures retain the start, original direction, sample order and final tip',()=>{
  const start=[0,0],shape={tool:'pen',points:[start,start]};
@@ -33,4 +33,22 @@ test('layer order survives mixed moves and strokes, with safe undo branching',()
  assert.deepEqual(shapes,['d','a','c','b']);
  stack.undo();stack.add('e');stack.redo();
  assert.deepEqual(shapes,['a','c','b','d','e']);
+});
+
+test('captions preserve old shape arrays and ordering with reversible text edits',()=>{
+ const first={tool:'line'},last={tool:'rect'},data={shapes:[first,last]};
+ const text={tool:'text',x:10,y:30,size:18,text:'Grüße',color:'#123abc',index:1};
+ assert.ok(validCaptions([text]));
+ for(const patch of [{text:'\n'},{text:''},{x:-1},{color:'url(a)'},{size:100},{index:0.1},{y:3}]){
+  assert.ok(!validCaptions([{...text,...patch}]));
+ }
+ assert.ok(!validCaptions([text,text]));
+ const objects=[first,text,last];
+ const stack=shapeHistory(objects,()=>storeObjects(data,objects));
+ stack.replace(1,{...text,text:'Neu'});
+ assert.deepEqual(data.shapes,[first,last]);
+ assert.equal(readObjects(data)[1].text,'Neu');
+ stack.undo();assert.deepEqual(readObjects(data),[first,text,last]);
+ stack.redo();stack.move(1,0);assert.equal(readObjects(data)[0].text,'Neu');
+ stack.undo();stack.undo();assert.deepEqual(readObjects(data),[first,text,last]);
 });

@@ -179,7 +179,10 @@ patch('return o.addEventListener(`pointerdown`,e=>{if(e.button!==0||l)return;',
 patch('l={tool:c,color:f.value,width:', """l={tool:c,color:f.value,
       ...(["rect","ellipse"].includes(c)&&alpFill.value?{fill:alpFill.value}:{}),
       ...(alpDash.value?{dash:alpDash.value}:{}),width:""")
-patch('s=[],c=`pen`,l,u;', 'c=`pen`,l,u;const layers=objectTools(i,o,key=>h(pn[key]),()=>r.change(),d,()=>!!l);')
+patch('function _n(e){let t={stroke:e.color','function _n(e){if(e.tool==="text")return captionNode(e);let t={stroke:e.color')
+patch('valid:e=>Array.isArray(e.shapes)&&','valid:e=>validCaptions(e.captions)&&Array.isArray(e.shapes)&&')
+patch('let i=r.doc.data.shapes,o=a(`svg`','let i=readObjects(r.doc.data),o=a(`svg`')
+patch('s=[],c=`pen`,l,u;', 'c=`pen`,l,u;const layers=objectTools(i,o,key=>h(pn[key]),r,d,()=>!!l);')
 patch('toolbar:[...m,f,p,t(h(`Rückgängig`),()=>{i.length&&(s.push(i.pop()),r.change(),d())}),t(h(`Wiederholen`),()=>{s.length&&(i.push(s.pop()),r.change(),d())})]',
       'toolbar:[...m,f,p,alpFill,alpDash,...layers.controls,t(h(`Rückgängig`),layers.undo),t(h(`Wiederholen`),layers.redo)]')
 patch('l=void 0,d()}),d(),{toolbar:[...m', 'l=void 0,d(),layers.highlight()}),d(),{toolbar:[...m')
@@ -224,7 +227,7 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
-code='import {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

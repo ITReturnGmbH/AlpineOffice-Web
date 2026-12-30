@@ -282,7 +282,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Rechtecke|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Kreise|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Freie Formen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Textobjekte|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Textobjekte|Einzeilige Beschriftung erstellen, ändern, anordnen und als SVG und PNG ausgeben|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farben|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farbverläufe|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Füllungen|Fünf Farben für neue Rechtecke und Ellipsen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|

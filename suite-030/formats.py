@@ -546,6 +546,15 @@ elif argv[1]=='verify':
             assert len(points)==3 and points[0]>points[1]>points[2]
             assert abs(2*(points[0]-points[1])-(points[1]-points[2]))<0.01
     print('PASS Calc standalone SVG labels, zero axis, negative bars and line proportions')
+    caption=ElementTree.parse(root/'caption.svg').getroot()
+    assert [item.tag.split('}')[-1] for item in caption]==['text','polyline','rect']
+    assert caption[0].text=='Grüße <B>' and not list(caption[0])
+    assert (caption[0].get('x'),caption[0].get('y'),caption[0].get('font-size'))==('200','100','32')
+    with Image.open(root/'caption.png') as raster:
+        assert raster.size==(1800,1200)
+        bounds=raster.convert('RGBA').getchannel('A').crop((400,100,1100,245)).getbbox()
+        assert bounds and bounds[2]-bounds[0]>160 and bounds[3]-bounds[1]>24,bounds
+    print('PASS Draw caption XML escaping, order, coordinates and rendered pixels')
     layers=ElementTree.parse(root/'layers.svg').getroot()
     assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']
     assert all(item.get('class') is None for item in layers)

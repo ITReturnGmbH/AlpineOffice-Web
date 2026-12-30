@@ -90,6 +90,8 @@ Die Integrationsprüfung vergleicht den Build vor und nach den Tests und legt di
 
 ## Zeichnen
 
+**Text einfügen** setzt eine einzeilige Beschriftung mit bis zu 120 UTF-16-Codeeinheiten. X gibt den Abstand vom linken Rand an. Die Grundlinie wird von oben gemessen. Der Dialog prüft die Maße mit der verfügbaren Standardschrift. Über die Objektliste und **Text bearbeiten** lassen sich Inhalt, Farbe, Größe und Position ändern. Das Projekt kann bis zu 500 Beschriftungen enthalten. SVG enthält Text, dessen Darstellung von den installierten Schriften abhängt. PNG und PDF übernehmen die gerenderte Ansicht. Version 0.2.13 zeigt die Beschriftung nicht an. Bearbeitung der Formen im alten Editor kann ihre Reihenfolge relativ zum Text ändern.
+
 Über „Objekt auswählen“ eine Form oder einen Strich markieren. Die Liste beginnt mit dem hintersten Objekt. „In den Vordergrund“ und „In den Hintergrund“ ändern die Reihenfolge, auch bei vollständig verdeckten Formen. Rückgängig und Wiederholen gelten gemeinsam für Zeichenaktionen und Änderungen der Reihenfolge. Die Auswahl wird beim Schließen aufgehoben.
 
 Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fünf Füllfarben zur Verfügung. Ohne Auswahl bleiben Formen transparent. Die Einstellungen wirken auf neue Objekte. SVG bleibt eine Vektorausgabe, PNG und PDF enthalten Rasterbilder. Bei langen Stiftbewegungen wird die Zahl der Zwischenpunkte zugunsten des gesamten Strichverlaufs reduziert. Beim Öffnen in 0.2.13 sind Füllung und Linienart nicht sichtbar.

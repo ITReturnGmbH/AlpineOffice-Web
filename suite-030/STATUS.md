@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Beschriftungen in Draw
+
+Einzeiliger Text ist in der Objektliste wählbar und über den Dialog änderbar. Beschriftungen liegen getrennt vom alten Formenfeld und tragen ihre Position in der Reihenfolge. Lokal bestanden 68 Node-Tests. Chromium prüfte abgelehnte Platzierung außerhalb der Fläche, Bearbeitung, Rücknahme, Wiederholung, Anordnung und erneutes Öffnen. Die XML-Prüfung bestätigte Text und Reihenfolge im SVG. Pillow fand die Beschriftung im PNG. Der Rückwechsel auf 0.2.13 mit Textobjekt, Notizbild und Folientabelle erhielt alle zwölf Projekte und die wiederhergestellten Kopien. Die alte Darstellung kennt diese Merkmale nicht. Schriftunterschiede zwischen Systemen können die Textbreite verändern.
+
+Die [GitHub-Prüfung für Slides](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52843376025) und die [für Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52843735804) bestanden einschließlich Firefox und WebKit. Die Matrix enthält weiterhin Teilumfänge. Die Existenz einer Basisfunktion bedeutet keine Abnahme.
+
 ### Ein lokales Bild je Notizseite
 
 Der Notizeditor verwendet die Größen- und Typprüfung der Folienbilder. Nur die normalisierte PNG-Kopie wird gespeichert. Die Vorschau zeigt sie separat vom als Text behandelten HTML. Der Markdown-Export kodiert Sonderzeichen im Alternativtext und bettet die Bilddaten ein. Unterstützung durch fremde Markdown-Programme ist offen.

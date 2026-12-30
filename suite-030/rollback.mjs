@@ -94,6 +94,10 @@ try{
      await page.mouse.move(box.x+170,box.y+120);await page.mouse.up();
      await page.getByLabel('Zeichenobjekt',{exact:true}).selectOption('0');
      await page.getByRole('button',{name:'In den Vordergrund',exact:true}).click();
+     await page.getByRole('button',{name:'Text einfügen',exact:true}).click();
+     await page.getByLabel('Beschriftung',{exact:true}).fill('Test Ä');
+     await page.getByRole('button',{name:'Text übernehmen',exact:true}).click();
+     await page.locator('svg.drawing text').waitFor();
     }
    }
    if(name!=='PDF')await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor({timeout:15000});
@@ -164,7 +168,7 @@ try{
  const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');
  assert.equal(slides.data.pages[1].table,true);
  assert.equal(slides.data.pages[1].text,'Ort\tGäste\nGraz\t012');
- assert.ok(both.some(d=>d.kind==='draw'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'));
+ assert.ok(both.some(d=>d.kind==='draw'&&d.data.captions?.[0]?.text==='Test Ä'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));
  const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));

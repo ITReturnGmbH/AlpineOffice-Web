@@ -957,6 +957,23 @@ try{
  await shape.waitFor();
  assert.deepEqual(await order(),['polyline','rect']);
  await layers.selectOption('1');await click('Datei');await save(/Zeichnung \(.svg/,'layers.svg');
+ await click('Start');await click('Text einfügen');
+ await label('Beschriftung').fill('Berg <A> & Tal');
+ await label('X-Position').fill('890');await click('Text übernehmen');
+ await page.getByText(/Beschriftung muss in die Zeichenfläche/).waitFor();
+ await label('X-Position').fill('200');await click('Text übernehmen');
+ const caption=page.locator('svg.drawing text');
+ assert.equal(await caption.textContent(),'Berg <A> & Tal');
+ await click('Text bearbeiten');await label('Beschriftung').fill('Grüße <B>');await click('Text übernehmen');
+ await click('Rückgängig');assert.equal(await caption.textContent(),'Berg <A> & Tal');
+ await click('Wiederholen');assert.equal(await caption.textContent(),'Grüße <B>');
+ await click('In den Hintergrund');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await page.reload();await page.locator('.file-open').first().click();await caption.waitFor();
+ assert.deepEqual(await order(),['text','polyline','rect']);
+ await click('Datei');await save(/Zeichnung \(.svg/,'caption.svg');
+ await save('Bild (.png)','caption.png');
+ console.log('PASS Draw text, bounds, editing, order and persistence');
  console.log('PASS Draw fill, stroke styles, pen, undo, stacking order and exports');
  phase='Notes picture';
  {
