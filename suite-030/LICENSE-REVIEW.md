@@ -54,7 +54,7 @@ Der lokale Build enthielt vor der Erweiterung der Schriftnachweise 421 Dateien m
 
 ## Abgleich der eingebetteten Schriftdateien
 
-Die Prüfsummen aller 19 Archive stimmen mit [download.lst im festgestellten Core-Stand](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) überein. Der LibreOffice-Server antwortete mit HTTP 403. Die [Quellenliste](../libreoffice-lab/font-sources.json) nennt die verwendeten Downloads samt Archivnamen, enthaltenen Pfaden und SHA-256. Die Originalhinweise liegen unter [licenses](../libreoffice-lab/licenses/) und im Writer-Build.
+Die Prüfsummen von 20 der 22 Archive stimmen mit [download.lst im festgestellten Core-Stand](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) überein. Der LibreOffice-Server antwortete mit HTTP 403. Die [Quellenliste](../libreoffice-lab/font-sources.json) nennt die verwendeten Downloads samt Archivnamen, enthaltenen Pfaden und SHA-256. Die Originalhinweise liegen unter [licenses](../libreoffice-lab/licenses/) und im Writer-Build.
 
 | Archiv | Bytegleiche Schriftdateien | Befund |
 |---|---:|---|
@@ -64,9 +64,12 @@ Die Prüfsummen aller 19 Archive stimmen mit [download.lst im festgestellten Cor
 | Carlito 20130920 | 4 | LICENSE mit dem reservierten Namen Carlito und SIL Open Font License 1.1. |
 | Noto, 14 Archive | 32 | Sans, Serif und die geprüften Schriften für Arabisch, Armenisch, Georgisch, Hebräisch, Laotisch und Lisu. OFL.txt je Archiv bytegleich übernommen. |
 | Amiri 1.001 | 5 | Vier Schriftschnitte und Amiri Quran. OFL.txt liegt unverändert bei. |
+| Reem Kufi 1.7 | 2 | Der archivierte OFL-Text nennt „Josefin Sans“ als reservierten Namen. Zuordnung vor Freigabe prüfen. |
+| Gentium Basic 1.102 | 8 | Gentium Basic und Gentium Book Basic aus dem Debian-Quellarchiv. |
+| Scheherazade 2.100 | 2 | Beide TTF-Dateien aus dem Debian-Quellarchiv, einschließlich des dazugehörigen unveränderten OFL-Texts. |
 
-Damit sind 85 der 137 eingebetteten Dateien bytegenau zugeordnet. 52 bleiben offen. Die Archive Noto Sans Arabic und Noto Sans Lisu nennen den Lizenzpfad `../OFL.txt`. Die Prüfung liest diese Einträge direkt als Bytes aus der ZIP-Datei, ohne sie ins Dateisystem zu entpacken.
+Damit sind 97 der 137 eingebetteten Dateien bytegenau zugeordnet. 40 bleiben offen. Für Gentium und Scheherazade war der Abruf der SIL-Archive mit HTTP 403 gesperrt. Die verwendeten Debian-Archive sind anders gepackt als die in download.lst genannten ZIP-Dateien. Die Übereinstimmung gilt für die einzelnen Schriftdateien. Die Archive Noto Sans Arabic und Noto Sans Lisu nennen den Lizenzpfad `../OFL.txt`. Die Prüfung liest diese Einträge direkt als Bytes aus der ZIP-Datei, ohne sie ins Dateisystem zu entpacken.
 
 Von 25 Dateien ohne eigenen Lizenztext in Name-ID 13 sind damit 19 auf Archive zurückgeführt. Offen bleiben je zwei Dateien für Alef, Frank Ruhl Hofshi und OpenSymbol. Die beiden OpenSymbol-Dateien sind identisch und nennen dieselbe Version 102.12 wie die [kanonische Quelle](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/extras/source/truetype/symbol). Das belegt keine reproduzierbare Übersetzung. Die Pflichten zur Quellenbereitstellung, insbesondere für Culmus, bleiben zu prüfen.
 
-Für den unabhängigen Vergleich alle Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 85 Schriften und 20 Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 448 Dateien und 83 Hinweispfade.
+Für den unabhängigen Vergleich alle Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 97 Schriften und 23 Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 451 Dateien und 86 Hinweispfade.

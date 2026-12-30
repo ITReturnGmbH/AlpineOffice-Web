@@ -292,5 +292,50 @@
     "notices": {
       "Amiri-1.001/OFL.txt": "72de68e5954f4fdd24702292ef5a32f003ca960ec9330dc86e5eefb5dffb9b22"
     }
+  },
+  {
+    "name": "GentiumBasic",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-sil-gentium-basic/fonts-sil-gentium-basic_1.102.orig.tar.xz",
+    "archive": "fonts-sil-gentium-basic_1.102.orig.tar.xz",
+    "sha256": "a7c89371d71ee45a7c12072df75c0ef790674e39fdde747b46d6e4cfb2219f7d",
+    "fonts": {
+      "GentiumBasic-1.102/GenBasB.ttf": "26d5d4044a4bf92f265bf3b597076aa52d0497cb102cbdbfb1131f658ce97c9c",
+      "GentiumBasic-1.102/GenBasBI.ttf": "5bfddd753de0a9ad83940e9b6130a8082510416d7450bb8e39d90e7655a75e35",
+      "GentiumBasic-1.102/GenBasI.ttf": "191de1e709a691f1134775539dee8b2167baef3ee411744b5cdf3b43ce18707a",
+      "GentiumBasic-1.102/GenBasR.ttf": "f0248c5a6d76dca62c639fdfdde97f9ae60c05c96bec03925d522531d7c0ca37",
+      "GentiumBasic-1.102/GenBkBasB.ttf": "37fc25b7916e4055ffff0b9bda2b9a9efe7d3404773339fa8cde00a15d5589a9",
+      "GentiumBasic-1.102/GenBkBasBI.ttf": "dccbca56a0d1bdbcc440e3b2070ee0ef63fd834454196baeaa8226ead9c82f07",
+      "GentiumBasic-1.102/GenBkBasI.ttf": "6879e401a0c44c6473fb796c284112f3139bd20c289cff92e6c4abb4dab7d369",
+      "GentiumBasic-1.102/GenBkBasR.ttf": "f0e5c2d48408804caf9779ee2e039687b3ac5cf56edff51577fc0aedc0908994"
+    },
+    "notices": {
+      "GentiumBasic-1.102/OFL.txt": "079cd71c963a229a34fbbd003acac3fc71d0608c3c26d6032819ab3b8da1918f"
+    }
+  },
+  {
+    "name": "Scheherazade",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-sil-scheherazade/fonts-sil-scheherazade_2.100.orig.tar.xz",
+    "archive": "fonts-sil-scheherazade_2.100.orig.tar.xz",
+    "sha256": "5ef8f2d29622bc43f67d52d88fbc40da4caa63d95ec47608cc91ad359ddb930d",
+    "fonts": {
+      "fonts-sil-scheherazade-2.100/Scheherazade-Bold.ttf": "62dde529b296df074efbf75b40a986e8ff82e997b98cec9ad7ab6795bb17a622",
+      "fonts-sil-scheherazade-2.100/Scheherazade-Regular.ttf": "034c3ed203ccf91e20a75181350759cc5878e0e369bb0e2e83acee15a829184f"
+    },
+    "notices": {
+      "fonts-sil-scheherazade-2.100/OFL.txt": "75a083ef521a1d060f73d15ad2765b87dd317e55020d93c0c18daaf8d984154f"
+    }
+  },
+  {
+    "name": "ReemKufi",
+    "url": "https://github.com/aliftype/reem-kufi/releases/download/v1.7/ReemKufi-1.7.zip",
+    "archive": "ReemKufi-1.7.zip",
+    "sha256": "2359f036c7bddeb4d5529d7b3c9139c3288c920cc26053d417cdbb563eafe0a4",
+    "fonts": {
+      "ReemKufi-1.7/ttf/ReemKufi-Bold.ttf": "9fcd22f895f9b81906bc5cc7b607ec901de07a4d4fda84df5a8c0ed8071f5d01",
+      "ReemKufi-1.7/ttf/ReemKufi-Regular.ttf": "75d55c00b2c9e4286741bf034ee5b20da056e7befe201af89fa7ae7f17e6b0e1"
+    },
+    "notices": {
+      "ReemKufi-1.7/OFL.txt": "fedb204ccadda62524c5467136cef4968b6b67efdc6ca3e8752c1248d81e7f4e"
+    }
   }
 ]

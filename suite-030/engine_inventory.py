@@ -60,7 +60,7 @@ for font in fonts:
     if font['sha256'] in matches:
         font['archiveMatch']=matches[font['sha256']]
         matched+=1
-if len(matches)!=85 or matched!=85 or set(matches)-{font['sha256'] for font in fonts}:
+if len(matches)!=97 or matched!=97 or set(matches)-{font['sha256'] for font in fonts}:
     raise ValueError('Review embedded font matches')
 report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
             archiveMatches=matched,fontSources=sources)
