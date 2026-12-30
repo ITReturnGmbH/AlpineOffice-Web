@@ -52,7 +52,7 @@ for package in sources:
             raise ValueError('Ambiguous font origin '+member)
         matches[digest]={'archive':package['archive'],'member':member}
     for member,digest in package['notices'].items():
-        notice=engine/(package['name']+'-'+Path(member).name+'.txt')
+        notice=engine/(package['name']+'-'+Path(member).name.removesuffix('.txt')+'.txt')
         if hashlib.sha256(notice.read_bytes()).hexdigest()!=digest:
             raise ValueError('Changed font notice '+member)
 matched=0
@@ -60,8 +60,8 @@ for font in fonts:
     if font['sha256'] in matches:
         font['archiveMatch']=matches[font['sha256']]
         matched+=1
-if len(matches)!=40 or matched!=40 or set(matches)-{font['sha256'] for font in fonts}:
-    raise ValueError('Review Culmus and DejaVu font matches')
+if len(matches)!=85 or matched!=85 or set(matches)-{font['sha256'] for font in fonts}:
+    raise ValueError('Review embedded font matches')
 report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
             archiveMatches=matched,fontSources=sources)
 out=here/'results'

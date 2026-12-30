@@ -58,7 +58,7 @@ files = [{'file':p.relative_to(web).as_posix(),'bytes':p.stat().st_size,'sha256'
 if not {'index.html','sw.js','version.json','writer/wasm/soffice.wasm'}.issubset({f['file'] for f in files}):
     raise ValueError('Missing web build')
 notices = [f['file'] for f in files if any(word in f['file'].lower()
-           for word in ('license','licence','notice','copyright','copying'))]
+           for word in ('license','licence','notice','copyright','copying','-ofl.txt'))]
 by_digest = {}
 for entry in files:
     if entry['file'] in notices:

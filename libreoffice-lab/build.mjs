@@ -19,12 +19,14 @@ for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js'])
 for(const f of ['engine-sources.json','LICENSE-MPL-2.0.txt'])await cp(f,dest+'/'+f);
 await cp('build.mjs',dest+'/engine-changes.mjs.txt');
 await cp('font-sources.json',dest+'/font-sources.json');
+const fontNotices=[];
 for(const source of JSON.parse(await readFile('font-sources.json','utf8'))){
  for(const [member,hash] of Object.entries(source.notices)){
-  const file=source.name+'-'+member.split('/').pop()+'.txt';
+  const file=source.name+'-'+member.split('/').pop().replace(/\.txt$/,'')+'.txt';
   const notice=await readFile('licenses/'+file);
   if(createHash('sha256').update(notice).digest('hex')!==hash)throw Error('Font notice mismatch '+file);
   await writeFile(dest+'/'+file,notice);
+  fontNotices.push(file);
  }
 }
 for(const f of ['LibreOffice-NOTICE.txt','LibreOffice-license.xml.txt'])
@@ -208,7 +210,8 @@ Original engine file hashes: engine-sources.json
 Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}
 Core notices and full unfiltered licence catalogue: LibreOffice-NOTICE.txt and LibreOffice-license.xml.txt
 Font sources and checksums: font-sources.json
-Font notices: Culmus-LICENSE.txt, Culmus-LICENSE-BITSTREAM.txt, Culmus-GNU-GPL.txt, DejaVu-LICENSE.txt
+Font notices: ${fontNotices.join(', ')}
+Caladea: see LibreOffice-license.xml.txt (Apache License 2.0)
 Additional patches, build inputs and third-party notices still require review.
 This experimental build is not cleared for distribution.
 `);

@@ -1,4 +1,4 @@
-"""Reproduce the two font comparisons from local upstream archives, without extraction."""
+"""Reproduce the font comparisons from local upstream archives, without extraction."""
 import hashlib
 import json
 from pathlib import Path
@@ -29,6 +29,6 @@ for source in sources:
         if not any(f['sha256'] == names[name] for f in fonts):
             raise ValueError(f'No embedded font matching {name}')
     for name in source['notices']:
-        if files[name] != (engine / (source['name']+'-'+Path(name).name+'.txt')).read_bytes():
+        if files[name] != (engine / (source['name']+'-'+Path(name).name.removesuffix('.txt')+'.txt')).read_bytes():
             raise ValueError(f'Notice differs from archive: {name}')
     print('PASS', path.name, len(source['fonts']), 'fonts and', len(source['notices']), 'notices')

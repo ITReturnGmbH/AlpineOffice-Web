@@ -62,5 +62,235 @@
     "notices": {
       "dejavu-fonts-ttf-2.37/LICENSE": "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93"
     }
+  },
+  {
+    "name": "Caladea",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-crosextra-caladea/fonts-crosextra-caladea_20130214.orig.tar.gz",
+    "archive": "368f114c078f94214a308a74c7e991bc-crosextrafonts-20130214.tar.gz",
+    "sha256": "c48d1c2fd613c9c06c959c34da7b8388059e2408d2bb19845dc3ed35f76e4d09",
+    "fonts": {
+      "crosextrafonts-20130214/Caladea-Bold.ttf": "74eda4fc5ffba0d8dc4aa76d41499f5ab76168d9ed6141c6417064c6244db9b6",
+      "crosextrafonts-20130214/Caladea-BoldItalic.ttf": "f47a35ad6cd0efa9914d93f9d03c93e30c55da43674bccfabac73b3c0d522c01",
+      "crosextrafonts-20130214/Caladea-Italic.ttf": "9c968bf60ba1e851cdfea77c71e3540c57792f77482dd241acc29d1425569c4e",
+      "crosextrafonts-20130214/Caladea-Regular.ttf": "d2f6cad33f191e65b68bd74e6d4f7708080a41b32db635866109df3090265d91"
+    },
+    "notices": {}
+  },
+  {
+    "name": "Carlito",
+    "url": "https://deb.debian.org/debian/pool/main/f/fonts-crosextra-carlito/fonts-crosextra-carlito_20130920.orig.tar.gz",
+    "archive": "c74b7223abe75949b4af367942d96c7a-crosextrafonts-carlito-20130920.tar.gz",
+    "sha256": "4bd12b6cbc321c1cf16da76e2c585c925ce956a08067ae6f6c64eff6ccfdaf5a",
+    "fonts": {
+      "crosextrafonts-carlito-20130920/Carlito-Bold.ttf": "0f62ab34ad5d079a0a28fac01bcf7c7a724a4db4d6cb99cab9cabff382fbb80f",
+      "crosextrafonts-carlito-20130920/Carlito-BoldItalic.ttf": "380764b6898d7b73ceae6384b2958b196d2a0428962ef3adf138d27947228666",
+      "crosextrafonts-carlito-20130920/Carlito-Italic.ttf": "718a0663864d37a4868220a19b9668a5fe10a46197f6df367b4c2c30c04c026c",
+      "crosextrafonts-carlito-20130920/Carlito-Regular.ttf": "b4ff23ba370cc95a3c349336b73f9c28514a1371210f89832efc85c4b1ea7131"
+    },
+    "notices": {
+      "crosextrafonts-carlito-20130920/LICENSE": "bbcf8ce9c8acc91355ab5d263ec9e37d498de2222336e7d42e589f791afe56c4"
+    }
+  },
+  {
+    "name": "NotoKufiArabic",
+    "url": "https://github.com/notofonts/arabic/releases/download/NotoKufiArabic-v2.109/NotoKufiArabic-v2.109.zip",
+    "archive": "NotoKufiArabic-v2.109.zip",
+    "sha256": "1b6880e4b8df09c3b9e246d6084bfd94bf32a0ffff60cf2dcffd3622d0e2d79f",
+    "fonts": {
+      "NotoKufiArabic/full/ttf/NotoKufiArabic-Bold.ttf": "4489bfae8552f3edfc66120f092c775453963c4ca376f5fe2d13d85b517a112d",
+      "NotoKufiArabic/full/ttf/NotoKufiArabic-Regular.ttf": "03ea6bc2758f2a8b01e73a9a5fc60fdcf2ae03709cc6c43cc43ff2a13a5c5ad8"
+    },
+    "notices": {
+      "OFL.txt": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96"
+    }
+  },
+  {
+    "name": "NotoSans",
+    "url": "https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip",
+    "archive": "NotoSans-v2.015.zip",
+    "sha256": "0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5",
+    "fonts": {
+      "NotoSans/full/ttf/NotoSans-Bold.ttf": "3a08a47daa00cade516425c15c57615aef2fd418ec9811a7b9f465088f92cc05",
+      "NotoSans/full/ttf/NotoSans-BoldItalic.ttf": "2e34b41a4b9c234b1be7dff6d06cba18811ecb694b41350873edf0ec16a0f0fa",
+      "NotoSans/full/ttf/NotoSans-Italic.ttf": "126522ae1bb9cd92120287fc47dfc74ef981e73931d93e52c565fb7e09b2d74a",
+      "NotoSans/full/ttf/NotoSans-Regular.ttf": "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5"
+    },
+    "notices": {
+      "OFL.txt": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
+    }
+  },
+  {
+    "name": "NotoSerif",
+    "url": "https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSerif-v2.015/NotoSerif-v2.015.zip",
+    "archive": "NotoSerif-v2.015.zip",
+    "sha256": "0e9a43c8a4b94ac76f55069ed1d7385bbcaf6b99527a94deb5619e032b7e76c1",
+    "fonts": {
+      "NotoSerif/hinted/ttf/NotoSerif-Bold.ttf": "96656aa5cec8f1d6fd0e804c1fad397e1a1cfa082e6642124e0bda68cd8363ce",
+      "NotoSerif/hinted/ttf/NotoSerif-BoldItalic.ttf": "c710c5b9cf354ae46e7a10472a08019b28220fafeb5887a482a76856f8f6fc0b",
+      "NotoSerif/hinted/ttf/NotoSerif-Italic.ttf": "749e80e313ef711f9373c6cce17c72297ef05490b3dcda7967d1d5d90bf1183f",
+      "NotoSerif/hinted/ttf/NotoSerif-Regular.ttf": "19e72cd8d595fae5bd74a5206f5d938512e1183d4fed7abb1ec1be1d7efa5f88"
+    },
+    "notices": {
+      "OFL.txt": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
+    }
+  },
+  {
+    "name": "NotoSerifHebrew",
+    "url": "https://github.com/notofonts/hebrew/releases/download/NotoSerifHebrew-v2.004/NotoSerifHebrew-v2.004.zip",
+    "archive": "NotoSerifHebrew-v2.004.zip",
+    "sha256": "99523f4f21051495f18cbd5169ed0d1e9b395eefe770fece1844a4a7a00c46da",
+    "fonts": {
+      "NotoSerifHebrew/full/ttf/NotoSerifHebrew-Bold.ttf": "8b450085462e6692df13688585ffe2bc1537a38fd2cccbdffec19b807b5e7071",
+      "NotoSerifHebrew/full/ttf/NotoSerifHebrew-Regular.ttf": "1aa72c35d0510d1ce8a61389db01ed5b765026bee0f26b7f4b52492e90276193"
+    },
+    "notices": {
+      "OFL.txt": "9b9fe028b5ba74d231659a1bbaf0ed09b11e759d1ca6a070999e16d151616b47"
+    }
+  },
+  {
+    "name": "NotoSansArabic",
+    "url": "https://github.com/notofonts/arabic/releases/download/NotoSansArabic-v2.010/NotoSansArabic-v2.010.zip",
+    "archive": "NotoSansArabic-v2.010.zip",
+    "sha256": "a5a34ac1ea01d0d71c083f99440ebfb1f64224474a0d88bb7ef0e2f8d9a996d2",
+    "fonts": {
+      "NotoSansArabic/hinted/ttf/NotoSansArabic-Bold.ttf": "457926cb001ac787dc7415c89e6f5b1c4ce3a0f2c91d0cabc1bc19a05638e7de",
+      "NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf": "d6efa4c9fac8ecefd2de19676acc3a396ba7aee99ba7a2d513950246841b6725"
+    },
+    "notices": {
+      "../OFL.txt": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96"
+    }
+  },
+  {
+    "name": "NotoNaskhArabic",
+    "url": "https://github.com/notofonts/arabic/releases/download/NotoNaskhArabic-v2.019/NotoNaskhArabic-v2.019.zip",
+    "archive": "NotoNaskhArabic-v2.019.zip",
+    "sha256": "7a509e10c9c8d21f384a26807ef2f5fbbecec46fdb8626c5441bed6d894edb81",
+    "fonts": {
+      "NotoNaskhArabic/full/ttf/NotoNaskhArabic-Bold.ttf": "f4593fe6c70d2b29a5ecf5716d669f040114861204272199b62a24d49c1a275b",
+      "NotoNaskhArabic/full/ttf/NotoNaskhArabic-Regular.ttf": "eb5cde7fecba8c6a481039257fe02d5fd69b7b0e36f8afc56ee22f4b1d7e8c21"
+    },
+    "notices": {
+      "OFL.txt": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96"
+    }
+  },
+  {
+    "name": "NotoSansHebrew",
+    "url": "https://github.com/notofonts/hebrew/releases/download/NotoSansHebrew-v3.001/NotoSansHebrew-v3.001.zip",
+    "archive": "NotoSansHebrew-v3.001.zip",
+    "sha256": "df0a71814b4e63644cf40fcc4529111b61266b7a2dafbe95068b29a7520cc3cb",
+    "fonts": {
+      "NotoSansHebrew/full/ttf/NotoSansHebrew-Bold.ttf": "96f88305d31a8432f0fe6648c853cb9ef77db8e52ada8948ed0c577037d45423",
+      "NotoSansHebrew/full/ttf/NotoSansHebrew-Regular.ttf": "671951828bd5c95db818e5bb12dcea2d0c0dda00311888522be061ee6835125e"
+    },
+    "notices": {
+      "OFL.txt": "9b9fe028b5ba74d231659a1bbaf0ed09b11e759d1ca6a070999e16d151616b47"
+    }
+  },
+  {
+    "name": "NotoSansArmenian",
+    "url": "https://github.com/notofonts/armenian/releases/download/NotoSansArmenian-v2.008/NotoSansArmenian-v2.008.zip",
+    "archive": "NotoSansArmenian-v2.008.zip",
+    "sha256": "eab89b99e134177ca6a3f9f0412a7cb812aafceb13175d686b4c45cb237f64ac",
+    "fonts": {
+      "NotoSansArmenian/full/ttf/NotoSansArmenian-Bold.ttf": "1607ef2d90b3c7c7796a9dcee7c8f5e323c7196c5753e4219bcc80b0cb7ec542",
+      "NotoSansArmenian/full/ttf/NotoSansArmenian-Regular.ttf": "ae242d055bb82f7c00ae02f10e8880197725805b0e4586d1b33b384a099f362a"
+    },
+    "notices": {
+      "OFL.txt": "0468358b316f69f405b55cadf8a8314e16e3610b8feaad96772bd5d968112d02"
+    }
+  },
+  {
+    "name": "NotoSerifArmenian",
+    "url": "https://github.com/notofonts/armenian/releases/download/NotoSerifArmenian-v2.008/NotoSerifArmenian-v2.008.zip",
+    "archive": "NotoSerifArmenian-v2.008.zip",
+    "sha256": "b21c198a4c76ae598a304decefb3b5c2a4c2d4c3ae226728eff359185f291c6f",
+    "fonts": {
+      "NotoSerifArmenian/full/ttf/NotoSerifArmenian-Bold.ttf": "5b972a930590304f9e853ea6a4dfd956980365d726536f8514025188d463ecce",
+      "NotoSerifArmenian/full/ttf/NotoSerifArmenian-Regular.ttf": "240b3884bb5002e049bb1ea945e904777fada7bb86214e01da5c8774881937b2"
+    },
+    "notices": {
+      "OFL.txt": "0468358b316f69f405b55cadf8a8314e16e3610b8feaad96772bd5d968112d02"
+    }
+  },
+  {
+    "name": "NotoSansGeorgian",
+    "url": "https://github.com/notofonts/georgian/releases/download/NotoSansGeorgian-v2.005/NotoSansGeorgian-v2.005.zip",
+    "archive": "NotoSansGeorgian-v2.005.zip",
+    "sha256": "10e85011008108308e6feab0408242acb07804da61ede3d3ff236461ae07ab1b",
+    "fonts": {
+      "NotoSansGeorgian/full/ttf/NotoSansGeorgian-Bold.ttf": "0c9a27690575bc2753b7a24d0a823bb0d33936ce8828dd8ad4c294b778abf053",
+      "NotoSansGeorgian/full/ttf/NotoSansGeorgian-Regular.ttf": "89207521ae620f9988e85f0afc26070af34fffd454c3f0cb0655e494f3f3364d"
+    },
+    "notices": {
+      "OFL.txt": "8c02263c5d73d40544f9ed91e30c4e947407057a3cc430d7b786189aeceff6df"
+    }
+  },
+  {
+    "name": "NotoSerifGeorgian",
+    "url": "https://github.com/notofonts/georgian/releases/download/NotoSerifGeorgian-v2.003/NotoSerifGeorgian-v2.003.zip",
+    "archive": "NotoSerifGeorgian-v2.003.zip",
+    "sha256": "cfb41a264b97d463bab6807a5be937ba4a6ddcfa93d519a21b98b0ba73ca27d4",
+    "fonts": {
+      "NotoSerifGeorgian/full/ttf/NotoSerifGeorgian-Bold.ttf": "f7fc391a93f8d50a5e19649c2e6706a00c9c8412cd820c860fc2e3c28c2c5084",
+      "NotoSerifGeorgian/full/ttf/NotoSerifGeorgian-Regular.ttf": "eea3e8415a37dd496dbb6fad16e95b1513d3fc14863c6cc8886456f273eb1cdf"
+    },
+    "notices": {
+      "OFL.txt": "8c02263c5d73d40544f9ed91e30c4e947407057a3cc430d7b786189aeceff6df"
+    }
+  },
+  {
+    "name": "NotoSansLao",
+    "url": "https://github.com/notofonts/lao/releases/download/NotoSansLao-v2.003/NotoSansLao-v2.003.zip",
+    "archive": "NotoSansLao-v2.003.zip",
+    "sha256": "5a87c31b1a40ef8147c1e84437e5f0ceba2d4dbbfc0b56a65821ad29870da8c0",
+    "fonts": {
+      "NotoSansLao/full/ttf/NotoSansLao-Bold.ttf": "9f7d30ce049ceac2a24e9d3b8799249e734bc2b42be9f240dbed5dc451a1796e",
+      "NotoSansLao/full/ttf/NotoSansLao-Regular.ttf": "123d912762592efc26466671be8443958bd117aeac2e4beee0310b5b834e63f9"
+    },
+    "notices": {
+      "OFL.txt": "a42993999944845fb5af693ea678a372a053db1f0981d55e911dcfa9d330f279"
+    }
+  },
+  {
+    "name": "NotoSerifLao",
+    "url": "https://github.com/notofonts/lao/releases/download/NotoSerifLao-v2.003/NotoSerifLao-v2.003.zip",
+    "archive": "NotoSerifLao-v2.003.zip",
+    "sha256": "e96a303d3347790b0ef3db274971a989a736ce766ec9ea1bea0e1458568a80b2",
+    "fonts": {
+      "NotoSerifLao/full/ttf/NotoSerifLao-Bold.ttf": "bdf8a669685277125be9a0071ede42baf80147180bbd4bbb541301c7266250a4",
+      "NotoSerifLao/full/ttf/NotoSerifLao-Regular.ttf": "ff5ab4f3270c448b99b113a8ac6275bc6e4a4ca922ed2271df9a95132b5c2db6"
+    },
+    "notices": {
+      "OFL.txt": "a42993999944845fb5af693ea678a372a053db1f0981d55e911dcfa9d330f279"
+    }
+  },
+  {
+    "name": "NotoSansLisu",
+    "url": "https://github.com/notofonts/lisu/releases/download/NotoSansLisu-v2.102/NotoSansLisu-v2.102.zip",
+    "archive": "NotoSansLisu-v2.102.zip",
+    "sha256": "b12a1ff762680681b7ce4d98dd29a7f54d90f5bcadd10c955afc640a27b3a268",
+    "fonts": {
+      "NotoSansLisu/full/ttf/NotoSansLisu-Bold.ttf": "2940c8397a096f2bb295a869a318a5d91fbbf3b70e09995308febe9c483eb9e2",
+      "NotoSansLisu/full/ttf/NotoSansLisu-Regular.ttf": "7aa2279848cc8647198185807616555759bd68b8a3edb21ecc467d071aa7a6a4"
+    },
+    "notices": {
+      "../OFL.txt": "1f65bfdc26d6bd6e57249c60a86ea355761fb9150694e50206175d3fa8d3c166"
+    }
+  },
+  {
+    "name": "Amiri",
+    "url": "https://github.com/aliftype/amiri/releases/download/1.001/Amiri-1.001.zip",
+    "archive": "Amiri-1.001.zip",
+    "sha256": "cae999a9fc5638cb69cf0812e8bca1437ef1ebbf094f8b3c5b3f0a3ea2ef8c3a",
+    "fonts": {
+      "Amiri-1.001/Amiri-Bold.ttf": "f6d598013a0a0a00dc732d8a22e5848d52384fbcd3771bfdde0e9f85f94d90d8",
+      "Amiri-1.001/Amiri-BoldItalic.ttf": "1e608ac4a4c97916937fdb1c832856d92df89aad902e675a9b15b076c41de223",
+      "Amiri-1.001/Amiri-Italic.ttf": "2e4cacd084ad74eb865cd132b2d3a51aa522ec3b740b747dcb0e041c880be3fe",
+      "Amiri-1.001/Amiri-Regular.ttf": "72b2702e947f423f5e553224d4bb6f5e32bfbda230a42cad2830b052de24245f",
+      "Amiri-1.001/AmiriQuran.ttf": "a406aa685f307d96327deecaae6d69322d28e30cd7ec8929badbee19a7e6c585"
+    },
+    "notices": {
+      "Amiri-1.001/OFL.txt": "72de68e5954f4fdd24702292ef5a32f003ca960ec9330dc86e5eefb5dffb9b22"
+    }
   }
 ]

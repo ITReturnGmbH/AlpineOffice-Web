@@ -4,3 +4,5 @@ LibreOffice-license.xml.txt -text
 # Keep the original upstream files byte-identical to their archive hashes.
 Culmus-*.txt -text whitespace=-trailing-space
 DejaVu-LICENSE.txt -text whitespace=-trailing-space
+*-OFL.txt -text whitespace=-trailing-space
+Carlito-LICENSE.txt -text whitespace=-trailing-space

@@ -50,17 +50,23 @@ Der Build enthält [NOTICE und den vollständigen Lizenzkatalog dieses Commits](
 
 Die zusätzliche CI-Prüfung mit FontTools 4.61.1 protokolliert in `results/engine-inventory.json` für alle 137 eingebetteten Schriftdateien Pfad, SHA-256, Familie, Copyright, Lizenztext und Lizenz-URL, soweit vorhanden. 25 Dateien haben keinen Eintrag für Name-ID 13, davon 24 auch keinen für Name-ID 14. Betroffen sind Alef, David CLM, DejaVu Math TeX Gyre, Frank Ruehl CLM, Frank Ruhl Hofshi, Miriam CLM, Miriam Mono CLM, Nachlieli CLM und OpenSymbol. Der Katalog enthält Hinweise zu Alef, Culmus, DejaVu und Libre Hebrew. Die konkreten Versionen und Bedingungen je Datei bleiben zu prüfen. Fehlende Metadaten allein erlauben keine Aussage über das Nutzungsrecht.
 
-Der lokale Build enthält jetzt 421 Dateien mit 64 Hinweispfaden. Von 88 Paketinstallationen benötigen weiterhin zwölf Paketversionen eine gesonderte Zuordnung außerhalb des Paketstamms.
+Der lokale Build enthielt vor der Erweiterung der Schriftnachweise 421 Dateien mit 64 Hinweispfaden. Von 88 Paketinstallationen benötigen weiterhin zwölf Paketversionen eine gesonderte Zuordnung außerhalb des Paketstamms.
 
 ## Abgleich der eingebetteten Schriftdateien
 
-Die Prüfsummen beider Archive stimmen mit [download.lst im festgestellten Core-Stand](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) überein. Der LibreOffice-Server antwortete mit HTTP 403. Die [Quellenliste](../libreoffice-lab/font-sources.json) nennt die verwendeten Debian- und DejaVu-Downloads samt Archivnamen, enthaltenen Pfaden und SHA-256. Die Originalhinweise liegen unter [licenses](../libreoffice-lab/licenses/) und im Writer-Build.
+Die Prüfsummen aller 19 Archive stimmen mit [download.lst im festgestellten Core-Stand](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) überein. Der LibreOffice-Server antwortete mit HTTP 403. Die [Quellenliste](../libreoffice-lab/font-sources.json) nennt die verwendeten Downloads samt Archivnamen, enthaltenen Pfaden und SHA-256. Die Originalhinweise liegen unter [licenses](../libreoffice-lab/licenses/) und im Writer-Build.
 
 | Archiv | Bytegleiche Schriftdateien | Befund |
 |---|---:|---|
 | Culmus 0.133 | 18 | David CLM, Frank Ruehl CLM, Miriam CLM, Miriam Mono CLM und Nachlieli CLM. Der LibreOffice-Katalog nennt für David 2002–2010. Das Paket nennt wie die Schrift 2002–2018. LICENSE, LICENSE-BITSTREAM und GNU-GPL liegen unverändert bei. |
 | DejaVu 2.37 | 22 | Einschließlich DejaVu Math TeX Gyre. Der Originaltext LICENSE liegt unverändert bei. |
+| Caladea 20130214 | 4 | Das Archiv enthält ausschließlich Schriftdateien. Die eingebetteten Lizenzangaben und der LibreOffice-Katalog nennen Apache 2.0. |
+| Carlito 20130920 | 4 | LICENSE mit dem reservierten Namen Carlito und SIL Open Font License 1.1. |
+| Noto, 14 Archive | 32 | Sans, Serif und die geprüften Schriften für Arabisch, Armenisch, Georgisch, Hebräisch, Laotisch und Lisu. OFL.txt je Archiv bytegleich übernommen. |
+| Amiri 1.001 | 5 | Vier Schriftschnitte und Amiri Quran. OFL.txt liegt unverändert bei. |
+
+Damit sind 85 der 137 eingebetteten Dateien bytegenau zugeordnet. 52 bleiben offen. Die Archive Noto Sans Arabic und Noto Sans Lisu nennen den Lizenzpfad `../OFL.txt`. Die Prüfung liest diese Einträge direkt als Bytes aus der ZIP-Datei, ohne sie ins Dateisystem zu entpacken.
 
 Von 25 Dateien ohne eigenen Lizenztext in Name-ID 13 sind damit 19 auf Archive zurückgeführt. Offen bleiben je zwei Dateien für Alef, Frank Ruhl Hofshi und OpenSymbol. Die beiden OpenSymbol-Dateien sind identisch und nennen dieselbe Version 102.12 wie die [kanonische Quelle](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/extras/source/truetype/symbol). Das belegt keine reproduzierbare Übersetzung. Die Pflichten zur Quellenbereitstellung, insbesondere für Culmus, bleiben zu prüfen.
 
-Für den unabhängigen Vergleich beide Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 40 Schriften und vier Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 430 Dateien und 67 Hinweispfade.
+Für den unabhängigen Vergleich alle Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 85 Schriften und 20 Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 448 Dateien und 83 Hinweispfade.
