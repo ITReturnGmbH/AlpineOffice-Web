@@ -1061,8 +1061,7 @@ try{
  }
  phase='PDF text to PPTX with private JSZip';
  await home();
- const converted=page.waitForEvent('download');
- await page.evaluate(async data=>{
+ const [converted]=await Promise.all([page.waitForEvent('download'),page.evaluate(async data=>{
   const pdfjs=await import('./assets/pdfjs/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.min.mjs',location.href).href;
   const {slidesReconstruct}=await import('./assets/pdf-convert-0199.js');
@@ -1074,8 +1073,8 @@ try{
    if(globalThis.JSZip!==previous)throw Error('PPTX generator replaced global JSZip');
    download('pdf-to-slides.pptx',new Blob([bytes]));
   }finally{await document.destroy();}
- },[...await readFile(root+'slides.pdf')]);
- await (await converted).saveAs(root+'pdf-to-slides.pptx');
+ },[...await readFile(root+'slides.pdf')])]);
+ await converted.saveAs(root+'pdf-to-slides.pptx');
  console.log('PASS PDF text to PPTX with private JSZip');
  phase='Draw';
  await start('Draw');

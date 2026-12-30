@@ -141,3 +141,7 @@ Für die Wiederholung im gebauten Entwicklungszweig die fünf Originaldateien `d
 Das vorgefertigte Browserpaket aus PptxGenJS 3.12.0 enthielt JSZip 3.5.0, obwohl die Sperrdatei für die npm-Abhängigkeit 3.10.2 auswies. Ein Audit der Sperrdatei allein erfasst diese eingebettete Kopie nicht. Der Build kombiniert nun die separate PptxGenJS-Datei mit der gesperrten JSZip-Version 3.10.2 in einem privaten Gültigkeitsbereich. Dadurch sinkt die Größe von 477 529 auf 384 356 Byte. Die MIT-Lizenztexte für beide Bibliotheken und der Apache-2.0-Text für SheetJS sind im Offline-Cache.
 
 Nach dem Build vergleicht `python3 qa/office-bundles.py` aus dem Repository-Stamm beide MIT-Texte mit den npm-Paketen. Der Vergleich der separaten JSZip- und SheetJS-Module einschließlich Lizenzdateien reicht bis zum archivierten Webpaket 0.1.17. Eine unabhängige Reproduktion dieser beiden Module aus den ursprünglichen Quellen steht aus.
+
+## PDF.js und WebKit
+
+Der Build ergänzt in `assets/pdfjs/pdf.min.mjs` einen gekennzeichneten lokalen Leseweg aus [pdf-stream.mjs](pdf-stream.mjs). Der ursprüngliche Apache-2.0-Hinweis und die Lizenzdatei bleiben erhalten. Bei einem Wechsel der PDF.js-Quelldatei stoppt der Build, bis der Bedarf erneut geprüft wurde. Die Änderung betrifft die Textübernahme im Hauptmodul. Das Worker-Modul bleibt unverändert.

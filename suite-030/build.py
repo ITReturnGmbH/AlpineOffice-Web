@@ -303,6 +303,18 @@ for name in ['suite','word-spacing','slide-table','charts','notes','draw','proje
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
+# Older WebKit has getReader() but no async iterator on ReadableStream.
+# Keep the compatibility code local to PDF.js and retain the license header.
+pdf_module = assets/'pdfjs/pdf.min.mjs'
+pdf_source = (src/'assets/pdfjs/pdf.min.mjs').read_bytes()
+if hashlib.sha256(pdf_source).hexdigest() != '0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5':
+    raise ValueError('Review PDF.js text stream support before changing the baseline')
+loop = 'for await(const t of e){i.lang??=t.lang;'
+pdf_code = pdf_source.decode()
+if pdf_code.count(loop) != 1 or 'alpineTextChunks' in pdf_code:
+    raise ValueError('Unexpected PDF.js text reader')
+pdf_code = pdf_code.replace(loop,loop.replace('of e)', 'of alpineTextChunks(e))'))
+pdf_module.write_text(pdf_code+'\n'+(here/'pdf-stream.mjs').read_text())
 html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" href="./assets/suite.css"></head>')
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
@@ -340,6 +352,7 @@ if 'assets/'+notice not in sw:
 (assets/notice).write_bytes(original+patterns)
 digest = hashlib.sha256((code+sheet+word+odt_code).encode())
 digest.update(original+patterns)
+digest.update(pdf_module.read_bytes())
 digest.update(json.dumps(redundant).encode())
 isolation=(here/'writer-isolation.js').read_text()
 digest.update(isolation.encode())

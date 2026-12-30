@@ -612,3 +612,7 @@ Slides und die PDF-Konvertierung verwenden denselben PPTX-Generator mit privatem
 Vor dem Einlesen als Datenkopie weist Calc bei XLSX und ODS darauf hin, dass ausgeblendete Blätter, Spalten und Zeilen sichtbar werden und in gespeicherten oder exportierten Kopien enthalten sein können. Der Hinweis gilt für alle Datenkopien. Er erkennt keine vertraulichen Inhalte und entfernt keine Werte. Das Ausblenden selbst bleibt in der Datenkopie unberücksichtigt. Bei einer XLSX-Layoutkopie bleiben auch ausgeblendete Informationen des Originals im Paket.
 
 Der Test verwendet eine XLSX-Datei mit einem als `veryHidden` markierten Blatt und eine ODS-Datei mit einem ausgeblendeten Blatt. Beide enthalten zudem eine ausgeblendete Zeile und Spalte. Bei Abbruch prüft der Test den lokalen Projektspeicher. Bei Zustimmung kontrolliert er alle drei zuvor ausgeblendeten Beispielwerte.
+
+### PDF-Text in WebKit
+
+Im GitHub-Lauf 52863893500 scheiterte WebKit bei der Übernahme von PDF-Text in PPTX. In Chromium ließ sich der Fehler bei fehlender asynchroner Iteration über ReadableStream in PDFPageProxy.getTextContent reproduzieren. In diesem Fall liest PDF.js die Textblöcke jetzt über getReader(). Der lokale Test erzeugte danach wieder zwei Folien. Die Einzeltests prüfen die unveränderte native Verarbeitung sowie Ende, Abbruch und Fehler beim alternativen Lesen. Andere PDF.js-Funktionen und reale Safari-Geräte benötigen eigene Nachweise.
