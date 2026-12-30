@@ -1,3 +1,4 @@
+import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
@@ -211,7 +212,18 @@ function slideHistory(ctx,view,tool){
   view.selectPage(entry.index);
   sync();persist();
  }
- view.toolbar.push(tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ const picture=tool('Folienbild',()=>{
+  const current=pages[index];
+  editPicture(ctx,current,next=>{
+   if(current!==pages[index]||!view.body.isConnected)return;
+   if(next&&JSON.stringify(pages.map(page=>page===current?{...page,picture:next}:page)).length>3900000)
+    throw Error('Zu viele Bilddaten für den Verlauf. Bitte ein kleineres Bild verwenden.');
+   if(next)current.picture=next;
+   else delete current.picture;
+   ctx.close();ctx.change();view.selectPage(index);
+  });
+ });
+ view.toolbar.push(picture,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();
 }
 
@@ -484,7 +496,7 @@ export function ribbon030(bar,...buttons){
 }
 
 // Keep the navigation mounted so that changing slides preserves keyboard
-// focus. Only title, body and background enter the audience view.
+// focus. Only title, body, picture and background enter the audience view.
 export function present030(ctx,pages,start,translate){
  const stage=document.createElement('div'),content=document.createElement('div');
  const title=document.createElement('h2'),body=document.createElement('p');
@@ -508,6 +520,7 @@ export function present030(ctx,pages,start,translate){
   index=target;
   const page=pages[index];
   title.textContent=page.title;body.textContent=page.text;
+  updatePicture(content,page);
   content.scrollTop=0;
   stage.style.backgroundColor=page.color;
   stage.style.color=slideInk(page.color);

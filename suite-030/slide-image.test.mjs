@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validPicture,pictureBox,rasterSize} from './slide-image.mjs';
+
+test('reject unsupported image bytes, oversized dimensions and false metadata',()=>{
+ const png=Buffer.from('89504e470d0a1a0a0000000d494844520000040000000200','hex');
+ assert.deepEqual(rasterSize(png),{type:'image/png',width:1024,height:512});
+ assert.throws(()=>rasterSize(png.subarray(0,23)));
+ assert.throws(()=>rasterSize(Buffer.from('<svg></svg>')));
+ assert.throws(()=>rasterSize(Buffer.from('ffd8ffe00000','hex')));
+ const jpeg=Buffer.from('ffd8ffe00004aabbffc00008080100020003','hex');
+ assert.deepEqual(rasterSize(jpeg),{type:'image/jpeg',width:512,height:256});
+ png.writeUInt32BE(20000,16);
+ assert.throws(()=>rasterSize(png));
+ for(const data of ['https://example.invalid/pic.png','data:image/png;base64,abc"','data:image/png;base64,'+'a'.repeat(1200000)]){
+  assert.equal(validPicture({data,width:1,height:1,alt:'Titel'}),false);
+ }
+});
+test('fit slide image without distortion to the right of text',()=>{
+ const pic={data:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',width:1,height:1,alt:'Punkt'};
+ assert.deepEqual(pictureBox(pic),{x:549,y:163,width:334,height:334});
+ assert.throws(()=>pictureBox({...pic,width:2}));
+ assert.throws(()=>pictureBox({...pic,alt:'x'.repeat(251)}));
+});

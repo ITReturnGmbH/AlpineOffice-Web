@@ -68,6 +68,14 @@ try{
     }
    }else if(name==='Slides'){
     await page.getByLabel('Folientitel',{exact:true}).first().fill('Slides '+title);
+    if(title==='Alpha'){
+     await page.getByRole('button',{name:'Folienbild',exact:true}).click();
+     const data=await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
+     await page.locator('#modal input[type=file]').setInputFiles({name:'probe.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+     await page.getByLabel('Alternativtext',{exact:true}).fill('Testbild');
+     await page.getByRole('button',{name:'Bild übernehmen',exact:true}).click();
+     await page.locator('.editor-stage img.slide-image').waitFor();
+    }
    }else if(name==='Draw'){
     await page.getByRole('button',{name:'Rechteck',exact:true}).first().click();
     const box=await page.locator('svg.drawing').boundingBox();
@@ -130,6 +138,7 @@ try{
  assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
  assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
  assert.ok(both.some(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1?.weight==='bold'));
+ assert.ok(both.some(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild'));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));
  const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));

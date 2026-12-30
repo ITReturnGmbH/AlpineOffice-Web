@@ -1,3 +1,4 @@
+import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {PDFDocument,rgb} from './es-CxuTjUz9.js';
 import {download} from './presentation.js';
@@ -16,7 +17,7 @@ export async function drawingPdf(title,png){
 
 // Keep the full text selectable. Measure before painting and refuse a partial
 // download if the text cannot fit even at the minimum readable font size.
-function textBlock(page,font,text,top,height,preferred,ink){
+function textBlock(page,font,text,top,height,preferred,ink,width=840){
  if(!text)return;
  if(text.length>10000)throw Error('Zu viel Text für eine Folie.');
  const paragraphs=text.replace(/\r\n?/g,'\n').replaceAll('\t','    ').split('\n');
@@ -27,14 +28,14 @@ function textBlock(page,font,text,top,height,preferred,ink){
    let line='';
    for(const word of paragraph.split(/( +)/)){
     if(!word)continue;
-    if(font.widthOfTextAtSize(line+word,size)>840){
+    if(font.widthOfTextAtSize(line+word,size)>width){
      if(line.trim())lines.push(line.trimEnd());
      line=word.trimStart();
     }else line+=word;
    }
    lines.push(line.trimEnd());
   }
-  if(lines.length*size*1.25>height||lines.some(l=>font.widthOfTextAtSize(l,size)>840))continue;
+  if(lines.length*size*1.25>height||lines.some(l=>font.widthOfTextAtSize(l,size)>width))continue;
   lines.forEach((line,i)=>{
    if(line)page.drawText(line,{font,size,x:60,y:540-top-size-i*size*1.25,color:ink});
   });
@@ -63,7 +64,12 @@ export async function slidesPdf(title,slides){
    const page=pdf.addPage([960,540]);
    page.drawRectangle({x:0,y:0,width:960,height:540,color});
    textBlock(page,font,slide.title,34,112,38,ink);
-   textBlock(page,font,slide.text,160,346,22,ink);
+   textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840);
+   if(slide.picture){
+    const {x,y,width,height}=pictureBox(slide.picture);
+    const image=await pdf.embedPng(slide.picture.data);
+    page.drawImage(image,{x,y:540-y-height,width,height});
+   }
   }catch(error){throw Error('Folie '+(index+1)+' – '+error.message);}
  }
  await savePdf(title,pdf);

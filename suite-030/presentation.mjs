@@ -1,3 +1,4 @@
+import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {positionPanel} from './slide-position.js';
 import JSZip from './jszip.min-Brn995oq.js';
@@ -35,6 +36,11 @@ export async function writePresentation(name,pages){
   slide.background={color:page.color.slice(1)};
   const options={x:0.8,w:11.7,color:slideInk(page.color).slice(1),margin:0,fit:'shrink',valign:'top'};
   slide.addText(page.title,{...options,y:0.6,h:1.4,fontSize:38,bold:true});
+  if(page.picture){
+   const {x,y,width,height}=pictureBox(page.picture);
+   slide.addImage({data:page.picture.data,altText:page.picture.alt,x:x/72,y:y/72,w:width/72,h:height/72});
+   options.w=6.1;
+  }
   slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
   if(page.notes)slide.addNotes(page.notes);
  }

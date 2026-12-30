@@ -218,7 +218,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Texte frei positionieren|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Schriftformatierung|Fett, Kursiv, Unterstreichung und Vererbung in PPTX sowie Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Bilder einfügen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder einfügen|Ein PNG oder JPEG je nativer Folie, Rücknahme, PDF, PPTX und HTML geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder skalieren|PPTX proportional mit Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder verschieben|PPTX mit Maus, Tasten und Koordinaten geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Formen|Einfache Positionierung importierter Formen, Neuanlage offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
@@ -227,7 +227,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folienhintergründe|Sechs Farben, Kontrast, gesamte Präsentation und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Designs|Einfarbige Folien mit automatischem Textkontrast geprüft, Designvorlagen offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vorlagen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Folienlayouts|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folienlayouts|Text und Text mit Bild, weitergehende Aufteilung offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folienmaster|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Übergänge|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Animationen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

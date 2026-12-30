@@ -15,6 +15,8 @@ from pptx.util import Inches
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    Image.new('RGB',(480,240),'navy').save(root/'landscape.png')
+    Image.new('RGB',(600,1200),'green').save(root/'portrait.jpg')
     (root/'multiline.csv').write_bytes(b'Titel,Anzahl\r\n"Zeile 1\r\nZeile 2",2\r\n')
     with (root/'structured.csv').open('w',encoding='utf-8-sig',newline='') as stream:
         writer=csv.writer(stream)
@@ -419,6 +421,24 @@ elif argv[1]=='verify':
     colors=page_image.getcolors(page_image.width*page_image.height)
     assert sum(count for count,(r,g,b) in colors if r<20 and g<20 and 105<b<150)>1500
     print('PASS Writer text, emphasis, table edits and image in DOCX/ODT, searchable PDF and rendered image')
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    deck=Presentation(root/'picture.pptx')
+    slide_pic=deck.slides[0]
+    photo,=[s for s in slide_pic.shapes if s.shape_type==MSO_SHAPE_TYPE.PICTURE]
+    assert [photo.left.pt,photo.top.pt,photo.width.pt,photo.height.pt]==[532,238,368,184]
+    assert photo.image.size==(480,240) and photo.image.ext=='png'
+    assert photo.element.nvPicPr.cNvPr.get('descr')=='Der Berg "Blau" & See'
+    assert slide_pic.notes_slide.notes_text_frame.text=='Geheime Bildnotiz'
+    body,=[s for s in slide_pic.shapes if s.has_text_frame and s.text=='Blick vom Berg']
+    assert body.left+body.width<photo.left
+    visible=check_output(['pdftotext','-enc','UTF-8',root/'picture.pdf','-']).decode().split()
+    assert visible==['Panorama','Blick','vom','Berg'],visible
+    raster=render('picture.pdf')
+    from PIL import ImageChops
+    channels=raster.split()
+    mask=ImageChops.multiply(channels[0].point(lambda x:255 if x<5 else 0),channels[2].point(lambda x:255 if abs(x-128)<5 else 0))
+    assert all(abs(a-b)<=2 for a,b in zip(mask.getbbox(),(532,238,900,422))),mask.getbbox()
+    print('PASS Slides picture geometry, aspect ratio, notes and alt text in PPTX and rendered PDF')
     slide=render('slides.pdf')
     assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
     assert slide.crop((40,20,900,150)).convert('L').getextrema()[1]==255

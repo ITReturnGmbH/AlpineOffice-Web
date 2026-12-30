@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Bilder in nativen Präsentationen
+
+Chromium wies eine als PNG bezeichnete SVG-Datei ab, fügte ein PNG ein und prüfte Entfernen, Rücknahme, lokales Öffnen, Präsentation und Wechsel auf ein JPEG. Das Hochformat wurde von 600 × 1200 auf 512 × 1024 verkleinert. PPTX und das gerenderte PDF zeigten das Testbild im Seitenverhältnis 2 zu 1 rechts neben dem Text. Die Notiz stand in der PPTX-Datei und blieb in Präsentation, HTML und PDF verborgen. HTML enthielt das Bild und PPTX den Alternativtext. Die Rückkehrprobe erhielt die Testprojekte samt Bild und Zellgestaltung auch nach Offline-Start der älteren Version. 0.2.13 zeigt die neuen Eigenschaften nicht an. Bearbeitung der neuen Daten in älteren Versionen ist nicht abgenommen.
+
+Alle 53 Einzeltests und der [XLSX-Integrationstest](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830608558) bestanden. Die lokale Gesamtprüfung der sechs Module mit frisch erzeugten Daten bestätigte auch die Writer-Dateien.
+
 ### Haupteditor von Writer mit bearbeiteter Tabelle
 
 In Chromium öffnete Writer ein synthetisches DOCX mit Umlauten, fettem und kursivem Text, vier Tabellenzellen und einem PNG. Die Ergänzungen in der letzten Zelle und im Schlussabsatz blieben nach dem lokalen Wiederöffnen und nach dem Export in DOCX und ODT erhalten. python-docx und odfpy prüften die Dokumentstruktur. Poppler bestätigte den durchsuchbaren Text und die Bildfarbe im gerenderten PDF. Der Test deckt ein einseitiges Dokument ab. Komplexere Layouts und umfangreiche Fremddateien bleiben offen.
