@@ -62,6 +62,19 @@ try{
  }catch(e){failures.push('Native insertion after anchor: '+e.message);console.error('FAIL '+failures.at(-1));}
  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Insert before a uniquely identifiable literal, then verify the saved native DOCX.
+ try{
+  await page.locator('#insert-anchor').fill('MUS TER');
+  await page.locator('#insert-side').selectOption('before');
+  await page.locator('#insert-value').fill('NEU ');
+  await page.getByRole('button',{name:'Text nativ einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Texteinfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Texteinfügung verifiziert/);
+  await download('DOCX','native-insert-before.docx');
+  console.log('PASS native insertion before unique anchor');
+ }catch(e){failures.push('Native insertion before anchor: '+e.message);console.error('FAIL '+failures.at(-1));}
+ await page.getByRole('button',{name:'Original wiederherstellen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  // Native text in a later paragraph, using verified cursor movement.
  try{
   await page.locator('#find').fill('MUS TER');await page.locator('#replacement').fill('Native Empfaenger');
