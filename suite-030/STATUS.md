@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Portable und automatische Sicherungen in AlpineWriter
+
+Ältere portable Dateien aus dem Labor enthalten Prüfsummen für beide Dokumentstände, aber keine für ihren Namen. Neue Dateien ergänzen die Kopfprüfsumme bei gleichem ALPINEWB1-Aufbau. Der Chromium-Test verändert nacheinander den Namen, den Prüfsummenschlüssel und jeweils ein Byte in beiden Dokumenten. Anschließend muss die Arbeitskopie bytegleich exportierbar sein. Python prüft die Prüfsummen unabhängig. Namen, die der frühere Leser zurückweist, erhalten beim Export einen neutralen Ersatz. Die Sicherung ist weder signiert noch verschlüsselt.
+
+Ein abgebrochener Schreibvorgang in IndexedDB ließ zuvor eine alte Erfolgsmeldung stehen. Der Test bricht eine laufende Transaktion ab, vergleicht den alten Stand und prüft nach erneutem Sichern die vollständige bearbeitete ODT-Datei. Der lokale automatische Speicherplatz gilt für das gesamte Writer-Labor. Gleichzeitige Zugriffe mehrerer Laborfenster und der Gerätewechsel bleiben offen.
+
 ### Nachweise für den aktuellen Entwicklungsstand
 
 Die Prüfungen für den Writer-Entwurf bestanden im [LibreOffice-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52813735735) und in der [integrierten Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52813735757). Der [Lauf für CSV und PPTX](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52814341755) bestand in Chromium, Firefox und WebKit unter Linux. Lokal bestanden 33 Node-Tests. Der Offline-Test las die ergänzten Lizenzhinweise der Silbentrennung. Die [Quellenprüfung](LICENSE-REVIEW.md#silbentrennung-im-writer) bestätigt die deutschen und US-englischen Trennmuster einschließlich Ausnahmen. Die Prüfung weiterer Schriftquellen bleibt offen.

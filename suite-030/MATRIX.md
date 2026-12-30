@@ -320,11 +320,11 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang getestet|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Optionale automatische Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Optionale automatische Sicherungen|Abbruch, Erhalt des letzten Stands und erneutes Sichern im Writer-Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Browserabsturz|Notes in Chromium nach Abbruch, erneutem Speichern und Prozessabsturz geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Portable Sicherungsdateien|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Integritätskontrollen|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Portable Sicherungsdateien|ALPINEWB1, ältere Dateien und lange Namen im Writer-Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Integritätskontrollen|SHA-256 für Kopfzeile und beide Dokumente im Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

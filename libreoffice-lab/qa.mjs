@@ -543,12 +543,56 @@ try{
  try{
   // Back up two real, different, independently checked ODT versions.
   // This avoids relying on unsupported native append to a long document.
+  const autosaved=async()=>Buffer.from(await page.evaluate(()=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('alpineoffice-writer-lab');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+    const db=open.result;
+    const req=db.transaction('drafts').objectStore('drafts').get('autosave');
+    req.onsuccess=()=>{db.close();resolve(Array.from(req.result.bytes));};
+    req.onerror=()=>{db.close();reject(req.error);};
+   };
+  })));
+  await page.locator('#autosave-toggle').check();
+  await page.locator('#autosave-state').filter({hasText:'lokal gesichert'}).waitFor();
+  assert.deepEqual(await autosaved(),await readFile(out+'/fixture.odt'));
+  await page.evaluate(()=>{
+   const put=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(...args){
+    const req=put.apply(this,args);
+    if(this.name==='drafts'&&args[1]==='autosave'){
+     IDBObjectStore.prototype.put=put;
+     this.transaction.abort();
+    }
+    return req;
+   };
+  });
   await page.locator('#find').fill('MUS TER');
   await page.locator('#replacement').fill('Alpine Wiederherstellung äöü');
   await page.getByRole('button',{name:'In Kopie ersetzen',exact:true}).click();
-  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
-  assert.match(await page.locator('#status').innerText(),/Textänderung in Kopie verifiziert/);
+  await page.locator('#autosave-retry').waitFor();
+  assert.match(await page.locator('#status').innerText(),/Änderung übernommen.*Sicherung fehlgeschlagen/);
+  assert.match(await page.locator('#autosave-state').innerText(),/nicht automatisch gesichert/);
+  assert.deepEqual(await autosaved(),await readFile(out+'/fixture.odt'));
+  const canLeave=()=>page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+  assert.equal(await canLeave(),false);
+  const warning=page.waitForEvent('dialog').then(async dialog=>{
+   const text=dialog.message();
+   await dialog.dismiss();
+   return text;
+  });
+  await page.locator('#autosave-restore').click();
+  assert.match(await warning,/nicht automatisch gesichert/);
+  await page.locator('#status').filter({hasText:'Öffnen abgebrochen'}).waitFor();
+  assert.equal(await canLeave(),false);
   await download('ODT','portable-working.odt');
+  await page.locator('#autosave-retry').click();
+  await page.locator('#autosave-state').filter({hasText:'lokal gesichert'}).waitFor();
+  assert.deepEqual(await autosaved(),await readFile(out+'/portable-working.odt'));
+  assert.ok(await page.locator('#autosave-retry').isHidden());
+  assert.equal(await canLeave(),true);
+  await page.locator('#autosave-toggle').uncheck();
+  console.log('PASS failed autosave retains prior bytes and retry stores latest edit');
   const pending=page.waitForEvent('download',{timeout:45000});
   await page.getByRole('button',{name:'Portable Sicherung herunterladen',exact:true}).click();
   const saved=await pending;await saved.saveAs(out+'/portable.alpinebackup');
@@ -583,12 +627,27 @@ try{
   await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
   await waitForInspection(['#status','Portable Sicherung geöffnet']);
   assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
-  const corrupt=Buffer.from(await readFile(out+'/portable.alpinebackup'));corrupt[corrupt.length-1]^=1;
-  await page.locator('#backup-import').setInputFiles({name:'corrupt.alpinebackup',mimeType:'application/octet-stream',buffer:corrupt});
-  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
-  assert.match(await page.locator('#status').innerText(),/Prüfsumme/);
+  const backup=await readFile(out+'/portable.alpinebackup');
+  const end=13+backup.readUInt32LE(9);
+  const info=JSON.parse(backup.subarray(13,end));
+  assert.match(info.headerSha256,/^[a-f0-9]{64}$/);
+  for(const index of [backup.indexOf('fixture.odt'),backup.indexOf('headerSha256'),end,backup.length-1]){
+   assert.ok(index>=13);
+   const corrupt=Buffer.from(backup);corrupt[index]^=1;
+   await page.locator('#backup-import').setInputFiles({name:'corrupt.alpinebackup',mimeType:'application/octet-stream',buffer:corrupt});
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+   assert.match(await page.locator('#status').innerText(),/Prüfsumme/);
+   assert.equal(await page.locator('#filename').innerText(),'fixture.odt');
+  }
   await download('ODT','portable-after-rejected.odt');
   assert.deepEqual(await readFile(out+'/portable-after-rejected.odt'),await readFile(out+'/portable-working.odt'));
+  delete info.headerSha256;
+  const oldHeader=Buffer.from(JSON.stringify(info));
+  const legacy=Buffer.concat([backup.subarray(0,13),oldHeader,backup.subarray(end)]);
+  legacy.writeUInt32LE(oldHeader.length,9);
+  await page.locator('#backup-import').setInputFiles({name:'legacy.alpinebackup',mimeType:'application/octet-stream',buffer:legacy});
+  await waitForInspection(['#status','Portable Sicherung geöffnet']);
+  assert.match(await page.locator('#status').innerText(),/Älteres Format/);
   await page.evaluate(()=>window.writerTestWorker.dispatchEvent(new Event('messageerror')));
   assert.match(await page.locator('#status').innerText(),/Arbeitskopie/);
   assert.ok(await page.locator('#init').isEnabled());

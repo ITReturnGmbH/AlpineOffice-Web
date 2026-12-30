@@ -156,3 +156,37 @@ test('native arrows cannot split characters, emoji or paragraphs',()=>{
  for(const [offset,direction] of [[0,-1],[1,1],[4,-1],[7,1],[8,-1],[9,1],[2,0]])
   assert.equal(adjacentText(text,offset,direction),null);
 });
+
+import {packBackup,unpackBackup,maxBackupSize} from './portable.mjs';
+test('portable backups preserve Unicode names and replace names unreadable by v1',async()=>{
+ for(const format of ['odt','docx']){
+  for(const name of ['Überblick 日本語.'+format,'x'.repeat(240),'x'.repeat(241),'a/b','a\\b','a\0b','']){
+   const source={name,format,original:Uint8Array.of(1,2),bytes:Uint8Array.of(3,4)};
+   const packed=packBackup(source);
+   source.original.fill(9);source.bytes.fill(9);
+   const {file}=await packed;
+   const result=await unpackBackup(file);
+   assert.equal(result.legacy,false);
+   assert.equal(result.metadata.name,name.startsWith('Überblick')||name.length===240?name:'AlpineWriter.'+format);
+   assert.deepEqual(result.original,Uint8Array.of(1,2));
+   assert.deepEqual(result.working,Uint8Array.of(3,4));
+  }
+ }
+});
+
+test('portable backups reject changed headers, truncation and oversized input',async()=>{
+ const source={name:'Ziel.odt',format:'odt',original:Uint8Array.of(11),bytes:Uint8Array.of(12)};
+ const {file}=await packBackup(source);
+ const bytes=Buffer.from(await file.arrayBuffer());
+ for(const key of ['Ziel.odt','originalSha256','workingLength','headerSha256']){
+  const broken=Buffer.from(bytes);
+  const position=broken.indexOf(key);
+  assert.ok(position>=13);
+  broken[position]^=1;
+  await assert.rejects(unpackBackup(new Blob([broken])));
+ }
+ for(const invalid of [file.slice(0,8),file.slice(0,-1),new Blob([file,'x'])])
+  await assert.rejects(unpackBackup(invalid));
+ await assert.rejects(unpackBackup({size:maxBackupSize+1}),/groß/);
+ await assert.rejects(packBackup({...source,bytes:new Uint8Array()}),/Dokumente/);
+});

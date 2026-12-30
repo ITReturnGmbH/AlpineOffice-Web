@@ -233,6 +233,8 @@ assert backup[:9]==b'ALPINEWB1'
 meta_length=struct.unpack_from('<I',backup,9)[0]
 meta=json.loads(backup[13:13+meta_length])
 assert meta['type']=='alpineoffice-writer-portable-backup' and meta['version']==1
+header_hash=meta.pop('headerSha256')
+assert hashlib.sha256(json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()==header_hash
 assert meta['name']=='fixture.odt' and meta['format']=='odt'
 start=13+meta_length
 original=backup[start:start+meta['originalLength']]
