@@ -1,0 +1,7 @@
+/libreoffice-lab/node_modules/
+/libreoffice-lab/dist/
+/libreoffice-lab/qa-output/
+/libreoffice-lab/native-api.txt
+/office-modules-lab/node_modules/
+/qa-output-modules/
+**/server.log

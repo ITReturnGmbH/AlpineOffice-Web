@@ -1,12 +1,16 @@
 export function blankSheet(rows=12,cols=8){return Array.from({length:rows},()=>Array(cols).fill(''));}
-export function readCell(sheet,row,col,visiting=new Set()){
+export function readCell(sheet,row,col,visiting=new Set(),cache=new Map()){
  const s=String(sheet[row]?.[col]??'');
  if(!s.startsWith('='))return s;
- const key=row+':'+col;if(visiting.has(key))throw Error('Zirkelbezug');
+ const key=row+':'+col;
+ if(cache.has(key))return cache.get(key);
+ if(visiting.has(key))throw Error('Zirkelbezug');
  visiting.add(key);
  const number=ref=>{
   const m=/^([A-H])([1-9]|1[0-2])$/.exec(ref.toUpperCase());if(!m)throw Error('Zelladresse ungültig');
-  const v=readCell(sheet,Number(m[2])-1,m[1].charCodeAt(0)-65,visiting);
+  const r=Number(m[2])-1,c=m[1].charCodeAt(0)-65;
+  const v=readCell(sheet,r,c,visiting,cache);
+  cache.set(r+':'+c,v);
   const n=Number(v);if(!Number.isFinite(n))throw Error('Formel benötigt Zahlen');return n;
  };
  try{
