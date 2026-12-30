@@ -149,3 +149,28 @@ export function clipboardText(block){
  }
  return rows.join('\r\n');
 }
+
+// A value-only export must not reinterpret a calculated string as a formula.
+export function tableValues(range,read){
+ const {left,top,width,height}=rectangle(range);
+ if(height<2)throw Error('Bitte eine Kopfzeile und mindestens eine Datenzeile markieren.');
+ const names=new Set();
+ let size=0;
+ return Array.from({length:height},(_,y)=>Array.from({length:width},(_,x)=>{
+  const key=String.fromCharCode(left+x)+(top+y);
+  const value=read(key);
+  if(!['string','number','boolean'].includes(typeof value)||
+    typeof value==='number'&&!Number.isFinite(value)||
+    typeof value==='string'&&(value.length>32767||/[\x00-\x08\x0b-\x1f]|_x[\da-f]{4}_/i.test(value)))
+   throw Error('Bitte den Wert in '+key+' prüfen.');
+  if((size+=String(value).length)>4000000)throw Error('Zu viele Daten in der Auswahl.');
+  if(!y){
+   const name=String(value).normalize('NFC').toUpperCase();
+   if(typeof value!=='string'||!name||value.trim()!==value||value.length>255||
+      /[\t\n]/.test(value)||names.has(name))
+    throw Error('Die erste Zeile benötigt eindeutige Textüberschriften ohne äußere Leerzeichen.');
+   names.add(name);
+  }
+  return value;
+ }));
+}

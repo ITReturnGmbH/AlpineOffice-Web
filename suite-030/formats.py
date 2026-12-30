@@ -542,6 +542,18 @@ elif argv[1]=='verify':
     assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']
     assert all(item.get('class') is None for item in layers)
     print('PASS Draw exported stacking order without selection highlights')
+    snapshot=load_workbook(root/'selection.xlsx')
+    assert snapshot.sheetnames==['Auswahl']
+    selected=snapshot.active
+    assert list(selected.values)==[('Ort & Land','Gäste'),('<Wien>',-5),('Graz',10)]
+    assert list(selected.tables)==['Daten']
+    structured=selected.tables['Daten']
+    assert structured.ref==structured.autoFilter.ref=='A1:B3'
+    assert [c.name for c in structured.tableColumns]==['Ort & Land','Gäste']
+    assert structured.tableStyleInfo.showRowStripes and selected['B3'].data_type=='n'
+    with ZipFile(root/'selection.xlsx') as source:
+        assert all(b'Nicht exportieren' not in source.read(name) for name in source.namelist())
+    print('PASS selected XLSX table range, filters, typed values and no unrelated cells')
     vector=ElementTree.parse(root/'drawing.svg').getroot()
     rect,=vector.findall('{*}rect')
     assert rect.get('fill')=='#fef3c7' and rect.get('stroke-dasharray')=='12 8'

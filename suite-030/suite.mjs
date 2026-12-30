@@ -4,10 +4,10 @@ import {noteTools} from './notes.js';
 import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
-import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
+import {tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
-import {rememberSource,attachLayoutExport,readTypography} from './workbook.js';
+import {exportTable,rememberSource,attachLayoutExport,readTypography} from './workbook.js';
 import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
 export {editPresentation030} from './presentation.js';
 
@@ -447,6 +447,17 @@ function workbookHistory(ctx,view,tool){
   view.showSheet(index);
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
+ }));
+ tools.push(tool('Auswahl als Excel-Tabelle',async()=>{
+  const range=activeRange(),sheet=sheets[view.sheetIndex()];
+  const rows=tableValues(range,key=>{
+   const value=ctx.calculate030(sheet.cells,key,sheet.textCells,sheets);
+   if(sheet.cells[key]?.startsWith('=')&&!sheet.textCells?.[key]&&typeof value==='string'&&value.startsWith('#'))
+    throw Error('Bitte zuerst die Formel in '+key+' prüfen.');
+   return value;
+  });
+  if(!confirm(range+' als eigenständige Excel-Tabelle mit Filtern speichern? Enthält nur die aktuellen Werte der Auswahl. Formeln, Zahlenformate und andere Blätter bleiben im Projekt.'))return;
+  download(ctx.doc.title+'-Tabelle.xlsx',await exportTable(rows));
  }));
  tools.push(tool('Diagramm aus Auswahl',()=>{
   const range=activeRange(),sheet=sheets[view.sheetIndex()];

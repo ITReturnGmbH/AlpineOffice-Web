@@ -324,3 +324,39 @@ export async function styledXlsx(data,encode){
  write('xl/styles.xml',styles);
  return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
 }
+
+// Construct a fresh single-sheet workbook. Its only relationship on the
+// worksheet is to the table. Do not copy parts from an imported workbook.
+export async function exportTable(rows){
+ const {utils,writeXLSX}=await import('./xlsx-CxqyHnLP.js');
+ const book=utils.book_new(),sheet=utils.aoa_to_sheet(rows);
+ utils.book_append_sheet(book,sheet,'Auswahl');
+ const zip=await officeArchive(new Uint8Array(writeXLSX(book,{type:'array'})),'xl/workbook.xml');
+ const page=await part(zip,'xl/worksheets/sheet1.xml');
+ const types=await part(zip,'[Content_Types].xml');
+ const path='xl/worksheets/_rels/sheet1.xml.rels';
+ if(zip.file(path)||first(page,'tableParts'))throw Error('Unerwartete Blattstruktur.');
+ const range=sheet['!ref'];
+ const table=document.implementation.createDocument(ns,'table');
+ const add=(parent,name,attrs)=>{
+  const child=parent.ownerDocument.createElementNS(parent.namespaceURI,name);
+  for(const [key,value] of Object.entries(attrs))child.setAttribute(key,value);
+  parent.append(child);
+  return child;
+ };
+ const root=table.documentElement;
+ for(const [key,value] of Object.entries({id:1,name:'Daten',displayName:'Daten',ref:range,totalsRowShown:0}))
+  root.setAttribute(key,value);
+ add(root,'autoFilter',{ref:range});
+ const columns=add(root,'tableColumns',{count:rows[0].length});
+ rows[0].forEach((name,index)=>add(columns,'tableColumn',{id:index+1,name}));
+ add(root,'tableStyleInfo',{name:'TableStyleMedium2',showFirstColumn:0,showLastColumn:0,showRowStripes:1,showColumnStripes:0});
+ const parts=add(page.documentElement,'tableParts',{count:1});
+ add(parts,'tablePart',{}).setAttributeNS(rel,'r:id','rId1');
+ const links=document.implementation.createDocument('http://schemas.openxmlformats.org/package/2006/relationships','Relationships');
+ add(links.documentElement,'Relationship',{Id:'rId1',Type:rel+'/table',Target:'../tables/table1.xml'});
+ add(types.documentElement,'Override',{PartName:'/xl/tables/table1.xml',ContentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml'});
+ for(const [file,xml] of [['xl/tables/table1.xml',table],[path,links],['xl/worksheets/sheet1.xml',page],['[Content_Types].xml',types]])
+  zip.file(file,new XMLSerializer().serializeToString(xml));
+ return zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'});
+}

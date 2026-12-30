@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Auswahl als Excel-Tabelle
+
+Der Export baut eine separate Arbeitsmappe nur aus den Werten des gewählten Bereichs. Der Test wählte C2 bis D4 und prüfte mit openpyxl den Tabellennamen „Daten“, den Filter A1 bis B3, die Überschriften, das Streifenmuster und das numerische Ergebnis 10. Das nicht gewählte Feld A1 fehlte in allen Teilen der Ausgabedatei. Die Formel blieb in Calc bearbeitbar. LibreOfficeDev konvertierte die Datei zu ODS mit gleichem Datenbankbereich, eingeschalteten Filtern und denselben Werten. Lokal bestanden 67 Node-Tests. Die Tabellenstruktur bleibt auf den Export beschränkt. Strukturierte Verweise und Tabellenfilter im Editor sind offen.
+
 ### Tabellen aus Calc in Slides
 
 Die native Folie speichert die Tabelle als tabulatorgetrennten Text mit einer zusätzlichen Darstellungsoption. Das vermeidet einen zweiten Datenbestand. Das Dialogfeld prüft fehlende Spalten, Überschriften und Größen vor der Übernahme. Bild und Tabelle schließen sich aus. Die [Bedienung und Grenzen](README.md) gelten für die native Folie. Eine allgemeine Bearbeitung importierter Tabellen ist offen.

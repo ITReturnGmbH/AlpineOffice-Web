@@ -204,7 +204,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Formeln|Arithmetik, Logik, Suche und Blattbezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellformatierungen|Zahlenformate, Schrift, Farben und Rahmen im Bereich geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|39 ODS-Masken lokal geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellen|Auswahl als eigene XLSX-Tabelle mit Filtern und Werten, Bearbeitung der Tabellenstruktur offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Diagramme|Eigenständige SVG-Ausgabe und Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Verknüpfungen|Interne Blattverweise geprüft, externe Verknüpfungen abgelehnt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

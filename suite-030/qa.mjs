@@ -421,6 +421,18 @@ try{
   assert.equal(await label('Formelleiste').inputValue(),'=B1*(-2)');
   console.log('PASS Calc charts with negative, zero and positive formula results');
  }
+ phase='Calc selected table';
+ {
+  await start('Calc');
+  for(const [key,value] of Object.entries({A1:'Nicht exportieren',C2:'Ort & Land',D2:'Gäste',C3:'<Wien>',D3:'-5',C4:'Graz',D4:'=D3*(-2)'}))
+   await label(key).fill(value);
+  await label('C2').click({modifiers:['Shift']});
+  await click('Bearbeiten');
+  await save('Auswahl als Excel-Tabelle','selection.xlsx');
+  await label('D4').click();
+  assert.equal(await label('Formelleiste').inputValue(),'=D3*(-2)');
+  console.log('PASS selected table with computed values and unchanged source');
+ }
  phase='Calc full grid';
  await home();
  const fullGrid=Array.from({length:200},(_,i)=>Array.from({length:26},(_,j)=>String(i*26+j)).join(';')).join('\n');

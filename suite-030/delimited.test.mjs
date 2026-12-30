@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
+import {tableValues,readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
 
 const read=async(raw,name='a.csv')=>(await readDelimited(new File([raw],name))).sheets[0];
 test('CSV preserves quoted punctuation, newlines and untrusted text',async()=>{
@@ -55,4 +55,12 @@ test('clipboard TSV quotes line breaks, escapes quotes and protects formula-like
  const values=['=2+2','a\t"b"','\nZeile',false,-3,' @Text'];
  const block=valueBlock('A1:B3',()=>values.shift());
  assert.equal(clipboardText(block),"'=2+2\t\"a\t\"\"b\"\"\"\r\n\"\nZeile\"\tFALSCH\r\n-3\t' @Text");
+});
+
+test('table selection bounds, literal text, typed values and unique headers',()=>{
+ const sample={B2:'Name',C2:'Wert',B3:'=1+1',C3:false,B4:'012',C4:-3.5};
+ assert.deepEqual(tableValues('C4:B2',key=>sample[key]),[['Name','Wert'],['=1+1',false],['012',-3.5]]);
+ for(const value of ['','name',' Name','a\tb','_x0041_',5,'x'.repeat(256)])
+  assert.throws(()=>tableValues('B2:C4',key=>key==='C2'?value:sample[key]));
+ assert.throws(()=>tableValues('A1',()=>''),/Kopfzeile/);
 });
