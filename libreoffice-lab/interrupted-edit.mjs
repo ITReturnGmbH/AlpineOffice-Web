@@ -43,17 +43,36 @@ try{
  await canvas.click({position:await firstWord()});
  const draft='Notfallprobe äöü';
  const field=el('caret-text');
- await field.fill(draft);
- assert.equal(await el('rescue-draft').isVisible(),false);
- await page.evaluate(()=>{
-  const worker=window.writerWorker;
-  const post=worker.postMessage.bind(worker);
-  worker.postMessage=(...args)=>{
-   post(...args);
-   queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
-  };
- });
+ async function holdNextOperation(){
+  await page.evaluate(()=>{
+   const worker=window.writerWorker;
+   const post=worker.postMessage.bind(worker);
+   worker.postMessage=(...args)=>{
+    worker.postMessage=post;
+    window.releaseWriter=crash=>{
+     delete window.releaseWriter;
+     post(...args);
+     if(crash)queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
+    };
+   };
+  });
+  await field.press('Control+Enter');
+  await page.waitForFunction(()=>!!window.releaseWriter);
+  assert.ok(await field.isEnabled());
+  assert.equal(await field.inputValue(),'');
+  assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+ }
+ const longDraft=Array(4).fill('a'.repeat(460)).join('\n')+'Ende';
+ await field.focus();
+ await page.keyboard.insertText(longDraft);
  await field.press('Control+Enter');
+ assert.match(await el('status').innerText(),/1800 Zeichen/);
+ assert.equal(await field.inputValue(),longDraft);
+ await field.fill('Notfallprobe');
+ assert.equal(await el('rescue-draft').isVisible(),false);
+ await holdNextOperation();
+ await page.keyboard.insertText(' äöü');
+ await page.evaluate(()=>window.releaseWriter(true));
  await el('rescue-draft').waitFor({timeout:15000});
  assert.ok(await el('init').isEnabled());
  assert.equal(await field.inputValue(),draft);
@@ -72,9 +91,22 @@ try{
  await start();
  assert.equal(await el('rescue-draft').isVisible(),false);
  assert.equal(await field.inputValue(),draft);
+ const more='NochMehr';
+ await holdNextOperation();
+ await page.keyboard.insertText(more);
  await field.press('Control+Enter');
- await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:150000});
- assert.match(await el('status').innerText(),/Native Cursor-Einfügung verifiziert/);
+ assert.equal(await field.inputValue(),more);
+ await page.evaluate(()=>window.releaseWriter(false));
+ async function verified(){
+  await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:150000});
+  assert.match(await el('status').innerText(),/Native Cursor-Einfügung verifiziert/);
+ }
+ await verified();
+ assert.equal(await field.inputValue(),more);
+ await field.press('Control+Enter');
+ await verified();
+ assert.equal(await field.inputValue(),'');
+ const combined=draft+more;
  const saved=await JSZip.loadAsync(await download(page.locator('[data-format="odt"]')));
  const xml=await saved.file('content.xml').async('string');
  const readParagraphs=xml=>page.evaluate(xml=>{
@@ -83,13 +115,13 @@ try{
   return Array.from(body.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
  },xml);
  const paragraphs=await readParagraphs(xml);
- assert.equal(paragraphs.join('\n').split(draft).length,2);
- assert.equal(paragraphs[0].replace(draft,''),'AlpineOffice Test');
- assert.ok(paragraphs[0].indexOf(draft)>0&&paragraphs[0].indexOf(draft)<'AlpineOffice'.length);
+ assert.equal(paragraphs.join('\n').split(combined).length,2);
+ assert.equal(paragraphs[0].replace(combined,''),'AlpineOffice Test');
+ assert.ok(paragraphs[0].indexOf(combined)>0&&paragraphs[0].indexOf(combined)<'AlpineOffice'.length);
  assert.deepEqual(paragraphs.slice(1,5),['Empfaenger MUS TER.','Unveraenderter Absatz.','Artikel','Menge 12']);
  assert.ok(paragraphs.length===5||(paragraphs.length===6&&paragraphs[5]===''));
  assert.deepEqual(errors,[]);
- console.log('PASS restart and commit pending edit exactly once');
+ console.log('PASS restart and commit both pending edits exactly once');
  // The clicked word appears at the same coordinates on three pages. Only
  // the third occurrence may change, even after rescaling the canvas.
  const repeated=await JSZip.loadAsync(await readFile('qa-output/fixture.odt'));
