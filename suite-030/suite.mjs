@@ -182,3 +182,41 @@ function workbookHistory(ctx,view,tool){
  }));
  view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',view.numberTools.copyRange)]};
 }
+
+// Keep native toggle buttons. Arrow navigation must not activate PDF actions
+// or interrupt editing until the user presses Enter, Space or clicks.
+export function ribbon030(bar,...buttons){
+ const restoreFocus=bar.contains(document.activeElement);
+ const selected=buttons.find(b=>b.getAttribute('aria-pressed')==='true')??buttons[0];
+ function tabStop(target){
+  for(const button of buttons)button.tabIndex=button===target?0:-1;
+ }
+ function focus(button){
+  tabStop(button);
+  button.focus({preventScroll:true});
+  button.scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ bar.replaceChildren(...buttons);
+ tabStop(selected);
+ bar.onfocusin=event=>{
+  if(buttons.includes(event.target))tabStop(event.target);
+ };
+ bar.onkeydown=event=>{
+  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.isComposing)return;
+  const i=buttons.indexOf(event.target);
+  if(i<0)return;
+  const dir=getComputedStyle(bar).direction==='rtl'?-1:1;
+  let next;
+  switch(event.key){
+   case 'ArrowRight':next=i+dir;break;
+   case 'ArrowLeft':next=i-dir;break;
+   case 'Home':next=0;break;
+   case 'End':next=buttons.length-1;break;
+   default:return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  focus(buttons[(next+buttons.length)%buttons.length]);
+ };
+ if(restoreFocus&&selected)focus(selected);
+}

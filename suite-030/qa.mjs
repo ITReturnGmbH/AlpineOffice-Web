@@ -344,6 +344,33 @@ try{
  await page.setViewportSize({width:390,height:844});
  for(const kind of ['Writer','Calc','Slides','PDF','Notes','Draw']){
   await start(kind);
+  phase=kind+' ribbon keyboard';
+  const ribbon=page.getByRole('toolbar',{name:'Menüband',exact:true});
+  const tabs=ribbon.getByRole('button');
+  const current=ribbon.locator('button[aria-pressed="true"]');
+  const focused=ribbon.locator('button:focus');
+  assert.equal(await ribbon.locator('button[tabindex="0"]').count(),1);
+  assert.equal(await current.innerText(),'Start');
+  await current.focus();
+  await page.keyboard.press('End');
+  assert.equal(await focused.innerText(),await tabs.last().innerText());
+  assert.ok(await focused.evaluate(b=>{
+   const box=b.getBoundingClientRect();
+   return box.left>=-1&&box.right<=innerWidth+1;
+  }),kind+' focus must be visible');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await focused.innerText(),'Datei');
+  assert.equal(await current.innerText(),'Start');
+  await page.keyboard.press('Enter');
+  await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Datei'}).waitFor();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await focused.innerText(),await tabs.last().innerText());
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Start'}).waitFor();
+  assert.equal(await ribbon.locator('button[tabindex="0"]').count(),1);
+  console.log('PASS ribbon focus and keyboard',kind);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind);
  }
  assert.deepEqual(errors,[]);

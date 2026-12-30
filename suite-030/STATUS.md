@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Gemeinsames Menüband
+
+Bei 390 Pixel Breite hat das Menüband in allen sechs Modulen einen Tabstopp. Links und Rechts bewegen den Fokus, Pos1 und Ende springen zur ersten und letzten Schaltfläche. Enter und Leertaste aktivieren die Auswahl. Die lokalen Chromium-Tests prüfen Überlauf, Fokus nach dem Neuaufbau und die Trennung von Auswahl und Aktivierung. Screenreader, reale Mobilgeräte, Kontrast und die vollständige Tastaturbedienung innerhalb der Werkzeuggruppen bleiben offen.
+
+Die [Writer-Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52797998826) und die [Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52797998799) für fee37f1 bestanden. In der zusätzlichen lokalen Prüfung auf Seite drei waren bei 100, 125, 150 und 200 Prozent Zoom die Einfügeposition sowie der XML-Inhalt nach Rückgängig und Wiederholen korrekt. Die frühere Doppelklickprobe hatte drei eng benachbarte Zeilen gemeinsam vermessen. Der Test klickt jetzt gezielt in die erste Zeile und prüft das erste Wort unabhängig in der DOCX-Datei.
+
 ### Korrektur der Cursorposition im LibreOffice-Labor
 
 Der bisherige DOCX-Test ließ eine Einfügung hinter der Schlusstabelle zu, obwohl die erste Zeile angeklickt wurde. Die verschärfte Dateiprüfung wies die alte Datei mit Zielabsatz 6 statt 1 zurück. Der Worker setzt die Einfügemarke nun direkt über die LibreOfficeKit-Seitenkoordinaten. Mit Klick, mehrzeiliger Eingabe und simuliertem Touch landete die Änderung lokal jeweils im ersten Wort. LibreOfficeDev bestätigte den eingegebenen Text vor dem Folgeabsatz und der Schlusstabelle. Die 25 Node-Tests bestanden. Wiederholte gleichlautende Wörter, freie Cursorbewegung und echte Touchgeräte bleiben gesondert zu prüfen.

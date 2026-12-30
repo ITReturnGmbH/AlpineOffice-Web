@@ -7,7 +7,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Eine gemeinsame Web-App mit sechs Modulen|Alle sechs in Chromium gestartet|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliche Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliches professionelles Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
-|Suite|Unterstützung für Maus und Tastatur|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Unterstützung für Maus und Tastatur|Menüband mit Pfeiltasten und Fokuswechsel geprüft, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Unterstützung für Touchscreens|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Responsive Benutzeroberfläche|390 px ohne Seitenüberlauf geprüft|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Heller und dunkler Darstellungsmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
@@ -21,7 +21,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Verarbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
-|Design|Einheitliches Menüband mit Registerkarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliches Menüband mit Registerkarten|Gemeinsame Tastaturnavigation in sechs Modulen geprüft, Gruppen offen|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Werkzeuggruppen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Farben|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|

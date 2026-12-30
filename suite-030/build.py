@@ -79,12 +79,15 @@ patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:inde
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
-code='import {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+patch('e(`nav`,{class:`ribbon-tabs`,"aria-label":h(`Menüband`)})', 'e(`div`,{class:`ribbon-tabs`,role:"toolbar","aria-label":h(`Menüband`)})')
+patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
+code='import {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery} from "./recovery.js";\nimport {calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
 shutil.copytree(src,out,dirs_exist_ok=True)
 (assets/entry.name).write_text(code)
+subprocess.run(["node","--input-type=module","--check"],input=code,text=True,check=True)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')
 sheet = calc.read_text()
