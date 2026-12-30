@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sys
 import tarfile
+from verify_build import manifest, checksums
 
 here = Path(__file__).resolve().parent
 repo = here.parent
@@ -53,8 +54,7 @@ with tarfile.open(archive,'r:gz') as source:
     notice = source.extractfile('package/LICENSE').read()
     items[-1]['packageNotices'].append(dict(file='LICENSE',sha256=hashlib.sha256(notice).hexdigest()))
 
-files = [{'file':p.relative_to(web).as_posix(),'bytes':p.stat().st_size,'sha256':checksum(p)}
-         for p in sorted(web.rglob('*')) if p.is_file()]
+files = manifest(web)
 if not {'index.html','sw.js','version.json','writer/wasm/soffice.wasm'}.issubset({f['file'] for f in files}):
     raise ValueError('Missing web build')
 notices = [f['file'] for f in files if any(word in f['file'].lower()
@@ -72,6 +72,7 @@ report = dict(version=json.loads((web/'version.json').read_text())['version'],
               webNotices=notices, webFiles=files)
 out = here/'results'
 out.mkdir(exist_ok=True)
+(out/'web.sha256').write_bytes(checksums(files))
 (out/'inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
 print(f"{len(items)} installations, {len(files)} built files, {len(notices)} notice paths, {len(missing)} packages for manual text search")
 print('Manual text search:',', '.join(missing))

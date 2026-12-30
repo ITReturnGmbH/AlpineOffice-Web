@@ -16,7 +16,7 @@ for(const worker of ['sign-0191','sign-0197','verify-0192','verify-0197']){
   entryPoints:[resolve(original,'pdf-'+worker+'-entry.js')],
   // @signpdf uses the CommonJS pdf-lib. Both entry paths must share PDF classes.
   mainFields:['browser','main','module'],
-  bundle:true,platform:'browser',format:'esm',metafile:true,
+  bundle:true,platform:'browser',format:'esm',metafile:true,write:false,
   inject:[resolve(original,'pdf-buffer-0191-shim.js')],
   outfile:resolve(output,'pdf-'+worker+'-worker.js'),
   plugins:[{
@@ -45,11 +45,19 @@ for(const worker of ['sign-0191','sign-0197','verify-0192','verify-0197']){
  assert.ok(!sources.some(name=>name.startsWith('node_modules/pdf-lib/es/')));
 
  assert.ok(sources.some(name=>name.startsWith('node_modules/node-forge/')));
+ const [outputFile]=result.outputFiles;
+ let workerText=outputFile.text;
  for(const name of sources){
   if(name.startsWith('node_modules/')||name.startsWith('(disabled):'))continue;
   const local=relative(original,resolve(here,name));
   assert.match(local,/^pdf-[a-z]+-\d{4}(?:-(?:entry|core|shim))?\.js$/);
+  // esbuild uses the temporary archive directory in section comments and
+  // the shim initializer name. Keep the emitted names stable across roots.
+  workerText=workerText.replaceAll('// '+name+'\n','// pdf-local-tools/'+local+'\n')
+   .replaceAll(JSON.stringify(name)+'() {',JSON.stringify('pdf-local-tools/'+local)+'() {');
+  assert.ok(!workerText.includes(name),'Unexpected archived path in '+worker);
  }
+ await writeFile(outputFile.path,workerText);
 }
 await copyFile(resolve(here,'node_modules/node-forge/LICENSE'),resolve(output,'node-forge-license.txt'));
 

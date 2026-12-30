@@ -93,6 +93,8 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Verify tested web files against build inventory
+        run: python suite-030/verify_build.py
       - name: Retain dependency and file inventory for review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -100,6 +102,7 @@ jobs:
           name: alpineoffice-development-inventory
           path: |
             suite-030/results/inventory.json
+            suite-030/results/web.sha256
             suite-030/results/engine-inventory.json
             suite-030/results/accessibility.json
           retention-days: 14

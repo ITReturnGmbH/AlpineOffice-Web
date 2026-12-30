@@ -43,6 +43,12 @@ node accessibility.mjs
 
 Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Oberfläche nutzt die mitgelieferten lokalen Bibliotheken SheetJS, JSZip und PptxGenJS. `build.py` ergänzt den kompilierten 0.2.13-Code an eindeutigen Stellen und bricht bei geänderten Ankern ab. Der Quellstand der ursprünglichen App liegt nur als versioniertes Build-Archiv mit Anpassungsskripten vor.
 
+## Prüfstand des Builds
+
+`bash suite-030/base.sh` erzeugt das Webverzeichnis und das Inventar aus dem archivierten Ausgangsstand. Anschließend prüft `python3 suite-030/verify_build.py` den vollständigen Dateibestand einschließlich zusätzlicher, fehlender und geänderter Dateien gegen `results/inventory.json` und `results/web.sha256`. Für den Vergleich eines anderen Verzeichnisses Pfad zum Webverzeichnis und Pfad zum Prüfbericht als Argumente übergeben.
+
+Die Integrationsprüfung vergleicht den Build vor und nach den Tests und legt die Prüfsummen im Entwicklungsartefakt ab. Die Prüfung deckt keine Dateien außerhalb des Webverzeichnisses ab. Ein Abgleich mit einem unabhängig erstellten Build setzt identische Quellen und Werkzeuge voraus. Die Prüfsummen bestätigen keine Herausgeberidentität.
+
 ## Dateigrenzen
 
 - Beim direkten PDF-Export prüft Writer die Bilder im jeweiligen Abschnitt. Ist ein Bild beschädigt, erscheint seine Nummer. Ersetze oder entferne es vor einem neuen Versuch. Der Direktexport ist auf 100 Seiten pro Schreiben begrenzt.

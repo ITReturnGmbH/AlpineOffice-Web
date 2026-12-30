@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Vergleich der Entwicklungsbuilds
+
+Bei zwei Builds in verschiedenen Verzeichnissen unterschieden sich vier Signatur-Worker und dadurch der Cache-Schlüssel in `sw.js`. esbuild schrieb relative Pfade zum temporären Archiv in Kommentare und einen Funktionsnamen. Der Build vereinheitlicht diese Angaben für die vorab geprüften Quelldateien. Zwei lokale Ausgaben auf derselben Linux-Maschine mit verschiedenen Verzeichnissen enthielten danach dieselben 464 Dateien. SHA-256 der lokalen Liste `web.sha256` war `2f96cf96ad7fe7f892bcaf82cff1e4de91e3b61c1c162f6da8d0a65aacc5de5c`. Der Vergleich mit dem ursprünglichen Build erkannte alle fünf Abweichungen. Die Prüfung ist auf diese Entwicklungsfassung begrenzt.
+
+Die Signaturtests mit synthetischen Schlüsseln bestanden für einzelne und mehrere Revisionen einschließlich unabhängiger Kontrolle mit OpenSSL. Das lokale Inventar erfasste 89 Installationen und 92 Hinweispfade. In zwölf Paketversionen fehlte ein eigenständiger Hinweis im Paketstamm. Die [Lizenzprüfung](LICENSE-REVIEW.md) bleibt offen. npm audit meldete für beide Labore und die PDF-Werkzeuge keine bekannten Treffer. Der [Draw-Integrationstest](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52838968974) bestand.
+
 ### Calc-Diagramme und automatischer Textumbruch
 
 Chromium erzeugte Balken und eine Linie aus einer Auswahl mit den Werten −5, 0 und einem berechneten Ergebnis von 10. Die unabhängige SVG-Prüfung bestätigte Beschriftungen, Nulllinie und Größenverhältnisse. Das Ergebnis ist eine eigenständige Grafik. Eine Einbettung in Arbeitsmappen und die Bearbeitung fremder Diagramme bleiben offen.
