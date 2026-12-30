@@ -72,6 +72,10 @@ Bei mehrseitigen Dokumenten im Feld **Seite** die gewünschte Seitennummer einge
 
 ## Cursorposition und Wiederanlauf
 
+Bei **Neues Textdokument** kannst du sofort auf die leere Seite klicken und tippen. Enter trennt Absätze, Strg+Enter oder **Einfügen** überträgt den Entwurf an LibreOffice. Ein Klick setzt den Fokus direkt im Eingabefeld. Ein Doppelklick auf ein eindeutiges Wort öffnet weiterhin die Wortbearbeitung. Die Eingabe erfolgt in einem Feld über der Seite. Erst nach Prüfung des zurückgegebenen Dokuments ändert sich die Arbeitskopie.
+
+Im Sonderfall eines einzigen leeren Absatzes ohne Kindelemente direkt im Dokumentkörper gibt es kein Ankerwort. Hier nutzt Writer die einzige Textposition. Der Test vergleicht den ersten Absatz und eine mehrzeilige Eingabe mit leerer Zwischenzeile in ODT und DOCX und prüft nach Rückgängig die Ausgangsdatei bytegenau.
+
 Für die Eingabe am angeklickten Wort setzt LibreOfficeKit die Einfügemarke über `setTextSelection` mit `LOK_SETTEXTSELECTION_RESET` direkt an den Seitenkoordinaten. Ein früherer Mausklick konnte die Eingabe bis zum Einfügen noch am alten Dokumentende belassen. Die Textprüfung verlangt zusätzlich, dass die einzige Einfügung am oder im erkannten Wort liegt. Gleichlautende Wörter können dabei mehrdeutig bleiben. Bei einer ODT-Datei, die direkt mit einer Tabelle endet, kann LibreOffice beim Speichern einen leeren Absatz dahinter anlegen. Nur dieser zusätzliche leere Absatz wird für den Vergleich ausgeklammert.
 
 Fällt der Worker bei einer offenen Cursor- oder Wortänderung aus, bietet die Seite eine unverschlüsselte Notfallsicherung als ZIP an. Darin liegen die letzte verifizierte Arbeitskopie, der noch offene Text als UTF-8-Datei und Hinweise zur manuellen Übernahme. Die ZIP-Datei lässt sich mit üblichen Archivprogrammen öffnen. Sie ist keine automatisch importierbare Sicherung. Der Entwurf bleibt auch nach dem Download offen. LibreOffice kann auf derselben Seite neu gestartet werden. Ein Browserabsturz vor dem Download kann die Eingabe weiterhin verlieren.

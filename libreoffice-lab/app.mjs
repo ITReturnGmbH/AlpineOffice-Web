@@ -119,7 +119,7 @@ document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
 document.querySelector('.paper').append(caretMarker);
-let pendingCaret=null,caretTimer=null;
+let pendingCaret=null;
 // Pending text is not part of state.bytes until native editing and the
 // round-trip checks both succeed. Keep the original target and draft together.
 function draftField(){
@@ -174,7 +174,6 @@ window.addEventListener('beforeunload',event=>{
  if(draftField()){event.preventDefault();event.returnValue=true;}
 });
 function closeCaret(){
- if(caretTimer!==null){clearTimeout(caretTimer);caretTimer=null;}
  caretForm.hidden=true;caretMarker.hidden=true;pendingCaret=null;updateRescue();
 }
 $('caret-cancel').onclick=closeCaret;
@@ -186,22 +185,19 @@ $('canvas').addEventListener('click',event=>{
  const point=[state.page,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height];
  if(point.slice(1).some(n=>!Number.isFinite(n)||n<0||n>1))return;
  const position=[event.clientX-paper.left,event.clientY-paper.top];
- if(caretTimer!==null)clearTimeout(caretTimer);
- caretTimer=setTimeout(()=>{
-  caretTimer=null;
-  if(state.busy||!state.engine||keepDraft())return;
-  closeInline();closeCaret();
-  pendingCaret={point,source:state.bytes};
-  $('caret-text').value='';
-  const width=paper.width||document.querySelector('.paper').clientWidth;
-  caretForm.style.left=Math.max(0,Math.min(position[0],width-300))+'px';
-  caretForm.style.top=Math.max(0,position[1]+15)+'px';
-  caretMarker.style.left=position[0]+'px';
-  caretMarker.style.top=position[1]+'px';
-  caretForm.hidden=false;caretMarker.hidden=false;
-  $('caret-text').focus();
-  status('Einfügeposition gewählt. Text eingeben und mit Einfügen bestätigen.');
- },260);
+ // Focus inside the original click so the first keystroke and mobile
+ // keyboard activation are not lost. The form starts below the pointer.
+ closeInline();closeCaret();
+ pendingCaret={point,source:state.bytes};
+ $('caret-text').value='';
+ const width=paper.width||document.querySelector('.paper').clientWidth;
+ caretForm.style.left=Math.max(0,Math.min(position[0],width-300))+'px';
+ caretForm.style.top=Math.max(0,position[1]+15)+'px';
+ caretMarker.style.left=position[0]+'px';
+ caretMarker.style.top=position[1]+'px';
+ caretForm.hidden=false;caretMarker.hidden=false;
+ $('caret-text').focus({preventScroll:true});
+ status('Einfügeposition gewählt. Text eingeben und mit Einfügen bestätigen.');
 });
 caretForm.onsubmit=event=>{
  event.preventDefault();
@@ -215,6 +211,19 @@ caretForm.onsubmit=event=>{
    throw Error('Bitte 1 bis 12 Absätze mit je bis zu 500 Zeichen und insgesamt höchstens 1800 Zeichen eingeben.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
   const old=before.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  // The only cursor position in a blank document has no word to select.
+  // Never fall back to appending when selection fails in nonempty text.
+  if(old===''&&before.paragraphs.length===1&&snapshot.point[0]===0){
+   const paragraph=before.paragraphs[0];
+   const body=before.xml.getElementsByTagNameNS(state.format==='docx'?WORD:OFFICE,state.format==='docx'?'body':'text')[0];
+   if(paragraph.parentElement===body&&!paragraph.children.length&&paragraph.localName==='p'){
+    const multi=lines.length>1;
+    await nativeTransform(multi?'alpineAppendParagraphs':'alpineAppendText',[multi?lines:value,true],
+     value,(_,after)=>after.paragraphs.length===lines.length);
+    status(multi?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
+    return;
+   }
+  }
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let result,modified;
   try{result=await state.engine._sendEditorOperation(editor.sessionId,lines.length>1?'alpineCaretTypeBlock':'alpineCaretInsert',lines.length>1?[...snapshot.point,lines]:[...snapshot.point,value]);}
@@ -551,7 +560,6 @@ const controls=()=>{updateRescue();const ready=!!state.engine,doc=ready&&!!state
 function status(message){$('status').textContent=message;}
 async function task(action,submitting=null){
  if(state.busy||(action!==start&&keepDraft(submitting)))return;
- if(caretTimer!==null){clearTimeout(caretTimer);caretTimer=null;}
  const prior=state.bytes,priorName=state.name;
  state.busy=true;controls();
  // Clear an earlier error immediately. Otherwise a status-based caller may

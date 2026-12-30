@@ -358,6 +358,28 @@ try{
   await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
   await page.waitForFunction(()=>/^(Neues Textdokument erstellt|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Neues Textdokument erstellt/);
+  // No word exists to anchor a click before the first letter. Verify both
+  // native insertion paths and undo back to the same pristine ODT each time.
+  await download('ODT','blank-original.odt');
+  for(const [name,lines] of [['single',['Österreich – Grüße']],['multi',['Erster Absatz','','Über die Alpen']]]){
+   await page.locator('#canvas').click({position:{x:110,y:100}});
+   // No wait for the focus event. The field must receive the first key.
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
+   for(const [index,line] of lines.entries()){
+    if(index)await page.keyboard.press('Enter');
+    if(line)await page.keyboard.insertText(line);
+   }
+   await page.keyboard.press('Control+Enter');
+   await page.waitForFunction(()=>/^(Native (Tastatureingabe|Cursor-Einfügung) verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+   assert.match(await page.locator('#status').innerText(),/^Native (Tastatureingabe|Cursor-Einfügung) verifiziert/);
+   await download('ODT','blank-'+name+'.odt');
+   await download('DOCX','blank-'+name+'.docx');
+   await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+   await download('ODT','blank-undo.odt');
+   assert.deepEqual(await readFile(out+'/blank-undo.odt'),await readFile(out+'/blank-original.odt'));
+   console.log('PASS blank page cursor input and exact undo '+name);
+  }
   for(const line of ['Neuer Text – Österreich','Zweiter Absatz mit Umlauten: äöü']){
    await page.locator('#replacement').fill(line);
    await page.getByRole('button',{name:'Text am Ende einfügen',exact:true}).click();

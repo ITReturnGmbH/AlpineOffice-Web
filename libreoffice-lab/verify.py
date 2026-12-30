@@ -91,6 +91,13 @@ with ZipFile(p/'native-format.docx') as z:
    prop=run.find(f'{w}rPr/{w}{key}')
    assert prop is not None and prop.get(w+'val','1') not in ('0','false','off','none'),key
 print('PASS independent real DOCX bold italic underline properties')
+for mode,expected in [('single',['Österreich – Grüße']),('multi',['Erster Absatz','','Über die Alpen'])]:
+ for ext,part in [('odt','content.xml'),('docx','word/document.xml')]:
+  with ZipFile(p/f'blank-{mode}.{ext}') as z:
+   root=ET.fromstring(z.read(part))
+   actual=paras(root) if ext=='docx' else [''.join(n.itertext()) for n in root.iter('{urn:oasis:names:tc:opendocument:xmlns:text:1.0}p')]
+   assert actual==expected,(mode,ext,actual)
+print('PASS independent first paragraph and blank lines on an empty page in ODT and DOCX')
 expected=['Neuer Text – Österreich','Zweiter Absatz mit Umlauten: äöü']
 with ZipFile(p/'created.odt') as z:
  root=ET.fromstring(z.read('content.xml'))
