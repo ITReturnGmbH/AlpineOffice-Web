@@ -62,8 +62,32 @@ for font in fonts:
         matched+=1
 if len(matches)!=97 or matched!=97 or set(matches)-{font['sha256'] for font in fonts}:
     raise ValueError('Review embedded font matches')
+# The supplemental manifest names the embedded files, not paths inside
+# upstream archives. The separate network audit checks actual archive members.
+core=json.loads((engine/'core-fonts.json').read_text())
+if core['coreBuildId']!=builds[0]:
+    raise ValueError('Different Core version for font comparisons')
+remaining={name:(package['archive'],digest) for package in core['archives'].values()
+           for name,digest in package['embedded'].items()}
+symbol=core['openSymbol']
+copies=0
+for font in fonts:
+    if 'archiveMatch' in font:
+        continue
+    name=Path(font['file']).name
+    if name==symbol['file'] and font['sha256']==symbol['sha256']:
+        font['coreDigestMatch']='OPENSYMBOL_SHA256SUM'
+        copies+=1
+    else:
+        archive,expected=remaining.pop(name)
+        if font['sha256']!=expected:
+            raise ValueError('Unreviewed embedded font '+name)
+        font['coreArchiveMatch']=archive
+if remaining or copies!=2 or len(fonts)-copies-matched!=38:
+    raise ValueError('Review supplemental Core font matches')
+print(f'{matched} archive matches, 38 additional CI matches and {copies} OpenSymbol digest matches')
 report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
-            archiveMatches=matched,fontSources=sources)
+            archiveMatches=matched,fontSources=sources,coreFontSources=core,coreArchiveMatches=38,coreDigestMatches=copies)
 out=here/'results'
 out.mkdir(exist_ok=True)
 (out/'engine-inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')

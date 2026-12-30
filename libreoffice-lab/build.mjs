@@ -19,6 +19,7 @@ for(const f of ['soffice.js','soffice.wasm','soffice.data','soffice.worker.js'])
 for(const f of ['engine-sources.json','LICENSE-MPL-2.0.txt'])await cp(f,dest+'/'+f);
 await cp('build.mjs',dest+'/engine-changes.mjs.txt');
 await cp('font-sources.json',dest+'/font-sources.json');
+await cp('core-fonts.json',dest+'/core-fonts.json');
 const fontNotices=[];
 for(const source of JSON.parse(await readFile('font-sources.json','utf8'))){
  for(const [member,hash] of Object.entries(source.notices)){
@@ -248,7 +249,7 @@ Local modifications: engine-changes.mjs.txt (Kit-only startup, thread pool and e
 Original engine file hashes: engine-sources.json
 Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}
 Core notices and full unfiltered licence catalogue: LibreOffice-NOTICE.txt and LibreOffice-license.xml.txt
-Font sources and checksums: font-sources.json
+Font sources and checksums: font-sources.json and core-fonts.json
 Font notices: ${fontNotices.join(', ')}
 Caladea: see LibreOffice-license.xml.txt (Apache License 2.0)
 Additional patches, build inputs and third-party notices still require review.

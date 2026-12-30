@@ -77,9 +77,27 @@ Die Prüfsummen von 20 der 22 Archive stimmen mit [download.lst im festgestellte
 | Gentium Basic 1.102 | 8 | Gentium Basic und Gentium Book Basic aus dem Debian-Quellarchiv. |
 | Scheherazade 2.100 | 2 | Beide TTF-Dateien aus dem Debian-Quellarchiv, einschließlich des dazugehörigen unveränderten OFL-Texts. |
 
-Damit sind 97 der 137 eingebetteten Dateien bytegenau zugeordnet. 40 bleiben offen. Für Gentium und Scheherazade war der Abruf der SIL-Archive mit HTTP 403 gesperrt. Die verwendeten Debian-Archive sind anders gepackt als die in download.lst genannten ZIP-Dateien. Die Übereinstimmung gilt für die einzelnen Schriftdateien. Die Archive Noto Sans Arabic und Noto Sans Lisu nennen den Lizenzpfad `../OFL.txt`. Die Prüfung liest diese Einträge direkt als Bytes aus der ZIP-Datei, ohne sie ins Dateisystem zu entpacken.
+Diese erste Gruppe umfasst 97 der 137 eingebetteten Dateien. Für Gentium und Scheherazade war der Abruf der SIL-Archive mit HTTP 403 gesperrt. Die verwendeten Debian-Archive sind anders gepackt als die in download.lst genannten ZIP-Dateien. Die Übereinstimmung gilt für die einzelnen Schriftdateien. Die Archive Noto Sans Arabic und Noto Sans Lisu nennen den Lizenzpfad `../OFL.txt`. Die Prüfung liest diese Einträge direkt als Bytes aus der ZIP-Datei, ohne sie ins Dateisystem zu entpacken.
 
-Von 25 Dateien ohne eigenen Lizenztext in Name-ID 13 sind damit 19 auf Archive zurückgeführt. Offen bleiben je zwei Dateien für Alef, Frank Ruhl Hofshi und OpenSymbol. Die beiden OpenSymbol-Dateien sind identisch und nennen dieselbe Version 102.12 wie die [kanonische Quelle](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/extras/source/truetype/symbol). Das belegt keine reproduzierbare Übersetzung. Die Pflichten zur Quellenbereitstellung, insbesondere für Culmus, bleiben zu prüfen.
+### Weitere 38 Archivtreffer und zwei OpenSymbol-Kopien
+
+Die [separate GitHub-Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52823124245) verglich fünf Archive von dev-www.libreoffice.org mit den SHA-256-Werten aus download.lst des festgestellten Core-Commits. Alle fünf Schritte bestanden. Jeder Schritt erfordert für jede erwartete Datei einen bytegleichen Archivinhalt. Das [ergänzende Verzeichnis](../libreoffice-lab/core-fonts.json) dokumentiert die Namen im Build und ihre Prüfsummen. Es enthält keine vermuteten Pfade im Quellarchiv. Der Download des JSON-Artefakts aus der Cloud-Umgebung wurde mit HTTP 403 abgelehnt.
+
+| Archiv | Treffer | Schriftfamilien |
+|---|---:|---|
+| alef-1.001.tar.gz | 2 | Alef |
+| libre-hebrew-1.0.tar.gz | 10 | David Libre, Frank Ruhl Hofshi, Miriam Libre, Rubik |
+| liberation-fonts-ttf-2.1.5.tar.gz | 12 | Liberation Mono, Sans und Serif |
+| liberation-narrow-fonts-ttf-1.07.6.tar.gz | 4 | Liberation Sans Narrow |
+| LinLibertineG 20120116 | 10 | Linux Biolinum G und Libertine G |
+
+Die beiden identischen OpenSymbol-Dateien stimmen mit dem Eintrag `OPENSYMBOL_SHA256SUM` aus download.lst überein. Das [Quellverzeichnis](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/extras/source/truetype/symbol) enthält Version 102.12 und die FontForge-Anleitung. Ein reproduzierbarer Neubau ist offen.
+
+Damit sind alle 137 eingebetteten Dateien einschließlich der 25 ohne eigenen Lizenztext in Name-ID 13 zugeordnet. **Keine Lizenzfreigabe.** Die Hinweistexte der fünf zusätzlichen Archive, die konkreten Weitergabebedingungen und die Bereitstellung der erforderlichen Quellen einschließlich Culmus bleiben zu prüfen.
+
+### Wiederholung
+
+`python3 suite-030/font-audit/check.py ALEF` lädt nach `npm ci --prefix libreoffice-lab --ignore-scripts` die festgelegte Liste und das Archiv. Die weiteren Schlüssel sind `LIBRE_HEBREW`, `LIBERATION`, `LIBERATION_NARROW` und `LINLIBERTINEG`. Für die lokale Variante ein Verzeichnis mit download.lst und dem unveränderten Archiv als zweites Argument angeben. Der Vergleich schreibt je Schlüssel eine JSON-Datei ins aktuelle Arbeitsverzeichnis. Die GitHub-Prüfung bewahrt die Berichte 14 Tage auf.
 
 Für den unabhängigen Vergleich alle Downloads unter den Dateinamen aus dem Feld `archive` im selben Verzeichnis ablegen. Nach dem Build und `python3 suite-030/engine_inventory.py` vergleicht `python3 suite-030/font_check.py VERZEICHNIS` die Archivdateien, 97 Schriften und 23 Hinweistexte. Die CI prüft die gespeicherten Prüfsummen ohne erneuten Download. Der lokale Entwicklungsbuild enthält nach dieser Ergänzung 451 Dateien und 86 Hinweispfade.
 

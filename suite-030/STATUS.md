@@ -4,6 +4,8 @@
 
 ## Aktueller Prüfstand
 
+Der [Writer-Lauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52822664275) und die [Integration der sechs Module](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52822664259) bestanden für `956b11a`. Die [Schriftprüfung](LICENSE-REVIEW.md) ordnet 135 Dateien Archivquellen und zwei Kopien dem OpenSymbol-Prüfwert zu. Die rechtliche und technische Abnahme bleibt offen.
+
 ### Textkontrast auf Folien
 
 Eine weiße Hintergrundfarbe machte den weißen Text bisher im Editor und in Exporten unsichtbar. Chromium prüft jetzt die Textfarbe im Editor und beim Präsentieren sowie die Farbangabe im HTML-Export. python-pptx las weiße Schrift auf der dunkelblauen und schwarze auf der weißen Folie. Die mit Poppler gerenderten PDF-Seiten zeigten ebenfalls weiße und schwarze Textpixel auf den jeweiligen Hintergründen. Das betrifft native Projekte mit deckender Hintergrundfarbe. Importierte Präsentationen wurden dabei nicht umgefärbt.

@@ -69,6 +69,17 @@ def check(key, fonts, listing, folder, local):
         raise ValueError(f'{key} inventory changed')
     name = re.search(rf'^FONT_{key}_TARBALL := ([\w.\-]+)$', listing, re.M)[1]
     expected = re.search(rf'^FONT_{key}_SHA256SUM := ([a-f0-9]{{64}})$', listing, re.M)[1]
+    recorded = json.loads((lab/'core-fonts.json').read_text())
+    if recorded['coreBuildId'] != manifest['coreBuildId'] or recorded['listingSha256'] != digest(listing.encode()):
+        raise ValueError('Review recorded Core version')
+    if recorded['archives'][key] != dict(archive=name, sha256=expected,
+                                         embedded={Path(p).name:sha for p,sha in wanted.items()}):
+        raise ValueError('Review recorded font set for '+key)
+    symbol = recorded['openSymbol']
+    checksum = re.search(r'^OPENSYMBOL_SHA256SUM := ([a-f0-9]{64})$', listing, re.M)[1]
+    copies = [sha for path,sha in fonts.items() if Path(path).name == symbol['file']]
+    if symbol['sha256'] != checksum or copies != [checksum, checksum]:
+        raise ValueError('OpenSymbol mismatch')
     path = folder / name
     url = 'https://dev-www.libreoffice.org/src/' + name
     if not local:

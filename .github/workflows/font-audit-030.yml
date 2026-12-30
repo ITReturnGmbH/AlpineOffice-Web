@@ -2,7 +2,7 @@ name: Writer upstream font comparison (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['suite-030/font-audit/**', 'libreoffice-lab/engine-sources.json', '.github/workflows/font-audit-030.yml']
+    paths: ['suite-030/font-audit/**', 'libreoffice-lab/engine-sources.json', 'libreoffice-lab/core-fonts.json', '.github/workflows/font-audit-030.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,0 +1,80 @@
+{
+  "coreBuildId": "d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1",
+  "listingSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4",
+  "archiveComparison": "https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52823124245",
+  "archives": {
+    "ALEF": {
+      "archive": "alef-1.001.tar.gz",
+      "sha256": "b98b67602a2c8880a1770f0b9e37c190f29a7e2ade5616784f0b89fbdb75bf52",
+      "embedded": {
+        "Alef-Bold.ttf": "39c262cf1aedb7f404c03f35c629fd74a62630f1544e53b999e80b000bb33d20",
+        "Alef-Regular.ttf": "d424d553c4b1ab0473ca7198a980d767c1e697f2d74a1d95705c9855c02f41de"
+      }
+    },
+    "LIBRE_HEBREW": {
+      "archive": "libre-hebrew-1.0.tar.gz",
+      "sha256": "f596257c1db706ce35795b18d7f66a4db99d427725f20e9384914b534142579a",
+      "embedded": {
+        "DavidLibre-Bold.ttf": "f7e9f02f5fcf400b65d8c44137e8e1a0b85945e6c874b266943c4434167b1833",
+        "DavidLibre-Regular.ttf": "127235d6c9a01b004487506968a5bf3af70de22312da68b57ba62cc2d6a0287d",
+        "FrankRuhlHofshi-Bold.otf": "738df99ce285d69e83e2cd2809c340591d805f4af9b2609ca9ec50c14c3f9691",
+        "FrankRuhlHofshi-Regular.otf": "4c949aee5e93d7f816e9e76ef807d964ab2ba821c4533b77f4d451f89f581698",
+        "MiriamLibre-Bold.otf": "8c88ae118709ac4606f42356bed7a1ec68f6493a66424d030de5b270f6421c4b",
+        "MiriamLibre-Regular.otf": "6c366f3f075dedfd88824caba785ab5374c1c45eb5d97994137e5fdbe982a635",
+        "Rubik-Bold.ttf": "b1c36dfcbc5fe5011c552c76725c84d989a71d56440e8bfbfa0cb68b593dbad6",
+        "Rubik-BoldItalic.ttf": "38638b7aef713b932ad19976f614d5ae14658269c4c9d879b409022675525fbf",
+        "Rubik-Italic.ttf": "be159c7ef033367c65fb31d4a8461edfbdb23665e37a0bc75d6adccc0b7444dc",
+        "Rubik-Regular.ttf": "bd1490f4314d27ca1ac5d8869fdda068852edd623318c9bee13e812b793b301b"
+      }
+    },
+    "LIBERATION": {
+      "archive": "liberation-fonts-ttf-2.1.5.tar.gz",
+      "sha256": "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+      "embedded": {
+        "LiberationMono-Bold.ttf": "bd62a0672d0b9b6710b01df434c80ad54fa5f0835207eb7b17b7a761463067bb",
+        "LiberationMono-BoldItalic.ttf": "79451f3c09fe25116098853b7a2ca6e2436220ccc11af022979adbcf195be130",
+        "LiberationMono-Italic.ttf": "605c01c711b44480a7508d349dfbf3264e81fa43d69e61cfa7d10b86e764c4d1",
+        "LiberationMono-Regular.ttf": "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1",
+        "LiberationSans-Bold.ttf": "788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173",
+        "LiberationSans-BoldItalic.ttf": "698da70fc191cc5f33ad4d6d3fe830fe4624b898ea2e3169955928b7c491f1ee",
+        "LiberationSans-Italic.ttf": "e5bae5c4cde31f22142753855f4f8fb86da6ff39955ed3c0a11248b0d16948b0",
+        "LiberationSans-Regular.ttf": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8",
+        "LiberationSerif-Bold.ttf": "d754ba427cfe0bca54ae052384baa8f842da5bd6550ad4da024ac441e7a7d5ce",
+        "LiberationSerif-BoldItalic.ttf": "f17db8af71e24d2066b587546021d4f0b296be389512b658dec3c09affeb11a7",
+        "LiberationSerif-Italic.ttf": "0e3dea9f8d613e006ccfa62201f33e265d19167bd0907725c3e145368b04fc2e",
+        "LiberationSerif-Regular.ttf": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74"
+      }
+    },
+    "LIBERATION_NARROW": {
+      "archive": "liberation-narrow-fonts-ttf-1.07.6.tar.gz",
+      "sha256": "8879d89b5ff7b506c9fc28efc31a5c0b954bbe9333e66e5283d27d20a8519ea3",
+      "embedded": {
+        "LiberationSansNarrow-Bold.ttf": "8e5eb5090ef4a3143794c230b82f174f7f2fbbfcd6cb789ccfa1f90bf8795d54",
+        "LiberationSansNarrow-BoldItalic.ttf": "57fe1513fa84379d36e7da6fd9a45d053ded5e895042ab36692d8d05a8c4f4d8",
+        "LiberationSansNarrow-Italic.ttf": "c5de4127c273dbcfc173414d170448cbe800c3a7fb1f97beaeee1b076d6a5eea",
+        "LiberationSansNarrow-Regular.ttf": "546e8957e5dccece4ac07ea02f57a5cdb3dc3b0e902ea75a837a7784ba4b7eef"
+      }
+    },
+    "LINLIBERTINEG": {
+      "archive": "e7a384790b13c29113e22e596ade9687-LinLibertineG-20120116.zip",
+      "sha256": "54adcb2bc8cac0927a647fbd9362f45eff48130ce6e2379dc3867643019e08c5",
+      "embedded": {
+        "LinBiolinum_RB_G.ttf": "a6071ef33992942eeb6cd476fc7f94c5c886ea504b5f2329296ddb129416d649",
+        "LinBiolinum_RI_G.ttf": "c575bb983083bb6939a17d8d605b3a353a514b6bd9a576ac653b166ad7a22913",
+        "LinBiolinum_R_G.ttf": "b4928a849043c5e5d82b258bf485861a7b2e3f11d7fc2fc38127a7479f942ef2",
+        "LinLibertine_DR_G.ttf": "ca753adfa44deeb4dd0508d385911d96df27ae107cf70899b1c4ade4e594f4b4",
+        "LinLibertine_RBI_G.ttf": "ac81a23c8436e2c00dbb32b12bf346e7d091e18fb2e6ef986441faed818558fb",
+        "LinLibertine_RB_G.ttf": "392338c6e2926d7b435ecea51807b597b0937ce718226bf8468f60cfdd109a14",
+        "LinLibertine_RI_G.ttf": "96f10a95e199601143b0d511c8c2731f9fc8d1482abe48e9d832abd097e0ee04",
+        "LinLibertine_RZI_G.ttf": "0673c58840e04974af40c7661883541e05f9012c0473d3402590625390fa5954",
+        "LinLibertine_RZ_G.ttf": "8980dee9eb4c43b75392a1d2ab6a1fa3d00cd223b214c0fb74abcdab80f887ca",
+        "LinLibertine_R_G.ttf": "dbbdbc37105a59dbd64a4a552b5841002c0990c30fd225fdcac198058e60266a"
+      }
+    }
+  },
+  "openSymbol": {
+    "file": "opens___.ttf",
+    "sha256": "f543e6e2d7275557a839a164941c0a86e5f2c3f2a0042bfc434c88c6dde9e140",
+    "source": "extras/source/truetype/symbol/OpenSymbol.sfd"
+  }
+}
