@@ -290,6 +290,32 @@ try{
  assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
  await download('ODT','after-invalid.odt');
  assert.deepEqual(await readFile(out+'/after-invalid.odt'),await readFile(out+'/multipage.odt'));
+  // A drag-and-drop document on the rendered workspace follows the same
+ // import validation as the file picker. An invalid drop cannot erase work.
+ const droppedBytes=await readFile(out+'/multipage.odt');
+ await page.locator('.workspace').evaluate((workspace,base64)=>{
+  const raw=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const transfer=new DataTransfer();
+  transfer.items.add(new File([raw],'dropped.odt',{type:'application/vnd.oasis.opendocument.text'}));
+  workspace.dispatchEvent(new DragEvent('dragenter',{bubbles:true,cancelable:true,dataTransfer:transfer}));
+  workspace.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));
+ },droppedBytes.toString('base64'));
+ await page.waitForFunction(()=>document.querySelector('#filename').textContent==='dropped.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.match(await page.locator('#status').innerText(),/Dokument geöffnet/);
+ await download('ODT','dragged-valid.odt');
+ assert.deepEqual(await readFile(out+'/dragged-valid.odt'),await readFile(out+'/multipage.odt'));
+ await page.locator('.workspace').evaluate(workspace=>{
+  const transfer=new DataTransfer();
+  transfer.items.add(new File([Uint8Array.from([0,1,2,3])],'broken.docx',{type:'application/octet-stream'}));
+  workspace.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));
+ });
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+ assert.equal(await page.locator('#filename').innerText(),'dropped.odt');
+ await download('ODT','dragged-after-invalid.odt');
+ assert.deepEqual(await readFile(out+'/dragged-after-invalid.odt'),await readFile(out+'/dragged-valid.odt'));
+ await page.locator('#file').setInputFiles(out+'/multipage.odt');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokument geöffnet.');
+ console.log('PASS browser-native DOCX/ODT drag-drop import and invalid-drop working-copy retention');
  console.log('PASS multipage navigation, PDF export and corrupt import protection');
  // A ZIP bomb-like ODT is tiny on disk but expands its document XML to
  // 12 MiB. It must be rejected before native WASM gets the data, with exact

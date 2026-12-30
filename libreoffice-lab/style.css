@@ -14,3 +14,5 @@
 .caret-edit textarea{width:100%;min-width:100%;min-height:80px;max-width:100%;resize:vertical;font:inherit;line-height:1.45;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.6rem}.caret-edit .note{width:100%}
 
 @media (pointer:coarse){.caret-edit button,.inline-edit button{min-height:44px}.caret-edit textarea{min-height:105px}#caret-marker{width:3px}}
+
+.file-drop-hint{margin-bottom:.65rem}.workspace.file-dragover{outline:3px dashed var(--accent);outline-offset:-6px;background:color-mix(in srgb,var(--accent) 8%,var(--bg))}

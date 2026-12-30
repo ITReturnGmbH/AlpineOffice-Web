@@ -671,6 +671,43 @@ async function save(format){status('Export wird lokal erstellt …');
  if(!r.data?.length)throw Error('Leere Ausgabedatei.');
  if(format==='docx'||format==='odt'){const expected=await extract(state.bytes,state.format),actual=await extract(r.data,format);if(!(format===state.format?expected===actual:equivalent(expected,actual)))throw Error('Der exportierte Text weicht von der Arbeitskopie ab. Kein Download erstellt.');}
  const url=URL.createObjectURL(new Blob([r.data],{type:r.mimeType}));const a=document.createElement('a');a.href=url;a.download=state.name.replace(/\.[^.]+$/,'')+'-Arbeitskopie.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status(format.toUpperCase()+' exportiert.');}
+// File drag/drop is a browser-only input shortcut, never an upload.
+// Invalid imports do not replace state.bytes, name, or the document history.
+const fileDropZone=document.querySelector('.workspace');
+const fileDropHint=document.createElement('p');
+fileDropHint.className='note file-drop-hint';
+fileDropHint.textContent='DOCX- oder ODT-Datei hier ablegen (bleibt in diesem Browser).';
+fileDropZone.prepend(fileDropHint);
+function draggingFiles(event){
+ if(!event.dataTransfer?.types?.includes('Files'))return false;
+ event.preventDefault();
+ event.dataTransfer.dropEffect='copy';
+ fileDropZone.classList.add('file-dragover');
+ return true;
+}
+fileDropZone.addEventListener('dragenter',draggingFiles);
+fileDropZone.addEventListener('dragover',draggingFiles);
+fileDropZone.addEventListener('dragleave',event=>{
+ if(!fileDropZone.contains(event.relatedTarget))fileDropZone.classList.remove('file-dragover');
+});
+fileDropZone.addEventListener('drop',event=>{
+ if(!event.dataTransfer?.files?.length)return;
+ event.preventDefault();
+ fileDropZone.classList.remove('file-dragover');
+ const file=event.dataTransfer.files[0];
+ task(async()=>{
+  if(!state.engine)throw Error('Bitte zuerst die LibreOffice-Technologie starten.');
+  await open(file);
+ });
+});
+// Prevent accidental browser navigation if an Office file is dropped outside
+// the workspace, but never silently load or upload that file.
+document.addEventListener('dragover',event=>{
+ if(event.dataTransfer?.types?.includes('Files'))event.preventDefault();
+});
+document.addEventListener('drop',event=>{
+ if(event.dataTransfer?.files?.length)event.preventDefault();
+});
 $('init').onclick=()=>task(start);$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';task(()=>open(f));};
 $('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);remember();state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
 $('prev').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page-1)));
