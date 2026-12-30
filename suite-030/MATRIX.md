@@ -161,9 +161,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Abhängigkeiten zwischen Formeln|INDEX nutzt das Ergebnis von VERGLEICH im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Schriftarten|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Schriftgrößen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Fett, Kursiv und Unterstrichen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftarten|Sechs Optionen, Darstellung abhängig von lokalen Schriften im nativen Projekt geprüft, Austausch offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftgrößen|Acht Größen von 10 bis 24 pt im nativen Projekt geprüft, Austausch offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Fett, Kursiv und Unterstrichen|Einzeln und gemeinsam im Bereich im nativen Projekt geprüft, Austausch offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftfarben|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellhintergründe|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rahmen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -172,7 +172,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Prozentwerte|ODS und XLSX mit unskaliertem Zahlenwert geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Datumsformate|ODS-Kalendertage und Excel-1900 geprüft, 1904 und Uhrzeiten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Dezimalstellen|0 bis 6 für einfache Zahlenmasken|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Textausrichtung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Textausrichtung|Links, zentriert und rechts im nativen Projekt geprüft, Austausch offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textumbruch|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen verbinden|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Bedingte Formatierung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -202,7 +202,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellformatierungen|Zahlenformate und Bereichsänderung geprüft, Text und Rahmen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellformatierungen|Zahlenformate und Schrift im Bereich geprüft, Rahmen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|39 ODS-Masken lokal geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Diagramme|Nur Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|

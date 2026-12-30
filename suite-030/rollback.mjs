@@ -59,6 +59,13 @@ try{
    }else if(name==='Calc'){
     const cell=page.getByLabel('A1',{exact:true}).first();
     await cell.fill('42');await cell.press('Tab');
+    if(title==='Alpha'){
+     await cell.click();
+     await page.getByRole('button',{name:'Format',exact:true}).click();
+     await page.getByRole('button',{name:'Schrift und Ausrichtung',exact:true}).click();
+     await page.getByLabel('Fett',{exact:true}).selectOption('bold');
+     await page.getByRole('button',{name:'Schrift übernehmen',exact:true}).click();
+    }
    }else if(name==='Slides'){
     await page.getByLabel('Folientitel',{exact:true}).first().fill('Slides '+title);
    }else if(name==='Draw'){
@@ -122,6 +129,7 @@ try{
  assert.equal(both.length,old.length+kinds.length);
  assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
  assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
+ assert.ok(both.some(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1?.weight==='bold'));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));
  const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));

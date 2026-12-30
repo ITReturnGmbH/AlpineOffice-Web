@@ -61,6 +61,7 @@ export async function layoutCopy(file,original,updated,calculate){
  for(const [index,before] of original.entries()){
   const after=updated[index],sheet=sheets[index];
   if(before.name!==after.name||before.name!==sheet.getAttribute('name'))throw unsupported();
+  if(Object.keys(after.typography??{}).length)throw Error('Neue Schriftgestaltung nur im AlpineOffice-Projekt verfügbar.');
   const keys=new Set([...Object.keys(before.formats??{}),...Object.keys(after.formats??{})]);
   for(const key of keys){
    if(before.formats?.[key]!==after.formats?.[key])

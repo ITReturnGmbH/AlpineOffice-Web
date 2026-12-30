@@ -151,9 +151,95 @@ export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
  for(const [key,field] of fields){
   // Formulas can refer to any sheet. All literal cells except the edited
   // one are unchanged. Structural and formatting changes refresh all.
+  if(!edit)renderTypography(field,sheet.typography?.[key]);
   if(field===focused||edit&&key!==active&&!sheet.cells[key]?.startsWith('='))continue;
   const value=showNumber(sheet,key,calculate(key),plain);
   if(field.value!==value)field.value=value;
   fitRows(field);
  }
+}
+// Use only a bounded set of presentation values in locally stored projects.
+const typography={
+ weight:['Fett','fontWeight','bold'],
+ slant:['Kursiv','fontStyle','italic'],
+ underline:['Unterstrichen','textDecoration','underline'],
+ align:['Ausrichtung','textAlign','left','center','right'],
+ family:['Schriftart','fontFamily','Arial','Georgia','Verdana','monospace','serif','sans-serif'],
+ size:['Schriftgröße','fontSize','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt']
+};
+export function validTypography(map){
+ if(map==null)return true;
+ return typeof map==='object'&&!Array.isArray(map)&&Object.entries(map).every(([address,properties])=>
+  cell.test(address)&&properties&&typeof properties==='object'&&!Array.isArray(properties)&&
+  Object.entries(properties).every(([key,value])=>
+   Object.hasOwn(typography,key)&&typography[key].includes(value,2)));
+}
+
+export function changeTypography(sheet,keys,property,value){
+ if((!Object.hasOwn(typography,property)||
+    value!==''&&!typography[property].includes(value,2)))throw Error('Ungültiges Schriftformat.');
+ const next={...sheet.typography};
+ for(const address of keys){
+  if(!cell.test(address))throw Error('Ungültige Zelladresse.');
+  const fields={...next[address]};
+  if(value)fields[property]=value;
+  else delete fields[property];
+  if(Object.keys(fields).length)next[address]=fields;
+  else delete next[address];
+ }
+ if(Object.keys(next).length)sheet.typography=next;
+ else delete sheet.typography;
+}
+
+function renderTypography(field,properties){
+ if(!properties&&!field.dataset?.formatted)return;
+ for(const [,css] of Object.values(typography)){
+  field.style[css]='';
+  if(field.nextElementSibling)field.nextElementSibling.style[css]='';
+ }
+ for(const [key,value] of Object.entries(properties??{})){
+  const css=typography[key][1];
+  field.style[css]=value;
+  if(field.nextElementSibling)field.nextElementSibling.style[css]=value;
+ }
+ if(properties)field.dataset.formatted='1';
+ else delete field.dataset.formatted;
+}
+
+export function textDialog(ctx,sheet,keys,range,refresh){
+ const form=document.createElement('form'),fields=new Map();
+ form.className='cell-text-tools';
+ for(const [key,[title,,...values]] of Object.entries(typography)){
+  const label=document.createElement('label'),select=document.createElement('select');
+  const current=new Set(keys.map(address=>sheet.typography?.[address]?.[key]??''));
+  if(current.size>1)select.add(new Option('Gemischt beibehalten','mixed'));
+  select.add(new Option(values.length===1?'Aus':'Standard',''));
+  for(const value of values){
+   const names={bold:'Ein',italic:'Ein',underline:'Ein',left:'Links',center:'Zentriert',right:'Rechts',
+    monospace:'Nichtproportional',serif:'Mit Serifen','sans-serif':'Ohne Serifen'};
+   select.add(new Option(names[value]??value,value));
+  }
+  select.setAttribute('aria-label',title);
+  select.value=current.size>1?'mixed':[...current][0];
+  fields.set(key,{select,initial:select.value});
+  label.append(title,select);form.append(label);
+ }
+ const message=document.createElement('p'),save=document.createElement('button'),reset=document.createElement('button');
+ message.textContent='Schrift und Ausrichtung bleiben im AlpineOffice-Projekt und beim Drucken erhalten. Datenkopien in XLSX, ODS und CSV enthalten diese Gestaltung nicht.';
+ reset.type='button';reset.textContent='Schrift zurücksetzen';
+ reset.onclick=()=>{for(const {select} of fields.values())select.value='';};
+ save.type='submit';save.className='primary';save.textContent='Schrift übernehmen';
+ form.append(message,reset,save);
+ form.onsubmit=event=>{
+  event.preventDefault();
+  let changed=false;
+  for(const [key,{initial,select}] of fields){
+   if(select.value===initial||select.value==='mixed')continue;
+   changeTypography(sheet,keys,key,select.value);
+   changed=true;
+  }
+  ctx.close();
+  if(changed){ctx.change();refresh();}
+ };
+ ctx.show('Schrift und Ausrichtung · '+range,form);
 }

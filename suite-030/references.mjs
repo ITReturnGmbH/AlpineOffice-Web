@@ -233,7 +233,7 @@ export function shiftAxis(sheets,index,active,axis,delta){
  }
  const next=sheets.map(sheet=>{
   const updated={...sheet};
-  for(const field of ['cells','formats','textCells']){
+  for(const field of ['cells','formats','textCells','typography']){
    if(!sheet[field])continue;
    const entries={};
    for(const [key,value] of Object.entries(sheet[field])){

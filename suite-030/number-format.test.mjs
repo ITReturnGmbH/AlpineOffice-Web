@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {showNumber,excelFormat,plainNumber,refreshGrid} from './number-format.mjs';
+import {showNumber,excelFormat,plainNumber,refreshGrid,validTypography,changeTypography} from './number-format.mjs';
 
 const show=(code,value)=>showNumber({formats:{A1:code}},'A1',value,String);
 test('number masks affect display only, including zero and negative values',()=>{
@@ -58,4 +58,19 @@ test('editing skips unchanged literals and the active draft but updates formula 
  refreshGrid(fields,sheet,'A1',read,String,false,null);
  assert.equal(fields.get('A1').value,'2');
  assert.equal(fields.get('D1').value,'Text');
+});
+test('native text formatting is allowlisted, atomic and independent of data and number formats',()=>{
+ const sheet={cells:{A1:'=B1'},formats:{A1:'0%'}},before=structuredClone(sheet);
+ for(const map of [[],{A201:{weight:'bold'}},{A1:{size:'-1pt'}},{B1:{family:'url(test)'}},
+  {C1:{weight:'fontWeight'}},{D2:{constructor:'x'}},{A1:null}])assert.equal(validTypography(map),false);
+ assert.throws(()=>changeTypography(sheet,['A1','B201'],'slant','italic'));
+ assert.throws(()=>changeTypography(sheet,['A1'],'size','1000pt'));
+ assert.deepEqual(sheet,before);
+ changeTypography(sheet,['A1','B1'],'weight','bold');
+ changeTypography(sheet,['A1'],'size','14pt');
+ assert.equal(validTypography(sheet.typography),true);
+ assert.deepEqual(sheet.typography,{A1:{weight:'bold',size:'14pt'},B1:{weight:'bold'}});
+ changeTypography(sheet,['A1','B1'],'weight','');
+ changeTypography(sheet,['A1'],'size','');
+ assert.deepEqual(sheet,before);
 });

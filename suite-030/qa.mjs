@@ -14,7 +14,8 @@ try{
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
  let cancelSheet=false;
- page.on('dialog',d=>cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
+ page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+  cancelSheet&&d.message().startsWith('XLSX als Datenkopie')?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
  const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
@@ -309,6 +310,50 @@ try{
  await click('Wiederholen');
  assert.equal(await label('A1').inputValue(),'33');
  console.log('PASS Calc live save, grid and formula reload without blur and one history step');
+ phase='Calc text formatting';
+ await start('Calc');
+ await label('A1').fill('Titel');
+ await label('B1').fill('=1+2');
+ await label('A1').click({modifiers:['Shift']});
+ await click('Format');await click('Schrift und Ausrichtung');
+ await label('Fett').selectOption('bold');
+ await label('Kursiv').selectOption('italic');
+ await label('Unterstrichen').selectOption('underline');
+ await label('Schriftgröße').selectOption('16pt');
+ await label('Schriftart').selectOption('Georgia');
+ await label('Ausrichtung').selectOption('center');
+ await click('Schrift übernehmen');
+ const fontState=address=>label(address).evaluate(el=>[el.style.fontWeight,el.style.fontStyle,el.style.textDecoration,
+  el.style.fontSize,el.style.fontFamily,el.style.textAlign,el.nextElementSibling.style.fontWeight]);
+ const style=['bold','italic','underline','16pt','Georgia','center','bold'];
+ assert.deepEqual(await fontState('A1'),style);
+ assert.deepEqual(await fontState('B1'),style);
+ assert.equal(await label('B1').inputValue(),'3');
+ await click('Bearbeiten');await click('Rückgängig');
+ assert.equal((await fontState('A1'))[0],'');
+ await click('Wiederholen');
+ await calcSaved();await reopenCalc();
+ assert.deepEqual(await fontState('B1'),style);
+ await label('B1').click();await label('C1').click({modifiers:['Shift']});
+ await click('Format');await click('Schrift und Ausrichtung');
+ assert.equal(await label('Fett').inputValue(),'mixed');
+ await label('Ausrichtung').selectOption('right');
+ await click('Schrift übernehmen');
+ assert.equal((await fontState('B1'))[0],'bold');
+ assert.equal((await fontState('C1'))[0],'');
+ assert.equal((await fontState('C1'))[5],'right');
+ await click('Schrift und Ausrichtung');await click('Schrift zurücksetzen');await click('Schrift übernehmen');
+ assert.equal((await fontState('B1'))[0],'');
+ assert.equal((await fontState('C1'))[5],'');
+ assert.deepEqual(await fontState('A1'),style);
+ assert.equal(await label('B1').inputValue(),'3');
+ await click('Datei');
+ for(const name of [/Excel-Arbeitsmappe/,/OpenDocument-Tabelle/,'Aktives Blatt (.csv)']){
+  const warning=page.waitForEvent('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung'));
+  await click(name);await warning;
+ }
+ console.log('PASS Calc export warnings for XLSX, ODS and CSV');
+ console.log('PASS Calc native typography, print styles, range, history, reopen and mixed reset');
  phase='Calc full grid';
  await home();
  const fullGrid=Array.from({length:200},(_,i)=>Array.from({length:26},(_,j)=>String(i*26+j)).join(';')).join('\n');

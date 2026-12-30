@@ -1,4 +1,4 @@
-import {fitRows} from './number-format.js';
+import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
@@ -409,7 +409,21 @@ function workbookHistory(ctx,view,tool){
   view.body.querySelector('.sheet textarea[aria-label="'+CSS.escape(address)+'"]')?.focus();
   ctx.notice(sheets[index].name+' · '+address+' · '+cursor+' von '+matches.length);
  }));
- view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[view.numberTools.group,tool('Format auf Bereich',()=>view.numberTools.copyRange(activeRange()))]};
+ const textTool=tool('Schrift und Ausrichtung',()=>{
+  const range=activeRange(),{left,top,width,height}=rectangle(range);
+  const keys=[];
+  for(let y=top;y<top+height;y++)for(let x=left;x<left+width;x++)keys.push(String.fromCharCode(x)+y);
+  textDialog(ctx,sheets[view.sheetIndex()],keys,range,()=>view.refreshCells(false));
+ });
+ for(const [name,output] of Object.entries(view.output)){
+  if(!/\.(xlsx|ods|csv)\)/i.test(name))continue;
+  view.output[name]=(...args)=>{
+   if(sheets.some(s=>Object.keys(s.typography??{}).length)&&
+      !confirm('Diese Datenkopie enthält keine Schriftformatierung oder Ausrichtung. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;
+   return output(...args);
+  };
+ }
+ view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[textTool,view.numberTools.group,tool('Format auf Bereich',()=>view.numberTools.copyRange(activeRange()))]};
 }
 
 // Keep native toggle buttons. Arrow navigation must not activate PDF actions

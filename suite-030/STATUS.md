@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Calc-Schriftgestaltung im Projekt
+
+Chromium prüfte Schriftart, Größe, Fett, Kursiv, Unterstreichung und horizontale Ausrichtung auf einem Bereich mit Text und Formel. Die Druckelemente erhielten die Formatierung ebenfalls. Die Probe umfasste Rückgängig, Wiederholen, lokales Wiederöffnen, gemischte Ausrichtung und Zurücksetzen. Die Formel lieferte durchgehend 3. Alle drei Datenexporte warnten vor dem Verlust der Schriftgestaltung. Die Übertragung in Office-Dateien und die visuelle Druckabnahme bleiben offen. 51 automatisierte Einzeltests bestanden, darunter ungültige Projektdaten und das Verschieben der Formatierung mit Zeilen und Spalten.
+
+LibreOfficeDev 26.8 konvertierte drei XLSX- und sechs ODS-Dateien. Die Überprüfung bestätigte Zeilenumbrüche, Wahrheitswerte, verschobene Bezüge, blattübergreifende Formeln, 39 Zahlenmasken und Datumswerte.
+
+Die lokale Rückkehrprobe überschritt bei gleichzeitigem Neubau des Testverzeichnisses die Wartezeit für die Versionsanzeige. Ein weiterer Durchlauf mit unverändertem Build bestätigte die Rückkehr zu 0.2.13 einschließlich Offline-Start und unveränderten zwölf Projekten samt Sicherungen. Auch die erweiterte Wiederholung mit einer fett formatierten Calc-Zelle bestand.
+
 ### Writer auf statischen Webservern
 
 Chromium startete das Labor über **Datei** unter dem lokalen Projektpfad `/AlpineOffice-Web/` ohne serverseitige COOP- und COEP-Header. Der Service Worker ergänzt die fehlenden Header gezielt für die Laborseite und ihre Worker. Die Hauptanwendung blieb ohne Isolation und lud beim Start keine Engine. Das Labor erstellte im separaten Tab ein ODT ohne Zugriff auf das Hauptfenster. Der ursprüngliche Text blieb in Writer erhalten. Explizite Servervorgaben blieben unverändert. Ein Erstaufruf des Labors ohne Isolation blockierte den Start vor dem Laden der Engine. Pages und weitere Browser sind gesondert zu prüfen.

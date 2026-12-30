@@ -97,6 +97,7 @@ test('row and column edits adjust qualified ranges, literal cells, formats and a
  const source=sheets[1];
  source.cells.B2='=A2';
  source.textCells={B2:true};source.formats={A2:'0.00'};
+ source.typography={B2:{weight:'bold'}};
  source.cells.C2='=$A2+A$1';
  sheets[0].cells.A1="=SUMME('O''Brien & Co'!$A$1:A2)+Büro!A1";
  sheets[0].cells.B1='=WENN(A1>0;"A2 ""B2""";"")';
@@ -110,6 +111,7 @@ test('row and column edits adjust qualified ranges, literal cells, formats and a
  assert.equal(sheets[1].cells.C3,'=A2');
  assert.deepEqual(sheets[1].textCells,{C3:true});
  assert.deepEqual(sheets[1].formats,{B3:'0.00'});
+ assert.deepEqual(sheets[1].typography,{C3:{weight:'bold'}});
  shiftAxis(sheets,1,'A1','column',-1);
  shiftAxis(sheets,1,'A2','row',-1);
  assert.deepEqual(sheets,before);
