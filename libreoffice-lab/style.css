@@ -16,3 +16,5 @@
 @media (pointer:coarse){.caret-edit button,.inline-edit button{min-height:44px}.caret-edit textarea{min-height:105px}#caret-marker{width:3px}}
 
 .file-drop-hint{margin-bottom:.65rem}.workspace.file-dragover{outline:3px dashed var(--accent);outline-offset:-6px;background:color-mix(in srgb,var(--accent) 8%,var(--bg))}
+.page-jump:not([hidden]){display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.page-jump input{width:5.5rem;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5rem}

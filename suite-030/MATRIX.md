@@ -329,7 +329,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Hinweise auf Browser-Speichergrenzen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kit-Start lokal 6/6 und CI 3/3, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Öffnen größerer Dokumente|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Fehler bei langen Textdokumenten|150 Absätze in Chromium geprüft, weitere Lasttests offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehler bei langen Textdokumenten|1200 Absätze, letzte Seite, ODT und PDF in Chromium geprüft|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Unzuverlässige native Texteingabe|Unicode und Absatzwechsel in Chromium geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Einschränkungen beim Textcursor|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei komplexen Formatierungen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

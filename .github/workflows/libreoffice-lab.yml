@@ -55,6 +55,15 @@ jobs:
           trap 'kill "$SERVER_PID" || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
           node cold-start.mjs
+      - name: Edit paragraph 1200 on the last page and verify ODT and PDF
+        timeout-minutes: 10
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node serve.mjs > long-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
+          node long-document.mjs
       - name: Upload synthetic test outputs only
         if: always()
         uses: actions/upload-artifact@v4

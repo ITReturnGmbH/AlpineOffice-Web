@@ -473,6 +473,10 @@ $('autosave-delete').onclick=()=>task(async()=>{
 let zoom=100;
 const viewTools=document.createElement('div');viewTools.className='view-tools';
 viewTools.innerHTML='<label for="zoom">Zoom</label><select id="zoom"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select><button id="copytext" disabled>Dokumenttext kopieren</button>';
+const navigation=document.createElement('form');
+navigation.className='page-jump';
+navigation.innerHTML='<label for="jump-page">Seite</label><input id="jump-page" type="number" inputmode="numeric" min="1" step="1" required><button type="submit">Gehe zu</button>';
+viewTools.prepend(navigation);
 document.querySelector('.pagebar').after(viewTools);
 const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Doppelklick auf ein eindeutiges Wort auf der Seite, um es direkt zu ändern (Vorschau).';directHint.hidden=true;viewTools.after(directHint);
 $('zoom').onchange=()=>{
@@ -494,6 +498,8 @@ const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
   for(const el of document.querySelectorAll('[data-format]'))el.disabled=state.busy||!state.bytes||(!ready&&el.dataset.format!==state.format);
+  navigation.hidden=!doc||state.count<2;
+  for(const field of navigation.elements)field.disabled=state.busy||navigation.hidden;
   $('prev').disabled=state.busy||!doc||state.page===0;$('next').disabled=state.busy||!doc||state.page+1>=state.count;
 };
 function status(message){$('status').textContent=message;}
@@ -570,6 +576,7 @@ async function inspectOnce(data,format,page){
  return {count,index,preview};
 }
 function show(next){closeInline();closeCaret();state.count=next.count;state.page=next.index;
+ $('jump-page').max=String(state.count);$('jump-page').value=String(state.page+1);
  const c=$('canvas');c.width=next.preview.width;c.height=next.preview.height;
  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(next.preview.data),c.width,c.height),0,0);
  c.hidden=false;$('empty').hidden=true;$('pages').textContent=(state.page+1)+' / '+state.count;$('filename').textContent=state.name;
@@ -700,8 +707,17 @@ document.addEventListener('drop',event=>{
 });
 $('init').onclick=()=>task(start);$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';task(()=>open(f));};
 $('replace').onclick=()=>task(replace);$('reset').onclick=()=>task(async()=>{const next=await inspect(state.original,state.format);remember();state.bytes=copy(state.original);show(next);status('Original wiederhergestellt.');});
-$('prev').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page-1)));
-$('next').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,state.page+1)));
+async function goToPage(index){
+ if(state.busy||!state.engine||!state.bytes||!Number.isInteger(index)||index<0||index>=state.count)return;
+ await task(async()=>{
+  if(index!==state.page)show(await inspect(state.bytes,state.format,index));
+  status('Seite '+(state.page+1)+' von '+state.count+'.');
+ });
+ $('jump-page').value=String(state.page+1);
+}
+navigation.onsubmit=event=>{event.preventDefault();goToPage($('jump-page').valueAsNumber-1);};
+$('prev').onclick=()=>goToPage(state.page-1);
+$('next').onclick=()=>goToPage(state.page+1);
 $('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
 $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{

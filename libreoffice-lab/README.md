@@ -65,3 +65,7 @@ Beim einfachen Klick auf die Dokumentseite bleibt die Eingabe bis zum Einfügen 
 ## Gegenprobe mit einem lokalen Office-Programm
 
 Nach erfolgreichem vollständigem Browserlauf und `python3 verify.py` im Verzeichnis `libreoffice-lab` optional `python3 office_check.py` ausführen. Die Zusatzprüfung verwendet ausschließlich die synthetischen Testausgaben. Benötigt werden `soffice`, `pdftotext` und `pdfimages` auf dem Testsystem. Ein separates temporäres Profil dient zum Rendern von zwei DOCX- und zwei ODT-Dateien. Die Prüfung kontrolliert Eingabetext, zwei Bildobjekte, die Reihenfolge aller 150 Absatzmarken und den Inhalt der Schlusstabelle. Beim Textvergleich wird der Leerraum vereinheitlicht. Ein vollständiger visueller Vergleich steht aus.
+
+## Direkter Seitensprung und Langdokument
+
+Bei mehrseitigen Dokumenten im Feld **Seite** die gewünschte Seitennummer eingeben und mit Enter oder **Gehe zu** bestätigen. Der Test `node long-document.mjs` benötigt die erzeugte Datei `qa-output/multipage.odt`, den Server auf Port 4173, Chromium und pdftotext. Er erweitert die Kopie im Speicher auf 1200 nummerierte Absätze. Er prüft die Bereichsgrenze, springt unmittelbar zur letzten Seite und ändert den letzten Absatz über die Textsuche des Adapters. Anschließend kontrolliert er in ODT und PDF die Änderung, alle 1200 Marken in Reihenfolge und die abschließende Tabellenangabe. Jeder erforderliche automatische Neustart zählt als Fehler. Große eingebettete Medien oder komplexe Formatierungen sind durch diesen Texttest nicht abgedeckt.
