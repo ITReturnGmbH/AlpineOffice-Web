@@ -30,7 +30,7 @@ for(const source of JSON.parse(await readFile('font-sources.json','utf8'))){
   fontNotices.push(file);
  }
 }
-for(const f of ['LibreOffice-NOTICE.txt','LibreOffice-license.xml.txt'])
+for(const f of ['LibreOffice-NOTICE.txt','LibreOffice-license.xml.txt','Embedded-fonts.txt'])
  await cp('licenses/'+f,dest+'/'+f);
 // The pinned Emscripten runtime creates four threads before startup. In
 // Chromium the first ODT load can synchronously wait for another thread
@@ -250,6 +250,7 @@ Original engine file hashes: engine-sources.json
 Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}
 Core notices and full unfiltered licence catalogue: LibreOffice-NOTICE.txt and LibreOffice-license.xml.txt
 Font sources and checksums: font-sources.json and core-fonts.json
+Embedded font copyright and licence metadata: Embedded-fonts.txt
 Font notices: ${fontNotices.join(', ')}
 Caladea: see LibreOffice-license.xml.txt (Apache License 2.0)
 Additional patches, build inputs and third-party notices still require review.

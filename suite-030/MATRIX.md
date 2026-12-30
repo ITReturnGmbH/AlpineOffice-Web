@@ -348,7 +348,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Touchbedienung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Offline-Betrieb|Notes und PDF aus Slides geprüft, Erststart der Engine offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
 |Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|Alle 137 Schriftdateien zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|137 Schriften mit prüfbarem Hinweisverzeichnis zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Abhängigkeiten|Drei Lockfiles geprüft, vorgefertigte Bündel offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Bekannte Sicherheitsprobleme|npm audit ohne Treffer in drei Paketständen, weitere Komponenten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|

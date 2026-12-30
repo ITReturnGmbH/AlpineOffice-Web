@@ -101,6 +101,12 @@ Die beiden identischen OpenSymbol-Dateien stimmen mit dem Eintrag `OPENSYMBOL_SH
 
 Damit sind alle 137 eingebetteten Dateien einschließlich der 25 ohne eigenen Lizenztext in Name-ID 13 zugeordnet. **Keine Lizenzfreigabe.** Die Hinweistexte der fünf zusätzlichen Archive, die konkreten Weitergabebedingungen und die Bereitstellung der erforderlichen Quellen einschließlich Culmus bleiben zu prüfen.
 
+### Direkt zugängliche Angaben der Schriftdateien
+
+Das Labor verlinkt [Embedded-fonts.txt](../libreoffice-lab/licenses/Embedded-fonts.txt) im Fußbereich. Die Datei enthält für alle 137 eingebetteten Dateien den Pfad, SHA-256-Wert, die Herkunft und die aus der Namenstabelle gelesenen Hinweise. Gleiche Angaben einer Quelle sind zusammengefasst. Für alle 137 Dateien wurde ein Copyright-Eintrag gefunden. Bei 25 Dateien fehlt die Lizenzangabe in Name-ID 13, bei 24 die URL in Name-ID 14. Der Index markiert diese Fälle. Das unveränderte LibreOffice-Lizenzverzeichnis bleibt daneben erreichbar.
+
+`python3 suite-030/engine_inventory.py` liest die Schriften aus der festgelegten Engine und vergleicht den ausgelieferten Index bytegenau mit den erwarteten Angaben. Für eine geprüfte Aktualisierung erzeugt `--write-notices` zunächst die Quelldatei neu. Anschließend beide Web-Builds erneuern und ohne Schalter prüfen. Der Browser-Test ruft den verlinkten Index auf und zählt sämtliche Dateiprüfsummen vor dem Laden der Engine. Die Prüfung deckt keine zusätzlichen Texte aus nicht eingebetteten Archivbestandteilen und keine Pflicht zur Quellcodebereitstellung ab.
+
 ### Wiederholung
 
 `python3 suite-030/font-audit/check.py ALEF` lädt nach `npm ci --prefix libreoffice-lab --ignore-scripts` die festgelegte Liste und das Archiv. Die weiteren Schlüssel sind `LIBRE_HEBREW`, `LIBERATION`, `LIBERATION_NARROW` und `LINLIBERTINEG`. Für die lokale Variante ein Verzeichnis mit download.lst und dem unveränderten Archiv als zweites Argument angeben. Der Vergleich schreibt je Schlüssel eine JSON-Datei ins aktuelle Arbeitsverzeichnis. Die GitHub-Prüfung bewahrt die Berichte 14 Tage auf.

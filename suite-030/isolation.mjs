@@ -36,7 +36,12 @@ try{
  const context=await browser.newContext({locale:'de-AT'});
  const page=await context.newPage();
  const lab=base+'writer/index.html';
+ const notices=base+'writer/Embedded-fonts.txt';
  await page.goto(lab);
+ assert.equal(await page.getByRole("link",{name:"Schriftlizenzen"}).evaluate(a=>a.href),notices);
+ const metadata=await page.request.get(notices);
+ assert.ok(metadata.ok());
+ assert.equal((await metadata.text()).match(/^SHA-256 [0-9a-f]{64}$/gm)?.length,137);
  assert.equal(await page.evaluate(()=>crossOriginIsolated),false);
  await page.locator('#init').click();
  await page.locator('#status').filter({hasText:'COOP'}).waitFor();

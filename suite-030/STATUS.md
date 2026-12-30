@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Quellenhinweise im Writer-Labor
+
+Der Fußbereich verlinkt ein durchsuchbares [Verzeichnis der eingebetteten Schriftdateien](../libreoffice-lab/licenses/Embedded-fonts.txt). Die Prüfung gleicht die 137 Einträge mit der verteilten Engine ab. Fehlende Lizenzfelder sind im Verzeichnis gekennzeichnet. Die [Lizenzprüfung](LICENSE-REVIEW.md) bleibt offen. Der [GitHub-Test des Haupteditors](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52831128980) mit Bild, Tabelle und bearbeiteten Dokumenten bestand.
+
 ### Bilder in nativen Präsentationen
 
 Chromium wies eine als PNG bezeichnete SVG-Datei ab, fügte ein PNG ein und prüfte Entfernen, Rücknahme, lokales Öffnen, Präsentation und Wechsel auf ein JPEG. Das Hochformat wurde von 600 × 1200 auf 512 × 1024 verkleinert. PPTX und das gerenderte PDF zeigten das Testbild im Seitenverhältnis 2 zu 1 rechts neben dem Text. Die Notiz stand in der PPTX-Datei und blieb in Präsentation, HTML und PDF verborgen. HTML enthielt das Bild und PPTX den Alternativtext. Die Rückkehrprobe erhielt die Testprojekte samt Bild und Zellgestaltung auch nach Offline-Start der älteren Version. 0.2.13 zeigt die neuen Eigenschaften nicht an. Bearbeitung der neuen Daten in älteren Versionen ist nicht abgenommen.

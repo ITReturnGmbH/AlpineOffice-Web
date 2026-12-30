@@ -92,3 +92,55 @@ out=here/'results'
 out.mkdir(exist_ok=True)
 (out/'engine-inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
 print(f"Core build ID {builds[0]}, {len(fonts)} embedded fonts, {len(missing)} without name ID 13")
+
+# The catalogue covers the whole Core distribution. Also give readers a
+# searchable index of the actual embedded fonts, including all copyright
+# statements, licence strings and URLs selected by the font name reader.
+def font_notices():
+    groups={}
+    for font in sorted(fonts,key=lambda f:f['file']):
+        origin=font.get('coreArchiveMatch') or font.get('archiveMatch',{}).get('archive') or font['coreDigestMatch']
+        fields=tuple(font[k] for k in ('copyright','licenseText','licenseUrl'))
+        if not fields[0]:
+            raise ValueError('Review missing copyright in '+font['file'])
+        groups.setdefault((origin,*fields),[]).append(font)
+    lines=[
+        'AlpineWriter · Eingebettete Schriftdateien',
+        '',
+        'LibreOffice Core '+builds[0],
+        f'{len(fonts)} Dateien, gruppiert nach Quelle und Angaben in der Schriftdatei.',
+        'Die Angaben stammen aus den Namenseinträgen 0, 13 und 14 der eingebetteten Dateien.',
+        'Fehlende Einträge sagen nichts über die Nutzungsrechte aus.',
+        'Die Lizenztexte und Quellen stehen im selben Verzeichnis.',
+        '',
+        'ENGINE-NOTICE.txt',
+        'LibreOffice-license.xml.txt',
+        'LibreOffice-NOTICE.txt',
+        'font-sources.json',
+        'core-fonts.json',
+        '',
+    ]
+    for (origin,copyright_text,license_text,url),members in groups.items():
+        lines.extend(['='*72,', '.join(sorted({entry['family'] for entry in members})),origin,''])
+        for font in members:
+            lines.extend([font['file'],'SHA-256 '+font['sha256']])
+        for title,body in [('Copyright',copyright_text),('Lizenzangabe',license_text),('Lizenz-URL',url)]:
+            lines.extend(['',title,'-'*len(title)])
+            lines.extend((body or 'Kein Eintrag in der Schriftdatei.').splitlines())
+        lines.append('')
+    return '\n'.join(line.rstrip() for line in lines).rstrip()+'\n'
+
+
+if __name__=='__main__':
+    import sys
+    text=font_notices().encode('utf-8')
+    filename='Embedded-fonts.txt'
+    if sys.argv[1:]==['--write-notices']:
+        (here.parent/'libreoffice-lab'/'licenses'/filename).write_bytes(text)
+        print('Rebuild Writer and the suite, then verify the notices without flags')
+    elif sys.argv[1:]:
+        raise SystemExit('Use --write-notices to update the source copy')
+    elif (engine/filename).read_bytes()!=text:
+        raise ValueError('Font notices differ from embedded data')
+    else:
+        print('PASS shipped font notices match all embedded copyright and licence entries')
