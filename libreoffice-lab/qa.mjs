@@ -435,10 +435,15 @@ try{
  // Portable file backup retains both original and working bytes across a full
  // browser reload. A corrupted file must be rejected without any state change.
  try{
+  // Keep the portable-backup regression independent of native end-of-document
+  // editing on a long (150-paragraph) fixture, which is not yet a guaranteed
+  // operation. A verified unique XML-adapter edit exercises the same backup
+  // byte-retention requirements and leaves all unrelated ODT members intact.
+  await page.locator('#find').fill('Absatz 150');
   await page.locator('#replacement').fill('Portable Sicherung mit äöü');
-  await page.getByRole('button',{name:'Text am Ende einfügen',exact:true}).click();
-  await page.waitForFunction(()=>/^(Native Texteingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
-  assert.match(await page.locator('#status').innerText(),/Native Texteingabe verifiziert/);
+  await page.getByRole('button',{name:'In Kopie ersetzen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Textänderung in Kopie verifiziert/);
   await download('ODT','portable-working.odt');
   const pending=page.waitForEvent('download',{timeout:45000});
   await page.getByRole('button',{name:'Portable Sicherung herunterladen',exact:true}).click();

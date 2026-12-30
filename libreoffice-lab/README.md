@@ -31,3 +31,5 @@ Before documents reach the native LibreOffice WASM engine, the browser independe
 
 ## Portable offline backups
 The Writer lab can now download a `.alpinebackup` file that contains the untouched original and current working document as separate byte sequences. The file has a bounded, versioned header, SHA-256 checksums, and exact length checks. It can be restored in the browser after losing IndexedDB data or on another compatible device without a server or account. A corrupt file is rejected before changing the current document. This file is **not encrypted or signed**; store it securely and do not rely on the hash as protection from a malicious actor. No real-device migration testing has yet been performed.
+
+Portable backup CI uses a verified unique text replacement in the synthetic 150-paragraph ODT as its before/after fixture, not the experimental native append-at-end operation that cannot always be verified on long documents. The backup test evaluates original/working byte integrity independently of editing-method support.
