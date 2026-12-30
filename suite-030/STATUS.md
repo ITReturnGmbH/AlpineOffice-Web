@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Längere Writer-Dokumente und beschädigte Bilder
+
+Vor der Korrektur erzeugte der Haupteditor aus einem DOCX mit defektem PNG ein PDF ohne das Bild. Der Direktexport prüft jetzt alle enthaltenen Bilder vor der Seiteneinteilung. Bei einem Dekodierungsfehler nennt Writer die Bildnummer im Abschnitt und bricht ohne Download ab. Die Prüfung umfasst Bilder, die nach dem Import im Editor vorhanden sind. Beim Import bereits übersprungene Objekte bleiben ein gesondertes Risiko.
+
+Chromium öffnete ein DOCX mit 600 nummerierten Absätzen, sechs Tabellen und sechs Bildern im lokalen Versuch in 2,6 Sekunden. Nach der Schlussänderung, lokalem Wiederöffnen und drei Exporten verstrichen insgesamt 16 Sekunden. python-docx, odfpy und Poppler bestätigten alle 600 Markierungen in Reihenfolge, die Umlaute und den neuen Schluss. DOCX und ODT enthielten jeweils alle Tabellen und Bilder. Das PDF hatte 22 Seiten. Dies ist ein Test der Dokumentstruktur mit kleinen Bildern, kein Nachweis für große Medienbestände.
+
+LibreOfficeDev 26.8 konvertierte im gemeinsamen Prüflauf drei XLSX- und sieben ODS-Dateien einschließlich der neuen Schriftprobe. Der [GitHub-Test mit abgeschirmten HTML-Ausgaben](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52832963262) bestand.
+
 ### Lokale Verarbeitung und Browserzugriff
 
 Der Test `node local-data.mjs` startete alle sechs Module in einem frischen Chromium-Profil ohne freigegebene Berechtigungen. Eingaben in Writer, Calc, Slides und Notes lösten keine beobachteten HTTP-Schreibzugriffe oder Anfragen an fremde Server aus. Der synthetische Text erschien weder in URLs noch in den kontrollierten Anfrageköpfen. Nur die beabsichtigte DOCX-Auswahl öffnete den Dateidialog. Der Export enthielt Änderungen, die ausgewählte Quelldatei blieb bytegleich.

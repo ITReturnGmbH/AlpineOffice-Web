@@ -981,6 +981,45 @@ try{
   await checkPaper();
  }
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ {
+  phase='Damaged Writer picture';
+  await open('broken-picture.docx');
+  const article=page.locator('article.paper[contenteditable]').first();
+  await article.locator('img').waitFor({state:'attached'});
+  assert.equal(await article.locator('img').evaluate(i=>i.naturalWidth),0);
+  await click('Datei');
+  let incomplete=false;
+  const onDownload=()=>{incomplete=true;};
+  page.on('download',onDownload);
+  await click(/^PDF-Datei/);
+  await page.getByText(/Bild konnte nicht geladen werden .*Bild 1 im Abschnitt/).waitFor();
+  page.off('download',onDownload);
+  assert.equal(incomplete,false);
+  console.log('PASS damaged Writer image aborts PDF without a partial download');
+  phase='Writer large DOCX';
+  page.setDefaultTimeout(90000);
+  const begin=Date.now();
+  await open('volume.docx');
+  const volume=page.locator('article.paper[contenteditable]').first();
+  const verifyVolume=async()=>{
+   const text=await volume.innerText();
+   assert.deepEqual(text.match(/Absatz \d{4}/g),Array.from({length:600},(_,i)=>'Absatz '+String(i+1).padStart(4,'0')));
+   assert.equal(await volume.locator('table').count(),6);
+   assert.equal(await volume.locator('img').count(),6);
+  };
+  await verifyVolume();
+  console.log('PASS Writer 600 paragraphs and six tables and images opened in',Date.now()-begin,'ms');
+  await volume.click();await page.keyboard.press('Control+End');await page.keyboard.insertText(' Schlussprüfung.');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  await verifyVolume();assert.match((await volume.innerText()).trim(),/Schlussprüfung\.$/);
+  await click('Datei');await save(/^Word-Datei/,'volume-copy.docx');
+  await save(/^LibreOffice-Datei/,'volume-copy.odt');
+  console.log('PASS Writer long document reopened and DOCX and ODT saved after',Date.now()-begin,'ms');
+  await save(/^PDF-Datei/,'volume-copy.pdf');
+  console.log('PASS Writer PDF saved after',Date.now()-begin,'ms');
+  page.setDefaultTimeout(16000);
+ }
  phase='Writer';
  await start('Writer');
  const editor=page.locator('article.paper[contenteditable]').first();

@@ -150,6 +150,16 @@ patch('an(e.text)+`</p></section>`','an(e.text)+`</p>`+pictureMarkup(e)+`</secti
 patch('section{padding:8vw;min-height:65vh;', 'section img{max-width:100%;max-height:55vh}section{padding:8vw;min-height:65vh;')
 patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
       'c.map(t=>updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),i?t:{}))')
+# Preview may still open damaged sources. A PDF must never silently omit an
+# image that the browser could not decode. Check in document order.
+patch('holder.replaceChildren(paper);await Promise.all([...paper.querySelectorAll("img")].map(img=>img.decode().catch(()=>{})));await document.fonts?.ready;\n const flow=alpPageFlow(paper,data,null);',
+      """holder.replaceChildren(paper);
+ const images=[...paper.querySelectorAll("img")];
+ const decoded=await Promise.all(images.map(img=>img.decode().then(()=>!!img.naturalWidth&&!!img.naturalHeight,()=>false)));
+ const broken=decoded.indexOf(false);
+ if(broken!==-1)throw Error("Bild konnte nicht geladen werden (Bild "+(broken+1)+" im Abschnitt). Bitte ersetzen oder entfernen. PDF nicht gespeichert.");
+ await document.fonts?.ready;
+ const flow=alpPageFlow(paper,data,null);""")
 # Standalone exports contain only text, inline presentation styles and
 # embedded images. Keep active content and resource loading disabled.
 html_policy = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">"""

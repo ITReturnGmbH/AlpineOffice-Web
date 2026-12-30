@@ -329,15 +329,15 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Wiederherstellung von sechs Dokumenten als Kopien geprüft, weitere Dateipfade offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kit-Start lokal 6/6 und CI 3/3, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Probleme beim Öffnen größerer Dokumente|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Öffnen größerer Dokumente|600 Absätze, sechs Tabellen und sechs Bilder als DOCX im Haupteditor geprüft, große Binärdaten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei langen Textdokumenten|1200 Absätze, letzte Seite, ODT und PDF in Chromium geprüft|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Unzuverlässige native Texteingabe|Unicode und Absatzwechsel in Chromium geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Einschränkungen beim Textcursor|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Fehler bei komplexen Formatierungen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Probleme beim Export|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Probleme bei der Wiederherstellung|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Writer 62ce704 und Suite 188f5f7 bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Instabile Browser-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Einschränkungen beim Textcursor|Position nach Übernahme und Rücknahme geprüft, dauerhafte native Sitzung fehlt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehler bei komplexen Formatierungen|Einzelne Bild- und Textstile geprüft, komplexe Layouts offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Export|Abbruch bei defektem Bild in Writer-PDF geprüft, komplexe Inhalte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme bei der Wiederherstellung|Gesamtsicherung und Rückkehr mit zwölf Projekten geprüft, reale Daten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Syntaxfehler behoben, gemeinsame Integration 9123d85 und f958e2e bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Instabile Browser-Tests|Desktop-Linux mit drei Engines wiederholt geprüft, Langzeitstabilität offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Leistung|Ladezeiten|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Startzeit der LibreOffice-Engine|Drei Kaltstarts in CI geprüft, reale Geräte offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Speicherverbrauch|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|

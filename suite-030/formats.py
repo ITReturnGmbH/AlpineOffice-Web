@@ -76,12 +76,28 @@ if argv[1]=='generate':
     p.add_run('über dem Meer').italic=True
     table=doc.add_table(rows=2,cols=2)
     for i,text in enumerate(['Ort','Meter','Innsbruck','574']):
-     table.cell(i//2,i%2).text=text
+        table.cell(i//2,i%2).text=text
     image=BytesIO()
     Image.new('RGB',(90,65),'navy').save(image,format='PNG')
     doc.add_picture(image,width=WordInches(1))
     doc.add_paragraph('Ende März')
     doc.save(root/'rich-writer.docx')
+    with ZipFile(root/'rich-writer.docx') as source,ZipFile(root/'broken-picture.docx','w') as copy:
+                    for part in source.infolist():
+                                    copy.writestr(part,b'broken' if part.filename.startswith('word/media/') else source.read(part))
+    doc=Document()
+    im=BytesIO()
+    Image.new('RGB',(90,65),'navy').save(im,format='PNG')
+    for i in range(1,601):
+        p=doc.add_paragraph()
+        p.add_run('Absatz %04d'%i).bold=True
+        p.add_run(' · Österreich – Prüfdokument mit Umlauten.')
+        if i%100==50:
+            table=doc.add_table(rows=2,cols=2)
+            for j,text in enumerate(['Ort','Meter','Innsbruck',str(i)]):
+                table.cell(j//2,j%2).text=text
+            doc.add_picture(im,width=WordInches(1))
+    doc.save(root/'volume.docx')
     with ZipFile(root/'input.odt','w') as archive:
         archive.writestr('mimetype','application/vnd.oasis.opendocument.text')
         archive.writestr('content.xml','''<office:document-content
@@ -422,6 +438,18 @@ elif argv[1]=='verify':
     assert sum(count for count,(r,g,b) in colors if r<20 and g<20 and 105<b<150)>1500
     print('PASS Writer text, emphasis, table edits and image in DOCX/ODT, searchable PDF and rendered image')
     from pptx.enum.shapes import MSO_SHAPE_TYPE
+    import re
+    long_doc=Document(root/'volume-copy.docx')
+    long_odt=load(str(root/'volume-copy.odt'))
+    assert len(long_doc.tables)==len(long_doc.inline_shapes)==6
+    assert len(long_odt.text.getElementsByType(Table))==len(long_odt.text.getElementsByType(OdfImage))==6
+    searchable=check_output(['pdftotext','-layout','-enc','UTF-8',root/'volume-copy.pdf','-']).decode()
+    assert searchable.count('Innsbruck')==6 and searchable.count('\f')>10
+    for body in ['\n'.join(p.text for p in long_doc.paragraphs),
+                 '\n'.join(teletype.extractText(p) for p in long_odt.text.getElementsByType(odftext.P)),searchable]:
+        assert [int(n) for n in re.findall(r'Absatz\s+(\d{4})',body)]==list(range(1,601))
+        assert body.count('Österreich')==600 and body.strip().endswith('Schlussprüfung.')
+    print('PASS 600 ordered markers and last edit in DOCX, ODT and PDF, pages',searchable.count('\f'))
     deck=Presentation(root/'picture.pptx')
     slide_pic=deck.slides[0]
     photo,=[s for s in slide_pic.shapes if s.shape_type==MSO_SHAPE_TYPE.PICTURE]
