@@ -406,8 +406,34 @@ try{
    await page.waitForFunction(()=>/^(Native (Tastatureingabe|Cursor-Einfügung) verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
    assert.match(await page.locator('#status').innerText(),/^Native (Tastatureingabe|Cursor-Einfügung) verifiziert/);
    await continueFrom(name==='single'?' – Grüße':' Alpen');
+   if(name==='single'){
+    const marker=page.locator('#caret-marker');
+    const end=await marker.boundingBox();
+    const shortcut=async key=>{
+     await page.keyboard.press(key);
+     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.'&&
+      document.activeElement?.id==='caret-text'&&!document.activeElement.disabled);
+    };
+    await shortcut('Control+z');
+    assert.ok((await marker.boundingBox()).x<end.x);
+    await shortcut('Control+Shift+z');
+    assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
+    const saveKey=page.waitForEvent('download');
+    await page.keyboard.press('Control+s');
+    await (await saveKey).saveAs(out+'/blank-shortcut.odt');
+    await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
+    await page.keyboard.type('Test');
+    await page.keyboard.press('Control+z');
+    assert.equal(await page.locator('#caret-text').inputValue(),'');
+    await page.keyboard.press('Control+y');
+    assert.equal(await page.locator('#caret-text').inputValue(),'Test');
+    assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
+    await page.keyboard.press('Escape');
+    console.log('PASS native document history restores cursor, Ctrl+S and draft-local history');
+   }
    await download('ODT','blank-'+name+'.odt');
    await download('DOCX','blank-'+name+'.docx');
+   if(name==='single')assert.deepEqual(await readFile(out+'/blank-shortcut.odt'),await readFile(out+'/blank-single.odt'));
    for(let j=0;j<2;j++){
     await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');

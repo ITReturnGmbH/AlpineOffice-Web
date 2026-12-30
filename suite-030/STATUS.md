@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Rückgängig und Wiederholen im Writer-Labor
+
+Der Verlauf merkt sich Dokumentbytes, Seite und die zuletzt bestätigte Einfügeposition. Strg+Z und Strg+Umschalt+Z stellten im Chromium-Test die vorherige und die nächste Cursorposition wieder her. Der Strg+S-Download entsprach der per Schaltfläche exportierten ODT-Datei. Ein Entwurf ließ sich mit Strg+Z leeren und mit Strg+Y wiederherstellen, ohne das Dokument zu ändern.
+
+Bei drei Seiten mit demselben Wort wurde nur die dritte Seite bearbeitet. Nach dem Wechsel zur ersten Seite brachte Rückgängig die dritte Seite der Ausgangsdatei zurück. Wiederholen öffnete die erste Seite der bearbeiteten Fassung. Beide Dateien stimmten bytegenau mit dem jeweiligen Vergleichsstand überein. Die Zoomstufe blieb bei 75 Prozent. Betriebssystemübergreifende Tastaturtests und nicht bestätigte Positionen bleiben offen.
+
 ### Integrität der gemeinsamen Wiederherstellungspunkte
 
 Neue Einträge enthalten die Version 1 und eine CRC-32-Prüfsumme. Sie umfasst den Speicherzeitpunkt und alle serialisierten Projektdaten. Bei PDF-Projekten fließt der Base64-Inhalt mit Längenangabe separat in die Prüfsumme ein. Das vermeidet eine zusätzliche vollständige JSON-Kopie der PDF-Daten. Die Prüfung erfolgt synchron und kann bei großen Dateien das Öffnen des Dialogs verzögern. Die Sicherungen sind weder verschlüsselt noch signiert.

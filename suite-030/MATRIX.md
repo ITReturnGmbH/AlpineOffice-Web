@@ -61,8 +61,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Kopieren|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Ausschneiden|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Einfügen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Rückgängig|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Wiederholen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rückgängig|Haupteditor und Writer-Labor, Strg+Z mit bestätigter Cursorposition geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Wiederholen|Haupteditor und Writer-Labor, Dokumentverlauf und Textentwurf getrennt geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Umlauten|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bearbeitung größerer Dokumente|160 Zeilen mit Neuladen im Haupteditor, 1200 Absätze im Writer-Labor, weitere Lasttests offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

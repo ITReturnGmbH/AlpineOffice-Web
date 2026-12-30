@@ -12,11 +12,32 @@ for(const [id,label] of [['undo','Rückgängig'],['redo','Wiederholen']]){
  const b=document.createElement('button');b.id=id;b.textContent=label;b.disabled=true;historyBar.append(b);
 }
 $('reset').before(historyBar);
-function remember(){undoStack.push(copy(state.bytes));if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
+function checkpoint(){
+ const {page,bytes}=state;
+ // Copy the coordinates only. Keeping pendingCaret.source would pin an
+ // additional document buffer for every stored insertion position.
+ const caret=pendingCaret?.source===bytes&&pendingCaret.offset!==undefined?
+  {point:[...pendingCaret.point],height:pendingCaret.height,offset:pendingCaret.offset}:null;
+ return {bytes:copy(bytes),page,caret};
+}
+function remember(){undoStack.push(checkpoint());if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
 async function travel(from,to){
  if(!state.engine||!from.length)return;
- const target=from[from.length-1],next=await inspect(target,state.format,state.page);
- to.push(copy(state.bytes));from.pop();state.bytes=copy(target);show(next);status('Dokumentstand wiederhergestellt.');
+ const target=from.at(-1),next=await inspect(target.bytes,state.format,target.page);
+ to.push(checkpoint());from.pop();state.bytes=target.bytes;show(next);
+ if(target.caret)beginCaret(target.caret);
+ status('Dokumentstand wiederhergestellt.');
+}
+async function historyShortcut(redo){
+ if(state.busy||!state.engine||keepDraft())return;
+ const [from,to]=redo?[redoStack,undoStack]:[undoStack,redoStack];
+ if(!from.length)return;
+ if(pendingCaret&&from.at(-1).caret){
+  await caretTask(pendingCaret,'',()=>travel(from,to));
+ }else{
+  await task(()=>travel(from,to));
+  if(pendingCaret)$('caret-text').focus({preventScroll:true});
+ }
 }
 const nativeButton=document.createElement('button');
 nativeButton.textContent='Native Bearbeitung prüfen';nativeButton.disabled=true;
@@ -115,12 +136,14 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
 document.querySelector('.paper').append(caretMarker);
-let pendingCaret=null,caretBatch=false;
+let pendingCaret=null,caretBatch=false,draftEdited=false;
+// An empty textarea can still have local undo history after deleting a draft.
+$('caret-text').addEventListener('input',()=>{draftEdited=true;});
 const pendingNote=document.createElement('p');
 pendingNote.className='note';pendingNote.hidden=true;
 pendingNote.textContent='LibreOffice prüft die Änderung. Du kannst weiterschreiben. Den Folgetext anschließend separat übernehmen.';
@@ -198,7 +221,7 @@ function layoutCaret(){
 new ResizeObserver(layoutCaret).observe($('canvas'));
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
- if(!caretBatch)$('caret-text').value='';
+ if(!caretBatch){$('caret-text').value='';draftEdited=false;}
  caretForm.hidden=false;caretMarker.hidden=false;
  layoutCaret();
 }
@@ -214,14 +237,14 @@ function commitCaret(modified,next,cursor,offset){
 async function caretTask(snapshot,submitted,action){
  if(state.busy||!state.engine||snapshot!==pendingCaret)return;
  const field=$('caret-text');
- caretBatch=true;pendingNote.hidden=false;
+ caretBatch=true;draftEdited=false;pendingNote.hidden=false;
  field.value='';field.focus({preventScroll:true});
  try{
   await task(action,caretForm);
  }finally{
   // Worker errors and rejected changes leave the old document untouched.
   // An autosave failure after a successful edit must not duplicate it.
-  if(state.bytes===snapshot.source&&submitted)field.value=submitted+field.value;
+  if(state.bytes===snapshot.source&&submitted){field.value=submitted+field.value;draftEdited=true;}
   caretBatch=false;pendingNote.hidden=true;controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
@@ -865,12 +888,21 @@ $('next').onclick=()=>goToPage(state.page+1);
 $('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
 $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'&&draftField()){
-  e.preventDefault();keepDraft();return;
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
+ const key=e.key.toLowerCase(),caret=e.target===$('caret-text');
+ if(key==='s'&&draftField()){e.preventDefault();keepDraft();return;}
+ if(!caret&&e.target.closest('input,textarea,[contenteditable]'))return;
+ if(key==='s'&&state.bytes){
+  e.preventDefault();
+  task(()=>save(state.format)).then(()=>{
+   if(caret&&pendingCaret)$('caret-text').focus({preventScroll:true});
+  });
+  return;
  }
- if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,[contenteditable]'))return;
- const key=e.key.toLowerCase();
- if(key==='s'&&state.bytes){e.preventDefault();task(()=>save(state.format));return;}
- if(key==='z'||key==='y'){e.preventDefault();const redo=key==='y'||e.shiftKey;task(()=>redo?travel(redoStack,undoStack):travel(undoStack,redoStack));}
+ if(key==='z'||key==='y'){
+  if(caret&&(draftEdited||e.target.value))return;
+  e.preventDefault();
+  if(!e.repeat)historyShortcut(key==='y'||e.shiftKey);
+ }
 });
 document.querySelectorAll('[data-format]').forEach(el=>el.onclick=()=>task(()=>save(el.dataset.format)));controls();
