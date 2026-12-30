@@ -131,3 +131,9 @@ pdf_text=check_output(['pdftotext',str(p/'multi-paragraph.pdf'),'-']).decode()
 assert all(line in pdf_text for line in multi_expected)
 assert (p/'multi-paragraph-after-rejected.odt').read_bytes()==(p/'multi-paragraph.odt').read_bytes()
 print('PASS independent native multi-paragraph Unicode ODT DOCX PDF and rejected changes')
+
+# Opt-in local recovery must retain the native ODT byte-for-byte.
+assert (p/'autosave-original.odt').read_bytes()==(p/'autosave-restored.odt').read_bytes()
+with ZipFile(p/'autosave-restored.odt') as z:
+ assert 'Auto-Sicherung mit äöü' in ''.join(ET.fromstring(z.read('content.xml')).itertext())
+print('PASS independent exact opt-in local autosave recovery')

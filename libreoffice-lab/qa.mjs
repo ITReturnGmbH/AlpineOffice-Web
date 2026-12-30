@@ -219,6 +219,29 @@ try{
   assert.deepEqual(await readFile(out+'/multi-paragraph-after-rejected.odt'),await readFile(out+'/multi-paragraph.odt'));
   console.log('PASS native multi-paragraph Unicode input, exported files and rejected-change retention');
  }catch(e){failures.push('Native multi-paragraph input: '+e.message);console.error('FAIL '+failures.at(-1));}
+ // Optional local autosave must survive resetting and restore the exact document bytes.
+ try{
+  await page.locator('#autosave-toggle').check();
+  await page.waitForFunction(()=>document.querySelector('#autosave-state').textContent.includes('gesichert'));
+  await page.locator('#replacement').fill('Auto-Sicherung mit äöü');
+  await page.getByRole('button',{name:'Text am Ende einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Texteingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Texteingabe verifiziert/);
+  await download('ODT','autosave-original.odt');
+  await page.locator('#autosave-toggle').uncheck();
+  await page.getByRole('button',{name:'Original wiederherstellen'}).click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+  await page.getByRole('button',{name:'Automatische Sicherung öffnen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Automatische Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Automatische Sicherung geöffnet/);
+  await download('ODT','autosave-restored.odt');
+  assert.deepEqual(await readFile(out+'/autosave-restored.odt'),await readFile(out+'/autosave-original.odt'));
+  await page.getByRole('button',{name:'Automatische Sicherung löschen',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Automatische Sicherung gelöscht.');
+  await page.getByRole('button',{name:'Automatische Sicherung öffnen',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+  console.log('PASS opt-in automatic local recovery, exact data restoration and deletion');
+ }catch(e){failures.push('Opt-in autosave: '+e.message);console.error('FAIL '+failures.at(-1));}
  // Use a known valid document regardless of the previous image gate.
  await page.locator('#file').setInputFiles(out+'/multipage.odt');
  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='multipage.odt'||document.querySelector('#status').textContent.startsWith('Fehler:'));

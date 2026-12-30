@@ -198,13 +198,17 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
 const backupBar=document.createElement('div');backupBar.className='backup-tools';
 backupBar.innerHTML='<h2>Lokale Sicherung</h2><p class="note">Eine Arbeitskopie in diesem Browser sichern. Eine neue Sicherung ersetzt die vorherige; Browserdaten können gelöscht werden.</p><button id="backup-save" disabled>Arbeitskopie sichern</button><button id="backup-restore" disabled>Sicherung öffnen</button><button id="backup-delete" disabled>Sicherung löschen</button>';
 $('reset').after(backupBar);
-function backupDB(op,value){return new Promise((resolve,reject)=>{
+const autoBar=document.createElement('div');
+autoBar.className='backup-tools';
+autoBar.innerHTML='<h2>Automatische lokale Sicherung</h2><label><input id="autosave-toggle" type="checkbox"> Nach Änderungen automatisch in diesem Browser sichern</label><p class="note">Freiwillig. Die Sicherung wird nur lokal gespeichert, kann durch Löschen der Browserdaten verloren gehen und ersetzt keinen Dateiexport.</p><p id="autosave-state" class="note" role="status">Automatische Sicherung ausgeschaltet.</p><button id="autosave-restore" disabled>Automatische Sicherung öffnen</button><button id="autosave-delete" disabled>Automatische Sicherung löschen</button>';
+backupBar.after(autoBar);
+function backupDB(op,value,key='working'){return new Promise((resolve,reject)=>{
  const request=indexedDB.open('alpineoffice-writer-lab',1);
  request.onupgradeneeded=()=>request.result.createObjectStore('drafts');
  request.onerror=()=>reject(request.error);request.onblocked=()=>reject(Error('Lokale Sicherung wird in einem anderen Fenster verwendet.'));
  request.onsuccess=()=>{
   const db=request.result;const tx=db.transaction('drafts',op==='get'?'readonly':'readwrite'),store=tx.objectStore('drafts');
-  const req=op==='get'?store.get('working'):op==='put'?store.put(value,'working'):store.delete('working');
+  const req=op==='get'?store.get(key):op==='put'?store.put(value,key):store.delete(key);
   tx.oncomplete=()=>{db.close();resolve(req.result);};
   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||req.error||Error('Lokale Speicherung fehlgeschlagen.'));};
  };
@@ -222,6 +226,27 @@ $('backup-restore').onclick=()=>task(async()=>{
  status('Lokale Sicherung geöffnet.');
 });
 $('backup-delete').onclick=()=>task(async()=>{await backupDB('delete');status('Lokale Sicherung gelöscht.');});
+
+$('autosave-toggle').onchange=()=>{
+ $('autosave-state').textContent=$('autosave-toggle').checked?'Automatische Sicherung eingeschaltet.':'Automatische Sicherung ausgeschaltet.';
+ if($('autosave-toggle').checked&&state.bytes)task(async()=>{
+  await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)},'autosave');
+  $('autosave-state').textContent='Arbeitskopie automatisch lokal gesichert.';
+ });
+};
+$('autosave-restore').onclick=()=>task(async()=>{
+ const draft=await backupDB('get',undefined,'autosave');
+ if(!draft||!['docx','odt'].includes(draft.format)||!(draft.bytes instanceof Uint8Array)||!(draft.original instanceof Uint8Array)||typeof draft.name!=='string')throw Error('Keine gültige automatische Sicherung.');
+ await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
+ const next=await inspect(draft.bytes,draft.format);
+ undoStack.length=0;redoStack.length=0;state.name=draft.name;state.format=draft.format;state.original=copy(draft.original);state.bytes=copy(draft.bytes);show(next);
+ status('Automatische Sicherung geöffnet.');
+});
+$('autosave-delete').onclick=()=>task(async()=>{
+ await backupDB('delete',undefined,'autosave');
+ $('autosave-state').textContent='Automatische Sicherung gelöscht.';
+ status('Automatische Sicherung gelöscht.');
+});
 // Viewing tools do not mutate the document.
 let zoom=100;
 const viewTools=document.createElement('div');viewTools.className='view-tools';
@@ -231,6 +256,7 @@ const directHint=document.createElement('p');directHint.className='note';directH
 $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
+ $('autosave-toggle').disabled=state.busy;$('autosave-restore').disabled=state.busy||!ready;$('autosave-delete').disabled=state.busy;
  $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;
  imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
@@ -244,7 +270,18 @@ const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
   $('prev').disabled=state.busy||!doc||state.page===0;$('next').disabled=state.busy||!doc||state.page+1>=state.count;
 };
 function status(message){$('status').textContent=message;}
-async function task(action){if(state.busy)return;state.busy=true;controls();try{await action();}catch(e){status('Fehler: '+(e?.message||String(e)));}finally{state.busy=false;controls();}}
+async function task(action){if(state.busy)return;
+ const prior=state.bytes,priorName=state.name;
+ state.busy=true;controls();
+ try{
+  await action();
+  if($('autosave-toggle').checked&&state.bytes&&(state.bytes!==prior||state.name!==priorName)){
+   await backupDB('put',{name:state.name,format:state.format,bytes:copy(state.bytes),original:copy(state.original)},'autosave');
+   $('autosave-state').textContent='Arbeitskopie automatisch lokal gesichert.';
+  }
+ }catch(e){status('Fehler: '+(e?.message||String(e)));}
+ finally{state.busy=false;controls();}
+}
 function copy(data){return new Uint8Array(data);}
 const paths=()=>createWasmPaths(new URL('wasm/',location.href).href);
 async function start(){
