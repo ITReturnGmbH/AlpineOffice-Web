@@ -214,17 +214,20 @@ try{
   const xy=await page.locator('#canvas').evaluate(c=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
    const dark=(x,y)=>{const k=(y*w+x)*4;return data[k]<100&&data[k+1]<100&&data[k+2]<100&&data[k+3]>200};
-   let top=-1,bottom=-1,left=w;
-   for(let y=10;y<h;y++){let n=0,min=w;for(let x=10;x<w-10;x++)if(dark(x,y)){n++;min=Math.min(min,x);}
-    if(n>=4){if(top<0)top=y;bottom=y;left=Math.min(left,min);}else if(top>=0&&y-bottom>4)break;}
-   if(top<0||left===w)throw Error('No text pixels found');
-   return {x:(left+8)*r.width/w,y:((top+bottom)/2)*r.height/h};
+   // The line gap can be under four pixels. Averaging the entire
+   // connected block previously aimed at the second of three lines.
+   for(let y=10;y<h;y++){
+    let n=0,left=w;
+    for(let x=10;x<w-10;x++)if(dark(x,y)){n++;left=Math.min(left,x);}
+    if(n>=4)return {x:(left+8)*r.width/w,y:(y+4)*r.height/h};
+   }
+   throw Error('No text pixels found');
   });
   await page.locator('#canvas').dblclick({position:xy});
   await page.waitForFunction(()=>!document.querySelector('#inline-edit').hidden||document.querySelector('#status').textContent.startsWith('Fehler:'));
   assert.equal(await page.locator('#inline-edit').isVisible(),true,await page.locator('#status').innerText());
   const selected=await page.locator('#inline-text').inputValue();
-  assert.ok(['AlpineOffice','Test'].includes(selected),selected);
+  assert.equal(selected,'AlpineOffice');
   await page.locator('#inline-text').fill('AlpineDirekt');
   await page.locator('#zoom').selectOption('150');
   assert.equal(await page.locator('#zoom').inputValue(),'100');

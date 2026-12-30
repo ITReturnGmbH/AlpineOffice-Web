@@ -53,9 +53,11 @@ const bridge=`alpineSelectAt(page,fx,fy){
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return {success:false,error:"Page rectangle unavailable"};
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
-  l.postMouseEvent(p,0,x,y,2,1,0);l.postMouseEvent(p,1,x,y,2,1,0);l.flushCallbacks(p);
-  let selected=l.getTextSelection(p,"text/plain;charset=utf-8");
-  if(!selected){l.postUnoCommand(p,".uno:SelectWord");l.flushCallbacks(p);selected=l.getTextSelection(p,"text/plain;charset=utf-8");}
+  // Resolve the anchor at the same synchronous position as insertion.
+  // A queued double click can still report the last word of the document.
+  l.setTextSelection(p,2,x,y);
+  l.postUnoCommand(p,".uno:SelectWord");l.flushCallbacks(p);
+  const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(!selected||selected.length>500||/[\\r\\n\\t]/.test(selected))return {success:false,error:"No single text selection at position"};
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}

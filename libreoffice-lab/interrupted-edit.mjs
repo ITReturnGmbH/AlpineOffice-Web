@@ -28,7 +28,7 @@ try{
  await el('file').setInputFiles('qa-output/fixture.odt');
  await page.waitForFunction(()=>!document.querySelector('#reset').disabled,null,{timeout:150000});
  const canvas=el('canvas');
- const position=await canvas.evaluate(c=>{
+ const firstWord=()=>canvas.evaluate(c=>{
   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
   for(let y=10;y<h;y++){
    let left=-1,count=0;
@@ -40,7 +40,7 @@ try{
   }
   throw Error('Missing fixture text');
  });
- await canvas.click({position});
+ await canvas.click({position:await firstWord()});
  const draft='Notfallprobe äöü';
  const field=el('caret-text');
  await field.fill(draft);
@@ -77,11 +77,12 @@ try{
  assert.match(await el('status').innerText(),/Native Cursor-Einfügung verifiziert/);
  const saved=await JSZip.loadAsync(await download(page.locator('[data-format="odt"]')));
  const xml=await saved.file('content.xml').async('string');
- const paragraphs=await page.evaluate(xml=>{
+ const readParagraphs=xml=>page.evaluate(xml=>{
   const parsed=new DOMParser().parseFromString(xml,'application/xml');
   const body=parsed.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0];
   return Array.from(body.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
  },xml);
+ const paragraphs=await readParagraphs(xml);
  assert.equal(paragraphs.join('\n').split(draft).length,2);
  assert.equal(paragraphs[0].replace(draft,''),'AlpineOffice Test');
  assert.ok(paragraphs[0].indexOf(draft)>0&&paragraphs[0].indexOf(draft)<'AlpineOffice'.length);
@@ -89,4 +90,31 @@ try{
  assert.ok(paragraphs.length===5||(paragraphs.length===6&&paragraphs[5]===''));
  assert.deepEqual(errors,[]);
  console.log('PASS restart and commit pending edit exactly once');
+ // The clicked word appears at the same coordinates on three pages. Only
+ // the third occurrence may change, even after rescaling the canvas.
+ const repeated=await JSZip.loadAsync(await readFile('qa-output/fixture.odt'));
+ const source=await repeated.file('content.xml').async('string');
+ const style='<style:style style:name="NextPage" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style>';
+ const contents=[1,2,3].map(n=>'<text:p'+(n>1?' text:style-name="NextPage"':'')+'>Wiederholung Nummer '+n+'</text:p>').join('');
+ repeated.file('content.xml',source.replace('</office:automatic-styles>',style+'</office:automatic-styles>').replace(/<office:text>.*<\/office:text>/s,'<office:text>'+contents+'</office:text>'));
+ await el('file').setInputFiles({name:'repeated.odt',mimeType:'application/vnd.oasis.opendocument.text',buffer:await repeated.generateAsync({type:'nodebuffer'})});
+ await el('filename').filter({hasText:'repeated.odt'}).waitFor();
+ assert.equal(await el('pages').innerText(),'1 / 3');
+ await el('jump-page').fill('3');
+ await el('jump-page').press('Enter');
+ await el('pages').filter({hasText:'3 / 3'}).waitFor();
+ await el('zoom').selectOption('75');
+ await canvas.click({position:await firstWord()});
+ await field.fill('ZIEL');
+ await field.press('Control+Enter');
+ await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:150000});
+ assert.match(await el('status').innerText(),/Native Cursor-Einfügung verifiziert/);
+ const third=await JSZip.loadAsync(await download(page.locator('[data-format="odt"]')));
+ const words=await readParagraphs(await third.file('content.xml').async('string'));
+ assert.deepEqual(words.slice(0,2),['Wiederholung Nummer 1','Wiederholung Nummer 2']);
+ assert.equal(words[2].replace('ZIEL',''),'Wiederholung Nummer 3');
+ assert.ok(words[2].indexOf('ZIEL')>0&&words[2].indexOf('ZIEL')<'Wiederholung'.length,words[2]);
+ assert.equal(words.length,3);
+ assert.deepEqual(errors,[]);
+ console.log('PASS repeated word, page 3 at 75% zoom');
 }finally{await browser.close();}

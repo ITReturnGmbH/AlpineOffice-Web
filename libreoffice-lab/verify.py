@@ -71,7 +71,7 @@ for file,expected in [('native-literal.docx','Empfaenger Native Empfaenger.'),('
    expected_paras[1]='Empfaenger Native Empfaenger.'
    assert actual==expected_paras,file
   else:
-   assert actual[0] in ('AlpineDirekt Test','AlpineOffice AlpineDirekt'),actual[0]
+   assert actual[0]=='AlpineDirekt Test',actual[0]
    assert actual[1:]==expected_paras[1:],file
  print('PASS independent native edit verification:',file)
 large_pdf=check_output(['pdftotext',str(p/'multipage.pdf'),'-']).decode()

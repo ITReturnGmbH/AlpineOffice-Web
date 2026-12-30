@@ -10,6 +10,10 @@ Der bisherige DOCX-Test ließ eine Einfügung hinter der Schlusstabelle zu, obwo
 
 Ein simulierter Ausfall während der Übergabe an den Writer-Worker ließ die offene Eingabe verfügbar. Die neue ZIP-Notfallsicherung enthielt die bytegleiche letzte Arbeitskopie und den separaten Unicode-Entwurf. Der Neustart und eine erneute Bestätigung übernahmen die Änderung einmal. Das deckt keinen vollständigen Prozessabsturz vor dem Download ab.
 
+### Mehrseitige Eingabe
+
+Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52797098820) und die [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52797098888) für 8d70e01 bestanden. Ein zusätzlicher Test mit demselben Wort auf drei Seiten fand anschließend eine veraltete Auswahl. Die Engine meldete „3“ vom Absatzende statt „Wiederholung“ am Klickpunkt. Die Einfügung wurde deshalb verworfen. Die native Auswahl wird jetzt synchron an der Einfügemarke gesetzt. Der lokale Test bei 75 Prozent Zoom auf Seite drei bestätigte die Eingabe im Zielwort und unveränderte Seiten eins und zwei. Weitere Layouts, Spalten, Schreibrichtungen und Geräte bleiben offen.
+
 ### Vorherige Läufe
 
 - [Writer c10e11c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52793488132) bestand einschließlich Seitensprung, Änderung im letzten Teil und Prüfung von 1.200 Absätzen in ODT und PDF. Lokal bestanden 24 Node-Tests.
