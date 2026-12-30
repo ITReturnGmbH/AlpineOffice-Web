@@ -30,6 +30,7 @@ export function odsFormats(){
  const styles=new Map();
  return {
   cell(sheet,key,value){
+   if(typeof value==='boolean')return {attributes:'office:value-type="boolean" office:boolean-value="'+value+'"',label:value?'WAHR':'FALSCH'};
    if(typeof value!=='number')return {attributes:'office:value-type="string"',label:String(value)};
    if(!Number.isFinite(value))throw Error('Ungültiger Zahlenwert in '+key);
    const code=sheet.formats?.[key],spec=formatSpec(code);

@@ -31,7 +31,13 @@ if argv[1]=='generate':
         cell=TableCell(valuetype='string')
         cell.addElement(P(text=literal))
         row.addElement(cell)
+    for flag in ['true','false']:
+        row.addElement(TableCell(valuetype='boolean',booleanvalue=flag))
     tab.addElement(row)
+    logic=TableRow()
+    for expr,flag in [('AND([.D1];NOT([.E2]))','true'),('OR([.E1];FALSE())','false')]:
+        logic.addElement(TableCell(valuetype='boolean',booleanvalue=flag,formula='of:='+expr))
+    tab.addElement(logic)
     sample.spreadsheet.addElement(tab)
     sample.save(str(root/'literal.ods'))
     row.setAttribute('numberrowsrepeated',201)
@@ -150,6 +156,16 @@ elif argv[1]=='verify':
         assert literal['A'+str(i)].value=='00123'
         assert literal['B'+str(i)].data_type=='s' and literal['B'+str(i)].value=='=1+2'
         assert literal['C'+str(i)].value=='Grüße & Öl'
+    booleans=load_workbook(root/'literal.xlsx',data_only=True)['Artikel']
+    for address,value in [('D1',True),('E1',False),('D2',True),('E2',False),('A3',True),('B3',False)]:
+        assert booleans[address].value is value, (address,booleans[address].value)
+    assert literal['A3'].value=='=AND(D1,NOT(E2))'
+    assert literal['B3'].value=='=OR(E1,FALSE())'
+    flags=load(str(root/'logical.ods')).spreadsheet.getElementsByType(TableCell)
+    typed=[c for c in flags if c.getAttribute('valuetype')=='boolean']
+    assert [c.getAttribute('booleanvalue') for c in typed]==['true','false']*3
+    assert typed[-1].getAttribute('formula')=='of:=OR([.E1];FALSE())'
+    print('PASS ODS and XLSX boolean types, repeated constants and nested logical expressions')
     via=load_workbook(root/'via-ods.xlsx')
     assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'

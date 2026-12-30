@@ -141,8 +141,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|WENN / IF|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|UND / AND|Verschachtelte Vergleiche mit WENN geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODER / OR|Wahre und falsche Vergleiche mit WENN geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|UND / AND|Verschachtelte Vergleiche, leere Zellen und Text in Bereichen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODER / OR|Wahrheitswerte und Formeln in ODS und XLSX, Fehlerweitergabe geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ZÄHLENWENN / COUNTIF|Platzhalter und numerische Kriterien im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SUMMEWENN / SUMIF|Textkriterium mit getrennter Summenspalte im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SVERWEIS / VLOOKUP|Exakte Suche mit erstem Treffer, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|

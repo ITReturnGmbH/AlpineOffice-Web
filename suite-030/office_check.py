@@ -25,6 +25,12 @@ def report_row(path):
 
 
 def verify(folder):
+    logic = load_workbook(folder / 'logical.xlsx', data_only=True)['Artikel']
+    for address, expected in [('D1',True),('E1',False),('D2',True),('E2',False),('A3',True),('B3',False)]:
+        assert logic[address].value is expected, (address, logic[address].value)
+    formulas = load_workbook(folder / 'logical.xlsx')['Artikel']
+    assert formulas['A3'].value == '=AND(D1,NOT(E2))' and formulas['B3'].value == '=OR(E1,FALSE())'
+    print('PASS LibreOffice reads typed boolean cells and nested logic')
     expected = [19, 11, 42]
     linked = report_row(folder / 'linked-copy.ods')
     assert [float(c.get(office+'value')) for c in linked[:3]] == expected
@@ -76,7 +82,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods','logical.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
                             *(results / f for f in files)], check=True, timeout=240, env=env)

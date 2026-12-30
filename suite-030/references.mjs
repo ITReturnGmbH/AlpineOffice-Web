@@ -150,3 +150,25 @@ export function lookup030(name,args,criterion){
  }
  throw Error('#NV');
 }
+
+// AND and OR ignore empty or text cells in references, including ranges.
+// Evaluate every argument so a later cell error still reaches the caller.
+export function logical030(name,args){
+ if(!args.length)throw Error('#FORMEL!');
+ const all=name==='UND';
+ let result=all,seen=false;
+ for(const arg of args){
+  const value=arg(),range=Array.isArray(value);
+  for(const item of range?value:[value]){
+   if(typeof item==='string'){
+    if(range||arg.reference)continue;
+    throw Error('#WERT!');
+   }
+   if(typeof item!=='number'&&typeof item!=='boolean')throw Error('#WERT!');
+   seen=true;
+   result=all?result&&Boolean(item):result||Boolean(item);
+  }
+ }
+ if(!seen)throw Error('#WERT!');
+ return result;
+}

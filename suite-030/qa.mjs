@@ -93,6 +93,12 @@ try{
  await open('literal.ods');
  assert.equal(await label('A2').inputValue(),'00123');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'literal.xlsx');
+ await open('literal.xlsx');
+ await click('Datei');await save(/OpenDocument-Tabelle/,'logical.ods');
+ await open('logical.ods');
+ assert.equal(await label('A3').inputValue(),await label('D1').inputValue());
+ assert.equal(await label('B3').inputValue(),await label('E2').inputValue());
+ assert.notEqual(await label('A3').inputValue(),await label('B3').inputValue());
  const rejected=await page.evaluate(async encoded=>{
   const {readOds}=await import('./assets/ods.js');
   const file=new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))]);

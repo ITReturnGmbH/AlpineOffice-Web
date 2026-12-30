@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030} from './references.mjs';
+import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -9,7 +9,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('logical030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(logical030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -78,4 +78,16 @@ test('conditional totals, wildcard criteria, lookups and nested logic',()=>{
  assert.equal(read('=WENN(UND(B1>0;ODER(B2=22;B3=0));1;0)'),1);
  assert.equal(read('=WENN(ODER(B1<0;B2=0);1;0)'),0);
  assert.equal(read('=WENN(UND(B1>0;B2=0);1;0)'),0);
+});
+
+test('logical references ignore blanks and text but propagate errors',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'Wien',A3:'=WAHR()',B1:'=FALSCH()',B3:'Graz'});
+ assert.equal(read('=UND(A1:A3)'),true);
+ assert.equal(read('=ODER(B1:B3)'),false);
+ assert.equal(read('=ODER(B1;A1)'),false);
+ assert.equal(read('=UND(A2;Büro!B2;A3)'),true);
+ assert.equal(read('=ODER(A1:A2)'),'#WERT!');
+ assert.equal(read('=UND("Text";1)'),'#WERT!');
+ assert.equal(read('=ODER(1;1/0)'),'#DIV/0!');
 });

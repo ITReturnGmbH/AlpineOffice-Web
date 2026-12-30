@@ -76,6 +76,10 @@ export async function readOds(file){
     if(expr){
      if(height>1||width>1)throw unsupported();
      value=formula(expr,false);
+    }else if(type==='boolean'){
+     const raw=cell.getAttributeNS(office,'boolean-value');
+     if(!['true','false','1','0'].includes(raw))throw unsupported();
+     value=raw==='true'||raw==='1'?'=WAHR()':'=FALSCH()';
     }else if(type==='date'){
      value=String(odsSerial(cell.getAttributeNS(office,'date-value')));
     }else if(type==='float'||type==='percentage'||type==='currency'){
@@ -107,7 +111,7 @@ export async function readOds(file){
 }
 
 export async function openOds(file,name,open){
- if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Kalendertage, ausgewählte Formeln und einfache Zahlenformate. Andere Währungen als EUR und USD erscheinen als Zahlen. Individuelle Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
+ if(!confirm('ODS als Datenkopie öffnen? Unterstützt werden Texte, Zahlen, Wahrheitswerte, Kalendertage, ausgewählte Formeln und einfache Zahlenformate. Andere Währungen als EUR und USD erscheinen als Zahlen. Individuelle Stile, Objekte und ausgeblendete Zustände werden nicht übernommen.'))return;
  const data=await readOds(file);
  await open('calc',name,data);
 }
@@ -133,7 +137,7 @@ function tableXml(sheet,calculate,sheets,formats){
    if(raw.length>32767)throw unsupported();
    const value=calculate(cells,key,textCells,sheets);
    const expr=!textCells?.[key]&&raw.startsWith('=');
-   if(expr&&typeof value!=='number')throw Error(name+' · '+key+' – nur Formeln mit numerischem Ergebnis werden als ODS gespeichert.');
+   if(expr&&typeof value!=='number'&&typeof value!=='boolean')throw Error(name+' · '+key+' – nur Formeln mit Zahl oder Wahrheitswert als Ergebnis werden als ODS gespeichert.');
    const {attributes,label}=formats.cell(sheet,key,value);
    const f=expr?' table:formula="'+escape(formula(raw,true))+'"':'';
    const body=escape(label).replace(/ +/g,s=>'<text:s text:c="'+s.length+'"/>').replaceAll('\t','<text:tab/>').replace(/\r\n?|\n/g,'<text:line-break/>');
