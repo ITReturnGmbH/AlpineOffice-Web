@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild afcb0fb
+# Paketquellen im Entwicklungsbuild a779267
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -16,4 +16,18 @@ Umbenannte, komprimierte oder anderweitig eingebettete Teile können bei dieser 
 
 ## PPTX im Browser
 
-`python3 qa/office-bundles.py` bestätigte die separaten JSZip- und SheetJS-Module aus dem früheren Webarchiv und verglich die Lizenztexte für JSZip und PptxGenJS mit den gesperrten npm-Paketen. Der neue PPTX-Generator enthält JSZip 3.10.2. Seine SHA-256-Prüfsumme ist `33caf1a975ff75ba146bf90b7c6559f5dbeeef705c8f574531dc621c343620af`. Gegenüber d4a0293 haben sich unter den 467 Webdateien nur der Generator und der Service Worker geändert. Die Prüfung umfasst keine vollständige Sicherheitsanalyse eingebetteter Abhängigkeiten.
+`python3 qa/office-bundles.py` bestätigte die separaten JSZip- und SheetJS-Module aus dem früheren Webarchiv und verglich die Lizenztexte für JSZip und PptxGenJS mit den gesperrten npm-Paketen. Der neue PPTX-Generator enthält JSZip 3.10.2. Seine SHA-256-Prüfsumme ist `33caf1a975ff75ba146bf90b7c6559f5dbeeef705c8f574531dc621c343620af`. Zwischen d4a0293 und afcb0fb haben sich unter den 467 Webdateien nur der Generator und der Service Worker geändert. Die Prüfung umfasst keine vollständige Sicherheitsanalyse eingebetteter Abhängigkeiten.
+
+## PDF.js 5.6.205
+
+Die [npm-Metadaten](https://registry.npmjs.org/pdfjs-dist/5.6.205) nennen den Git-Stand `ada343803945d977b9a1be8e72184b0422f8e5d1`. Zum Prüfen das [veröffentlichte npm-Archiv](https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-5.6.205.tgz) lokal bereitstellen und nach dem Build im Repository-Stamm `python3 qa/pdfjs-package.py PFAD_ZUR_TGZ` ausführen.
+
+Der Test bestätigte den SHA-512-Wert von npm und alle 200 Dateien in `assets/pdfjs`. 199 davon stimmen bytegenau mit dem Archiv überein, einschließlich des Workers und der elf Lizenztexte. Beim Hauptmodul ergab die Rücknahme der deklarierten Anpassung für WebKit exakt die Datei aus `legacy/build`. Das Archiv enthält keine separate Datei mit einem Namen, der mit NOTICE beginnt. Die Prüfung deckt weder die Herstellung der WASM-Bibliotheken aus Quellcode noch die vollständige rechtliche Beurteilung ab.
+
+## qpdf im Browser
+
+Die [npm-Metadaten](https://registry.npmjs.org/@arshad-shah%2fqpdf-wasm/0.1.0) von `@arshad-shah/qpdf-wasm` nennen den Git-Stand `dd46207dec805a81c073298821da276d0b9b7563`. Der Test `python3 qa/qpdf-package.py PFAD_ZUR_TGZ` prüft das [npm-Archiv](https://registry.npmjs.org/@arshad-shah/qpdf-wasm/-/qpdf-wasm-0.1.0.tgz) mit der veröffentlichten SHA-512-Prüfsumme. Die drei Dateien im Unterordner qpdf sowie der MIT-Text und THIRD_PARTY_LICENSES stimmen bytegenau mit dem Archiv überein.
+
+Die mitgelieferten Hinweise nennen qpdf 12.2.0 (Apache 2.0), zlib 1.3.1 (zlib), libjpeg-turbo 3.1.0 (BSD/IJG) und die Emscripten-Laufzeit (MIT/NCSA). Der Hinweis auf die Arbeit der Independent JPEG Group ist enthalten. Die genaue Zuordnung aller statisch eingebundenen Komponenten zum WASM-Build bleibt offen.
+
+Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pdf-slides.mjs` gegen den lokalen Entwicklungsserver die elf PDF.js-Texte und beide qpdf-Hinweise in Chromium ohne Verbindung und bei deaktiviertem HTTP-Cache. Alle dreizehn Texte entsprachen dem lokalen Build.
