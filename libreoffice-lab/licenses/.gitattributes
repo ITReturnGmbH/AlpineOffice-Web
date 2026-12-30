@@ -1,3 +1,6 @@
 # Preserve upstream Git blob IDs on platforms with automatic CRLF conversion.
 LibreOffice-NOTICE.txt -text whitespace=-blank-at-eof
 LibreOffice-license.xml.txt -text
+# Keep the original upstream files byte-identical to their archive hashes.
+Culmus-*.txt -text whitespace=-trailing-space
+DejaVu-LICENSE.txt -text whitespace=-trailing-space

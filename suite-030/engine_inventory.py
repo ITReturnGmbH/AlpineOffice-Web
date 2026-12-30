@@ -44,7 +44,26 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
 if builds!=[manifest['coreBuildId']] or len(fonts)!=137 or len({f['file'] for f in fonts})!=137:
     raise ValueError('Review Core build ID and embedded font inventory')
 missing=[f['file'] for f in fonts if not f['licenseText']]
-report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing)
+sources=json.loads((engine/'font-sources.json').read_text())
+matches={}
+for package in sources:
+    for member,digest in package['fonts'].items():
+        if digest in matches:
+            raise ValueError('Ambiguous font origin '+member)
+        matches[digest]={'archive':package['archive'],'member':member}
+    for member,digest in package['notices'].items():
+        notice=engine/(package['name']+'-'+Path(member).name+'.txt')
+        if hashlib.sha256(notice.read_bytes()).hexdigest()!=digest:
+            raise ValueError('Changed font notice '+member)
+matched=0
+for font in fonts:
+    if font['sha256'] in matches:
+        font['archiveMatch']=matches[font['sha256']]
+        matched+=1
+if len(matches)!=40 or matched!=40 or set(matches)-{font['sha256'] for font in fonts}:
+    raise ValueError('Review Culmus and DejaVu font matches')
+report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
+            archiveMatches=matched,fontSources=sources)
 out=here/'results'
 out.mkdir(exist_ok=True)
 (out/'engine-inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')

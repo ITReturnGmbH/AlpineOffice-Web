@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Culmus",
+    "url": "https://deb.debian.org/debian/pool/main/c/culmus/culmus_0.133.orig.tar.gz",
+    "archive": "culmus-0.133.tar.gz",
+    "sha256": "c0c6873742d07544f6bacf2ad52eb9cb392974d56427938dc1dfbc8399c64d05",
+    "fonts": {
+      "culmus-0.133/DavidCLM-Bold.otf": "38723ced9e2a7209ccc51c5a2d64681f1989dc59ddb62a6ef3affe22b18ab31b",
+      "culmus-0.133/DavidCLM-BoldItalic.otf": "5a2ba3cb759880b1063d83970ee41d2aee22556376e758f34ed99ca69dc354d6",
+      "culmus-0.133/DavidCLM-Medium.otf": "e7d9c4c1dd720583c6fe8f6793bf9e2f5b7c182383acb0d151d1a63d125b6d85",
+      "culmus-0.133/DavidCLM-MediumItalic.otf": "cf41b3985e456f2d14b76f33b7629ae5794808e99333ea2fcd34d62945a2fb3a",
+      "culmus-0.133/FrankRuehlCLM-Bold.ttf": "430876278510bee884b0a11437038d568fa593243e64b71fcc81482013f9b09b",
+      "culmus-0.133/FrankRuehlCLM-BoldOblique.ttf": "57ac6b89318200d0b04fb90c95f0aeffda1ff49e354d26d63945b4e6eadf5f54",
+      "culmus-0.133/FrankRuehlCLM-Medium.ttf": "07458c296f9c433399e8dd829cf4fe250be98801e5682aa375b650ba34d96c78",
+      "culmus-0.133/FrankRuehlCLM-MediumOblique.ttf": "7e0c38e09f530b859c8257d73cd2cd55bd5cf5e5031eb836897068d2957ba8b5",
+      "culmus-0.133/MiriamCLM-Bold.ttf": "d61989de2178457c5678407451ceb3f3fbe1df90969693f811389d9419084e1b",
+      "culmus-0.133/MiriamCLM-Book.ttf": "993b06e10454cbf2d85bdd1c22549bdb98a7561a58900ed0d1b4cd5bd2c52624",
+      "culmus-0.133/MiriamMonoCLM-Bold.ttf": "939fa9d184f4f33396fe808371b5c7a70dcc4d7b78d89ad2dcba3ce632ea6adf",
+      "culmus-0.133/MiriamMonoCLM-BoldOblique.ttf": "e997734ec644d94f360dca5696fa888609baa5d1eb88b7ee98af3c6aa9e7e844",
+      "culmus-0.133/MiriamMonoCLM-Book.ttf": "93398590b717bbebcad84e7251afd3197893ea1835b7816139b44a11d69644c5",
+      "culmus-0.133/MiriamMonoCLM-BookOblique.ttf": "cce7365d09c01b4c7bfbf50071739bfb3a61e14783c58c10090da31e0720ba86",
+      "culmus-0.133/NachlieliCLM-Bold.otf": "813acb04cf0e95f07fe13445d5b94a36b125b7034c0f76113816977afdc27121",
+      "culmus-0.133/NachlieliCLM-BoldOblique.otf": "b17c7b682c2ffbcd0843845030854f4f3a588a80dcd4aafb79d331be0e0302c7",
+      "culmus-0.133/NachlieliCLM-Light.otf": "45999697b1497c3891e2cdef0107a1640c2c9f74428a9efbfc4e29e91ffb620d",
+      "culmus-0.133/NachlieliCLM-LightOblique.otf": "f697727a45374cff785fa9113cc601e67d6a042fafda6d94fbef11d418bf2ea3"
+    },
+    "notices": {
+      "culmus-0.133/GNU-GPL": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "culmus-0.133/LICENSE": "b2be656bebe46b41298565b49962bf7c5fc912621d9bf0bab560ddebe9e2b05d",
+      "culmus-0.133/LICENSE-BITSTREAM": "ecad5afdbd1308634896744a4c962361e9eca73e7d9969bb3aad94533c66d046"
+    }
+  },
+  {
+    "name": "DejaVu",
+    "url": "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip",
+    "archive": "33e1e61fab06a547851ed308b4ffef42-dejavu-fonts-ttf-2.37.zip",
+    "sha256": "7576310b219e04159d35ff61dd4a4ec4cdba4f35c00e002a136f00e96a908b0a",
+    "fonts": {
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-BoldItalic.ttf": "4cfc5a3700c72413f51c4bb54f09617401a0a63eccb9ff577713e20afa047fa5",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-Bold.ttf": "c47b5527bcdc8dcf9ea8c77054454c5a884beaca2f44851a2a823ee639cbf07f",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-Italic.ttf": "2e39b1d50f90b933b00c7bb54a96afd3f86419b3d717c7cf202e36f2d4973e47",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-Oblique.ttf": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Oblique.ttf": "dc3526fa25fae4278c4e34b47d4c049b6923421c70921032a0db11bfe9c1b0cf",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Bold.ttf": "e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuMathTeXGyre.ttf": "40da67c0b6b03076504fbda4bf3e7b4f20b35999c98063019a3392fe9b1294fe",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-BoldOblique.ttf": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-Bold.ttf": "e09aa87c60c3e8de7f4e6c7bfeec8fd9489b6cd975e3033259bca3d6009aed18",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Oblique.ttf": "4af75fa16ee6d3ad43e1ecec41862c24954af26a55c6bb1ebb27bd486a50f5f4",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono.ttf": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-BoldItalic.ttf": "8d3dd3d31350309042ed226af82b34539bd773518e6107cb352712853ba80308",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSans-ExtraLight.ttf": "6cb0746a1f68d176bebe83752cee35ebdf726cb1a1e88a01fc038ddf76de9ea8",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerif.ttf": "42d1edeb7952f31b1f96d767ed7030b08a39e0c372b0071641518864e2bffb51",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed.ttf": "8550cd5ca1acb65a8fc7877c46939cd0b4d909f8e7bc1e24716873d918c5e549",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Bold.ttf": "38098d0b8edd8430a0f53fb2831b5d36037563a998a620d3c87a4d7591766d20",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed.ttf": "685dcdfb8daf32a453d3426a4eb8d881c72146ddd999229354fb757511357995",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-Italic.ttf": "dfe5bf5336d62ca71de419cccf7fd18ab19a57245dc392891ee76347129807e1",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-BoldOblique.ttf": "43f9fd6b77edf174553cf94857c77c63de7ddb0c6751fd1390e73223518e128f",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSans-BoldOblique.ttf": "eb436dca0c2594b73d8b603b892e374fdfd8d885d25ffb4f18df4c4c0b49e50f",
+      "dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-Bold.ttf": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+    },
+    "notices": {
+      "dejavu-fonts-ttf-2.37/LICENSE": "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93"
+    }
+  }
+]
