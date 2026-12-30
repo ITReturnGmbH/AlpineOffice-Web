@@ -46,6 +46,60 @@ try{
  await field.fill(wrapped?' '+word+' '+word:'Probe');
  await press('Control+Enter',/^Native Cursor/);
  await save('before');
+ async function formatTest(){
+  async function exportDoc(name){
+   const download=page.waitForEvent('download');
+   await page.locator('[data-format="docx"]').click();
+   await (await download).saveAs(folder+'/'+name+'.docx');
+   await page.waitForFunction(()=>!document.querySelector('#undo').disabled);
+  }
+  for(const [kind,key] of [['bold','b'],['italic','i'],['underline','u']]){
+   await press('Shift+ArrowLeft',/^Textauswahl/);
+   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „e“');
+   const button=page.locator('[data-selection-format="'+kind+'"]');
+   assert.ok(await button.isVisible());
+   if(kind==='bold'){
+    await field.fill('Entwurf');
+    await button.click();
+    assert.match(await status.innerText(),/^Offene Texteingabe/);
+    assert.equal(await field.inputValue(),'Entwurf');
+    await field.fill('');
+    // Simulate an unwanted style change to an identical word in the next
+    // cell while keeping the selected character correctly formatted.
+    await page.evaluate(()=>{
+     const parse=DOMParser.prototype.parseFromString;
+     DOMParser.prototype.parseFromString=function(...args){
+      const xml=parse.apply(this,args);
+      const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      const cells=xml.getElementsByTagNameNS(w,'tc');
+      if(cells.length===2&&cells[0].getElementsByTagNameNS(w,'b').length){
+       const run=cells[1].getElementsByTagNameNS(w,'t')[0].parentElement;
+       const props=run.getElementsByTagNameNS(w,'rPr')[0]??xml.createElementNS(w,'w:rPr');
+       run.prepend(props);
+       props.append(xml.createElementNS(w,'w:i'));
+       DOMParser.prototype.parseFromString=parse;
+      }
+      return xml;
+     };
+    });
+    await press('Control+b',/^Fehler: Native Änderung konnte/);
+    await save('rejected-format');
+    assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „e“');
+    await button.click();
+    await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+    assert.match(await status.innerText(),/^Auswahl formatiert/);
+   }else await press('Control+'+key,/^Auswahl formatiert/);
+   assert.equal(await field.isVisible(),false);
+   await exportDoc(kind);
+   await page.locator('#undo').click();
+   await field.waitFor();
+   await save('undo-'+kind);
+   console.log('PASS native DOCX selection',kind);
+  }
+  await press('Control+y',/^Dokumentstand/);
+  await exportDoc('redo');
+ }
+ async function replaceTest(){
  if(wrapped){
   await press('Control+Shift+ArrowLeft',/^Textauswahl/);
   await press('Control+Shift+ArrowLeft',/^Textauswahl/);
@@ -113,8 +167,40 @@ try{
  await save('undo');
  await press('Control+Shift+z',/^Dokumentstand/);
  await save('redo');
+ }
+ if(process.argv[3]==='format')await formatTest();else await replaceTest();
 }finally{await browser.close();}
 """
+
+
+def check_format():
+    with TemporaryDirectory(prefix='writer-format-') as name:
+        target = Path(name)
+        doc = Document()
+        table = doc.add_table(rows=1, cols=2)
+        table.cell(0, 0).text = 'AlpineOffice Test'
+        table.cell(0, 1).text = 'Probe'
+        doc.add_paragraph('Probe')
+        doc.save(target/'original.docx')
+        subprocess.run(['node', '--input-type=module', '-', target, 'format'], input=test, text=True,
+                       cwd=repo/'libreoffice-lab', timeout=480, check=True)
+        before = (target/'before.docx').read_bytes()
+        assert (target/'rejected-format.docx').read_bytes() == before
+        original = Document(target/'before.docx').tables[0].cell(0, 0).text
+        assert original.count('Probe') == 1
+        for kind in ('bold','italic','underline'):
+            assert (target/('undo-'+kind+'.docx')).read_bytes() == before
+            copy = Document(target/(kind+'.docx'))
+            cells = copy.tables[0].rows[0].cells
+            assert [c.text for c in cells] == [original, 'Probe']
+            assert copy.paragraphs[0].text == 'Probe'
+            for attr in ('bold','italic','underline'):
+                flags = [bool(getattr(r,attr)) for p in (cells[0].paragraphs[0],cells[1].paragraphs[0],copy.paragraphs[0])
+                         for r in p.runs for _ in r.text]
+                selected = [index for index,on in enumerate(flags) if on]
+                assert selected == ([original.index('Probe')+4] if attr == kind else []), (kind,attr,selected)
+        assert (target/'redo.docx').read_bytes() == (target/'underline.docx').read_bytes()
+        print('PASS direct properties, untouched duplicate literals, exact undo and redo')
 
 
 def check_odt(target, direction):
@@ -225,6 +311,7 @@ def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False):
 
 
 if __name__ == '__main__':
+    check_format()
     check(True, wrapped=True)
     check(True)
     check(False)

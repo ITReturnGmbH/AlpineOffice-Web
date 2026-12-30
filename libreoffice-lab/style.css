@@ -22,3 +22,7 @@
 #selection-boxes{position:absolute;inset:0;pointer-events:none;z-index:5}
 #selection-boxes span{position:absolute;background:rgba(25,117,242,.3)}
 @media(forced-colors:active){#selection-boxes span{background:Highlight;opacity:.45;forced-color-adjust:none}}
+#selection-tools:not([hidden]){display:flex;flex-wrap:wrap;gap:.3rem}
+#selection-tools [data-selection-format=bold]{font-weight:bold}
+#selection-tools [data-selection-format=italic]{font-style:italic}
+#selection-tools [data-selection-format=underline]{text-decoration:underline}

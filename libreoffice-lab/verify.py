@@ -91,6 +91,22 @@ with ZipFile(p/'native-format.docx') as z:
    prop=run.find(f'{w}rPr/{w}{key}')
    assert prop is not None and prop.get(w+'val','1') not in ('0','false','off','none'),key
 print('PASS independent real DOCX bold italic underline properties')
+style_ns='{urn:oasis:names:tc:opendocument:xmlns:style:1.0}'
+fo_ns='{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}'
+text_ns='{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+odt_attrs={'bold':(fo_ns+'font-weight','bold'),'italic':(fo_ns+'font-style','italic'),
+           'underline':(style_ns+'text-underline-style','solid')}
+for kind in odt_attrs:
+ with ZipFile(p/f'selection-{kind}.odt') as archive:
+  root=ET.fromstring(archive.read('content.xml'))
+  paragraph,=root.iter(text_ns+'p')
+  span,=paragraph.iter(text_ns+'span')
+  assert paragraph.text=='Österreich – ' and span.text=='Grüße' and not span.tail,kind
+  name=span.get(text_ns+'style-name')
+  ref,=[node for node in root.iter(style_ns+'style') if node.get(style_ns+'name')==name and node.get(style_ns+'family')=='text']
+  props=ref.find(style_ns+'text-properties')
+  assert [flag for flag,(attr,value) in odt_attrs.items() if props.get(attr)==value]==[kind],kind
+print('PASS independent ODT direct bold, italic and underline only on selected word')
 for key,expected_text in [('word-Backspace','Österreich – '),('word-Delete','Österreich – '),
                           ('selection-delete','Österreich – '),('selection-replace','Österreich – Wien')]:
  with ZipFile(p/f'{key}.odt') as archive:
@@ -189,6 +205,32 @@ with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret.docx') as ne
  assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native caret insertion lost table'
  assert len(list(original_root.iter(w+'drawing')))==len(list(updated_root.iter(w+'drawing'))),'Native caret insertion changed image count'
 print('PASS independent native click-position text insertion and object preservation')
+
+# Only the selected 'be' in CursorProbe may acquire italics. Compare
+# individual characters across run splits, including neighboring paragraphs.
+def run_flags(root):
+ flags=[]
+ for run in root.iter(w+'r'):
+  bits=[]
+  for key in ('b','i','u'):
+   prop=run.find(w+'rPr/'+w+key)
+   bits.append(prop is not None and prop.get(w+'val') not in ('false','0','off','none'))
+  for node in run.findall(w+'t'):
+   flags.extend([(ch,*bits) for ch in node.text or ''])
+ return flags
+
+with ZipFile(p/'native-selected-format.docx') as formatted_zip:
+ formatted_root=ET.fromstring(formatted_zip.read('word/document.xml'))
+ assert paras(formatted_root)==after
+ expected=run_flags(updated_root)
+ first=''.join(row[0] for row in expected).index('CursorProbe')+len('CursorPro')
+ for index in (first,first+1):
+  char,bold,italic,underline=expected[index]
+  assert not italic
+  expected[index]=(char,bold,True,underline)
+ assert run_flags(formatted_root)==expected
+ assert (p/'native-selected-undo.docx').read_bytes()==(p/'native-caret.docx').read_bytes()
+print('PASS independent DOCX italic range and unchanged adjacent text')
 
 # Native one-character deletion must preserve paragraph count and content order.
 with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret-delete.docx') as new_zip:

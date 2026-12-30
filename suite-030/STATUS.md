@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Markierten Text im Writer-Labor formatieren
+
+Mit leerem Eingabefeld schalten die Schaltflächen oder Strg+B, Strg+I und Strg+U Fett, Kursiv und Unterstreichung für die Tastaturauswahl um. LibreOfficeKit bestätigt den ausgewählten Text vor der Änderung. Die Prüfung der gespeicherten DOCX- und ODT-Daten vergleicht den Absatztext sowie die drei direkten Attribute innerhalb und außerhalb der Auswahl. Danach muss die Einfügestelle wegen möglicher Änderungen am Umbruch erneut angeklickt werden.
+
+Im Chromium-Test erhielt nur „Grüße“ im ODT die jeweilige Formatierung. In einer DOCX-Tabellenzelle blieb die Änderung auf das ausgewählte „e“ beschränkt. Ein simulierter zusätzlicher Kursivstil in der Nachbarzelle wurde abgewiesen. Die Datei blieb bytegleich, die Auswahl blieb erhalten. 81 Node-Tests bestanden lokal. Vererbte Formatierungen und komplexe Textstrukturen bleiben offen. Die Auswahl ist weiter auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes beschränkt.
+
 ### Folientabellen als Raster bearbeiten
 
 Der Dialog wechselt zwischen Text mit Tabulatoren und einzelnen Eingabefeldern. Bei leerem Inhalt erzeugt „Zellen bearbeiten“ eine Vorlage mit zwei Spalten. Vor dem Übernehmen lässt sich der Dialog ohne Änderung der Folie schließen. Chromium bestätigte Navigation mit Eingabe, Pfeil und Tab, abgewiesene mehrzellige Einfügung in eine Einzelzelle, leere Überschrift, überlangen Entwurf, gemeinsame Rücknahme und Neuladen. Die Touch-Simulation änderte in beiden Fenstergrößen einen Ort und prüfte ihn in der Präsentation. python-pptx las die geänderte Zelle und die Notizen. pdftotext bestätigte alle sichtbaren Inhalte ohne Notizen. Maximal sechs Zeilen und vier Spalten, keine Bilder zusammen mit der Tabelle. Eine freie Größenänderung und Formatierung von Zellen bleiben offen.
@@ -31,7 +37,7 @@ Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänder
 
 Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
 
-Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und Formatierung der Auswahl bleiben offen.
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
 
 ### Bilder und Formen an der Folie ausrichten
 

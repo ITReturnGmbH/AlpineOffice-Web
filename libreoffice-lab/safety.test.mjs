@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -275,4 +275,22 @@ test('ODT table check distinguishes covered cells and spans without expanding re
   assert.equal(shape(),shape({[attr]:'1'}));
   assert.notEqual(shape(),shape({[attr]:'999999999'}));
  }
+});
+
+test('selection formatting changes only the requested flag and preserves adjacent runs',()=>{
+ const flags=Uint8Array.of(7,0,1,4,0,7);
+ const next=toggledFlags(flags,1,4,'italic');
+ assert.deepEqual(next,Uint8Array.of(7,2,3,6,2,7));
+ assert.deepEqual(toggledFlags(next,1,4,'italic'),flags);
+ assert.deepEqual(toggledFlags(flags,0,1,'bold'),Uint8Array.of(6,0,1,4,0,7));
+ assert.deepEqual(toggledFlags(flags,5,1,'underline'),Uint8Array.of(7,0,1,4,0,3));
+ assert.deepEqual(flags,Uint8Array.of(7,0,1,4,0,7));
+});
+
+test('selection formatting rejects mixed target flags, invalid ranges and unknown commands',()=>{
+ const flags=new Uint8Array(66);
+ flags[3]=3;
+ for(const args of [[0,4,'bold'],[3,2,'italic'],[-1,1,'bold'],[1,0,'bold'],[1,65,'bold'],
+  [66,1,'underline'],[.5,2,'italic'],[1,2.1,'italic'],[0,2,'constructor']])
+  assert.equal(toggledFlags(flags,...args),null);
 });

@@ -76,7 +76,7 @@ alpineCursor(page){
   return box&&pageBox?{box,pageBox,selection}:null;
  }catch{return null;}
 }
-alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement=""){
+alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format=""){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
@@ -94,6 +94,12 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement=""){
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(selected!==expected)return {success:false,error:"Character mismatch"};
+  if(format!==""){
+   if(erase||!["bold","italic","underline"].includes(format))return {success:false,error:"Unsupported selection format"};
+   const command={bold:".uno:Bold",italic:".uno:Italic",underline:".uno:Underline"}[format];
+   l.postUnoCommand(p,command);l.flushCallbacks(p);
+   return {success:true};
+  }
   if(replacement){
    l.clearCallbackQueue();
    if(!l.paste(p,"text/plain;charset=utf-8",replacement))return {success:false,error:"Native paste rejected"};

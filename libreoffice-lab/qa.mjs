@@ -163,6 +163,22 @@ try{
   assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
   await continueFrom('Probe',true);
   await download('DOCX','native-caret.docx');
+  const field=page.locator('#caret-text');
+  for(const selection of ['e','be']){
+   await field.press('Shift+ArrowLeft');
+   await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+selection+'“');
+  }
+  await field.press('Control+i');
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+  assert.match(await page.locator('#status').innerText(),/^Auswahl formatiert/);
+  assert.equal(await field.isVisible(),false);
+  await download('DOCX','native-selected-format.docx');
+  await page.locator('#undo').click();
+  await field.waitFor();
+  await download('DOCX','native-selected-undo.docx');
+  assert.deepEqual(await readFile(out+'/native-selected-undo.docx'),await readFile(out+'/native-caret.docx'));
+  console.log('PASS native DOCX selection italic and byte-identical undo');
   console.log('PASS native point insertion by page click and verified DOCX export');
  }catch(e){failures.push('Native page cursor: '+e.message);console.error('FAIL '+failures.at(-1));}
  if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
@@ -478,6 +494,17 @@ try{
     await selectionKey('Shift+ArrowRight','Auswahl aufgehoben');
     assert.ok(await page.locator('#caret-selection').isHidden());
     assert.equal(await highlight.count(),0);
+    for(const [key,kind] of [['b','bold'],['i','italic'],['u','underline']]){
+     await selectText('Control+Shift+ArrowLeft','Grüße');
+     await selectionKey('Control+'+key,'Auswahl formatiert');
+     assert.equal(await highlight.count(),0);
+     await download('ODT','selection-'+kind+'.odt');
+     await page.locator('#undo').click();
+     await page.locator('#caret-text').waitFor();
+     await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+     await page.locator('#caret-text').focus();
+    }
+    console.log('PASS native ODT selection formatting, all three commands and undo');
     for(const mode of ['replace','delete']){
      await selectText('Control+Shift+ArrowLeft','Grüße');
      assert.ok(await checkHighlight()>singleWidth);

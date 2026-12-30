@@ -230,3 +230,17 @@ export function tableStructure(body){
  }
  return JSON.stringify(tokens);
 }
+
+// One byte per UTF-16 code unit. Only the requested bit in the selected
+// interval may change, even when the same literal occurs elsewhere.
+export function toggledFlags(before,start,length,kind){
+ const bit=kind==='bold'?1:kind==='italic'?2:kind==='underline'?4:0;
+ if(!bit||!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||
+    length>64||start+length>before.length)return null;
+ const result=before.slice();
+ for(let i=start;i<start+length;i++){
+  if((before[i]&bit)!==(before[start]&bit))return null;
+  result[i]^=bit;
+ }
+ return result;
+}

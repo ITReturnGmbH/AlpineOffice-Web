@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -267,6 +267,7 @@ caretObserver.observe($('canvas'));
 caretObserver.observe(document.querySelector('.paper'));
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
+ selectionTools.hidden=!position.selection;
  selectedText.hidden=!position.selection;
  selectedText.textContent=position.selection?'Auswahl „'+position.selection.value+'“':'';
  caretForm.querySelector('button[type=submit]').textContent=position.selection?'Auswahl ersetzen':'Einfügen';
@@ -440,6 +441,15 @@ caretForm.addEventListener('keydown',event=>{
   return;
  }
  if(event.key==='Escape')closeCaret();
+ if(event.target===$('caret-text')&&pendingCaret?.selection&&
+    (event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey){
+  const kind=formatKeys.get(event.key.toLowerCase());
+  if(kind){
+   event.preventDefault();
+   if(!event.repeat)formatSelection(kind);
+   return;
+  }
+ }
  if(event.target===$('caret-text')&&!event.target.value&&pendingCaret?.selection&&
     pendingCaret.source===state.bytes&&(event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&
     event.key.toLowerCase()==='c'){
@@ -515,8 +525,9 @@ newDoc.onclick=()=>task(async()=>{
  await open(new File([bytes],'Textdokument.odt',{type:'application/vnd.oasis.opendocument.text'}));status('Neues Textdokument erstellt.');
 });
 const append=document.createElement('button');append.textContent='Text am Ende einfügen';append.disabled=true;nativeLiteral.after(append);
-async function nativeTransform(method,args,expected,verify,objects=sameStructure){
- const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
+async function nativeTransform(method,args,expected,verify,{objects=sameStructure,pkg}={}){
+ pkg??=await readPackage(state.bytes,state.format);
+ checkEditable(pkg);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let result,modified;try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}finally{modified=await editor.close();}
  if(!result?.success||!modified?.length)throw Error('Native Operation fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
@@ -559,10 +570,118 @@ function flags(pkg,find,kind){
  if(reconstructed!==whole)throw Error('Komplexe Absatzstruktur.');
  return seq.slice(offset,offset+find.length);
 }
+// Verify direct DOCX properties across the entire body, independently of
+// the worker's native selection. Never infer the target from a text search.
+function directFlags(pkg,text){
+ const result=new Uint8Array(text.length);
+ let offset=0;
+ for(const p of pkg.paragraphs){
+  const first=offset;
+  for(const t of p.getElementsByTagNameNS(WORD,'t')){
+   const run=t.parentElement;
+   if(run?.namespaceURI!==WORD||run.localName!=='r')throw Error('Komplexer Textblock.');
+   const props=[...run.children].find(n=>n.namespaceURI===WORD&&n.localName==='rPr');
+   let bits=0;
+   for(const prop of props?.children??[]){
+    if(prop.namespaceURI!==WORD)continue;
+    const value=prop.getAttributeNS(WORD,'val');
+    if(['false','0','off','none'].includes(value))continue;
+    if(prop.localName==='b')bits|=1;
+    if(prop.localName==='i')bits|=2;
+    if(prop.localName==='u')bits|=4;
+   }
+   const value=t.textContent;
+   if(!text.startsWith(value,offset))throw Error('Komplexe Absatzstruktur.');
+   result.fill(bits,offset,offset+value.length);
+   offset+=value.length;
+  }
+  if(offset-first!==flatten(p,'docx').length)throw Error('Formatprüfung nur für einfache DOCX-Absätze.');
+  offset++;
+ }
+ if(offset!==text.length+1)throw Error('Absatzgrenzen nicht eindeutig.');
+ return result;
+}
+// ODT direct formatting is stored on spans in content.xml. Do not guess
+// named styles or inherited values when a span cannot be resolved.
+function odtFlags(pkg,text){
+ const style='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+ const fo='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
+ const unsupported=()=>Error('Formatprüfung nur für einfache ODT-Absätze und direkte Zeichenstile.');
+ const styles=new Map();
+ for(const node of pkg.xml.getElementsByTagNameNS(style,'style')){
+  if(node.getAttributeNS(style,'family')!=='text')continue;
+  const name=node.getAttributeNS(style,'name');
+  if(!name||styles.has(name))throw unsupported();
+  const attrs=node.getElementsByTagNameNS(style,'text-properties')[0];
+  const weight=attrs?.getAttributeNS(fo,'font-weight')??'normal';
+  const slant=attrs?.getAttributeNS(fo,'font-style')??'normal';
+  const line=attrs?.getAttributeNS(style,'text-underline-style')??'none';
+  const simple=!node.hasAttributeNS(style,'parent-style-name')&&['normal','bold'].includes(weight)&&
+   ['normal','italic'].includes(slant)&&['none','solid'].includes(line);
+  styles.set(name,simple?(weight==='bold'?1:0)|(slant==='italic'?2:0)|(line==='solid'?4:0):null);
+ }
+ const result=new Uint8Array(text.length);
+ let offset=0;
+ function add(node,bits){
+  if(node.nodeType!==3&&(node.namespaceURI!==ODF||!['s','line-break','tab'].includes(node.localName)))throw unsupported();
+  const value=flatten(node,'odt');
+  if(!text.startsWith(value,offset))throw unsupported();
+  result.fill(bits,offset,offset+value.length);
+  offset+=value.length;
+ }
+ for(const p of pkg.paragraphs){
+  for(const node of p.childNodes){
+   if(node.namespaceURI===ODF&&node.localName==='span'){
+    const bits=styles.get(node.getAttributeNS(ODF,'style-name'));
+    if(bits==null)throw unsupported();
+    for(const child of node.childNodes)add(child,bits);
+   }else add(node,0);
+  }
+  offset++;
+ }
+ if(offset!==text.length+1)throw unsupported();
+ return result;
+}
+function formatSelection(kind){
+ const snapshot=pendingCaret;
+ return task(async()=>{
+  if(!snapshot?.selection||snapshot.source!==state.bytes)
+   throw Error('Bitte Text erneut markieren.');
+  const pkg=await readPackage(state.bytes,state.format);
+  const flagsFor=state.format==='odt'?odtFlags:directFlags;
+  const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
+  const text=paragraphs.join('\n');
+  const {anchor,value}=snapshot.selection;
+  const target=selectionRange(text,anchor.offset,snapshot.offset);
+  if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
+  const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind);
+  if(!expected)throw Error('Gemischte Formatierung im gewählten Bereich.');
+  await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,(_,after)=>{
+   if(after.paragraphs.length!==paragraphs.length||
+      after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;
+   const actual=flagsFor(after,text);
+   return expected.every((bits,i)=>bits===actual[i]);
+  },{pkg});
+  status('Auswahl formatiert und geprüft. Zum Weiterschreiben die neue Position anklicken.');
+ }).then(()=>{if(pendingCaret&&!state.busy)$('caret-text').focus({preventScroll:true});});
+}
+const formatKeys=new Map();
+const selectionTools=document.createElement('div');
+selectionTools.hidden=true;selectionTools.id='selection-tools';
+selectionTools.setAttribute('role','group');
+selectionTools.setAttribute('aria-label','Auswahl formatieren');
+selectedText.after(selectionTools);
 const fmtBar=document.createElement('div');fmtBar.className='exports';
 for(const [kind,label] of [['bold','Fett'],['italic','Kursiv'],['underline','Unterstrichen']]){
  const b=document.createElement('button');b.textContent=label;b.dataset.nativeFormat=kind;b.disabled=true;fmtBar.append(b);
- b.onclick=()=>task(async()=>{
+ const tool=document.createElement('button');tool.type='button';tool.textContent=label;
+ const shortcut={bold:'B',italic:'I',underline:'U'}[kind];
+ formatKeys.set(shortcut.toLowerCase(),kind);
+ tool.title=label+' (Strg+'+shortcut+')';
+ tool.setAttribute('aria-keyshortcuts','Control+'+shortcut+' Meta+'+shortcut);
+ tool.dataset.selectionFormat=kind;tool.onclick=()=>formatSelection(kind);
+ selectionTools.append(tool);
+ b.onclick=()=>pendingCaret?.selection?formatSelection(kind):task(async()=>{
   if(state.format!=='docx')throw Error('Native Formatprüfung hier zunächst für DOCX.');
   const find=$('find').value,before=await extract(state.bytes);
   if(!find||/[\r\n\t]/.test(find)||count(before,find)!==1)throw Error('Bitte eindeutigen Text unter Text suchen eingeben.');
@@ -598,11 +717,11 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
  finally{decoded?.close();}
  const before=await extract(state.bytes);
  const imageTag=state.format==='docx'?'drawing':'image';
- await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),(p,q)=>{
+ await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),{objects:(p,q)=>{
   const old=objectSignature(p).split(',').filter(Boolean),next=objectSignature(q).split(',').filter(Boolean);
   old.push(imageTag);requireSameTables(p,q);
   return old.sort().join(',')===next.sort().join(',');
- });
+ }});
  status('Natives Bild eingefügt und Dateistruktur verifiziert.');
 });};
 // A single opt-in local backup slot; no cloud transfer.
@@ -750,6 +869,7 @@ const controls=()=>{updateRescue();const ready=!!state.engine,doc=ready&&!!state
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
+ for(const button of selectionTools.children)button.disabled=state.busy||!doc;
  $('caret-cancel').disabled=state.busy;
  $('caret-text').disabled=state.busy&&!caretBatch;$('caret-backspace').disabled=state.busy||!ready;$('caret-delete').disabled=state.busy||!ready;caretForm.querySelector('button[type=submit]').disabled=state.busy||!ready;
  $('inline-cancel').disabled=state.busy;$('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy||!ready;
