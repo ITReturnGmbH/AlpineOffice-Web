@@ -169,10 +169,32 @@ try{
  await click('Seite hinzufügen');await click('Notizen durchsuchen');
  await page.locator('#modal input').fill('Brot');await click('Bestätigen');
  assert.equal(await label('Seitentitel').inputValue(),'Einkauf');
- await click('Datei');await click('Sicherungsstand');await click('Wiederherstellung');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await click('Datei');await click('Sicherungsstand');
+ await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ phase='Recovery transaction abort';
+ await label('Inhalt').fill('Spätere Änderung');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ // Simulate cancellation after the request succeeds, before the commit.
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   const req=original.apply(this,args);
+   if(this.name==='settings'&&String(args[1]).startsWith('writer-recovery:')){
+    IDBObjectStore.prototype.put=original;
+    req.addEventListener('success',()=>this.transaction.abort());
+   }
+   return req;
+  };
+ });
+ await click('Sicherungsstand');
+ await page.getByText(/Sicherungsstand konnte nicht gespeichert werden/).waitFor();
+ assert.equal(await label('Inhalt').inputValue(),'Spätere Änderung');
+ await start('Notes');
+ await click('Datei');await click('Wiederherstellung');
  await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
  await label('Inhalt').waitFor();assert.equal(await label('Inhalt').inputValue(),'Öl und Brot');
- console.log('PASS Notes search and recovery');
+ console.log('PASS Notes search, aborted transaction and recovery after reload');
  phase='Writer import';
  for(const name of ['input.docx','input.odt']){
   await open(name);

@@ -71,3 +71,9 @@ Die anschließende Erweiterung auf alle sechs Module bestand lokal mit der Alpha
 ## Blattübergreifende Berechnungen
 
 Chromium 156 bestand lokal den Import einer XLSX-Datei mit vier Blättern, das Ändern einer Quelle, die Löschsperre, Umbenennen mit Apostroph, Rückgängig und Wiederholen sowie Download und erneuten Import. openpyxl bestätigte unabhängig die Formeln und gespeicherten Werte 19, 11 und 42 einschließlich der automatischen Umbenennung von History beim Export. Drei Node-Tests prüfen zusätzlich unter anderem Zirkelbezüge, bedingte Auswertung und Textzellen. Die Freigabe für echte Office-Dateien steht aus.
+
+## Export und Wiederherstellung
+
+Der [Integrationslauf 4906621](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787128230) bestand einschließlich PDF-Export in drei Linux-Browsern und Offline-Export von Slides in Chromium. Der lokale Test bestätigte den Abbruch bei zu langem Folientext und fehlendem Schriftzeichen.
+
+Die manuelle Sicherung meldet Erfolg erst nach Abschluss der IndexedDB-Transaktion. Im lokalen Notes-Test wurde eine zweite Sicherung nach erfolgreicher Schreibanforderung vor Abschluss der Transaktion abgebrochen. Die Anwendung meldete den Fehler und ließ die aktuelle Eingabe stehen. Nach einem Neustart der Oberfläche ließ sich der vorherige Stand als separate Kopie öffnen. Drei zusätzliche Node-Tests decken unter anderem Größenlimits, die Anzahl aufbewahrter Stände, beschädigte Einträge und simulierten Speichermangel ab. Ein Abbruch der gesamten Browseranwendung und ein tatsächlich volles Benutzerprofil bleiben gesondert zu prüfen.

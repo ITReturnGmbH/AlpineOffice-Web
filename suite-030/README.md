@@ -24,7 +24,7 @@ In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl
 ```sh
 export CHROME_PATH=/usr/bin/chromium
 export SUITE_URL=http://127.0.0.1:4181/
-node --test references.test.mjs
+node --test *.test.mjs
 python3 formats.py generate
 node qa.mjs
 python3 formats.py verify

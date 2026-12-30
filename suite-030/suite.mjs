@@ -17,10 +17,7 @@ function button(title,action,report){
 export function recovery030(doc,snapshot,restore,report){
  if(['writer','pdf'].includes(doc.kind))return [];
  return [
-  button('Sicherungsstand',()=>{
-   if(JSON.stringify(doc).length>4000000)throw Error('Großes Projekt. Bitte als Projektdatei exportieren.');
-   snapshot(doc,true);report('Sicherung angefordert. Bitte unter Wiederherstellung kontrollieren.');
-  },report),
+  button('Sicherungsstand',()=>snapshot(doc,true),report),
   button('Wiederherstellung',restore,report)
  ];
 }

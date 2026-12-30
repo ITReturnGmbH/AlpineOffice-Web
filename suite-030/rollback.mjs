@@ -76,19 +76,20 @@ try{
   await page.getByLabel('Inhalt',{exact:true}).fill('Prüfung '+title+' äöü');
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
  }
- async function records(){
-  return page.evaluate(async()=>{
+ async function records(store='documents'){
+  return page.evaluate(async store=>{
    const db=await new Promise((ok,fail)=>{
     const req=indexedDB.open('alpineoffice');
     req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
    });
    const docs=await new Promise((ok,fail)=>{
-    const req=db.transaction('documents').objectStore('documents').getAll();
+    const req=db.transaction(store).objectStore(store).getAll();
     req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
    });
    db.close();
+   if(store==='settings')return docs.filter(item=>item?.key?.startsWith('writer-recovery:'));
    return docs.map(({id,kind,title,data})=>({id,kind,title,data}));
-  });
+  },store);
  }
  async function switchBuild(dir){
   root=dir;
@@ -108,24 +109,37 @@ try{
  await checkVersion('0.2.13');
  await createSet('Altbestand');
  const old=await records();
+ const initialRecovery=await records('settings');
+ assert.ok(initialRecovery.some(entry=>entry.versions[0].doc.kind==='writer'));
  assert.deepEqual(old.map(d=>d.kind).sort(),kinds);
  assert.ok(old.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Altbestand äöü')));
  await switchBuild(preview);
  assert.deepEqual(await records(),old);
+ assert.deepEqual(await records('settings'),initialRecovery);
  console.log('PASS upgrade from 0.2.13 keeps all six documents');
  await createSet('Alpha');
  const both=await records();
  assert.equal(both.length,old.length+kinds.length);
  assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
  assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
+ const backups=await records('settings');
+ const ids=new Set(old.map(d=>d.id));
+ const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));
+ // A new empty PDF workspace has no source bytes to restore.
+ const expected=both.filter(d=>!ids.has(d.id)&&(d.kind!=='pdf'||d.data.pdf));
+ assert.equal(expected.filter(d=>d.kind!=='pdf').length,5);
+ assert.deepEqual(fresh.map(doc=>doc.id).sort(),expected.map(doc=>doc.id).sort());
+ for(const entry of initialRecovery)assert.deepEqual(backups.find(item=>item.key===entry.key),entry);
  await switchBuild(previous);
  assert.deepEqual(await records(),both);
+ assert.deepEqual(await records('settings'),backups);
  await ctx.setOffline(true);
  await page.reload();
  await checkVersion('0.2.13');
  assert.deepEqual(await records(),both);
+ assert.deepEqual(await records('settings'),backups);
  assert.deepEqual(errors,[]);
- console.log('PASS 0.2.13 restored and available offline, all twelve document IDs and data unchanged');
+ console.log('PASS 0.2.13 restored and available offline, all twelve projects and recovery records unchanged');
 }finally{
  await browser?.close();
  server.closeAllConnections();

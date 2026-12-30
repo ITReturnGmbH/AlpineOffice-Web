@@ -318,10 +318,10 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Drag-and-drop|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Dateityperkennung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
-|Sicherung|Manuelle Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang getestet|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Browserabsturz|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Neuladen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
@@ -345,7 +345,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Tabellenberechnung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Offline-Betrieb|Offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
+|Leistung|Offline-Betrieb|Notes und PDF aus Slides geprüft, Erststart der Engine offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
 |Sicherheit|Verwendete Open-Source-Lizenzen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Erforderliche Lizenztexte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
