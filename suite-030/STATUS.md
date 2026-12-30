@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Haupteditor von Writer mit bearbeiteter Tabelle
+
+In Chromium öffnete Writer ein synthetisches DOCX mit Umlauten, fettem und kursivem Text, vier Tabellenzellen und einem PNG. Die Ergänzungen in der letzten Zelle und im Schlussabsatz blieben nach dem lokalen Wiederöffnen und nach dem Export in DOCX und ODT erhalten. python-docx und odfpy prüften die Dokumentstruktur. Poppler bestätigte den durchsuchbaren Text und die Bildfarbe im gerenderten PDF. Der Test deckt ein einseitiges Dokument ab. Komplexere Layouts und umfangreiche Fremddateien bleiben offen.
+
+Der [ODS-Test der Schriftgestaltung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52830077110) bestand auf GitHub. Bei der lokalen Prüfung nach erneuter Erzeugung der Eingabedateien müssen auch alle Browserausgaben neu erzeugt werden. Der Vergleich unveränderter XLSX-Bestandteile erfasst auch abweichende Erstellungszeiten in den Metadaten.
+
 ### Direkte XLSX-Datenkopien mit Schriftgestaltung
 
 Chromium und openpyxl bestätigten Schriftart, Größe, Fett, Kursiv, Unterstreichung und Ausrichtung in der direkten XLSX-Datei. Geprüft sind auch das berechnete Ergebnis einer Prozentformel sowie eine formatierte leere Zelle außerhalb des befüllten Bereichs auf dem zweiten Blatt. LibreOfficeDev konvertierte die erste Datei in ODS. Die Formel, der Zahlenwert 3 und die Schrifteigenschaften blieben in der Datei erhalten. Der Import berücksichtigt eine begrenzte Auswahl an expliziten Zellstilen. Die separate Layoutkopie lehnt neue Schriftgestaltung weiterhin ab. Der [GitHub-Test der nativen Gestaltung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52829435500) bestand.

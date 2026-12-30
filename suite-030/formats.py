@@ -66,6 +66,20 @@ if argv[1]=='generate':
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')
+    from docx.shared import Inches as WordInches
+    doc=Document()
+    doc.add_paragraph('Grüße aus Österreich')
+    p=doc.add_paragraph()
+    p.add_run('Höhe ').bold=True
+    p.add_run('über dem Meer').italic=True
+    table=doc.add_table(rows=2,cols=2)
+    for i,text in enumerate(['Ort','Meter','Innsbruck','574']):
+     table.cell(i//2,i%2).text=text
+    image=BytesIO()
+    Image.new('RGB',(90,65),'navy').save(image,format='PNG')
+    doc.add_picture(image,width=WordInches(1))
+    doc.add_paragraph('Ende März')
+    doc.save(root/'rich-writer.docx')
     with ZipFile(root/'input.odt','w') as archive:
         archive.writestr('mimetype','application/vnd.oasis.opendocument.text')
         archive.writestr('content.xml','''<office:document-content
@@ -377,6 +391,34 @@ elif argv[1]=='verify':
     assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
     def render(file,page=1):
         return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-f',str(page),'-singlefile',root/file]))).convert('RGB')
+    from odf import text as odftext,teletype
+    from odf.draw import Image as OdfImage
+    expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
+    rich=Document(root/'writer-output.docx')
+    assert [p.text for p in rich.paragraphs if p.text.strip()]==expected[:2]+expected[-1:]
+    assert len(rich.tables)==1 and len(rich.inline_shapes)==1
+    assert [c.text.strip() for row in rich.tables[0].rows for c in row.cells]==expected[2:6]
+    assert any(r.bold and 'Höhe' in r.text for r in rich.paragraphs[1].runs)
+    assert any(r.italic and 'Meer' in r.text for r in rich.paragraphs[1].runs)
+    odt=load(str(root/'writer-output.odt'))
+    paragraphs=[teletype.extractText(p) for p in odt.text.getElementsByType(odftext.P)]
+    assert [p.strip() for p in paragraphs if p.strip()]==expected,paragraphs
+    assert len(odt.text.getElementsByType(TableCell))==4
+    assert len(odt.text.getElementsByType(OdfImage))==1
+    props=odt.automaticstyles.getElementsByType(TextProperties)
+    assert any(p.getAttribute('fontweight')=='bold' for p in props)
+    assert any(p.getAttribute('fontstyle')=='italic' for p in props)
+    for ext,folder in [('docx','word/media/'),('odt','Pictures/')]:
+        with ZipFile(root/('writer-output.'+ext)) as archive:
+            part,=[name for name in archive.namelist() if name.startswith(folder) and name.endswith('.png')]
+            picture=Image.open(BytesIO(archive.read(part))).convert('RGB')
+            assert picture.size==(90,65) and picture.getpixel((40,30))==(0,0,128)
+    extracted=check_output(['pdftotext','-layout','-enc','UTF-8',root/'writer-output.pdf','-']).decode()
+    assert extracted.split()==' '.join(expected).split(),extracted
+    page_image=render('writer-output.pdf')
+    colors=page_image.getcolors(page_image.width*page_image.height)
+    assert sum(count for count,(r,g,b) in colors if r<20 and g<20 and 105<b<150)>1500
+    print('PASS Writer text, emphasis, table edits and image in DOCX/ODT, searchable PDF and rendered image')
     slide=render('slides.pdf')
     assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
     assert slide.crop((40,20,900,150)).convert('L').getextrema()[1]==255

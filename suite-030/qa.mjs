@@ -905,6 +905,35 @@ try{
   assert.match(text,/Grüße aus Österreich/);
  }
  console.log('PASS Writer DOCX and ODT imports');
+ phase='Writer rich document';
+ await open('rich-writer.docx');
+ const paper=page.locator('article.paper[contenteditable]').first();
+ const lastCell=paper.locator('td').nth(3);
+ await lastCell.click();await page.keyboard.press('End');
+ await page.keyboard.insertText(' m');
+ assert.equal((await lastCell.innerText()).trim(),'574 m');
+ await paper.getByText('Ende März',{exact:true}).last().click();
+ await page.keyboard.press('End');await page.keyboard.insertText(' · geprüft');
+ const checkPaper=async()=>{
+  assert.equal((await paper.innerText()).replace(/\s+/gu,' ').trim(),
+   'Grüße aus Österreich Höhe über dem Meer Ort Meter Innsbruck 574 m Ende März · geprüft');
+  assert.equal(await paper.locator('td').count(),4);
+  assert.equal((await lastCell.innerText()).trim(),'574 m');
+  assert.equal(await paper.locator('img').count(),1);
+  await paper.locator('img').evaluate(img=>img.decode());
+ };
+ await checkPaper();
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await page.reload();await page.locator('.file-open').first().click();await checkPaper();
+ await click('Datei');
+ await save(/^Word-Datei/,'writer-output.docx');
+ await save(/^LibreOffice-Datei/,'writer-output.odt');
+ await save(/^PDF-Datei/,'writer-output.pdf');
+ for(const ext of ['docx','odt']){
+  await open('writer-output.'+ext);
+  await checkPaper();
+ }
+ console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
  phase='Writer';
  await start('Writer');
  const editor=page.locator('article.paper[contenteditable]').first();
