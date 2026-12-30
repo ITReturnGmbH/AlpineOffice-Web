@@ -1,0 +1,384 @@
+# Funktionsmatrix 0.3.0
+
+Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus dem 0.2.13-Build und die getrennten Labore. Vorhanden bedeutet im Code gefunden, noch ohne vollständige Abnahme. Getestet gilt nur im jeweils angegebenen Umfang. Offen bedeutet fehlender Nachweis, auch bei möglichen Teilimplementierungen. Aufwand und Risiko sind relative Schätzungen (K klein, M mittel, H hoch). P0 sperrt die Freigabe, P1 gehört zum Zielumfang, P2 ist für spätere Versionen geplant. Die Muss-Kriterien im [Plan](STATUS.md) haben Vorrang.
+
+|Bereich|Funktion|Stand|Ziel|Priorität|Aufwand|Risiko|Abhängigkeit und betroffene Daten|
+|---|---|---|---|---|---|---|---|
+|Suite|Eine gemeinsame Web-App mit sechs Modulen|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Einheitliche Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Einheitliches professionelles Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Unterstützung für Maus und Tastatur|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Unterstützung für Touchscreens|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Responsive Benutzeroberfläche|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Heller und dunkler Darstellungsmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Möglichst lokale Dokumentbearbeitung|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Kein verpflichtender Cloud-Dienst|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Wiederherstellung nach Abstürzen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Offline-Funktionalität, soweit technisch möglich|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Zuverlässige Verarbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Design|Einheitliches Menüband mit Registerkarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Werkzeuggruppen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Gleiche Farben|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Gleiche Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Symbole|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Gleiche Schaltflächen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Abstände|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Seitenleisten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Dialogfenster|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Datei-Menüs|Vorhanden, Teilumfang|0.3.0|P0|H|H|Menüband, alle Module|
+|Design|Einheitliche Speicherfunktionen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Menüband, alle Module|
+|Design|Gleiche Navigation zwischen den Modulen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Statusleisten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Zoomsteuerung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Benachrichtigungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Einstellungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Responsives Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Hell- und Dunkelmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Komponenten|Gemeinsame Farbdefinitionen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Einheitliche Designvariablen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Wiederverwendbare Schaltflächen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Wiederverwendbare Werkzeugleisten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Gemeinsame Dialogkomponenten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Einheitliche Icons|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Gemeinsame Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Komponenten|Einheitliche Dateidialoge|Vorhanden, Teilumfang|0.3.0|P0|H|H|Gemeinsame Oberfläche|
+|Komponenten|Gemeinsame Statusanzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
+|Writer|Dauerhaft sichtbaren Textcursor|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Direkte Texteingabe im Dokument|In Entwicklung, nativer Cursor offen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Cursorbewegung mit Maus|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Cursorbewegung mit Tastatur|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Textmarkierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Markieren über mehrere Absätze|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rücktaste|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Entfernen|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kopieren|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Ausschneiden|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Einfügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rückgängig|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Wiederholen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Eingabe von Umlauten|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bearbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Mehrseitige Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Touchscreen-Eingabe|In Entwicklung, nativer Cursor offen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Zuverlässige Bildschirmtastatur-Unterstützung|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Schriftgrößen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Fett|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kursiv|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Unterstrichen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Schriftfarben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Texthervorhebungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Absatzformatierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Textausrichtung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Zeilenabstände|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Einzüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Aufzählungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Nummerierungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Formatvorlagen|Vorhanden, Teilumfang|Später|P2|H|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Überschriften|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Seitenumbrüche|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kopfzeilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Fußzeilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellenzellen bearbeiten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellenzeilen und Spalten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bilder einfügen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bilder verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bilder skalieren|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bildpositionierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Textumbruch um Bilder|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bildbeschriftungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Formen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Hyperlinks|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Inhaltsverzeichnisse|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rechtschreibprüfung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Suchen und Ersetzen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kommentare|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Änderungsverfolgung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Dokumentvergleich|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Druckvorschau|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Seitenlayout|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Papierformate|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|DOCX-Import|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|DOCX-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|ODT-Import|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|ODT-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|PDF-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Calc|Große bearbeitbare Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mehrere Tabellenblätter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter erstellen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter löschen|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter umbenennen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter verschieben|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen löschen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Spalten einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Spalten löschen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen und Spalten ausblenden|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilenhöhen ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Spaltenbreiten ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellbereiche markieren|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen kopieren|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen ausschneiden|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rückgängig und Wiederholen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Suchen und Ersetzen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Formelleiste|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SUMME / SUM|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MITTELWERT / AVERAGE|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|WENN / IF|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|UND / AND|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODER / OR|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ZÄHLENWENN / COUNTIF|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SUMMEWENN / SUMIF|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SVERWEIS / VLOOKUP|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XVERWEIS / XLOOKUP|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|INDEX|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|VERGLEICH / MATCH|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datumsfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Textfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mathematische Funktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Statistische Funktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Relative Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Absolute Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Gemischte Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellbereiche|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Bezüge zwischen Tabellenblättern|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Automatische Neuberechnung|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Abhängigkeiten zwischen Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftarten|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftgrößen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Fett, Kursiv und Unterstrichen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Schriftfarben|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellhintergründe|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rahmen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zahlenformate|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Währungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Prozentwerte|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datumsformate|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Dezimalstellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Textausrichtung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Textumbruch|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen verbinden|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Bedingte Formatierung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Sortieren|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Filtern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenformatierung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datenvalidierung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Dropdown-Listen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Doppelte Werte erkennen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datenbereiche verwalten|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Import strukturierter Daten|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Diagramme|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Diagrammbearbeitung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Verschiedene Diagrammtypen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Pivot-Tabellen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Benannte Bereiche|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Größere Datenmengen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Leistungsfähige Tabellenberechnung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX öffnen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX bearbeiten|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX wieder speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|CSV importieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|CSV exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS importieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS exportieren|Getestet im Calc-Labor|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mehrere Tabellenblätter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellformatierungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zahlenformate|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Diagramme|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Verknüpfungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Slides|Neue Präsentationen erstellen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bestehende Präsentationen öffnen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien hinzufügen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien löschen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien duplizieren|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien verschieben|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien sortieren|Vorhanden, natives Projekt|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Texte frei positionieren|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Schriftformatierung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder einfügen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder skalieren|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder verschieben|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Formen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Folienhintergründe|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Designs|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Vorlagen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Folienlayouts|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folienmaster|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Übergänge|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Animationen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Präsentationsmodus|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Vollbilddarstellung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX exportieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PDF exportieren|Offen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|PDF|PDF öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDF anzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDF-Text bearbeiten|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Bilder bearbeiten|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Objekte bearbeiten|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Seiten hinzufügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Seiten entfernen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Seiten verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Seiten drehen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDFs zusammenführen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDFs teilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Kommentare|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Markierungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Formulare erstellen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Formulare ausfüllen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|OCR-Texterkennung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDF-Konvertierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|PDF/A-Unterstützung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Digitale Signaturen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Sichere Schwärzung|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|Notes|Notizbücher|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Einzelne Notizen|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Ordner|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Kategorien|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Textformatierung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Bilder|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Aufgabenlisten|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Kontrollkästchen|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Suchfunktion|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Schlagwörter|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Notizen sortieren|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Lokale Datenspeicherung|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Automatische Sicherungen|Offen|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Wiederherstellung|Offen|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Exportmöglichkeiten|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Smartphone- und Tablet-Unterstützung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Draw|Linien|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Rechtecke|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Kreise|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Freie Formen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Textobjekte|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Farben|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Farbverläufe|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Füllungen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Linienarten|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Objekte auswählen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Objekte verschieben|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Objekte skalieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Objekte drehen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Gruppieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Gruppierung aufheben|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Ausrichten|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Verteilen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Ebenen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Vordergrund und Hintergrund|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Raster|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Hilfslinien|Vorhanden, SVG nur Export|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Einrasten|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Rückgängig|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Wiederholen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|SVG-Import und -Export|Vorhanden, SVG nur Export|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
+|Draw|PNG-Export|Offen|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
+|Draw|PDF-Export|Offen|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
+|Dateien|Neues Dokument|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Dateien|Speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Speichern unter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Importieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Drucken|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Dateien|Zuletzt verwendete Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Dateien|Lokale Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Automatische Wiederherstellung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Drag-and-drop|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Dateien|Dateityperkennung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
+|Sicherung|Manuelle Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Optionale automatische Sicherungen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Neuladen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Portable Sicherungsdateien|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Integritätskontrollen|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Schutz vor beschädigten Backups|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Hinweise auf Browser-Speichergrenzen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Öffnen größerer Dokumente|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehler bei langen Textdokumenten|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Unzuverlässige native Texteingabe|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Einschränkungen beim Textcursor|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehler bei komplexen Formatierungen|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Export|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme bei der Wiederherstellung|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Instabile Browser-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Leistung|Ladezeiten|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Startzeit der LibreOffice-Engine|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Speicherverbrauch|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Verarbeitung größerer Dokumente|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Seitenrendering|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Tabellenberechnung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Folienbearbeitung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Touchbedienung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Offline-Betrieb|Offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
+|Sicherheit|Verwendete Open-Source-Lizenzen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Erforderliche Lizenztexte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Abhängigkeiten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Bekannte Sicherheitsprobleme|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Verarbeitung fremder Office-Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|ZIP-Archive|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Komprimierte Dateiinhalte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Makros|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Aktive Dokumentinhalte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Externe Links|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Externe Ressourcen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|HTML-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Script-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Schutz lokaler Nutzerdaten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Browser-Berechtigungen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Sicherheitsheader|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Zugriff auf lokale Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Geräte|Windows mit Chrome oder Edge|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|macOS mit Safari oder Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|Linux mit einem aktuellen Browser|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|Android mit Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|iPhone mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|iPad mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|QA|Unit-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Integrationstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Browser-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Import-/Export-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Dateikompatibilitätstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Tests zum Erhalt von Dokumentinhalten|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Sicherheitsprüfungen|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Performance-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Responsive-Design-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Offline-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Wiederherstellungstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Barrierefreiheitstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
