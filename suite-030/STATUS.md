@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Draw und lange Stiftbewegungen
+
+Ab 5.000 Messpunkten überschrieb Draw beim Weiterzeichnen bisher den zweiten Punkt des Stiftpfads. Die Korrektur reduziert bei Bedarf die Zahl der Zwischenpunkte. Ein Test über 25.000 Punkte prüfte Reihenfolge, Anfangsrichtung und Endpunkt. Dabei können Details eines sehr langen Strichs vereinfacht werden. Die lokale Suite bestand alle 60 Node-Tests.
+
+Chromium prüfte die gestrichelte Kontur eines gefüllten Rechtecks, Rücknahme, Wiederholen, erneutes Öffnen und einen gepunkteten Stiftstrich. Die SVG-Struktur, die Pixel des PNG und das mit Poppler gerenderte PDF bestätigen Füllung und Strichlücken. Eine nachträgliche Objektbearbeitung ist noch offen.
+
+Der [GitHub-Test mit den beiden Schwärzungsverfahren](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837792314) war erfolgreich.
+
 ### Markdown und lange Notizen
 
 Notes speichert die [neuen Formatierungen](README.md#notizen) im bisherigen Textfeld. Bei 2.500 Zeilen überschritten sowohl das direkte Befüllen als auch der Tastatureingabetest die Testfrist. Große mehrzeilige Einfügungen ab 8.192 Zeichen nutzen jetzt eine eigene Ersetzung im markierten Bereich. Das simulierte Einfügeereignis mit CRLF dauerte in Chromium lokal unter einer Sekunde. Eingabe über andere Wege und die echte mobile Zwischenablage sind damit nicht geprüft.

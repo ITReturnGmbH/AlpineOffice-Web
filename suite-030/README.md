@@ -31,6 +31,7 @@ python3 formats.py generate
 node qa.mjs
 python3 formats.py verify
 node offline.mjs
+node redaction.mjs
 node concurrent.mjs
 node writer-keys.mjs
 node accessibility.mjs
@@ -76,6 +77,10 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 - Die Wiederherstellung überspringt unlesbare Einträge und zeigt deren Anzahl an. Sie öffnet geprüfte Projekte als Kopie. Sie prüft Struktur und Zuordnung zum Projekt. Neue Stände enthalten eine CRC-32-Prüfsumme für Zeitpunkt und Projektdaten. Ältere Stände sind als „Altbestand ohne Prüfsumme“ gekennzeichnet. Die Prüfsumme dient der Erkennung versehentlicher Beschädigung. Gegen absichtliche Änderungen bietet sie keinen Schutz. Die Löschfunktion entfernt alle manuellen und automatischen Wiederherstellungspunkte einschließlich unlesbarer Einträge.
 - Notizen lassen sich über Titel, Inhalt und Abschnitt suchen. Die Wiederherstellung öffnet einen neuen Projektstand. Zeichnungen können auch als transparentes PNG gespeichert werden.
 - Importe mit externen Beziehungen oder bekannten aktiven Inhalten werden für XLSX, ODS und PPTX abgelehnt. Keine vertraulichen Originale oder nicht vertrauenswürdigen Archive verwenden. Siehe [Status](STATUS.md).
+
+## Zeichnen
+
+Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fünf Füllfarben zur Verfügung. Ohne Auswahl bleiben Formen transparent. Die Einstellungen wirken auf neue Objekte. SVG bleibt eine Vektorausgabe, PNG und PDF enthalten Rasterbilder. Bei langen Stiftbewegungen wird die Zahl der Zwischenpunkte zugunsten des gesamten Strichverlaufs reduziert. Beim Öffnen in 0.2.13 sind Füllung und Linienart nicht sichtbar.
 
 ## Notizen
 

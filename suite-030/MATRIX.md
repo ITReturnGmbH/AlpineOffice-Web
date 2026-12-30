@@ -285,8 +285,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Textobjekte|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farben|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farbverläufe|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Füllungen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
-|Draw|Linienarten|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Füllungen|Fünf Farben für neue Rechtecke und Ellipsen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Linienarten|Durchgezogen, gestrichelt und gepunktet|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Objekte auswählen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Objekte verschieben|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Objekte skalieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
@@ -300,8 +300,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Raster|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Hilfslinien|Vorhanden, SVG nur Export|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Einrasten|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Rückgängig|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
-|Draw|Wiederholen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Rückgängig|Gefülltes Rechteck entfernt|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Wiederholen|Rechteck mit Gestaltung wiederhergestellt|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|SVG-Import und -Export|Vorhanden, SVG nur Export|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Draw|PNG-Export|1800 × 1200 mit Rechteck geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Draw|PDF-Export|Rasterbild in Chromium und Poppler geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|

@@ -513,6 +513,17 @@ elif argv[1]=='verify':
     from PIL import ImageChops
     bounds=ImageChops.difference(drawing,Image.new('RGB',drawing.size,'white')).getbbox()
     assert bounds and all(abs(2*x-y)<6 for x,y in zip(bounds,png.getbbox())),(bounds,png.getbbox())
+    vector=ElementTree.parse(root/'drawing.svg').getroot()
+    rect,=vector.findall('{*}rect')
+    assert rect.get('fill')=='#fef3c7' and rect.get('stroke-dasharray')=='12 8'
+    x,y,w,h=[int(rect.get(key)) for key in ('x','y','width','height')]
+    for raster,scale in [(drawing,1),(png,2)]:
+        center=raster.getpixel(((x+w//2)*scale,(y+h//2)*scale))
+        assert all(abs(a-b)<=3 for a,b in zip(center,(254,243,199))),center
+        # The top edge includes both blue ink and gaps.
+        values=[raster.getpixel((i*scale,(y+1)*scale))[0] for i in range(x+4,x+w-4)]
+        assert min(values)<65 and max(values)>225,(min(values),max(values))
+    print('PASS SVG geometry, dashed stroke and fill in PNG and rendered PDF')
     print('PASS PDF slide text, order, hidden notes, background and drawing bounds')
     print('PASS XLSX formulas, slide geometry, media, notes, PNG')
 else:
