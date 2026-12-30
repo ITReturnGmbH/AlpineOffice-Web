@@ -4,6 +4,16 @@
 
 ## Aktueller Prüfstand
 
+### Bedienbarkeit und Barrierefreiheit
+
+Der erste Chromium-Lauf bei 1366 × 900 Pixeln meldete unter anderem 29 zu kleine Ziele im Writer-Startmenüband und ein Kontrastverhältnis von 2,81 zu 1 für Speichern im dunklen Modus in fünf Modulen. Das Startmenüband bleibt auf dem Desktop größer und lässt sich horizontal scrollen. Die Werkzeugnamen umfassen die Kurzbeschriftungen. Die Zoomangabe gehört zum zugänglichen Namen. Der scrollbare Dokumentbereich ist per Tab erreichbar.
+
+Nach den Änderungen meldete axe-core für die Startseite und die sechs Startansichten in beiden Farbschemata keine eindeutigen Verstöße. Für Kontraste, ARIA-Attribute und Beschriftungen enthält das Protokoll manuelle Prüfpunkte. Screenreader, Dialoge, Mobilgeräte und weitere Ansichten bleiben offen. Die Tastaturnavigation durch die Register bestand erneut bei 390 Pixel Breite.
+
+### Rückkehr und Abhängigkeiten
+
+Der [Integrationslauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52824029098) bestand für `e48d598`. Auch lokal blieben alle zwölf synthetischen Projekte und Sicherungen nach der Rückkehr zur offline verfügbaren 0.2.13-Vergleichsversion unverändert. Die [Quellenprüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52823466562) bestätigt die Zuordnungen in core-fonts.json.
+
 ### PDF-Signaturen und Paketprüfung
 
 Die synthetischen Signaturtests bestanden lokal mit Einzel- und Mehrfachsignaturen. OpenSSL bestätigte beide Revisionen getrennt. Die vorherigen Bytes und beide Zertifikatsfelder blieben erhalten. Die lokale Prüfung erkannte die geänderte Testdatei. Chromium las die ergänzten Lizenzhinweise bei abgeschaltetem Netzwerk. Die drei lokalen Aufrufe von npm audit in libreoffice-lab, office-modules-lab und suite-030/pdf-deps meldeten jeweils null bekannte Schwachstellen. Dieser Befund ist eine Momentaufnahme für die geprüften Abhängigkeitsstände.

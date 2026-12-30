@@ -15,7 +15,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Kein verpflichtender Cloud-Dienst|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
-|Suite|Wiederherstellung nach Abstürzen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Wiederherstellung nach Abstürzen|Notes nach Prozessabsturz und Writer nach Worker-Abbruch geprüft|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, WASM separat|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
@@ -40,7 +40,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Design|Einheitliche Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Einstellungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Responsives Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
-|Design|Hell- und Dunkelmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Hell- und Dunkelmodus|Startansichten in Chromium geprüft, weitere Ansichten offen|0.3.0|P1|M|M|Menüband, alle Module|
 |Komponenten|Gemeinsame Farbdefinitionen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
 |Komponenten|Einheitliche Designvariablen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
 |Komponenten|Wiederverwendbare Schaltflächen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
@@ -339,35 +339,35 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Writer 62ce704 und Suite 188f5f7 bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Instabile Browser-Tests|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Leistung|Ladezeiten|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Startzeit der LibreOffice-Engine|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Startzeit der LibreOffice-Engine|Drei Kaltstarts in CI geprüft, reale Geräte offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Speicherverbrauch|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Verarbeitung größerer Dokumente|Writer-Labor mit 1.200 Absätzen über 50 Seiten geprüft, weitere Module offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Seitenrendering|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Seitenrendering|Writer-Seite 50 und Zoom bei 75 Prozent geprüft, Lastmessung offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Tabellenberechnung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Offline-Betrieb|Notes und PDF aus Slides geprüft, Erststart der Engine offen|0.3.0|P0|H|H|Cache, Speicher und Browser|
-|Sicherheit|Verwendete Open-Source-Lizenzen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Erforderliche Lizenztexte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Abhängigkeiten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Bekannte Sicherheitsprobleme|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Verarbeitung fremder Office-Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|ZIP-Archive|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Komprimierte Dateiinhalte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Makros|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Aktive Dokumentinhalte|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Externe Links|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Externe Ressourcen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|Alle 137 Schriftdateien zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Abhängigkeiten|Drei Lockfiles geprüft, vorgefertigte Bündel offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Bekannte Sicherheitsprobleme|npm audit ohne Treffer in drei Paketständen, weitere Komponenten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Verarbeitung fremder Office-Dateien|Formatprüfungen mit synthetischen Beispielen, reale Fremddateien offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|ZIP-Archive|Verzeichnis, Pfade, 2.000 Einträge und CRC geprüft, weitere Varianten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Komprimierte Dateiinhalte|Grenzen vor und bei der Dekomprimierung getestet, große Fremddateien offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Makros|Erkannte Makrodateien beim Import abgewiesen, Varianten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Aktive Dokumentinhalte|Tests für Office-Beziehungen und DTD, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Externe Links|Externe Office-Beziehungen abgewiesen, weitere Importe offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Externe Ressourcen|Offline-Tests und Importfilter vorhanden, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|HTML-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Script-Injection|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Schutz lokaler Nutzerdaten|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Schutz lokaler Nutzerdaten|Konfliktkopie, Wiederherstellung und Rückkehr geprüft, Geräteabnahme offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Browser-Berechtigungen|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Sicherheitsheader|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Sicherheitsheader|COOP und COEP lokal geprüft, Produktivheader wegen HTTP 403 offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Zugriff auf lokale Dateien|Offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Geräte|Windows mit Chrome oder Edge|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|macOS mit Safari oder Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
-|Geräte|Linux mit einem aktuellen Browser|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
+|Geräte|Linux mit einem aktuellen Browser|Chromium, Firefox und WebKit automatisiert, reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|Android mit Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|iPhone mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|iPad mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
@@ -378,8 +378,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |QA|Dateikompatibilitätstests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Tests zum Erhalt von Dokumentinhalten|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Sicherheitsprüfungen|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Performance-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Performance-Tests|Drei Writer-Kaltstarts und große Textprobe, reale Last offen|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Responsive-Design-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Offline-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Wiederherstellungstests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Barrierefreiheitstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Barrierefreiheitstests|14 Startansichten mit axe-core sowie Menüband per Tastatur geprüft, manuelle Abnahme offen|0.3.0|P0|H|H|CI und Testdateien|

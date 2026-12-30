@@ -140,3 +140,16 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
   .sheet .print-value {white-space:pre-wrap}
 }
 .slide :is(input,textarea)::placeholder {color:currentColor;opacity:1}
+.workspace .work-title button.primary.alp-work-save {color:white;background:#1263b5}
+.suite-writer .writer-toolbar [data-glyph]::before {content:attr(data-glyph)}
+.suite-writer .work-body:focus-visible {outline:3px solid var(--office-focus);outline-offset:-3px}
+@media (min-width:900px) {
+  .suite.suite-writer .writer-toolbar[data-writer-tab="Start"] {--alp-ribbon-scale:1.05!important}
+  .suite.suite-writer .writer-toolbar[data-writer-tab="Start"] .writer-group-footer {
+    min-height:24px;
+  }
+  .suite.suite-writer .writer-toolbar[data-writer-tab="Start"] :is(.writer-group-launcher,.writer-ribbon-display,.writer-command) {
+    min-inline-size:24px!important;
+    min-block-size:24px!important;
+  }
+}

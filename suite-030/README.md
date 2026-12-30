@@ -31,9 +31,12 @@ python3 formats.py verify
 node offline.mjs
 node concurrent.mjs
 node writer-keys.mjs
+node accessibility.mjs
 ```
 
-Die beiden letzten Befehle verwenden ein isoliertes Chromium-Profil. Der erste prüft die parallele Bearbeitung desselben Writer-Projekts, der zweite die Zwischenablage, die Auswahl über Absätze und die Rückkehr zum gespeicherten Stand nach 160 weiteren Zeilen.
+`node concurrent.mjs` prüft die parallele Bearbeitung desselben Writer-Projekts, `node writer-keys.mjs` die Zwischenablage, die Auswahl über Absätze und die Rückkehr zum gespeicherten Stand nach 160 weiteren Zeilen.
+
+`node accessibility.mjs` prüft in Chromium die Startseite und die Startansichten der sechs Module auf hellem und dunklem Hintergrund. Der Test verwendet axe-core 4.14.1 mit den Regelgruppen WCAG 2.0 bis 2.2 auf Stufe A und AA bei 1366 × 900 Pixeln. Das Prüfwerkzeug wird nur im temporären Testprofil geladen. Eindeutige Verstöße lassen den Lauf scheitern. Die manuell zu prüfenden Befunde stehen in `results/accessibility.json` unter `incomplete`. Der Bericht enthält Ausschnitte der Testoberfläche. Nur mit synthetischen Testdaten ausführen.
 
 Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Oberfläche nutzt die mitgelieferten lokalen Bibliotheken SheetJS, JSZip und PptxGenJS. `build.py` ergänzt den kompilierten 0.2.13-Code an eindeutigen Stellen und bricht bei geänderten Ankern ab. Der Quellstand der ursprünglichen App liegt nur als versioniertes Build-Archiv mit Anpassungsskripten vor.
 

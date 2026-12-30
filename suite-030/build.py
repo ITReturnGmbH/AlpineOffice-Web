@@ -111,10 +111,15 @@ patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
 patch('e(`nav`,{class:`ribbon-tabs`,"aria-label":h(`Menüband`)})', 'e(`div`,{class:`ribbon-tabs`,role:"toolbar","aria-label":h(`Menüband`)})')
+patch('class:`flag`,"aria-label":`Österreich`','class:`flag`,role:"img","aria-label":`Österreich`')
+patch('class:`work-body`},d.body','class:`work-body`,tabindex:y?0:-1},d.body')
+patch('y&&e==="Einfügen"&&alpCompactInsert()', 'y&&e==="Einfügen"&&alpCompactInsert(),y&&e==="Start"&&writerLabels(o)')
+patch('if(alpZoomLabel)alpZoomLabel.textContent=percent+" %";','if(alpZoomLabel){alpZoomLabel.textContent=percent+" %";alpZoomLabel.setAttribute("aria-label",alpZoomLabel.title+" "+alpZoomLabel.textContent)}')
+patch('alpZoomLabel.className="alp-zoom-percent";','alpZoomLabel.className="alp-zoom-percent";alpZoomLabel.setAttribute("aria-label",alpZoomLabel.title+" "+alpZoomLabel.textContent);')
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
 patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color),o.style.backgroundColor=t.color)')
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
-code='import {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

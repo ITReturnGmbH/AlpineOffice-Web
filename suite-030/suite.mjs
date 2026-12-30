@@ -357,3 +357,21 @@ export function present030(ctx,pages,start,translate){
  };
  go(index);sync();stage.focus();
 }
+
+// Decorative letter samples are not command names. Keep the visible shortcut
+// or caption in the spoken name where it differs from the longer command.
+export function writerLabels(bar){
+ for(const glyph of bar.querySelectorAll('.start-icon,.writer-heading-sample,.command-icon,.writer-color-glyph')){
+  const text=glyph.firstChild;
+  if(text?.nodeType===Node.TEXT_NODE&&text.data.trim()){
+   glyph.dataset.glyph=text.data;
+   text.remove();
+  }
+ }
+ for(const button of bar.querySelectorAll('.writer-output-tile,.writer-heading-card,.writer-color-control,.start-style-card')){
+  const label=button.title;
+  const caption=(button.querySelector('.writer-heading-caption,.writer-color-label,.start-tool-label')??button).textContent.trim();
+  if(label&&caption&&!label.toLowerCase().includes(caption.toLowerCase()))
+   button.setAttribute('aria-label',caption+' – '+label);
+ }
+}
