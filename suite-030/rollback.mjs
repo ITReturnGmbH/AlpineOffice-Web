@@ -1,4 +1,4 @@
-// Disposable origin. Only use fresh browser profiles and synthetic notes.
+// Disposable origin. Only use fresh browser profiles and synthetic documents.
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import {createReadStream} from 'node:fs';
@@ -48,7 +48,29 @@ try{
   assert.equal(current,expected);
   await page.getByText('Vorschau '+expected,{exact:true}).waitFor({timeout:20000});
  }
- async function note(title){
+ const kinds=['calc','draw','notes','pdf','slides','writer'];
+ async function createSet(title){
+  for(const name of ['Writer','Calc','Slides','Draw','PDF']){
+   await page.getByRole('button',{name:new RegExp('^Alpine'+name)}).first().click();
+   await page.locator('.toolbar').waitFor({timeout:20000});
+   if(name==='Writer'){
+    const paper=page.locator('article.paper[contenteditable]').first();
+    await paper.click();await page.keyboard.insertText('Writer '+title);
+   }else if(name==='Calc'){
+    const cell=page.getByLabel('A1',{exact:true}).first();
+    await cell.fill('42');await cell.press('Tab');
+   }else if(name==='Slides'){
+    await page.getByLabel('Folientitel',{exact:true}).first().fill('Slides '+title);
+   }else if(name==='Draw'){
+    await page.getByRole('button',{name:'Rechteck',exact:true}).first().click();
+    const box=await page.locator('svg.drawing').boundingBox();
+    await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();
+    await page.mouse.move(box.x+150,box.y+130);await page.mouse.up();
+   }
+   if(name!=='PDF')await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor({timeout:15000});
+   console.log('Created',title,name);
+   await page.reload();
+  }
   await page.getByRole('button',{name:/^AlpineNotes/}).first().click();
   await page.getByLabel('Seitentitel',{exact:true}).fill(title);
   await page.getByLabel('Inhalt',{exact:true}).fill('Prüfung '+title+' äöü');
@@ -65,7 +87,7 @@ try{
     req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
    });
    db.close();
-   return docs.filter(d=>d.kind==='notes').map(d=>({id:d.id,pages:d.data.pages}));
+   return docs.map(({id,kind,title,data})=>({id,kind,title,data}));
   });
  }
  async function switchBuild(dir){
@@ -84,16 +106,18 @@ try{
   await checkVersion(await version(dir));
  }
  await checkVersion('0.2.13');
- await note('Altbestand');
+ await createSet('Altbestand');
  const old=await records();
- assert.ok(old.some(d=>d.pages.some(p=>p.text==='Prüfung Altbestand äöü')));
+ assert.deepEqual(old.map(d=>d.kind).sort(),kinds);
+ assert.ok(old.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Altbestand äöü')));
  await switchBuild(preview);
  assert.deepEqual(await records(),old);
- console.log('PASS upgrade from 0.2.13 keeps existing note');
- await note('Alpha');
+ console.log('PASS upgrade from 0.2.13 keeps all six documents');
+ await createSet('Alpha');
  const both=await records();
- assert.equal(both.length,old.length+1);
- assert.ok(both.some(d=>d.pages.some(p=>p.text==='Prüfung Alpha äöü')));
+ assert.equal(both.length,old.length+kinds.length);
+ assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
+ assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
  await switchBuild(previous);
  assert.deepEqual(await records(),both);
  await ctx.setOffline(true);
@@ -101,7 +125,7 @@ try{
  await checkVersion('0.2.13');
  assert.deepEqual(await records(),both);
  assert.deepEqual(errors,[]);
- console.log('PASS 0.2.13 restored and available offline, both note IDs and pages unchanged');
+ console.log('PASS 0.2.13 restored and available offline, all twelve document IDs and data unchanged');
 }finally{
  await browser?.close();
  server.closeAllConnections();
