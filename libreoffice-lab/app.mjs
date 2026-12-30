@@ -70,14 +70,15 @@ nativeLiteral.onclick=()=>task(async()=>{
 // unless the exported native package contains the exact expected text and objects.
 const anchoredBar=document.createElement('div');
 anchoredBar.className='backup-tools';
-anchoredBar.innerHTML='<h2>Text gezielt einfügen (Vorschau)</h2><label for="insert-anchor">Eindeutiges Wort suchen</label><input id="insert-anchor" maxlength="200" autocomplete="off"><label for="insert-value">Text nach dem Wort einfügen</label><input id="insert-value" maxlength="500" autocomplete="off"><button id="insert-after" disabled>Text nativ einfügen</button><p class="note">Nur einzeiliger Text direkt nach einem eindeutig vorhandenen Wort. Noch kein frei beweglicher Textcursor.</p>';
+anchoredBar.innerHTML='<h2>Text gezielt einfügen (Vorschau)</h2><label for="insert-anchor">Eindeutigen Text suchen</label><input id="insert-anchor" maxlength="200" autocomplete="off"><label for="insert-side">Einfügeposition</label><select id="insert-side"><option value="after">Nach dem Suchtext</option><option value="before">Vor dem Suchtext</option></select><label for="insert-value">Einzufügender Text</label><input id="insert-value" maxlength="500" autocomplete="off"><button id="insert-after" disabled>Text nativ einfügen</button><p class="note">Nur einzeiliger Text vor oder nach einer eindeutig vorhandenen Textstelle. Noch kein frei beweglicher Textcursor.</p>';
 $('replace').after(anchoredBar);
 $('insert-after').onclick=()=>task(async()=>{
  const anchor=$('insert-anchor').value,addition=$('insert-value').value;
  if(!anchor||!addition||/[\r\n\t]/.test(anchor+addition))throw Error('Eindeutiges Wort und einzeiligen Text eingeben.');
  const before=await extract(state.bytes);
  if(count(before,anchor)!==1)throw Error('Das Suchwort muss im Dokument genau einmal vorkommen.');
- await nativeMutation(anchor,anchor+addition,'alpineReplaceFirst',[anchor,anchor+addition,[...before.slice(0,before.indexOf(anchor))].length]);
+ const replacement=$('insert-side').value==='before'?addition+anchor:anchor+addition;
+ await nativeMutation(anchor,replacement,'alpineReplaceFirst',[anchor,replacement,[...before.slice(0,before.indexOf(anchor))].length]);
  status('Native Texteinfügung verifiziert.');
 });
 // Direct double-click editing uses the engine's exact selection in document coordinates.
@@ -220,7 +221,7 @@ const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
  imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
  nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
- $('insert-anchor').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
+ $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
  $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy;
  $('undo').disabled=state.busy||!undoStack.length;$('redo').disabled=state.busy||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
