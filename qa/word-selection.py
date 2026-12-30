@@ -39,37 +39,52 @@ try{
   await (await download).saveAs(folder+'/'+name+'.docx');
   await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
  }
- await field.fill('Probe');
+ const wrapped=process.argv[3]==='wrapped',word='Donaudampfschifffahrt';
+ await field.fill(wrapped?' '+word+' '+word:'Probe');
  await press('Control+Enter',/^Native Cursor/);
  await save('before');
- await press('ArrowLeft',/^Einfügemarke/);
- await press('Shift+ArrowRight',/^Textauswahl/);
- assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „e“');
- const bounds=async()=>{
-  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-  const rect=await canvas.boundingBox(),mark=await page.locator('#selection-boxes span').boundingBox();
-  const caret=await page.locator('#caret-marker').boundingBox();
-  assert.ok(mark&&mark.width>1&&Math.abs(mark.x+mark.width-caret.x)<2);
-  assert.ok(Math.abs(mark.y-caret.y)<2);
-  const x=(mark.x-rect.x)/rect.width,y=(mark.y-rect.y)/rect.height;
-  const w=mark.width/rect.width,h=mark.height/rect.height;
-  const ink=await canvas.evaluate((el,[x,y,w,h])=>{
-   const pixels=el.getContext('2d').getImageData(x*el.width,y*el.height,w*el.width,h*el.height);
-   return pixels.data.some((value,i)=>i%4===0&&value<120);
-  },[x,y,w,h]);
-  assert.ok(ink,'No visible glyph under the native selection');
-  return [x,y,w,h];
- };
- const original=await bounds();
- for(const width of [650,1280]){
-  await page.setViewportSize({width,height:720});
-  const resized=await bounds();
-  assert.ok(resized.every((value,i)=>Math.abs(value-original[i])<.001));
+ if(wrapped){
+  await press('Control+Shift+ArrowLeft',/^Textauswahl/);
+  await press('Control+Shift+ArrowLeft',/^Textauswahl/);
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+word+' '+word+'“');
+  const boxes=await page.locator('#selection-boxes span').evaluateAll(nodes=>nodes.map(node=>{
+   const {x,y,width,height}=node.getBoundingClientRect();
+   return {x,y,width,height};
+  }).sort((a,b)=>a.y-b.y));
+  assert.equal(boxes.length,2);
+  assert.ok(boxes[1].y>=boxes[0].y+boxes[0].height-1);
+  assert.ok(boxes[0].x>boxes[1].x&&boxes.every(box=>box.width>10&&box.height>5));
+  await field.fill('Schiff');
+ }else{
+  await press('ArrowLeft',/^Einfügemarke/);
+  await press('Shift+ArrowRight',/^Textauswahl/);
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „e“');
+  const bounds=async()=>{
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+   const rect=await canvas.boundingBox(),mark=await page.locator('#selection-boxes span').boundingBox();
+   const caret=await page.locator('#caret-marker').boundingBox();
+   assert.ok(mark&&mark.width>1&&Math.abs(mark.x+mark.width-caret.x)<2);
+   assert.ok(Math.abs(mark.y-caret.y)<2);
+   const x=(mark.x-rect.x)/rect.width,y=(mark.y-rect.y)/rect.height;
+   const w=mark.width/rect.width,h=mark.height/rect.height;
+   const ink=await canvas.evaluate((el,[x,y,w,h])=>{
+    const pixels=el.getContext('2d').getImageData(x*el.width,y*el.height,w*el.width,h*el.height);
+    return pixels.data.some((value,i)=>i%4===0&&value<120);
+   },[x,y,w,h]);
+   assert.ok(ink,'No visible glyph under the native selection');
+   return [x,y,w,h];
+  };
+  const original=await bounds();
+  for(const width of [650,1280]){
+   await page.setViewportSize({width,height:720});
+   const resized=await bounds();
+   assert.ok(resized.every((value,i)=>Math.abs(value-original[i])<.001));
+  }
+  await field.fill('ö\nü');
+  await press('Control+Enter',/^Fehler:/);
+  assert.equal(await field.inputValue(),'ö\nü');
+  await field.fill('en');
  }
- await field.fill('ö\nü');
- await press('Control+Enter',/^Fehler:/);
- assert.equal(await field.inputValue(),'ö\nü');
- await field.fill('en');
  await press('Control+Enter',/^Auswahl ersetzt/);
  await save('after');
  await press('Control+z',/^Dokumentstand/);
@@ -78,7 +93,9 @@ try{
  await save('redo');
 }finally{await browser.close();}
 """
-def check(in_table):
+
+
+def check(in_table, wrapped=False):
     with TemporaryDirectory(prefix='writer-selection-') as name:
         target = Path(name)
         doc = Document()
@@ -92,9 +109,10 @@ def check(in_table):
         if in_table:
             doc.add_paragraph('Unverändert')
         doc.save(target/'original.docx')
-        subprocess.run(['node', '--input-type=module', '-', target], input=test, text=True,
+        subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single'], input=test, text=True,
                        cwd=repo/'libreoffice-lab', timeout=480, check=True)
-        for key, word in [('before', 'Probe'), ('after', 'Proben')]:
+        expected = (' Donaudampfschifffahrt Donaudampfschifffahrt', ' Schiff') if wrapped else ('Probe', 'Proben')
+        for key, word in zip(('before', 'after'), expected):
             copy = Document(target/(key+'.docx'))
             assert len(copy.tables) == 1
             rows = [[cell.text for cell in row.cells] for row in copy.tables[0].rows]
@@ -105,9 +123,11 @@ def check(in_table):
             assert (copy.paragraphs[0].text if in_table else rows[0][0]) == 'Unverändert'
         for a,b in [('before','undo'),('after','redo')]:
             assert (target/(a+'.docx')).read_bytes() == (target/(b+'.docx')).read_bytes()
-        print('table' if in_table else 'paragraph', 'PASS DOCX forward selection, rejected multiline draft, replacement, table and exact undo/redo')
+        print('PASS DOCX', 'wrapped selection' if wrapped else 'forward selection and rejected draft',
+              'in table' if in_table else 'in paragraph', 'with replacement and exact undo/redo')
 
 
 if __name__ == '__main__':
+    check(True, wrapped=True)
     check(True)
     check(False)

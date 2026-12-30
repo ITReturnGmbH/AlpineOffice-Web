@@ -26,8 +26,11 @@ def verify(target):
         print('PASS desktop Writer rendering', name)
     # The PDF reader collapses whitespace. XML validation in verify.py
     # separately checks the retained space and the empty paragraph.
-    assert (source / 'blank-undo.odt').read_bytes() == (source / 'blank-original.odt').read_bytes()
-    assert (source / 'blank-shortcut.odt').read_bytes() == (source / 'blank-single.odt').read_bytes()
+    for actual, reference in [('blank-undo.odt', 'blank-original.odt'),
+                             ('blank-shortcut.odt', 'blank-single.odt')]:
+        assert (source / actual).read_bytes() == (source / reference).read_bytes(), (
+            f'{actual} differs from {reference}. Check that both came from the same Writer run.')
+        print('PASS byte-identical ODT files', actual, reference)
 
 
 if __name__ == '__main__':
