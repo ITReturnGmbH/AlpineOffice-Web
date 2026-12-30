@@ -138,10 +138,19 @@ with ZipFile(p/'autosave-restored.odt') as z:
  assert 'Auto-Sicherung mit äöü' in ''.join(ET.fromstring(z.read('content.xml')).itertext())
 print('PASS independent exact opt-in local autosave recovery')
 
-with ZipFile(p/'native-caret.docx') as z:
- root=ET.fromstring(z.read('word/document.xml'))
- text=''.join(x.text or '' for x in next(root.iter(w+'p')).iter(w+'t'))
- assert text.count('CursorProbe')==1,text
- assert text.replace('CursorProbe','')=='AlpineOffice Test',text
- assert len(list(root.iter(w+'tbl')))==1,'Native caret insertion lost table'
-print('PASS independent cursor-position insertion preserves text and table')
+# Native insertion can occur in any text paragraph, not only the first.
+# Compare the saved native DOCX against the original to detect unrelated edits.
+with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret.docx') as new_zip:
+ original_root=ET.fromstring(old_zip.read('word/document.xml'))
+ updated_root=ET.fromstring(new_zip.read('word/document.xml'))
+ before=paras(original_root)
+ after=paras(updated_root)
+ assert len(before)==len(after),'Native caret insertion changed paragraph count'
+ changed=[i for i,(before_text,after_text) in enumerate(zip(before,after)) if before_text!=after_text]
+ assert len(changed)==1,(changed,before,after)
+ idx=changed[0]
+ assert after[idx].count('CursorProbe')==1,(idx,after[idx])
+ assert after[idx].replace('CursorProbe','',1)==before[idx],(idx,before[idx],after[idx])
+ assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native caret insertion lost table'
+ assert len(list(original_root.iter(w+'drawing')))==len(list(updated_root.iter(w+'drawing'))),'Native caret insertion changed image count'
+print('PASS independent native click-position text insertion and object preservation')
