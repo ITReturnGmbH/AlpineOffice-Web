@@ -326,7 +326,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Integritätskontrollen|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Getestet im Writer-Labor|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Hinweise auf Browser-Speichergrenzen|In Entwicklung|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kit-Start lokal 6/6 und CI 3/3, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Öffnen größerer Dokumente|Fehlerhaft oder unbestätigt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei langen Textdokumenten|1200 Absätze, letzte Seite, ODT und PDF in Chromium geprüft|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

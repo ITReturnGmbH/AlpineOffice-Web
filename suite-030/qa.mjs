@@ -291,6 +291,38 @@ try{
  await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
  await label('Inhalt').waitFor();assert.equal(await label('Inhalt').inputValue(),'Öl und Brot');
  console.log('PASS Notes search, aborted transaction and recovery after reload');
+ phase='Repeated project write failure';
+ // Force a quota exception on this page only. Keep failing through a retry
+ // and another user edit, then allow the newest text to commit.
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  window.failedWrites=0;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='documents'){
+    window.failedWrites++;
+    throw new DOMException('Test quota','QuotaExceededError');
+   }
+   return original.apply(this,args);
+  };
+  window.restoreWrites=()=>{IDBObjectStore.prototype.put=original;};
+ });
+ const retry=button('Erneut speichern');
+ const failed=page.locator('#save-state').filter({hasText:'Speichern fehlgeschlagen'});
+ await label('Inhalt').fill('Entwurf');
+ await failed.waitFor();
+ await retry.click({timeout:3000});
+ await page.waitForFunction(()=>window.failedWrites>=2);
+ await failed.waitFor();
+ await label('Inhalt').fill('Geänderter Entwurf');
+ await page.waitForFunction(()=>window.failedWrites>=3);
+ await failed.waitFor();
+ await page.evaluate(()=>window.restoreWrites());
+ await retry.click({timeout:3000});
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ assert.equal(await retry.isVisible(),false);
+ await home();await click('Notizbuch – Wiederhergestellt');
+ assert.equal(await label('Inhalt').inputValue(),'Geänderter Entwurf');
+ console.log('PASS repeated quota exceptions, edits and retry after recovery');
  phase='Writer import';
  for(const name of ['input.docx','input.odt']){
   await open(name);

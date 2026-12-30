@@ -6,7 +6,7 @@
 
 - [Writer c10e11c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52793488132) bestand einschließlich Seitensprung, Änderung im letzten Teil und Prüfung von 1.200 Absätzen in ODT und PDF. Lokal bestanden 24 Node-Tests.
 - [Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52791638632) und [Slides](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52792382610) bestanden mit den neuen Dateiproben. Die lokalen Gegenproben in LibreOfficeDev unter Linux verwendeten synthetische Dateien. Microsoft Office und reale Anwenderdokumente bleiben offen.
-- Ein abgebrochener lokaler Schreibvorgang bleibt als Fehler am jeweiligen Projekt sichtbar. „Erneut speichern“ schreibt den aktuellen Stand. In Chromium mit Notes wurde die Transaktion nach erfolgreicher Einzelanfrage abgebrochen. Der alte Datenbankstand und die neue Eingabe blieben erhalten. Nach Wiederholung und erzwungenem Prozessabsturz waren der bestätigte Stand und die ältere Sicherung als eigene Kopie verfügbar. Noch zu prüfen sind anhaltender Speichermangel und weitere Browser.
+- Ein abgebrochener lokaler Schreibvorgang bleibt als Fehler am jeweiligen Projekt sichtbar. „Erneut speichern“ schreibt den aktuellen Stand. In Chromium mit Notes wurde die Transaktion nach erfolgreicher Einzelanfrage abgebrochen. Der alte Datenbankstand und die neue Eingabe blieben erhalten. Nach Wiederholung und erzwungenem Prozessabsturz waren der bestätigte Stand und die ältere Sicherung als eigene Kopie verfügbar. In Chromium wurde anschließend ein wiederholter Quotenfehler simuliert. Nach erneutem Ändern und Speichern enthielt die über die Startseite geöffnete Kopie den neuesten Entwurf. Reale Speichererschöpfung bleibt offen.
 
 ### Frühere Vergleichsläufe
 
