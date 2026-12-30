@@ -352,17 +352,20 @@ try{
   assert.equal(await ribbon.locator('button[tabindex="0"]').count(),1);
   assert.equal(await current.innerText(),'Start');
   await current.focus();
+  phase=kind+' End visibility';
   await page.keyboard.press('End');
   assert.equal(await focused.innerText(),await tabs.last().innerText());
   assert.ok(await focused.evaluate(b=>{
    const box=b.getBoundingClientRect();
    return box.left>=-1&&box.right<=innerWidth+1;
   }),kind+' focus must be visible');
+  phase=kind+' wrap and activate File';
   await page.keyboard.press('ArrowRight');
   assert.equal(await focused.innerText(),'Datei');
   assert.equal(await current.innerText(),'Start');
   await page.keyboard.press('Enter');
   await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Datei'}).waitFor();
+  phase=kind+' return to Start';
   await page.keyboard.press('ArrowLeft');
   assert.equal(await focused.innerText(),await tabs.last().innerText());
   await page.keyboard.press('Home');

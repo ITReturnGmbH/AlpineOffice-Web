@@ -186,7 +186,19 @@ function workbookHistory(ctx,view,tool){
 // Keep native toggle buttons. Arrow navigation must not activate PDF actions
 // or interrupt editing until the user presses Enter, Space or clicks.
 export function ribbon030(bar,...buttons){
- const restoreFocus=bar.contains(document.activeElement);
+ // The module's button order and actions are fixed for the lifetime of
+ // this bar. Preserve the active DOM node through keyboard activation.
+ if(bar.children.length===buttons.length&&buttons.length){
+  const existing=Array.from(bar.children);
+  if(existing.every((b,i)=>b.textContent===buttons[i].textContent)){
+   for(const [i,b] of existing.entries()){
+    const current=buttons[i].getAttribute('aria-pressed')==='true';
+    b.setAttribute('aria-pressed',String(current));
+    b.tabIndex=current?0:-1;
+   }
+   return;
+  }
+ }
  const selected=buttons.find(b=>b.getAttribute('aria-pressed')==='true')??buttons[0];
  function tabStop(target){
   for(const button of buttons)button.tabIndex=button===target?0:-1;
@@ -218,5 +230,4 @@ export function ribbon030(bar,...buttons){
   event.stopPropagation();
   focus(buttons[(next+buttons.length)%buttons.length]);
  };
- if(restoreFocus&&selected)focus(selected);
 }

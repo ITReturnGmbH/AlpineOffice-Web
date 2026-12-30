@@ -73,7 +73,7 @@ jobs:
           for engine in firefox webkit; do
             echo "Testing $engine"
             python formats.py generate
-            if ! (docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e SUITE_URL -e SUITE_BROWSER="$engine" \
+            if ! (docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e GITHUB_ACTIONS=true -e SUITE_URL -e SUITE_BROWSER="$engine" \
                 -v "$GITHUB_WORKSPACE/office-modules-lab:/tests/office-modules-lab:ro" \
                 -v "$PWD/qa.mjs:/tests/suite-030/qa.mjs:ro" \
                 -v "$PWD/results:/tests/suite-030/results:rw" \
