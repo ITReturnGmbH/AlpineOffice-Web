@@ -74,7 +74,7 @@ anchoredBar.innerHTML='<h2>Text gezielt einfügen (Vorschau)</h2><label for="ins
 $('replace').after(anchoredBar);
 $('insert-after').onclick=()=>task(async()=>{
  const anchor=$('insert-anchor').value,addition=$('insert-value').value;
- if(!anchor||!addition||/[\\r\\n\\t]/.test(anchor+addition))throw Error('Eindeutiges Wort und einzeiligen Text eingeben.');
+ if(!anchor||!addition||/[\r\n\t]/.test(anchor+addition))throw Error('Eindeutiges Wort und einzeiligen Text eingeben.');
  const before=await extract(state.bytes);
  if(count(before,anchor)!==1)throw Error('Das Suchwort muss im Dokument genau einmal vorkommen.');
  await nativeMutation(anchor,anchor+addition,'alpineReplaceFirst',[anchor,anchor+addition,[...before.slice(0,before.indexOf(anchor))].length]);
