@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Bildschirmpräsentation in AlpineSlides
+
+Chromium unter Linux zeigte die aktive Folie im Vollbild an. Der Test wechselte mit Tasten und Schaltflächen zwischen zwei Folien und prüfte nach dem Schließen, dass die ausgeblendeten Sprechernotizen im Editor erhalten blieben. Bei simulierter Ablehnung durch den Browser füllt die Präsentation das Browserfenster. Eine Sichtprüfung deckte einen 20 Pixel breiten Rand auf. Die korrigierte Ansicht nutzt im Test alle 390 × 844 Pixel. Native Vollbildfunktionen auf weiteren Systemen und echte Touchgeräte sind offen.
+
 ### Zeilen und Spalten in AlpineCalc
 
 Im aktiven Blatt lassen sich ganze Zeilen und Spalten einfügen und nach Bestätigung löschen. Calc berechnet zuerst alle Änderungen an Werten, Zelltypen, Formaten und Bezügen. Erst danach übernimmt es die Arbeitsmappe. Bei ungültigen Bezügen und Überlauf über die Rastergrenzen bleibt sie unverändert. Dynamische Referenzen und nicht unterstützte Formelsyntax sind ausgenommen.

@@ -252,3 +252,74 @@ export function ribbon030(bar,...buttons){
   focus(buttons[(next+buttons.length)%buttons.length]);
  };
 }
+
+// Keep the navigation mounted so that changing slides preserves keyboard
+// focus. Only title, body and background enter the audience view.
+export function present030(ctx,pages,start,translate){
+ const stage=document.createElement('div'),content=document.createElement('div');
+ const title=document.createElement('h2'),body=document.createElement('p');
+ const controls=document.createElement('div'),position=document.createElement('span');
+ const note=document.createElement('span');
+ stage.className='presentation slide';stage.tabIndex=0;
+ content.className='slide-content';content.tabIndex=0;
+ controls.className='present-nav';
+ position.setAttribute('aria-live','polite');note.role='status';
+ let index=start;
+ const back=button(translate('Zurück'),()=>go(index-1),ctx.notice);
+ const next=button(translate('Weiter'),()=>go(index+1),ctx.notice);
+ const full=button('Vollbild',toggle,ctx.notice);
+ content.append(title,body);
+ controls.append(back,position,next,full,note);
+ stage.append(content,controls);
+ ctx.show(translate('Bildschirmpräsentation'),stage,'present-dialog');
+ const dialog=stage.closest('dialog');
+ function go(target){
+  if(!pages[target])return;
+  index=target;
+  const page=pages[index];
+  title.textContent=page.title;body.textContent=page.text;
+  content.scrollTop=0;
+  stage.style.backgroundColor=page.color;
+  const rgb=page.color.slice(1).match(/../g)?.map(v=>parseInt(v,16)/255);
+  if(rgb?.length===3){
+   const [r,g,b]=rgb.map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
+   stage.style.color=0.2126*r+0.7152*g+0.0722*b>0.179?'#000':'#fff';
+  }
+  position.textContent=(index+1)+' / '+pages.length;
+  const focused=document.activeElement;
+  back.disabled=index===0;next.disabled=index===pages.length-1;
+  if(focused===back&&back.disabled||focused===next&&next.disabled)stage.focus();
+ }
+ function sync(){
+  const fallback=dialog.classList.contains('slide-expanded');
+  const native=document.fullscreenElement===stage;
+  full.textContent=native?'Vollbild beenden':fallback?'Fensteransicht beenden':'Vollbild';
+  full.setAttribute('aria-pressed',String(native||fallback));
+  note.textContent=fallback?'Vollbild nicht verfügbar. Präsentation im Browserfenster.':'';
+ }
+ async function toggle(){
+  if(document.fullscreenElement===stage)await document.exitFullscreen();
+  else if(dialog.classList.contains('slide-expanded'))dialog.classList.remove('slide-expanded');
+  else{
+   try{await stage.requestFullscreen();}
+   catch{if(dialog.open)dialog.classList.add('slide-expanded');}
+  }
+  sync();
+ }
+ stage.addEventListener('fullscreenchange',sync);
+ const cancel=event=>{
+  if(dialog.classList.contains('slide-expanded')){
+   event.preventDefault();dialog.classList.remove('slide-expanded');sync();
+  }
+ };
+ dialog.addEventListener('cancel',cancel);
+ dialog.addEventListener('close',()=>dialog.removeEventListener('cancel',cancel),{once:true});
+ stage.onkeydown=event=>{
+  if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+  const targets={ArrowLeft:index-1,PageUp:index-1,ArrowRight:index+1,PageDown:index+1,Home:0,End:pages.length-1};
+  if(event.key===' '&&event.target.tagName!=='BUTTON')targets[' ']=index+1;
+  if(!Object.hasOwn(targets,event.key))return;
+  event.preventDefault();go(targets[event.key]);
+ };
+ go(index);sync();stage.focus();
+}

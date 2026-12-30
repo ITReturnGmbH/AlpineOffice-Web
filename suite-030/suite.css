@@ -104,3 +104,15 @@ body:has(#retry-save:not([hidden])) #notice:not(:empty) {
 .pptx-text-style summary:focus-visible {outline:3px solid Highlight;outline-offset:2px}
 .pptx-text-style > div {display:flex;flex-wrap:wrap;gap:.75rem}
 .pptx-text-style select {font:inherit;min-height:44px;background:Canvas;color:CanvasText;border:1px solid #879bb7;border-radius:6px;padding:.3rem}
+.present-dialog .presentation {max-height:75dvh;box-sizing:border-box;min-height:0}
+.presentation .slide-content {overflow:auto;min-height:0;margin-block:auto;width:100%}
+.presentation .slide-content h2 {color:inherit;margin:0 0 .45em}
+.presentation .slide-content p {margin:0;font-size:clamp(1rem,2.4vw,2rem)}
+.presentation .present-nav {flex-wrap:wrap;justify-content:center;flex:none;color:inherit}
+.presentation .present-nav button {min-height:44px;background:Canvas;color:CanvasText;border:1px solid #879bb7;border-radius:.5rem;padding:.45rem .8rem}
+.presentation .present-nav button:disabled {opacity:.55}
+.presentation .present-nav span[role=status]:not(:empty) {flex-basis:100%;text-align:center}
+/* Override the narrow-screen dialog gutter only while presenting. */
+dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;max-width:none!important;max-height:none;width:100vw;height:100dvh;border:0}
+.present-dialog.slide-expanded>header {display:none}
+.present-dialog.slide-expanded .presentation,.present-dialog .presentation:fullscreen {width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
