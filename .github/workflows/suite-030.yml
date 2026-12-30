@@ -40,6 +40,10 @@ jobs:
           node qa.mjs
           python formats.py verify
           node offline.mjs
+      - name: Rehearse upgrade and rollback with synthetic IndexedDB data
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node suite-030/rollback.mjs "$SUITE_PREVIOUS_DIST"
       - name: Retain dependency and file inventory for review
         if: always()
         uses: actions/upload-artifact@v4

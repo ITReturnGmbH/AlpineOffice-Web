@@ -16,3 +16,6 @@ npm ci --prefix libreoffice-lab --no-audit --no-fund
 npm run build --prefix libreoffice-lab
 python3 suite-030/build.py "$work/site/dist"
 python3 suite-030/inventory.py "$work"
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  printf 'SUITE_PREVIOUS_DIST=%s/site/dist\n' "$work" >> "$GITHUB_ENV"
+fi

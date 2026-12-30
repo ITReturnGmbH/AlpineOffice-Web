@@ -45,3 +45,15 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 Der gemeinsame Import für DOCX, DOTX, ODT, XLSX, ODS und PPTX prüft ZIP-Verzeichnis, Pfade, tatsächliche entpackte Größen und CRC-32 vor der Weitergabe. Komprimierte Dateien benötigen `DecompressionStream('deflate-raw')`. Bei fehlender Unterstützung bleibt die Datei geschlossen. Der reguläre Import begrenzt Office-Dateien bereits vor dem Einlesen auf 25 MiB. Das separate Writer-Labor akzeptiert bis 30 MiB. Für beide gelten bis zu 2.000 Archiveinträge, 24 MiB je Eintrag, 96 MiB entpackt und 10 MiB für den Hauptteil.
 
 Externe Office-Beziehungen einschließlich gewöhnlicher Weblinks können die Öffnung verhindern. Dasselbe gilt für externe ODT-Verweise, eingebettete Objekte, Signaturteile und erkannte aktive Inhalte. Die Prüfung deckt nicht sämtliche möglichen Dokumentfunktionen oder Schadsoftware ab. CRC-32 erkennt Übertragungsfehler und ist kein Echtheitsnachweis. Serielle Prüfung und die nachfolgende Verarbeitung durch den jeweiligen Importer können bei großen Dateien zusätzliche Zeit beanspruchen.
+
+## Lokale Rückkehrprobe
+
+Nach dem Erstellen der Alpha mit derselben Ausgangsversion im Repository-Stamm ausführen.
+
+```sh
+node suite-030/rollback.mjs /workspace/alpine-current/site/dist
+```
+
+Der Pfad muss auf den gebauten Web-Stand 0.2.13 zeigen. Das Skript startet einen kurzlebigen Server auf einer zufälligen Loopback-Adresse und Chromium mit einem leeren Profil. Es schaltet die Dateien am selben Ursprung von 0.2.13 auf die Alpha und wieder zurück. Der echte Service Worker muss jeweils die Kontrolle übernehmen. Nach der Rückkehr müssen Startseite und Versionsdatei auch offline wieder 0.2.13 ausweisen. Der Test vergleicht IDs und Seiten der beiden synthetischen Notizbücher in IndexedDB. Der Browser und der Server werden am Ende geschlossen. Es findet kein Deployment statt.
+
+Die Probe ist auf Notizen und den simulierten lokalen Versionswechsel begrenzt. Für den produktiven Rückweg bleiben ein archiviertes, verifiziertes Auslieferungsartefakt, ein gesonderter Cache-Schlüssel für die Wiederveröffentlichung, eine Prüfung aller Dokumenttypen sowie die Verifikation unter dem tatsächlichen Pages-Pfad erforderlich.
