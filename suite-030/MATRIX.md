@@ -85,8 +85,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Formatvorlagen|Vorhanden, Teilumfang|Später|P2|H|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Überschriften|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenumbrüche|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Kopfzeilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Fußzeilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kopfzeilen|Abstand in einabschnittigem DOCX mit 0 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Fußzeilen|Abstand in einabschnittigem DOCX mit 815 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzellen bearbeiten|Im Haupteditor geändert, über DOCX, ODT und PDF geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

@@ -50,6 +50,19 @@ export async function importWriter030(file,part,parse,sanitize){
  const expected=pictures.flatMap(tag=>Array.from(xml.getElementsByTagNameNS('*',tag)))
   .filter(node=>!node.closest('Fallback')&&!node.closest('del')).length;
  const data=await parse(bytes);
+ // Only a single page setup maps unambiguously to the main editor.
+ // Preserve Word's distances in twips independently of the body margins.
+ if(!odt){
+  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const sections=xml.getElementsByTagNameNS(ns,'sectPr');
+  if(sections.length===1){
+   const margins=sections[0].getElementsByTagNameNS(ns,'pgMar')[0];
+   for(const name of ['header','footer']){
+    const value=margins?.getAttributeNS(ns,name);
+    if(/^\d{1,5}$/.test(value)&&Number(value)<=31680)data[name+'DistanceTwips']=Number(value);
+   }
+  }
+ }
  data.html=sanitize(data.html);
  if(expected){
   const template=document.createElement('template');

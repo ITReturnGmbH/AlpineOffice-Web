@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Abstände von Kopf- und Fußzeilen in DOCX
+
+Der [Prüfbericht zu 5b3400f](../qa/ABNAHME-030.md) zeigte feste Abstände von 200 Twips nach dem Export. Der Haupteditor übernimmt jetzt für Word-Dateien mit einem Abschnitt beide vorhandenen Abstände getrennt als ganze Twips von 0 bis 31.680. Bei fehlenden oder ungültigen Werten sowie mehreren Abschnitten gilt weiterhin die bisherige Vorgabe. Der Offline-Cache berücksichtigt Änderungen des Word-Exportmoduls.
+
+Chromium und python-docx bestätigten nach Bearbeitung, Speichern und erneutem Öffnen die Kombination 0 und 815 sowie im langen DOCX-Dokument zweimal 720. Die Desktop-Gegenprobe fand weiterhin alle Wörter und sechs Bilder. Die 24 DOCX-Seiten, 25 ODT-Seiten und 22 Seiten im Browser-PDF blieben unverändert. Mehrere Abschnitte, tatsächlicher Kopfzeileninhalt und identischer Umbruch über die Formate bleiben offen.
+
 ### Importprüfung für Feldanweisungen
 
 Der gemeinsame Import prüft jetzt auch Word-Felder in Dokument und Kopfzeile sowie weitere aktive OpenDocument-Elemente. Die lokale Chromium-Probe prüfte normale Seitenfelder, ein Seriendruckfeld und Text als positive Fälle. Eine externe Bildanweisung, ein aufgeteiltes Textfeld zum Nachladen und eine DDE-Verbindungsdeklaration wurden abgelehnt. Die Beispiele enthalten keine aktiven Nutzdaten. Andere Namensräume und Feldvarianten sind nicht vollständig geprüft.

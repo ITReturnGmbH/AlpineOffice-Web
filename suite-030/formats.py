@@ -70,7 +70,7 @@ if argv[1]=='generate':
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')
-    from docx.shared import Inches as WordInches
+    from docx.shared import Inches as WordInches, Twips
     doc=Document()
     doc.add_paragraph('Grüße aus Österreich')
     p=doc.add_paragraph()
@@ -83,6 +83,8 @@ if argv[1]=='generate':
     Image.new('RGB',(90,65),'navy').save(image,format='PNG')
     doc.add_picture(image,width=WordInches(1))
     doc.add_paragraph('Ende März')
+    doc.sections[0].header_distance=Twips(0)
+    doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
     with ZipFile(root/'rich-writer.docx') as source:
         for mode in ('broken','missing'):
@@ -425,6 +427,9 @@ elif argv[1]=='verify':
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
     rich=Document(root/'writer-output.docx')
+    assert rich.sections[0].header_distance.twips==0
+    assert rich.sections[0].footer_distance.twips==815
+    print('PASS DOCX distinct header and footer distances after editing and reload')
     assert [p.text for p in rich.paragraphs if p.text.strip()]==expected[:2]+expected[-1:]
     assert len(rich.tables)==1 and len(rich.inline_shapes)==1
     assert [c.text.strip() for row in rich.tables[0].rows for c in row.cells]==expected[2:6]
@@ -458,6 +463,8 @@ elif argv[1]=='verify':
     assert [line for line in lines if line]==expected[:5]+['574','Ende März'],lines
     print('PASS repaired ODT retains text and all table cells after image removal')
     long_doc=Document(root/'volume-copy.docx')
+    assert long_doc.sections[0].header_distance.twips==720
+    assert long_doc.sections[0].footer_distance.twips==720
     long_odt=load(str(root/'volume-copy.odt'))
     assert len(long_doc.tables)==len(long_doc.inline_shapes)==6
     assert len(long_odt.text.getElementsByType(Table))==len(long_odt.text.getElementsByType(OdfImage))==6

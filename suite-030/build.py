@@ -234,6 +234,15 @@ assets = out/'assets'
 shutil.copytree(src,out,dirs_exist_ok=True)
 (assets/entry.name).write_text(code)
 subprocess.run(["node","--input-type=module","--check"],input=code,text=True,check=True)
+# Use the original single-section header/footer distances when available.
+writer, = (src/'assets').glob('writer-docx-*.js')
+word = writer.read_text()
+if word.count('header:200,footer:200')!=1:
+    raise ValueError('Review Word page margins')
+word=word.replace('header:200,footer:200', ','.join(
+    f'{name}:Number.isInteger(e.{name}DistanceTwips)&&e.{name}DistanceTwips>=0&&e.{name}DistanceTwips<=31680?e.{name}DistanceTwips:200'
+    for name in ('header','footer')))
+(assets/writer.name).write_text(word)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')
 sheet = calc.read_text()
@@ -302,7 +311,7 @@ for data,expected in [
 if 'assets/'+notice not in sw:
     files.append('assets/'+notice)
 (assets/notice).write_bytes(original+patterns)
-digest = hashlib.sha256((code+sheet).encode())
+digest = hashlib.sha256((code+sheet+word).encode())
 digest.update(original+patterns)
 digest.update(json.dumps(redundant).encode())
 isolation=(here/'writer-isolation.js').read_text()
