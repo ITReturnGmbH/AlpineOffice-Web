@@ -227,6 +227,10 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
+# Adjacent vertical margins may collapse. Correct the measured shortfall
+# after moving a block, so the first line respects the new page's top inset.
+flow_shift='node.style.setProperty("--alp-flow-shift",delta+"px");box=position(node)'
+patch(flow_shift, flow_shift+';const shortfall=target-box.top;if(shortfall>0.1){node.style.setProperty("--alp-flow-shift",(delta+shortfall)+"px");box=position(node)}')
 patch('alpApplyHyphens(paper,data);alpTabPositions(paper);',
       'layoutOfficeText(paper,data);alpApplyHyphens(paper,data);alpTabPositions(paper);')
 patch('t.innerHTML=e;alpStripGeneratedHyphens(t.content);',

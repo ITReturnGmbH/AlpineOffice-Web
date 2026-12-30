@@ -1,4 +1,5 @@
 """Compare visible text and pagination with the synthetic 600-paragraph source."""
+import argparse
 import os
 from pathlib import Path
 import re
@@ -31,20 +32,26 @@ def read(name, pdf):
     pages = [i for i, page in enumerate(text.split('\f'), 1)
              for _ in re.finditer(r'Absatz\s+\d{4}', page)]
     assert len(pages) == 600, name
-    return text.split(), pages
+    return text.split(), pages, (text.count("\f"), tables)
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--strict-layout', action='store_true',
+                        help='require identical page counts and paragraph and table marker pages')
+    strict = parser.parse_args().strict_layout
     with TemporaryDirectory(prefix='alpine-volume-') as name:
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target / 'cache'))
         original = 'volume.docx'
-        expected, reference = read(original, render(target, original, env))
+        expected, reference, layout = read(original, render(target, original, env))
         expected.append('Schlussprüfung.')
         for document in ['volume-copy.docx', 'volume-copy.odt', 'Browser PDF']:
             pdf = source / 'volume-copy.pdf' if document == 'Browser PDF' else render(target, document, env)
-            words, pages = read(document, pdf)
+            words, pages, current = read(document, pdf)
             assert words == expected, document
             moved = [i for i, pair in enumerate(zip(reference, pages), 1) if pair[0] != pair[1]]
             print(document, len(moved), 'paragraphs on different pages, first ten', moved[:10])
+            if strict:
+                assert not moved and current == layout, (document, current, layout, moved[:10])
         print('PASS identical words in order including final edit, ignoring whitespace')

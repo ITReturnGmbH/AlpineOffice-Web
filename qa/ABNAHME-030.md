@@ -47,7 +47,7 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 | [Native Writer-Eingabe](office-writer-input.py) | Alle fünf Ausgaben mit Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
 | [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
 
-**Abweichung beim Seitenumbruch.** Alle vier PDF-Dateien haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea, der direkte Browser-Export Helvetica. Beim DOCX-Export mit 5b3400f änderten sich die Abstände der Kopf- und Fußzeile von je 720 auf je 200 Twips. Der Folgetest mit 34695b9 bestätigte je 720 Twips nach der Bearbeitung. Die Seitenzahlen blieben unverändert. Die Ursachen für die Umbruchunterschiede sind noch nicht abschließend bestimmt.
+**Seitenumbruch im lokalen Vergleich.** Die vier Ausgaben haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea. Im Browser-PDF bezeichnet Helvetica die durchsuchbare Textebene. Der Browser zeichnet die sichtbaren Zeichen mit der verfügbaren Schrift. Die korrigierten Zellinnenabstände beseitigten die zusätzliche ODT-Seite. Die Messung der natürlichen Zeilenhöhe brachte das Browser-PDF von 22 auf 24 Seiten. Bei 621c178 begannen dennoch 133 Absätze auf einer anderen Seite. Nach Korrektur des oberen Seitenrands stimmen in dieser Umgebung alle 600 Absatzanfänge überein. Die Prüfung `python3 qa/office-writer-volume.py --strict-layout` vergleicht Seitenanzahl, Tabellenmarkierungen und Absatzseiten. Sie prüft keine pixelgenaue Übereinstimmung.
 
 Der zusätzliche [Test für die Seitenabstände](word-distances.py) verwendet einen laufenden lokalen Entwicklungsserver auf Port 4181 und eigene synthetische Dokumente. Bei `python3 qa/word-distances.py` blieben explizite Nullen und die Kombination 815 und 375 Twips erhalten. Fehlte ein Abstand, galt nur für diesen Wert die Vorgabe von 200 Twips. Mehrere Abschnitte und die Inhalte der Kopf- und Fußzeilen müssen gesondert geprüft werden. Für die Abnahme sind ein Vergleich der Seiten- und Absatzformate sowie Proben mit weiteren Dokumenten erforderlich.
 
@@ -55,8 +55,8 @@ Der zusätzliche [Test für die Seitenabstände](word-distances.py) verwendet ei
 |---|---:|---|
 | DOCX-Original, mit LibreOffice gerendert | 24 | 2, 6, 10, 14, 18, 22 |
 | DOCX-Kopie, mit LibreOffice gerendert | 24 | 2, 6, 10, 14, 18, 22 |
-| ODT-Kopie, mit LibreOffice gerendert | 25 | 2, 7, 11, 15, 19, 23 |
-| Direktes PDF aus dem Browser | 22 | 2, 6, 10, 13, 17, 21 |
+| ODT-Kopie, mit LibreOffice gerendert | 24 | 2, 6, 10, 14, 18, 22 |
+| Direktes PDF aus dem Browser | 24 | 2, 6, 10, 14, 18, 22 |
 
 Die Ausgangsdatei und die Downloads müssen aus demselben Testlauf stammen. Nach der Web-Prüfung mit `suite-030/qa.mjs` und dem nativen Durchlauf mit `libreoffice-lab/qa.mjs` die folgenden Befehle im Repository-Stamm ausführen.
 

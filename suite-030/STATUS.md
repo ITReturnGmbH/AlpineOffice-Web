@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Oberer Seitenrand nach automatischem Seitenwechsel
+
+Bei 621c178 fiel der Abstand nach dem letzten Absatz mit dem oberen Abstand des nächsten Absatzes zusammen. Das verschob die erste Zeile auf Folgeseiten um zehn Punkte nach oben. Writer misst die Position nach dem Verschieben erneut und gleicht den Fehlbetrag aus. Die Pixelprüfung im lokalen Chromium-PDF findet den ersten sichtbaren Text auf den Seiten 1, 2 und 4 jeweils bei 74 Punkten, zuvor bei 74, 64 und 64. Der obere Rand beträgt 72 Punkte.
+
+Mit `python3 qa/office-writer-volume.py --strict-layout` stimmen lokal alle 600 Absatzanfänge, sechs Tabellenmarkierungen und 24 Seiten in den vier Ausgaben überein. Das gilt für die getestete Schriftumgebung und dieses Dokument. Andere Schriften, mehrspaltige Texte und Absätze über Seitengrenzen benötigen eigene Tests.
+
 ### Zeilenhöhe in Writer und im Browser-PDF
 
 Bei importierten Absätzen mit Schriftart, Punktgröße und Zeilenfaktor misst Writer die normale Zeilenhöhe der Schrift im Browser. Der Faktor bleibt getrennt davon für den Office-Export erhalten. Auch die einheitlichen Zellinnenabstände gelten jetzt im Editor und im PDF. Chromium bestätigte die Messung vor und nach dem lokalen Wiederöffnen. In DOCX blieben 276 Einheiten und in ODT 115 Prozent erhalten.
 
-Im lokalen Test ergeben jetzt alle vier Ausgaben 24 Seiten mit den sechs Tabellen auf denselben Seiten. Der [Absatzvergleich](../qa/office-writer-volume.py) zeigt jedoch, dass im Browser-PDF 133 von 600 Absätzen auf einer anderen Seite beginnen, erstmals Absatz 101. In den beiden von LibreOffice gerenderten Kopien beträgt die Abweichung null. Alle Wörter und die Schlussänderung sind vorhanden. Als Nächstes Seitenwechsel, Bildhöhen und den Abstand vor dem ersten Absatz auf Folgeseiten prüfen.
+Im Zwischentest für 621c178 ergaben alle vier Ausgaben 24 Seiten mit den sechs Tabellen auf denselben Seiten. Der [Absatzvergleich](../qa/office-writer-volume.py) zeigt jedoch, dass im Browser-PDF 133 von 600 Absätzen auf einer anderen Seite beginnen, erstmals Absatz 101. In den beiden von LibreOffice gerenderten Kopien beträgt die Abweichung null. Alle Wörter und die Schlussänderung sind vorhanden. Die anschließende Korrektur ist oben beschrieben.
 
 ### Tabellenabstände und Seitenumbruch
 

@@ -78,13 +78,13 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Texthervorhebungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Absatzformatierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Textausrichtung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Zeilenabstände|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Zeilenabstände|Faktor 1,15 bei importierten Absätzen vor und nach Wiederöffnen sowie in DOCX und ODT geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Einzüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Aufzählungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Nummerierungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Formatvorlagen|Vorhanden, Teilumfang|Später|P2|H|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Überschriften|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Seitenumbrüche|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Seitenumbrüche|600 Absatzanfänge über 24 Seiten in einem lokalen DOCX-, ODT- und PDF-Vergleich geprüft, weitere Schriften offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kopfzeilen|Abstand in einabschnittigem DOCX mit 0 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Fußzeilen|Abstand in einabschnittigem DOCX mit 815 und 720 Twips geprüft, Inhalt teilweise|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

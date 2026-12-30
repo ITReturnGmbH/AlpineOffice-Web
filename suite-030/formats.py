@@ -494,6 +494,13 @@ elif argv[1]=='verify':
     assert len(long_odt.text.getElementsByType(Table))==len(long_odt.text.getElementsByType(OdfImage))==6
     searchable=check_output(['pdftotext','-layout','-enc','UTF-8',root/'volume-copy.pdf','-']).decode()
     assert searchable.count('Innsbruck')==6 and searchable.count('\f')>10
+    # Inspect rendered pixels independently of the invisible search layer.
+    from PIL import ImageChops
+    for page in [1,2,4]:
+        raster=render('volume-copy.pdf',page)
+        ink=ImageChops.difference(raster,Image.new('RGB',raster.size,'white')).getbbox()
+        assert ink and ink[1]>=long_doc.sections[0].top_margin.pt-1,(page,ink)
+    print('PASS visible Writer text respects top margin after automatic page breaks')
     for body in ['\n'.join(p.text for p in long_doc.paragraphs),
                  '\n'.join(teletype.extractText(p) for p in long_odt.text.getElementsByType(odftext.P)),searchable]:
         assert [int(n) for n in re.findall(r'Absatz\s+(\d{4})',body)]==list(range(1,601))
