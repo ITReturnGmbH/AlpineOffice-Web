@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Verlauf und Folienfarben in Slides
+
+Chromium stellte die Reihenfolge nach dem Verschieben wieder her, entfernte ein Duplikat und holte eine gelöschte Folie einschließlich Sprechernotizen zurück. Eine neue Änderung verwarf die Wiederholung. Eine Zeichenfolge in den Notizen wurde als ein Schritt rückgängig gemacht und wiederholt. Abbrechen im Farbdialog beließ den Hintergrund unverändert. Nach dem Einfärben aller Folien und einem Folienwechsel stellte Rückgängig beide ursprünglichen Farben und die zuvor bearbeitete Folie wieder her.
+
+Der Test exportierte den wiederhergestellten Stand als HTML, PDF und PPTX. Die neuen Funktionen betreffen das native Folienprojekt. Der gesonderte PPTX-Dialog behält seine eigenen Funktionen. Der Verlauf ist durch 40 Schritte und vier Millionen Zeichen je Richtung begrenzt. Das Speichern und Wiederöffnen des Projekts überträgt keinen Verlauf.
+
 ### Neuberechnung im vollen Calc-Raster
 
 Chromium öffnete eine synthetische CSV-Datei mit 200 Zeilen und 26 belegten Spalten. Nach einer Eingabe in Z200 änderten sich A1 und die davon abhängige Zelle B1, während der Fokus in Z200 blieb. Nach dem Neuladen enthielten B1, Y200 und Z200 die erwarteten Werte 26, 5198 und 12. Vom Einlesen bis zur Verfügbarkeit des letzten Zellwerts vergingen in einem lokalen Lauf 1.334 ms. Das ist eine Einzelmessung ohne Leistungszusage.

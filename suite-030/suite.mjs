@@ -94,6 +94,7 @@ export function enhance030(module,ctx){
  const tool=(title,fn)=>button(title,fn,ctx.notice);
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){
+  slideHistory(ctx,view,tool);
   view.output['Folien als PDF (.pdf)']=async()=>{
    const pages=structuredClone(doc.data.pages);
    await (await import('./page-pdf.js')).slidesPdf(doc.title,pages);
@@ -130,8 +131,92 @@ export function enhance030(module,ctx){
  return view;
 }
 
-// Keep history local to this open workbook. A new edit invalidates redo.
-// Limit memory by serialized length as well as by number of checkpoints.
+// History belongs to the open document. Bound each direction by both the
+// number of actions and the serialized size of the retained project data.
+const historyLimit=4000000;
+function pushHistory(stack,entry){
+ stack.push(entry);
+ let cost=0;
+ for(let i=stack.length-1;i>=0;i--){
+  cost+=stack[i].data.length;
+  if(cost>historyLimit||stack.length-i>40){stack.splice(0,i+1);break;}
+ }
+}
+
+function slideColors(ctx,view,pages,index){
+ const form=document.createElement('form'),options=document.createElement('div');
+ const all=document.createElement('input'),label=document.createElement('label');
+ const apply=document.createElement('button');
+ form.className='slide-colors';options.className='slide-swatches';
+ all.type='checkbox';label.append(all,' Auf alle Folien anwenden');
+ apply.type='submit';apply.textContent='Farben übernehmen';apply.className='primary';
+ apply.disabled=true;
+ let chosen;
+ for(const [name,color] of [['Bergsee','#143963'],['Firn','#eaf5fa'],['Tanne','#144639'],
+                            ['Salbei','#cce6d5'],['Abendrot','#7d263b'],['Sand','#fce6c8']]){
+  const item=document.createElement('button');
+  item.type='button';item.textContent=name;item.style.backgroundColor=color;item.style.color=slideInk(color);
+  item.setAttribute('aria-pressed','false');
+  item.onclick=()=>{
+   chosen=color;
+   for(const other of options.children)other.setAttribute('aria-pressed',String(other===item));
+   apply.disabled=false;
+  };
+  options.append(item);
+ }
+ form.append(options,label,apply);
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(!chosen)return;
+  const targets=all.checked?pages:[pages[index]];
+  ctx.close();
+  if(targets.every(page=>page.color===chosen))return;
+  for(const page of targets)page.color=chosen;
+  ctx.change();view.selectPage(index);
+ };
+ ctx.show('Folienfarben',form);
+}
+
+function slideHistory(ctx,view,tool){
+ const pages=ctx.doc.data.pages,persist=ctx.change;
+ const undo=[],redo=[];
+ let prior=JSON.stringify(pages),index=0,editing=null;
+ const back=tool('Rückgängig',()=>travel(undo,redo));
+ const forward=tool('Wiederholen',()=>travel(redo,undo));
+ function sync(){
+  back.disabled=!undo.length;forward.disabled=!redo.length;
+ }
+ ctx.pageSelected=selected=>{index=selected;editing=null;};
+ view.body.addEventListener('focusout',event=>{
+  if(editing!==event.target)return;
+  editing=null;
+  if(undo.at(-1)?.data===prior)undo.pop();
+  sync();
+ });
+ ctx.change=editor=>{
+  const data=JSON.stringify(pages);
+  if(data!==prior){
+   if(!editor||editor!==editing)pushHistory(undo,{data:prior,index});
+   editing=editor??null;prior=data;redo.length=0;
+   sync();
+  }
+  persist();
+ };
+ function travel(from,to){
+  if(!from.length)return;
+  pushHistory(to,{data:prior,index});
+  const entry=from.pop();
+  // Keep the array shared with the existing editor and presentation view.
+  pages.length=0;
+  for(const page of JSON.parse(entry.data))pages.push(page);
+  prior=entry.data;
+  view.selectPage(entry.index);
+  sync();persist();
+ }
+ view.toolbar.push(tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ sync();
+}
+
 function workbookHistory(ctx,view,tool){
  view.body.addEventListener('keydown',event=>{
   const field=event.target;
@@ -142,18 +227,9 @@ function workbookHistory(ctx,view,tool){
   field.dispatchEvent(new Event('input',{bubbles:true}));
  });
  const sheets=ctx.doc.data.sheets;
- const historyLimit=4000000;
  const undo=[],redo=[],persist=ctx.change;
  const snapshot=()=>JSON.stringify(sheets);
  let prior=snapshot();
- function push(stack,entry){
-  stack.push(entry);
-  let cost=0;
-  for(let i=stack.length-1;i>=0;i--){
-   cost+=stack[i].data.length;
-   if(cost>historyLimit||stack.length-i>40){stack.splice(0,i+1);break;}
-  }
- }
  // Save each completed input even while the user stays in the cell.
  // Coalesce the session in the workbook history. Native textarea undo
  // remains available while typing. Recalculate once typing has settled.
@@ -166,7 +242,7 @@ function workbookHistory(ctx,view,tool){
  ctx.change=editor=>{
   const data=snapshot();
   if(data!==prior){
-   if(!editor||editing!==editor)push(undo,{data:prior,index:view.sheetIndex()});
+   if(!editor||editing!==editor)pushHistory(undo,{data:prior,index:view.sheetIndex()});
    editing=editor??null;
    redo.length=0;prior=data;
   }
@@ -281,7 +357,7 @@ function workbookHistory(ctx,view,tool){
  });
  function travel(from,to){
   if(!from.length)return ctx.notice('Kein weiterer Stand verfügbar.');
-  push(to,{data:prior,index:view.sheetIndex()});
+  pushHistory(to,{data:prior,index:view.sheetIndex()});
   const entry=from.pop();
   prior=entry.data;
   sheets.length=0;

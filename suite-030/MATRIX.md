@@ -210,10 +210,10 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Verknüpfungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Slides|Neue Präsentationen erstellen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bestehende Präsentationen öffnen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien hinzufügen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien löschen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien duplizieren|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien verschieben|PPTX-Reihenfolge und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien hinzufügen|Im nativen Projekt mit PPTX- und PDF-Export geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien löschen|Wiederherstellung samt Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien duplizieren|Im nativen Projekt mit Rückgängig geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folien verschieben|Native und importierte Folien mit Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien sortieren|Vorhanden, natives Projekt|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Texte frei positionieren|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Textfelder|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
@@ -224,7 +224,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Formen|Einfache Positionierung importierter Formen, Neuanlage offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Folienhintergründe|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folienhintergründe|Sechs Farben, Kontrast, gesamte Präsentation und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Designs|Einfarbige Folien mit automatischem Textkontrast geprüft, Designvorlagen offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vorlagen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Folienlayouts|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|

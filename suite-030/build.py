@@ -114,6 +114,7 @@ present=code[start:end]
 if hashlib.sha256(present.encode()).hexdigest()!='1882d5391e8ee7d5963984f0b2b550e5f40240fd44bfc8e0b9d24d7427c4e2cf':
     raise ValueError('Review slide presentation integration')
 patch(present,'present030(s,c,l,h)')
+patch('function g(){m();let t=p(),n=(e,n)=>{t[e]=n,s.change(),', 'function g(){m();s.pageSelected?.(l);let t=p(),n=(e,n)=>{t[e]=n,s.change(document.activeElement),')
 patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:index=>{l=index;g()},toolbar:y,body:e(`div`,{class:`pages-stage`}')
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
