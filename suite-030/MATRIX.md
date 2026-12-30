@@ -4,19 +4,19 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 
 |Bereich|Funktion|Stand|Ziel|Priorität|Aufwand|Risiko|Abhängigkeit und betroffene Daten|
 |---|---|---|---|---|---|---|---|
-|Suite|Eine gemeinsame Web-App mit sechs Modulen|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Eine gemeinsame Web-App mit sechs Modulen|Alle sechs in Chromium gestartet|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliche Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliches professionelles Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Unterstützung für Maus und Tastatur|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Unterstützung für Touchscreens|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
-|Suite|Responsive Benutzeroberfläche|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Responsive Benutzeroberfläche|390 px ohne Seitenüberlauf geprüft|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Heller und dunkler Darstellungsmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Möglichst lokale Dokumentbearbeitung|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Kein verpflichtender Cloud-Dienst|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Wiederherstellung nach Abstürzen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
-|Suite|Offline-Funktionalität, soweit technisch möglich|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, WASM separat|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
@@ -65,7 +65,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Wiederholen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Umlauten|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Bearbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Bearbeitung größerer Dokumente|150 Absätze mit Spezialkonfiguration, instabil|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Mehrseitige Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Touchscreen-Eingabe|In Entwicklung, nativer Cursor offen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Zuverlässige Bildschirmtastatur-Unterstützung|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
@@ -113,12 +113,12 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|ODT-Import|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|ODT-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|PDF-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
-|Calc|Große bearbeitbare Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Mehrere Tabellenblätter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Große bearbeitbare Tabellen|Maximal 200 × 26, Mehr Zeilen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter erstellen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellenblätter löschen|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter löschen|Mit Bestätigung implementiert|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter umbenennen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellenblätter verschieben|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter verschieben|Verschieben und Export geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilen einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilen löschen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Spalten einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -130,8 +130,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellen kopieren|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen ausschneiden|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Rückgängig und Wiederholen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Suchen und Ersetzen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rückgängig und Wiederholen|Zelländerung geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Suchen und Ersetzen|Suche implementiert, Ersetzen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formelleiste|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -184,7 +184,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Doppelte Werte erkennen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Datenbereiche verwalten|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Import strukturierter Daten|Offen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Diagramme|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Diagramme|Nur Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Diagrammbearbeitung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Verschiedene Diagrammtypen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Pivot-Tabellen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -192,20 +192,20 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Größere Datenmengen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Leistungsfähige Tabellenberechnung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX öffnen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX bearbeiten|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX wieder speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX öffnen|Zwei Blätter und Formel ohne Ergebnis geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX bearbeiten|Einfache Zahlen und SUM geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX wieder speichern|Datenkopie und eingeschränkte Layoutkopie geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS importieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS exportieren|Getestet im Calc-Labor|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Mehrere Tabellenblätter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellformatierungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Diagramme|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Diagramme|Nur Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Verknüpfungen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Slides|Neue Präsentationen erstellen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
@@ -234,9 +234,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Präsentationsmodus|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|PPTX importieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX bearbeiten|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX exportieren|Noch nicht im integrierten Stand|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Separater Textdialog, zwei Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Textänderung mit Bild und Geometrie geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Offen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |PDF|PDF öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
@@ -258,7 +258,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|PDF-Konvertierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF/A-Unterstützung|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Digitale Signaturen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|Sichere Schwärzung|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Sichere Schwärzung|Offline-OCR-Beispiel bestanden, Abnahme offen|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |Notes|Notizbücher|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
@@ -270,12 +270,12 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Notes|Tabellen|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Aufgabenlisten|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kontrollkästchen|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
-|Notes|Suchfunktion|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Suchfunktion|Suche im Inhalt geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Schlagwörter|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Notizen sortieren|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
-|Notes|Lokale Datenspeicherung|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Lokale Datenspeicherung|Offline nach Neustart geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Automatische Sicherungen|Offen|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
-|Notes|Wiederherstellung|Offen|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
+|Notes|Wiederherstellung|Als Kopie geprüft|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Exportmöglichkeiten|Vorhanden, Textseiten|0.3.0|P0|H|H|Seitenmodell, lokale Notizbücher|
 |Notes|Smartphone- und Tablet-Unterstützung|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Draw|Linien|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
@@ -303,7 +303,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Rückgängig|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Wiederholen|Offen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|SVG-Import und -Export|Vorhanden, SVG nur Export|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
-|Draw|PNG-Export|Offen|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
+|Draw|PNG-Export|1800 × 1200 mit Rechteck geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Draw|PDF-Export|Offen|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Dateien|Neues Dokument|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
@@ -370,15 +370,15 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Geräte|Android mit Chrome|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|iPhone mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
 |Geräte|iPad mit Safari|Reale Abnahme offen|0.3.0|P0|H|H|Reale Hardware, Eingabe und Layout|
-|QA|Unit-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Integrationstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Browser-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Import-/Export-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Dateikompatibilitätstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Tests zum Erhalt von Dokumentinhalten|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Sicherheitsprüfungen|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Unit-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Integrationstests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Browser-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Import-/Export-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Dateikompatibilitätstests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Tests zum Erhalt von Dokumentinhalten|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Sicherheitsprüfungen|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Performance-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Responsive-Design-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Offline-Tests|Offen|0.3.0|P0|H|H|CI und Testdateien|
-|QA|Wiederherstellungstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Responsive-Design-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Offline-Tests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
+|QA|Wiederherstellungstests|Teilprüfung, siehe Statusbericht|0.3.0|P0|H|H|CI und Testdateien|
 |QA|Barrierefreiheitstests|Offen|0.3.0|P0|H|H|CI und Testdateien|
