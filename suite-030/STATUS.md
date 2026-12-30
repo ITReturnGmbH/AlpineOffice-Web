@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Zeilen und Spalten in AlpineCalc
+
+Im aktiven Blatt lassen sich ganze Zeilen und Spalten einfügen und nach Bestätigung löschen. Calc berechnet zuerst alle Änderungen an Werten, Zelltypen, Formaten und Bezügen. Erst danach übernimmt es die Arbeitsmappe. Bei ungültigen Bezügen und Überlauf über die Rastergrenzen bleibt sie unverändert. Dynamische Referenzen und nicht unterstützte Formelsyntax sind ausgenommen.
+
+Chromium prüfte eine Arbeitsmappe mit vier Blättern, einen zusätzlichen Zwischenraum in einem Summenbereich und eine neue Spalte links der Ausgangsdaten. Nach Rückgängig und Wiederholen, XLSX-Export, ODS-Rückimport und Löschen der eingefügten Zeile und Spalte stimmten die sechs Berechnungen. Eine weitere Löschung hätte einen direkten Bezug ungültig gemacht und wurde blockiert. openpyxl prüfte die Formeln und gespeicherten Werte beider XLSX-Exporte. Die lokale Node-Prüfung umfasst 41 Tests.
+
+Die GitHub-Prüfungen für den [Writer-Sicherungskopf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52816667615), die [integrierte Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52816667560) und die [gemeinsame Wiederherstellung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52817291747) bestanden. Bei der Rückkehrprobe waren die Sicherungen beider Generationen vor dem Versionswechsel lesbar. Die anschließende Rückkehr mit ausgeschalteter Automatik erhielt alle zwölf Projekte und Sicherungsstände.
+
 ### Gemeinsame Wiederherstellung
 
 Die bisher eingeschalteten automatischen Wiederherstellungspunkte lassen sich jetzt für alle sechs Module zusammen deaktivieren. Die Einstellung und das Schreiben der automatisch erzeugten Stände nutzen denselben IndexedDB-Speicher. Eine Transaktion prüft die Einstellung unmittelbar vor dem Anlegen eines Stands. Die lokale Speicherung des aktuellen Projekts bleibt davon unabhängig.

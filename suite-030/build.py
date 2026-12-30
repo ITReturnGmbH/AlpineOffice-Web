@@ -80,7 +80,7 @@ patch('name:h(`Tabelle `)+(i.sheets.length+1),cells:{}','name:nextName030(i.shee
 patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
 patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
 patch('if(e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+1))','if(e.isComposing||e.key!==`Enter`)return;e.preventDefault();let n=p.get(r+(t+(e.shiftKey?-1:1)))')
-patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
+patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:()=>a,activeCell:()=>o,expand:()=>{visibleRows=Math.min(200,Math.max(visibleRows,tn(s().cells))+25);_()},showSheet:index=>{a=index;o="A1";_()},toolbar:[t(h(`Blatt hinzufügen`)')
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
 # the grid and print copy, including evaluated formula results.

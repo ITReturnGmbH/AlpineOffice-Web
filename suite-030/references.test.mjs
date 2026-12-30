@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030} from './references.mjs';
+import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -90,4 +90,67 @@ test('logical references ignore blanks and text but propagate errors',()=>{
  assert.equal(read('=ODER(A1:A2)'),'#WERT!');
  assert.equal(read('=UND("Text";1)'),'#WERT!');
  assert.equal(read('=ODER(1;1/0)'),'#DIV/0!');
+});
+
+test('row and column edits adjust qualified ranges, literal cells, formats and absolute references',()=>{
+ const {sheets}=sample();
+ const source=sheets[1];
+ source.cells.B2='=A2';
+ source.textCells={B2:true};source.formats={A2:'0.00'};
+ source.cells.C2='=$A2+A$1';
+ sheets[0].cells.A1="=SUMME('O''Brien & Co'!$A$1:A2)+Büro!A1";
+ sheets[0].cells.B1='=WENN(A1>0;"A2 ""B2""";"")';
+ const before=structuredClone(sheets);
+ shiftAxis(sheets,1,'A2','row',1);
+ shiftAxis(sheets,1,'A1','column',1);
+ assert.equal(sheets[0].cells.A1,"=SUMME('O''Brien & Co'!$B$1:B3)+Büro!A1");
+ assert.equal(sheets[0].cells.B1,before[0].cells.B1);
+ assert.equal(evaluate(sheets[0].cells,'A1',{},sheets),15);
+ assert.equal(sheets[1].cells.D3,'=$B3+B$1');
+ assert.equal(sheets[1].cells.C3,'=A2');
+ assert.deepEqual(sheets[1].textCells,{C3:true});
+ assert.deepEqual(sheets[1].formats,{B3:'0.00'});
+ shiftAxis(sheets,1,'A1','column',-1);
+ shiftAxis(sheets,1,'A2','row',-1);
+ assert.deepEqual(sheets,before);
+});
+
+test('deletion shrinks forward and reverse ranges and removes cells on that axis',()=>{
+ const sheets=[{name:'T',cells:{A1:'1',A2:'2',A3:'3',B3:'=SUMME(A1:A3)+SUMME(A3:A1)'}}];
+ shiftAxis(sheets,0,'A1','row',-1);
+ assert.deepEqual(sheets[0].cells,{A1:'2',A2:'3',B2:'=SUMME(A1:A2)+SUMME(A2:A1)'});
+ shiftAxis(sheets,0,'A1','column',1);
+ shiftAxis(sheets,0,'C1','column',-1);
+ assert.deepEqual(sheets[0].cells,{B1:'2',B2:'3'});
+});
+
+test('blocked axis edits are atomic, including references in other sheets and empty formatted cells',()=>{
+ for(const [fields,axis,delta] of [
+  [{cells:{A1:'1',Z1:'2'}},'column',1],
+  [{formats:{A200:'0%'}},'row',1],
+  [{cells:{A1:'=INDIREKT("B2")'}},'column',1],
+  [{cells:{A1:'=SUMME(A:A)'}},'row',1],
+  [{cells:{A1:'=AA1'}},'column',1],
+  [{cells:{A1:'=A200'}},'row',1],
+  [{cells:{A1:'1'}},'row',-1]
+ ]){
+  const sheets=[{name:'X',cells:{},...fields},{name:'Y',cells:{A1:'=X!A1'}}];
+  const before=structuredClone(sheets);
+  assert.throws(()=>shiftAxis(sheets,0,'A1',axis,delta));
+  assert.deepEqual(sheets,before);
+ }
+});
+
+test('inserting and removing an empty axis restores every range boundary',()=>{
+ for(const axis of ['row','column']){
+  for(const active of ['A1','B2','C3','D4','E5','Z200']){
+   const {sheets}=sample();
+   sheets[0].cells.D1="=SUMME('O''Brien & Co'!$A$2 : D$4)+'O''Brien & Co'!C3";
+   sheets[1].cells.D4='=SUMME($C3:A$1)+WENN(1=2;"A1";B2)';
+   const before=structuredClone(sheets);
+   shiftAxis(sheets,1,active,axis,1);
+   shiftAxis(sheets,1,active,axis,-1);
+   assert.deepEqual(sheets,before,axis+' '+active);
+  }
+ }
 });

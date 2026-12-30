@@ -31,6 +31,15 @@ def verify(folder):
     formulas = load_workbook(folder / 'logical.xlsx')['Artikel']
     assert formulas['A3'].value == '=AND(D1,NOT(E2))' and formulas['B3'].value == '=OR(E1,FALSE())'
     print('PASS LibreOffice reads typed boolean cells and nested logic')
+    shifted = report_row(folder / 'shifted.ods')
+    assert [float(c.get(office+'value')) for c in shifted[:6]] == [15,7,42,50,1,30]
+    # Calc may omit quotes around a sheet name without spaces.
+    formula = shifted[0].get(table+'formula')
+    assert formula.replace("[$'Büro'.", "[$Büro.") == "of:=SUM([$'O''Brien & Co'.$B$1:.B3])+[$Büro.A1]", formula
+    restored = load_workbook(folder / 'shifted.xlsx', data_only=True)
+    assert [cell.value for cell in restored['Bericht'][1][:6]] == [15,7,42,50,1,30]
+    assert restored["O'Brien & Co"]['B3'].value == 5
+    print('PASS LibreOffice recalculates shifted references in XLSX and ODS')
     expected = [19, 11, 42]
     linked = report_row(folder / 'linked-copy.ods')
     assert [float(c.get(office+'value')) for c in linked[:3]] == expected
@@ -82,7 +91,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '--version'], check=True, env=env, timeout=60)
-        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods','logical.ods'])]:
+        for fmt, files in [('ods', ['linked-copy.xlsx','formatted.xlsx','shifted.xlsx']), ('xlsx', ['linked.ods','formatted.ods','masks.ods','logical.ods','shifted.ods'])]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target,
                             *(results / f for f in files)], check=True, timeout=240, env=env)

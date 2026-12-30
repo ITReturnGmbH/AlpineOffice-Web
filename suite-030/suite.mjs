@@ -1,4 +1,4 @@
-import {renameReferences,checkRemoval} from './references.js';
+import {renameReferences,checkRemoval,shiftAxis} from './references.js';
 import {writeOds} from './ods.js';
 import {rememberSource,attachLayoutExport} from './workbook.js';
 import {download,officeArchive,writePresentation} from './presentation.js';
@@ -161,6 +161,20 @@ function workbookHistory(ctx,view,tool){
  }
  const tools=[tool('Rückgängig',()=>travel(undo,redo)),tool('Wiederholen',()=>travel(redo,undo)),
   tool('Mehr Zeilen',view.expand)];
+ for(const [axis,label] of [['row','Zeile'],['column','Spalte']]){
+  for(const delta of [1,-1]){
+   const action=label+(delta===1?' einfügen':' löschen');
+   tools.push(tool(action,async()=>{
+    const index=view.sheetIndex(),address=view.activeCell();
+    const position=axis==='row'?address.slice(1):address[0];
+    if(delta<0&&!await ctx.confirm(label+' '+position+' in „'+sheets[index].name+'“ mit allen Zellinhalten löschen?'))return;
+    shiftAxis(sheets,index,address,axis,delta);
+    ctx.change();view.showSheet(index);
+    view.body.querySelector('.sheet input[aria-label="'+CSS.escape(address)+'"]')?.focus();
+    ctx.notice(label+' '+position+(delta>0?' eingefügt.':' gelöscht.'));
+   }));
+  }
+ }
  let last='',cursor=0;
  tools.push(tool('Zelle suchen',async()=>{
   const term=await ctx.ask('Werte und Formeln in allen Blättern suchen',last);

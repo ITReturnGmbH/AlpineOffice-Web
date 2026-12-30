@@ -171,6 +171,20 @@ elif argv[1]=='verify':
     assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'
     print('PASS ODS via odfpy, roundtrip to XLSX with formulas and values')
+    for output,area,lookup,column,coord in [
+        ('shifted.xlsx','$B$1:B3','$B$1:$C$3','B1:B3','B3'),
+        ('shifted-back.xlsx','$A$1:A2','$A$1:$B$2','A1:A2','A2')
+    ]:
+        book=load_workbook(root/output)
+        report=book['Bericht']
+        assert report['A1'].value==f"=SUM('O''Brien & Co'!{area})+'Büro'!A1"
+        assert report['D1'].value==f"=VLOOKUP(5,'O''Brien & Co'!{lookup},2,0)"
+        assert report['E1'].value==f"=MATCH(3,'O''Brien & Co'!{column},0)"
+        assert report['F1'].value==f"=INDEX('O''Brien & Co'!{lookup.replace('$','')},E1,2)"
+        assert book["O'Brien & Co"][coord].value==5
+        cached=load_workbook(root/output,data_only=True)
+        assert [c.value for c in cached['Bericht'][1][:6]]==[15,7,42,50,1,30]
+    print('PASS row and column changes, mixed references, protected deletion and ODS return')
     linked=load_workbook(root/'linked-copy.xlsx')
     assert linked.sheetnames==['Bericht',"O'Brien & Co","Büro's Zahlen","History (2)"]
     assert linked['Bericht']['C1'].value=="='History (2)'!A1"

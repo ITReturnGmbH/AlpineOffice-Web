@@ -172,3 +172,83 @@ export function logical030(name,args){
  if(!seen)throw Error('#WERT!');
  return result;
 }
+
+// Structural edits move absolute and relative A1 references alike. Only
+// recognise the bounded grammar handled by Calc. Reject unfamiliar syntax
+// before replacing any sheet, rather than silently leaving stale addresses.
+const addressParts=/^(\$?)([A-Z])(\$?)([1-9]\d?|1\d\d|200)$/i;
+const sheetScope=/'(?:[^']|'')+'!|[\p{L}_][\p{L}\p{M}\p{N}_.]*!/u;
+const addressToken=/\$?[a-z]\$?\d+/;
+const expressionToken=new RegExp([
+ /"(?:[^"]|"")*"/.source,
+ '(?<scope>'+sheetScope.source+')?(?<start>'+addressToken.source+')'+
+  '(?:(?<separator>\\s*:\\s*)(?<end>'+addressToken.source+'))?',
+ /(?<fn>[\p{L}_][\p{L}\p{N}_.]*)(?=\s*\()/u.source,
+ /(?:TRUE|FALSE|WAHR|FALSCH)\b/.source,
+ /\d+(?:[.,]\d+)?(?:E[+-]?\d+)?/.source,
+ /[\s=<>+*/^%&(),;.-]/.source
+].join('|'),'iuy');
+
+export function shiftAxis(sheets,index,active,axis,delta){
+ const row=axis==='row',limit=row?200:26;
+ const target=sheets[index];
+ const invalid=()=>{throw Error('Nicht unterstützter Zellbezug. Arbeitsmappe unverändert.');};
+ if(!target||!['row','column'].includes(axis)||![1,-1].includes(delta))invalid();
+ function parse(key){
+  const match=addressParts.exec(key);
+  if(!match)invalid();
+  const [,fixedCol,col,fixedRow,num]=match;
+  return {position:row?Number(num):col.toUpperCase().charCodeAt(0)-64,render(n){
+   if(n<1||n>limit)throw Error('Daten oder Bezüge würden außerhalb von A1 bis Z200 liegen.');
+   return fixedCol+(row?col:String.fromCharCode(64+n))+fixedRow+(row?n:num);
+  }};
+ }
+ const pivot=parse(active).position;
+ const moved=n=>n<pivot?n:n+delta;
+ const names=new Set(sheets.map(s=>fold(s.name)));
+ if(names.size!==sheets.length)invalid();
+ function rewrite(formula,sheet,key){
+  if(formula.length>2001)invalid();
+  let pos=0,result='';
+  while(pos<formula.length){
+   expressionToken.lastIndex=pos;
+   const token=expressionToken.exec(formula);
+   if(!token)invalid();
+   pos=expressionToken.lastIndex;
+   const {scope,start,separator,end,fn}=token.groups;
+   if(fn&&/^(?:INDIRECT|INDIREKT|OFFSET|BEREICH\.VERSCHIEBEN)$/i.test(fn))invalid();
+   if(!start){result+=token[0];continue;}
+   const name=fold(scope?unquote(scope):sheet.name);
+   if(!names.has(name))invalid();
+   const a=parse(start),b=end?parse(end):a;
+   if(name!==fold(target.name)){result+=token[0];continue;}
+   if(delta<0&&a.position===pivot&&b.position===pivot)
+    throw Error(sheet.name+' · '+key+' verweist auf den zu löschenden Bereich. Bitte zuerst die Formel ändern.');
+   // If the low end itself is removed, its successor takes that address.
+   const edge=(x,y)=>x.render(delta<0&&x.position===pivot&&x.position<y.position?pivot:moved(x.position));
+   result+=(scope??'')+edge(a,b)+(end?separator+edge(b,a):'');
+  }
+  if(result.length>2001)invalid();
+  return result;
+ }
+ const next=sheets.map(sheet=>{
+  const updated={...sheet};
+  for(const field of ['cells','formats','textCells']){
+   if(!sheet[field])continue;
+   const entries={};
+   for(const [key,value] of Object.entries(sheet[field])){
+    let dest=key;
+    if(sheet===target){
+     const address=parse(key);
+     if(delta<0&&address.position===pivot)continue;
+     dest=address.render(moved(address.position));
+    }
+    entries[dest]=field==='cells'&&!sheet.textCells?.[key]&&value.startsWith('=')?
+     rewrite(value,sheet,key):value;
+   }
+   updated[field]=entries;
+  }
+  return updated;
+ });
+ sheets.splice(0,sheets.length,...next);
+}

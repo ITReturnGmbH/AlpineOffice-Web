@@ -119,10 +119,10 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Tabellenblätter löschen|Mit Bestätigung implementiert|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter umbenennen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter verschieben|Verschieben und Export geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zeilen einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zeilen löschen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Spalten einfügen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Spalten löschen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen einfügen|Im Raster mit Formeln, Rückgängig und Datenkopie geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen löschen|Mit Bestätigung und Schutz direkter Bezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Spalten einfügen|Im Raster mit Formeln, Rückgängig und Datenkopie geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Spalten löschen|Mit Bestätigung und Schutz direkter Bezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilen und Spalten ausblenden|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilenhöhen ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Spaltenbreiten ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
