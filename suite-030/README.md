@@ -169,7 +169,7 @@ Mit laufendem Entwicklungsserver auf Port 4181 im Verzeichnis `suite-030` den Be
 
 ## Gegenprobe mit LibreOffice
 
-Nach der Browserprüfung und `python3 formats.py verify` im Verzeichnis `suite-030` lässt sich mit `python3 office_check.py` der Austausch mit einem lokal installierten LibreOffice prüfen. Ausschließlich mit den synthetischen Testdateien aus diesem Lauf verwenden. Das Skript startet `soffice` mit einem temporären Profil, konvertiert drei XLSX-Dateien in ODS und sieben ODS-Dateien in XLSX und kontrolliert Formeln, Werte, Schriftgestaltung und Zahlenformate. Diese lokale Zusatzprüfung erfordert kein Office-Programm auf den Geräten der Web-App und ist vom GitHub-Browsertest getrennt.
+Nach der Browserprüfung und `python3 formats.py verify` im Verzeichnis `suite-030` lässt sich mit `python3 office_check.py` der Austausch mit einem lokal installierten LibreOffice prüfen. Ausschließlich mit den synthetischen Testdateien aus diesem Lauf verwenden. Das Skript startet `soffice` mit einem temporären Profil, konvertiert vier XLSX-Dateien in ODS und acht ODS-Dateien in XLSX und kontrolliert Formeln, Werte, Schriftgestaltung und Zahlenformate. Diese lokale Zusatzprüfung erfordert kein Office-Programm auf den Geräten der Web-App und ist vom GitHub-Browsertest getrennt.
 
 
 Die ergänzende Prüfung `python3 impress_check.py` verwendet dieselben synthetischen Testdateien, LibreOffice Impress und PyMuPDF (lokal 1.26.6). Sie vergleicht die Bildposition und -größe auf von Impress ausgegebenen PDF-Seiten nach Skalierung, Zentrierung und Zurücksetzen mit den erwarteten Werten. Pro Koordinate gilt eine Toleranz unter einem PDF-Punkt.
