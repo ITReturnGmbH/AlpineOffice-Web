@@ -169,3 +169,16 @@ with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret-delete.docx'
  assert any(after[idx]==before[idx][:i]+before[idx][i+1:] for i in range(len(before[idx]))),(idx,before[idx],after[idx])
  assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native deletion changed table count'
 print('PASS independent native one-character deletion preserves document structure')
+
+# Keyboard composition must insert two actual paragraphs at exactly one
+# document point, retaining the original text, order, and all tables.
+with ZipFile(p/'original.docx') as source, ZipFile(p/'native-keyboard.docx') as result:
+ before_root=ET.fromstring(source.read('word/document.xml'))
+ after_root=ET.fromstring(result.read('word/document.xml'))
+ old=paras(before_root);new=paras(after_root)
+ assert len(new)==len(old)+1,(old,new)
+ old_text='\n'.join(old);new_text='\n'.join(new)
+ inserted='Tastatur äöü\nZweite Zeile'
+ assert any(new_text==old_text[:i]+inserted+old_text[i:] for i in range(len(old_text)+1)),(old_text,new_text)
+ assert len(list(before_root.iter(w+'tbl')))==len(list(after_root.iter(w+'tbl'))),'Keyboard typing changed table count'
+print('PASS independent native Unicode keyboard paragraphs and document preservation')

@@ -106,6 +106,30 @@ try{
  }catch(e){failures.push('Native page cursor: '+e.message);console.error('FAIL '+failures.at(-1));}
  if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
  await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+ // Persistent keyboard composition at the clicked page position:
+ // type Unicode and Enter in the on-page textarea, commit with Ctrl+Enter.
+ try{
+  const xy=await page.locator('#canvas').evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const dark=(x,y)=>{const k=(y*w+x)*4;return data[k]<100&&data[k+1]<100&&data[k+2]<100&&data[k+3]>200};
+   for(let y=10;y<h;y++){let first=-1,n=0;for(let x=10;x<w-10;x++)if(dark(x,y)){n++;if(first<0)first=x;}
+    if(n>=4)return {x:(first+8)*r.width/w,y:y*r.height/h};}
+   throw Error('No editable page text pixels');
+  });
+  await page.locator('#canvas').click({position:xy});
+  await page.locator('#caret-edit').waitFor({state:'visible'});
+  await page.locator('#caret-text').fill('Tastatur äöü');
+  await page.locator('#caret-text').press('Enter');
+  await page.locator('#caret-text').pressSequentially('Zweite Zeile', {delay:12});
+  assert.equal(await page.locator('#caret-text').inputValue(),'Tastatur äöü\nZweite Zeile');
+  await page.locator('#caret-text').press('Control+Enter');
+  await page.waitForFunction(()=>/^(Native Tastatureingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Tastatureingabe verifiziert/);
+  await download('DOCX','native-keyboard.docx');
+  console.log('PASS continuous Unicode keyboard composition with Enter and verified native DOCX export');
+ }catch(e){failures.push('Continuous keyboard composition: '+e.message);console.error('FAIL '+failures.at(-1));}
+ if(await page.locator('#caret-edit').isVisible())await page.locator('#caret-cancel').click();
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
  // Native forward deletion at a clicked position must preserve all other
  // document text and table structure; failed actions leave the prior copy.
  try{

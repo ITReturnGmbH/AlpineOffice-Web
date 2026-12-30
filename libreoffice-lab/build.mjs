@@ -42,12 +42,39 @@ alpineCaretDelete(page,fx,fy,direction){
   l.resetSelection(p);
   l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
   l.flushCallbacks(p);
-  const charCode=direction==="backspace"?8:46,keyCode=direction==="backspace"?1283:1286;
-  l.postKeyEvent(p,0,charCode,keyCode);
-  l.postKeyEvent(p,1,charCode,keyCode);
+  l.postUnoCommand(p,direction==="backspace"?".uno:CharLeftSel":".uno:CharRightSel");
   l.flushCallbacks(p);
-  return {success:true,data:{anchor:hit.data.text,direction}};
+  const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
+  if(!selected||[...selected].length!==1||[9,10,13].some(code=>selected.includes(String.fromCharCode(code))))
+    return {success:false,error:"No single text character selectable for deletion"};
+  l.postUnoCommand(p,".uno:Delete");l.flushCallbacks(p);
+  return {success:true,data:{selected,direction}};
  }catch(e){return {success:false,error:"Native caret deletion: "+String(e)}}
+}
+alpineCaretTypeBlock(page,fx,fy,lines){
+ try{
+  if(this.getDocumentType()!=="writer"||!Array.isArray(lines)||lines.length<2||lines.length>12||
+     lines.some(line=>typeof line!=="string"||line.length>500||
+        [9,10,13].some(code=>line.includes(String.fromCharCode(code))))||
+     lines.reduce((n,line)=>n+line.length,0)>1800)
+    return {success:false,error:"Unsupported multiline keyboard input"};
+  const hit=this.alpineSelectAt(page,fx,fy);
+  if(!hit.success||!hit.data?.text)return {success:false,error:"No editable text near cursor"};
+  const l=this.lok,p=this.docPtr;
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
+   return {success:false,error:"Page rectangle unavailable"};
+  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
+  l.resetSelection(p);l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
+  l.flushCallbacks(p);
+  for(let i=0;i<lines.length;i++){
+   if(i>0)l.postUnoCommand(p,".uno:InsertPara");
+   if(lines[i]&&!l.paste(p,"text/plain;charset=utf-8",lines[i]))
+     return {success:false,error:"Native keyboard paste rejected"};
+  }
+  l.flushCallbacks(p);
+  return {success:true,data:{paragraphs:lines.length}};
+ }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
 alpineCaretInsert(page,fx,fy,inserted){
  try{

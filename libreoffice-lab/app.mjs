@@ -112,7 +112,7 @@ inline.addEventListener('keydown',e=>{if(e.key==='Escape')closeInline();});
 // NOT a persistent editable canvas cursor (future work).
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">An dieser Position schreiben (Vorschau)</label><input id="caret-text" maxlength="500" autocomplete="off" placeholder="Text einfügen"><button type="submit">Einfügen</button><button type="button" id="caret-backspace">← Löschen</button><button type="button" id="caret-delete">→ Löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" maxlength="1800" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Eingabe bleibt aktiv, bis du mit Strg+Enter bestätigst. Noch kein dauerhaft eingeblendeter nativer Dokumentcursor.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">← Löschen</button><button type="button" id="caret-delete">→ Löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -158,28 +158,34 @@ function isSingleInsertion(before,after,addition){
 }
 caretForm.onsubmit=event=>{
  event.preventDefault();
- const snapshot=pendingCaret,value=$('caret-text').value;
+ const snapshot=pendingCaret,value=$('caret-text').value.replace(/\r\n?/g,'\n');
  if(!snapshot||state.busy)return;
  task(async()=>{
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
-  if(!value||value.length>500||/[\r\n\t]/.test(value))throw Error('Bitte einzeiligen Text eingeben.');
+  const lines=value.split('\n');
+  if(!value||value.length>1800||lines.length>12||lines.some(x=>x.length>500||x.includes('\t')))
+   throw Error('Bitte maximal 12 Absätze mit je bis zu 500 Zeichen eingeben.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
   const old=before.paragraphs.map(p=>flatten(p,state.format)).join('\n');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let result,modified;
-  try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretInsert',[...snapshot.point,value]);}
+  try{result=await state.engine._sendEditorOperation(editor.sessionId,lines.length>1?'alpineCaretTypeBlock':'alpineCaretInsert',lines.length>1?[...snapshot.point,lines]:[...snapshot.point,value]);}
   finally{modified=await editor.close();}
   if(!result?.success||!modified?.length)throw Error('Native Cursor-Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
   const after=await readPackage(modified,state.format);
   const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
-  if(!isSingleInsertion(old,changed,value)||objectSignature(before)!==objectSignature(after))
+  if(after.paragraphs.length!==before.paragraphs.length+lines.length-1||
+     !isSingleInsertion(old,changed,value)||objectSignature(before)!==objectSignature(after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   const next=await inspect(modified,state.format,state.page);
   remember();state.bytes=copy(modified);show(next);
-  status('Native Cursor-Einfügung verifiziert.');
+  status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
-caretForm.addEventListener('keydown',event=>{if(event.key==='Escape')closeCaret();});
+caretForm.addEventListener('keydown',event=>{
+ if(event.key==='Escape')closeCaret();
+ if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();caretForm.requestSubmit();}
+});
 // Delete one character at the clicked LibreOfficeKit caret position.
 // Reject every unexpected change, including paragraph/object structure edits.
 function isSingleDeletion(before,after){
