@@ -54,7 +54,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Direkte Texteingabe im Dokument|Folgetext mit Strg+Enter vormerken, abbrechen und nach Worker-Ausfall wiederherstellen im Labor geprüft, Folgetext separat bestätigen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Maus|Einfügeposition im ersten Wort geprüft, freie Bewegung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Tastatur|Zeichenweise im Absatz in DOCX und ODT geprüft, wortweise und zu Absatzrändern in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Textmarkierung|Im Haupteditor und im ODT-Labor mit Umschalt+Pfeil und Strg+Umschalt+Pfeil geprüft, Vorschau im Formular|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Textmarkierung|Im Haupteditor und im Labor per Tastatur geprüft, ODT- und DOCX-Markierung auf der Seite, freie Mausauswahl im Labor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Markieren über mehrere Absätze|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft, Strg+Rücktaste in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft, Strg+Entf und Auswahl löschen in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
@@ -89,7 +89,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Fußzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 375, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellen|Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Tabellenzellen bearbeiten|Im Haupteditor geändert, über DOCX, ODT und PDF geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellenzellen bearbeiten|Im Haupteditor über DOCX, ODT und PDF geprüft, im Labor DOCX-Textauswahl und Ersetzung in einer Zelle geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzeilen und Spalten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder einfügen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

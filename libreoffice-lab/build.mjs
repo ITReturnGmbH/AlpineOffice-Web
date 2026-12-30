@@ -69,9 +69,11 @@ const bridge=`alpineSelectAt(page,fx,fy){
 }
 alpineCursor(page){
  try{
-  const box=this.lok.pollAllCallbacks().filter(event=>event.type===1).at(-1)?.payload;
+  const events=this.lok.pollAllCallbacks();
+  const box=events.filter(event=>event.type===1).at(-1)?.payload;
+  const selection=events.filter(event=>event.type===2).at(-1)?.payload;
   const pageBox=this.lok.getPartPageRectangles(this.docPtr)?.split(";")[page];
-  return box&&pageBox?{box,pageBox}:null;
+  return box&&pageBox?{box,pageBox,selection}:null;
  }catch{return null;}
 }
 alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement=""){

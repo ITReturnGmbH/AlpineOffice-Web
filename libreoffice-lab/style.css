@@ -19,3 +19,6 @@
 .page-jump:not([hidden]){display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .page-jump input{width:5.5rem;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5rem}
 #caret-selection {white-space:pre-wrap;overflow-wrap:anywhere;background:Highlight;color:HighlightText;padding:.4rem}
+#selection-boxes{position:absolute;inset:0;pointer-events:none;z-index:5}
+#selection-boxes span{position:absolute;background:rgba(25,117,242,.3)}
+@media(forced-colors:active){#selection-boxes span{background:Highlight;opacity:.45;forced-color-adjust:none}}

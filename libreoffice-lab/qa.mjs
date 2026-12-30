@@ -457,21 +457,35 @@ try{
      await selectionKey(key,'Textauswahl geprüft');
      assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+text+'“');
     };
+    const highlight=page.locator('#selection-boxes span');
+    const checkHighlight=async()=>{
+     const box=await highlight.boundingBox(),caret=await marker.boundingBox();
+     assert.ok(box&&box.width>1&&box.height>1);
+     assert.ok(Math.abs(box.x-caret.x)<2&&Math.abs(box.y-caret.y)<2);
+     assert.ok(Math.abs(box.x+box.width-end.x)<2);
+     return box.width;
+    };
     await selectText('Shift+ArrowLeft','e');
+    const singleWidth=await checkHighlight();
     await selectText('Shift+ArrowLeft','ße');
+    assert.ok(await checkHighlight()>singleWidth);
     await page.context().grantPermissions(['clipboard-read','clipboard-write']);
     await page.keyboard.press('Control+c');
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Auswahl als Text kopiert.');
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'ße');
     await selectText('Shift+ArrowRight','e');
+    assert.ok(Math.abs(await checkHighlight()-singleWidth)<1);
     await selectionKey('Shift+ArrowRight','Auswahl aufgehoben');
     assert.ok(await page.locator('#caret-selection').isHidden());
+    assert.equal(await highlight.count(),0);
     for(const mode of ['replace','delete']){
      await selectText('Control+Shift+ArrowLeft','Grüße');
+     assert.ok(await checkHighlight()>singleWidth);
      if(mode==='replace'){
       await page.keyboard.insertText('Wien');
       await selectionKey('Control+Enter','Auswahl ersetzt');
      }else await selectionKey('Delete','Auswahl gelöscht');
+     assert.equal(await highlight.count(),0);
      const saved=page.waitForEvent('download');
      await page.keyboard.press('Control+s');
      await (await saved).saveAs(out+'/selection-'+mode+'.odt');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -233,4 +233,15 @@ test('selection validates both grapheme boundaries, direction, size and separato
  for(const sep of ['\n','\r','\t'])assert.equal(selectionRange('a'+sep+'b',0,3),null);
  assert.equal(selectionRange('a'.repeat(65),65,0),null);
  assert.equal(selectionRange('a'.repeat(64),64,0).steps,64);
+});
+
+test('native highlights map all rectangles relative to the page and reject partial geometry',()=>{
+ const boxes=selection=>selectionBoxes({pageBox:'284, 284, 12000, 16000',selection});
+ assert.deepEqual(boxes('1484, 1884, 600, 400; 284, 2284, 300, 400;'),[
+  {left:.1,top:.1,width:.05,height:.025},{left:0,top:.125,width:.025,height:.025}
+ ]);
+ for(const bad of [null,undefined,'','EMPTY','284,284,100,100;bad','280,284,100,100',
+   '284,284,12001,1','284,284,0,1','284,16284,1,1','284,284,1,1;'.repeat(129)])
+  assert.deepEqual(boxes(bad),[]);
+ assert.deepEqual(selectionBoxes({pageBox:'0,0,0,0',selection:'1,1,1,1'}),[]);
 });

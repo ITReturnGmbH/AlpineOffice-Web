@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -143,6 +143,10 @@ document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
 document.querySelector('.paper').append(caretMarker);
+const highlights=document.createElement('div');
+highlights.id='selection-boxes';
+highlights.setAttribute('aria-hidden','true');
+caretMarker.before(highlights);
 const selectedText=document.createElement('p');
 selectedText.id='caret-selection';selectedText.hidden=true;
 selectedText.setAttribute('role','status');
@@ -226,7 +230,7 @@ window.addEventListener('beforeunload',event=>{
  if(autosavePending||draftField()){event.preventDefault();event.returnValue=true;}
 });
 function closeCaret(){
- caretForm.hidden=true;caretMarker.hidden=true;pendingCaret=null;updateRescue();
+ caretForm.hidden=true;caretMarker.hidden=true;highlights.replaceChildren();pendingCaret=null;updateRescue();
 }
 function layoutCaret(){
  if(!pendingCaret)return;
@@ -236,12 +240,24 @@ function layoutCaret(){
  const height=pendingCaret.height?pendingCaret.height*rect.height:24;
  const x=rect.left-paper.left+fx*rect.width;
  const y=rect.top-paper.top+fy*rect.height-(pendingCaret.height?height/2:0);
+ let bottom=y+height;
+ const boxes=pendingCaret.selection?.boxes??[];
+ highlights.replaceChildren(...boxes.map(box=>{
+  const mark=document.createElement('span');
+  const top=rect.top-paper.top+box.top*rect.height;
+  bottom=Math.max(bottom,top+box.height*rect.height);
+  Object.assign(mark.style,{left:rect.left-paper.left+box.left*rect.width+'px',top:top+'px',
+   width:box.width*rect.width+'px',height:box.height*rect.height+'px'});
+  return mark;
+ }));
  caretMarker.style.left=x+'px';caretMarker.style.top=y+'px';
  caretMarker.style.height=height+'px';
  caretForm.style.left=Math.max(0,Math.min(x,paper.width-caretForm.offsetWidth))+'px';
- caretForm.style.top=Math.max(0,y+(pendingCaret.height?height+4:15))+'px';
+ caretForm.style.top=Math.max(0,pendingCaret.height?bottom+4:y+15)+'px';
 }
-new ResizeObserver(layoutCaret).observe($('canvas'));
+const caretObserver=new ResizeObserver(layoutCaret);
+caretObserver.observe($('canvas'));
+caretObserver.observe(document.querySelector('.paper'));
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
  selectedText.hidden=!position.selection;
@@ -385,7 +401,7 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
   const position=cursorPosition(result?.data?.cursor,state.page);
   if(!result?.success||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   if(extend){
-   beginCaret({...position,offset:target.offset,selection:{anchor,value:target.value}});
+   beginCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:selectionBoxes(result.data.cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
    const start=editing?target.start:Math.min(snapshot.offset,target.offset);

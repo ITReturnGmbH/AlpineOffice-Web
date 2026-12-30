@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Sichtbare Auswahl im Writer-Labor
+
+Die Tastaturauswahl erscheint jetzt über den gerenderten Zeichen. LibreOfficeKit meldet die Rechtecke in Dokumentkoordinaten. Writer zieht den Seitenursprung ab und berechnet die Position für die aktuell dargestellte Seitengröße neu. Fehlen Angaben oder liegt ein Rechteck außerhalb der Seite, bleibt nur die Vorschau im Formular. Die Markierung verändert die Datei nicht.
+
+Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänderung zwischen „e“ und „ße“ sowie das Entfernen der Markierung bei Aufhebung, Ersetzen und Löschen. Die DOCX-Probe prüft zusätzlich Schriftpixel unter der Markierung und die Position bei 650 und 1280 Pixel Fensterbreite. 75 Node-Tests bestanden lokal. Mehrzeilige und gemischt rechts- und linksläufige Bereiche sind bislang nur durch die Verarbeitung mehrerer Rechtecke vorbereitet. Ihre Darstellung in echten Dokumenten bleibt zu prüfen.
+
 ### Tastaturauswahl im Writer-Labor
 
 Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
 
-Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, direkt auf der Seite hervorgehobene Bereiche, Absatzwechsel und Formatierung der Auswahl bleiben offen.
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und Formatierung der Auswahl bleiben offen.
 
 ### Bilder und Formen an der Folie ausrichten
 

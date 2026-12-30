@@ -108,11 +108,30 @@ export function insertionEnd(before,after,addition,prior){
  return second>=0&&second<=last?null:position+addition.length;
 }
 
+const rect=text=>/^\s*\d+(?:\s*,\s*\d+){3}\s*$/.test(text)?text.split(',').map(Number):[];
+
+// The callback can contain several rectangles for wrapped or bidi text.
+// Do not guess from the endpoints when the native geometry is unavailable.
+export function selectionBoxes(cursor){
+ if(typeof cursor?.selection!=='string'||cursor.selection.length>8192||
+    typeof cursor.pageBox!=='string'||cursor.pageBox.length>128)return [];
+ const [left,top,w,h]=rect(cursor.pageBox);
+ if(![left,top,w,h,left+w,top+h].every(Number.isSafeInteger)||!w||!h)return [];
+ const boxes=[];
+ for(const raw of cursor.selection.split(';')){
+  if(!raw.trim())continue;
+  const [x,y,width,height]=rect(raw);
+  if(boxes.length>=128||![x,y,width,height].every(Number.isSafeInteger)||
+     !width||!height||x<left||y<top||x+width>left+w||y+height>top+h)return [];
+  boxes.push({left:(x-left)/w,top:(y-top)/h,width:width/w,height:height/h});
+ }
+ return boxes;
+}
+
 // Kit reports the caret and page bounds in document twips. Hit-test halfway
 // down the glyph, keeping the marker at its actual top edge.
 export function cursorPosition(cursor,page){
  if(typeof cursor?.box!=='string'||typeof cursor?.pageBox!=='string')return null;
- const rect=text=>/^\s*\d+(?:\s*,\s*\d+){3}\s*$/.test(text)?text.split(',').map(Number):[];
  const [x,y,width,height]=rect(cursor.box);
  const [left,top,w,h]=rect(cursor.pageBox);
  if(![x,y,width,height,left,top,w,h].every(Number.isSafeInteger)||
