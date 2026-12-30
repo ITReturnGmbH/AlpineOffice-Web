@@ -148,6 +148,13 @@ const pendingWrap=new Set();
 function measureWrap(){
  const cells=[...pendingWrap].filter(el=>el.isConnected&&el.wrap==='soft');
  pendingWrap.clear();
+ applyHeights(cells);
+ // Gecko may still expose the unwrapped scrollHeight until the first
+ // paint after changing wrap. Recheck once, ignoring later edits.
+ if(cells.length)requestAnimationFrame(()=>applyHeights(cells.filter(el=>
+  el.isConnected&&el.wrap==='soft'&&!pendingWrap.has(el))));
+}
+function applyHeights(cells){
  const heights=cells.map(el=>el.scrollHeight+el.offsetHeight-el.clientHeight);
  cells.forEach((el,i)=>{if(heights[i])el.style.height=heights[i]+'px';});
 }

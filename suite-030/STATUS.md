@@ -10,6 +10,10 @@ Die Offline-Einrichtung speicherte die vier Tesseract-Module doppelt. Der Build 
 
 Eine veränderte Testkopie stoppte den Build. Der Offline-Test mit 377 Einträgen bestätigte Texterkennung in fünf Sprachen, Folien-PDF und eine gespeicherte Notiz. Die Rückkehrprobe erhielt alle zwölf Projekte und Sicherungseinträge. Die [lokale Messreihe](../qa/WEB-030.md) dokumentiert 18 Starts, zehn bearbeitete Folien je Lauf und simulierte Berührungen in allen sechs Modulen.
 
+### Zweite Messung für Calc in Firefox
+
+Der [Folgelauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52840874127) zeigte bei 53 Zeichen eine erste Messung von 32 Pixeln und danach 85 Pixel Inhalt in der weiterhin 32 Pixel hohen Zelle. Die Zelle hatte keinen Fokus. Calc misst jetzt einmal im nächsten Bild nach. Abgeschalteten Umbruch, zwischenzeitliche Änderungen und entfernte Felder überspringt die zweite Messung. Der Node-Test simuliert die verzögerte Höhenänderung, der Chromium-Test prüft die tatsächliche Zelle.
+
 ### Textumbruch nach Rückkehr in das Eingabefeld
 
 Im [Browserlauf für a0b15c1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52839697986) überschritt Firefox im Test für Zellgestaltung die Wartezeit für die geänderte Zellenhöhe. Chromium und WebKit meldeten dort keinen Fehler. Die Aktualisierung ließ die fokussierte Zelle aus, um Entwürfe zu schonen. Jetzt wird beim Formatwechsel auch ihre Höhe gemessen, ohne den Entwurf durch einen berechneten Wert zu ersetzen. Der Test kontrolliert nach zwei Bildwechseln dieselbe Mindesthöhe und gibt bei Abweichung die tatsächlichen Maße aus. Ein Regressionstest simuliert eine fokussierte Zelle mit abweichendem Entwurf. Alle 63 Node-Tests bestanden lokal.

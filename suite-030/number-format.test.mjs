@@ -91,13 +91,16 @@ test('Calc palette preserves contrast and only accepts supported colors and bord
 });
 test('returning focus to a newly wrapped cell measures its actual draft without replacing it',()=>{
  const cell={value:'Ein langer Entwurf',style:{},dataset:{},isConnected:true,rows:1,
-  offsetHeight:32,clientHeight:30,scrollHeight:84};
+  offsetHeight:32,clientHeight:30,scrollHeight:30};
  let measure;
  const prior=globalThis.requestAnimationFrame;
  globalThis.requestAnimationFrame=fn=>{measure=fn;};
  try{
   refreshGrid(new Map([['A1',cell]]),{cells:{A1:'old'},typography:{A1:{wrap:'pre-wrap'}}},
    'A1',()=>assert.fail('must not calculate the draft'),String,false,cell);
+  measure();
+  assert.equal(cell.style.height,'32px');
+  cell.scrollHeight=84;
   measure();
   assert.equal(cell.value,'Ein langer Entwurf');
   assert.equal(cell.style.height,'86px');
