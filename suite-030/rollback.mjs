@@ -103,6 +103,14 @@ try{
   await page.getByRole('button',{name:/^AlpineNotes/}).first().click();
   await page.getByLabel('Seitentitel',{exact:true}).fill(title);
   await page.getByLabel('Inhalt',{exact:true}).fill('Prüfung '+title+' äöü');
+  if(title==='Alpha'){
+   await page.getByRole('button',{name:'Notizbild',exact:true}).click();
+   const data=await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
+   await page.locator('#modal input[type=file]').setInputFiles({name:'see.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+   await page.getByLabel('Alternativtext',{exact:true}).fill('See');
+   await page.getByRole('button',{name:'Bild übernehmen',exact:true}).click();
+   await page.locator('.note img.slide-image').waitFor();
+  }
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
  }
  async function records(store='documents'){
@@ -150,7 +158,7 @@ try{
  const both=await records();
  assert.equal(both.length,old.length+kinds.length);
  assert.deepEqual(both.map(d=>d.kind).sort(),[...kinds,...kinds].sort());
- assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü')));
+ assert.ok(both.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Alpha äöü'&&p.picture?.alt==='See')));
  assert.deepEqual(both.find(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1)?.data.sheets[0].typography.A1,
   {weight:'bold',fill:'#fef3c7',border:'1px solid #475569'});
  const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');

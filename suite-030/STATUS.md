@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Ein lokales Bild je Notizseite
+
+Der Notizeditor verwendet die Größen- und Typprüfung der Folienbilder. Nur die normalisierte PNG-Kopie wird gespeichert. Die Vorschau zeigt sie separat vom als Text behandelten HTML. Der Markdown-Export kodiert Sonderzeichen im Alternativtext und bettet die Bilddaten ein. Unterstützung durch fremde Markdown-Programme ist offen.
+
+Lokales Chromium prüfte Entfernen, Rücknahme, erneutes Öffnen, Vorschau, Markdown und die vorhandene Textbearbeitung mit 2.500 Zeilen. Pillow las aus der Markdown-Datei ein PNG mit 480 × 240 Pixeln und der erwarteten Farbe. Die Rückkehrprobe mit Notizbild erhielt alle zwölf Projekte, die Sicherungseinträge und die Inhalte der zwölf wiederhergestellten Kopien. Bilder werden im alten Notizeditor nicht angezeigt.
+
 ### Rückkehr und Touch für die neuen Tabellen
 
 Der [aktuelle Prüfbericht](../qa/ABNAHME-030.md) ordnet Funktionen und Nachweise den zehn Berichtsbereichen zu. Der erweiterte lokale Test für a47694d bestätigte beim Wechsel auf 0.2.13 zwölf unveränderte Projekte und die Wiederherstellung als zwölf unabhängige Kopien. Dazu gehörten eine Folientabelle mit führender Null und die geänderte Stapelreihenfolge in Draw. Die Datenprüfung belegt keine Darstellung der neuen Merkmale in der alten Version. Die [simulierte Touch-Bedienung](../qa/WEB-030.md) bestand mit Folientabelle und Rückkehr zur Textfolie in beiden Größen.

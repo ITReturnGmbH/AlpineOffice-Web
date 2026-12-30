@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validPicture,pictureBox,rasterSize} from './slide-image.mjs';
+import {noteImageMarkup,validPicture,pictureBox,rasterSize} from './slide-image.mjs';
 
 test('reject unsupported image bytes, oversized dimensions and false metadata',()=>{
  const png=Buffer.from('89504e470d0a1a0a0000000d494844520000040000000200','hex');
@@ -18,6 +18,10 @@ test('reject unsupported image bytes, oversized dimensions and false metadata',(
 });
 test('fit slide image without distortion to the right of text',()=>{
  const pic={data:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',width:1,height:1,alt:'Punkt'};
+ const label=noteImageMarkup({picture:{...pic,alt:'Berg ](Ziel) <b> &\n#'}});
+ assert.ok(label.includes('Berg &#93;&#40;Ziel&#41; &#60;b&#62; &#38;&#10;&#35;'));
+ assert.ok(label.endsWith(']('+pic.data+')'));
+ assert.throws(()=>noteImageMarkup({picture:{...pic,data:'https://example.invalid'}}));
  assert.deepEqual(pictureBox(pic),{x:549,y:163,width:334,height:334});
  assert.deepEqual(pictureBox({...pic,side:'left',percent:50}),{x:160.5,y:246.5,width:167,height:167});
  assert.throws(()=>pictureBox({...pic,percent:'50'}));

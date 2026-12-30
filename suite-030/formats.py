@@ -468,6 +468,14 @@ elif argv[1]=='verify':
         assert [int(n) for n in re.findall(r'Absatz\s+(\d{4})',body)]==list(range(1,601))
         assert body.count('Österreich')==600 and body.strip().endswith('Schlussprüfung.')
     print('PASS 600 ordered markers and last edit in DOCX, ODT and PDF, pages',searchable.count('\f'))
+    from base64 import b64decode
+    md=(root/'picture-notes.md').read_text()
+    prefix,encoded=md.strip().rsplit('](data:image/png;base64,',1)
+    assert 'See am Berg' in prefix and encoded.endswith(')')
+    with Image.open(BytesIO(b64decode(encoded[:-1],validate=True))) as image:
+        assert image.format=='PNG' and image.size==(480,240)
+        assert image.convert('RGB').getpixel((240,120))==(0,0,128)
+    print('PASS Notes Markdown contains local PNG of expected dimensions and color')
     tables=Presentation(root/'table.pptx')
     assert len(tables.slides)==1
     tab_slide=tables.slides[0]

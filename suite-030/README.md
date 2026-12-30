@@ -96,6 +96,8 @@ Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fün
 
 ## Notizen
 
+**Notizbild** ergänzt ein PNG oder JPEG unter dem Text der aktiven Seite. Größe und Alternativtext lassen sich ändern. Wie bei Folienbildern bleibt eine verkleinerte PNG-Kopie im Projekt. Die Markdown-Datei enthält das Bild als Daten-URL. Manche Markdown-Programme blockieren solche Bilder. Für die spätere Bearbeitung das Projekt behalten. Der Eintrag ist in 0.2.13 nicht sichtbar.
+
 **Format** ergänzt ausgewählten Text mit Markdown-Zeichen für Fett oder Kursiv. **Überschrift** schaltet die aktuelle Zeile um. **Tabelle** setzt ein Beispiel ein oder wandelt eine Auswahl mit Tabulatoren in eine Tabelle um. Dafür die Kopfzeile und mindestens eine Datenzeile markieren. Unterstützt sind zwei bis zwölf Spalten, höchstens 100 Zeilen und keine senkrechten Striche im Zelltext.
 
 **Markdown-Vorschau** zeigt einfache Überschriften, Hervorhebungen und Tabellen auf der aktuellen Seite. Sie lädt keine externen Inhalte und zeigt HTML als Text. Die Vorschau ist auf 200.000 Zeichen und 5.000 Zeilen begrenzt. Das Projekt und die Markdown-Datei behalten den Quelltext. Externe Markdown-Programme können HTML und Verweise anders behandeln. Über **Start** lassen sich Änderungen innerhalb der laufenden Sitzung zurücknehmen und wiederholen. Der Verlauf ist auf 40 Schritte und vier Millionen serialisierte Zeichen pro Richtung begrenzt.

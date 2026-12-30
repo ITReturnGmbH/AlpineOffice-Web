@@ -83,6 +83,11 @@ export function noteTools(ctx,view,tool,endEdit){
  }
  const tools=[['Fett','bold'],['Kursiv','italic'],['Überschrift','heading'],['Tabelle','table']]
   .map(([title,kind])=>tool(title,()=>format(kind)));
- tools.push(tool('Markdown-Vorschau',()=>ctx.show('Markdown-Vorschau',preview(field().value))));
+ tools.push(tool('Markdown-Vorschau',()=>{
+  const panel=preview(field().value);
+  const image=view.body.querySelector('.note .slide-image');
+  if(image)panel.append(image.cloneNode());
+  ctx.show('Markdown-Vorschau',panel);
+ }));
  view.ribbon={Start:view.toolbar,Format:tools};
 }

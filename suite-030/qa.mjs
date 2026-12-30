@@ -958,6 +958,32 @@ try{
  assert.deepEqual(await order(),['polyline','rect']);
  await layers.selectOption('1');await click('Datei');await save(/Zeichnung \(.svg/,'layers.svg');
  console.log('PASS Draw fill, stroke styles, pen, undo, stacking order and exports');
+ phase='Notes picture';
+ {
+  await start('Notes');
+  await label('Inhalt').fill('See am Berg');
+  await click('Notizbild');
+  await page.locator('#modal input[type=file]').setInputFiles(root+'landscape.png');
+  const alt='See ](link) <a>';
+  await label('Alternativtext').fill(alt);
+  await click('Bild übernehmen');
+  const image=page.locator('.note img.slide-image');
+  assert.equal(await image.getAttribute('alt'),alt);
+  await click('Notizbild');await click('Bild entfernen');
+  assert.equal(await image.count(),0);
+  await click('Rückgängig');await image.waitFor();
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  await image.waitFor();await image.evaluate(el=>el.decode());
+  assert.equal(await label('Inhalt').inputValue(),'See am Berg');
+  await click('Format');await click('Markdown-Vorschau');
+  assert.equal(await page.locator('.note-preview img').getAttribute('alt'),alt);
+  await click('Dialog schließen');await click('Datei');await save(/Notizen \(.md/,'picture-notes.md');
+  const md=await readFile(root+'picture-notes.md','utf8');
+  assert.ok(md.includes('See am Berg')&&!md.includes('](link)')&&!md.includes('<a>'));
+  assert.ok(md.includes(']('+(await image.getAttribute('src'))+')'));
+  console.log('PASS Notes normalized picture, remove, undo, reload, preview and Markdown image');
+ }
  phase='Notes Markdown';
  {
   await start('Notes');

@@ -87,6 +87,7 @@ async function normalize(file,alt){
 }
 
 export function editPicture(ctx,page,apply){
+ const note=ctx.doc.kind==='notes';
  const form=document.createElement('form'),file=document.createElement('input'),alt=document.createElement('input');
  const save=document.createElement('button'),remove=document.createElement('button'),info=document.createElement('p');
  form.className='slide-picture-form';
@@ -98,6 +99,7 @@ export function editPicture(ctx,page,apply){
  for(const percent of [100,75,50])size.add(new Option(percent+' %',String(percent)));
  size.value=String(page.picture?.percent??100);
  for(const [text,input] of [['Bild auswählen (PNG oder JPEG)',file],['Alternativtext',alt],['Bildposition',side],['Bildgröße',size]]){
+  if(note&&input===side)continue;
   const label=document.createElement('label');
   input.setAttribute('aria-label',text);label.append(text,input);form.append(label);
  }
@@ -122,5 +124,14 @@ export function editPicture(ctx,page,apply){
   }catch(error){info.textContent=error.message||message;}
   finally{save.disabled=remove.disabled=false;}
  };
- ctx.show('Folienbild',form);
+ ctx.show(note?'Notizbild':'Folienbild',form);
+}
+
+export function noteImageMarkup(page){
+ if(!page.picture)return '';
+ if(!validPicture(page.picture))throw Error('Ungültiges Notizbild.');
+ // Encode punctuation as entities so labels cannot terminate the image
+ // syntax or add HTML, links or new Markdown blocks.
+ const alt=page.picture.alt.replace(/[\x00-\x1f!-\/:-@\[-`{-~]/g,c=>'&#'+c.charCodeAt(0)+';');
+ return '\n\n!['+alt+']('+page.picture.data+')';
 }

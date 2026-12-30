@@ -232,13 +232,10 @@ function pageHistory(ctx,view,tool){
   view.selectPage(entry.index);
   sync();persist();
  }
- if(ctx.doc.kind==='notes'){
-  view.toolbar.push(back,forward);sync();
-  return ()=>{editing=null;};
- }
- const picture=tool('Folienbild',()=>{
+ const notes=ctx.doc.kind==='notes';
+ const picture=tool(notes?'Notizbild':'Folienbild',()=>{
   const current=pages[index];
-  if(current.table)return ctx.notice('Bitte die Tabelle zuerst in Text umwandeln.');
+  if(!notes&&current.table)return ctx.notice('Bitte die Tabelle zuerst in Text umwandeln.');
   editPicture(ctx,current,next=>{
    if(current!==pages[index]||!view.body.isConnected)return;
    if(next&&JSON.stringify(pages.map(page=>page===current?{...page,picture:next}:page)).length>3900000)
@@ -248,6 +245,10 @@ function pageHistory(ctx,view,tool){
    ctx.close();ctx.change();view.selectPage(index);
   });
  });
+ if(notes){
+  view.toolbar.push(picture,back,forward);sync();
+  return ()=>{editing=null;};
+ }
  const table=tool('Folientabelle',()=>editTable(ctx,pages[index],()=>view.selectPage(index)));
  view.toolbar.push(picture,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();

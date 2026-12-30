@@ -266,7 +266,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Notes|Ordner|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kategorien|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Textformatierung|Markdown für Überschrift, Fett und Kursiv, Vorschau und Verlauf|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
-|Notes|Bilder|Offen|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Bilder|Ein lokales Bild je Seite, Vorschau, Rücknahme, Markdown-Daten-URL|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Tabellen|Tabulatorauswahl in Markdown umwandeln, Vorschau und Export|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Aufgabenlisten|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kontrollkästchen|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
