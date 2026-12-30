@@ -19,7 +19,7 @@ Die sechs Module laufen in derselben Oberfläche auf Port 4181. Das separate Wri
 
 ## Prüfungen
 
-In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, python-pptx 1.0.2 sowie python-docx 1.2.0 und odfpy 1.4.1 ausführen. Für die PDF-Prüfung werden pdftotext und pdftoppm aus den Poppler-Werkzeugen benötigt. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
+In einer zweiten Shell im Verzeichnis `suite-030` nach Installation von openpyxl 3.1.5, XlsxWriter 3.2.9, python-pptx 1.0.2 sowie python-docx 1.2.0 und odfpy 1.4.1 ausführen. Für die PDF-Prüfung werden pdftotext und pdftoppm aus den Poppler-Werkzeugen benötigt. Für jeden Lauf einen frischen Browserkontext und frische Testdateien verwenden.
 
 ```sh
 export CHROME_PATH=/usr/bin/chromium
@@ -35,7 +35,7 @@ Die Writer- und Modul-Labore haben zusätzliche eigene Tests. Die integrierte Ob
 
 ## Dateigrenzen
 
-- Calc unterstützt im integrierten Raster maximal 200 Zeilen und 26 Spalten je Blatt. Der normale XLSX-Export erzeugt eine Datenkopie. Der zusätzliche Layout-Export arbeitet nur in der Importsitzung mit dem Originalpaket und unveränderter Blattstruktur. Er übernimmt einfache geänderte Zahlen, entfernt potenziell veraltete Formelwerte und überlässt die Neuberechnung der öffnenden Tabellenkalkulation. Diagrammdaten können bis zur Aktualisierung veraltet sein. Vorhandene versteckte Daten bleiben enthalten.
+- Calc unterstützt im integrierten Raster maximal 200 Zeilen und 26 Spalten je Blatt. Der normale XLSX-Export erzeugt eine Datenkopie. Der zusätzliche Layout-Export arbeitet nur in der Importsitzung mit dem Originalpaket und unveränderter Blattstruktur. Er übernimmt geänderte Zahlen und einfache Texte in bestehenden Zellen desselben Typs. Direkt in der Zelle gespeicherte Texte und gemeinsam genutzte Zeichenfolgen werden unterstützt. Änderungen an mehrteilig formatierten Texten, Formeln, geschützten Blättern oder Zelltypen sind ausgeschlossen. Die Layoutkopie entfernt potenziell veraltete Formelwerte und überlässt die Neuberechnung der öffnenden Tabellenkalkulation. Diagrammdaten können bis zur Aktualisierung veraltet sein. Vorhandene versteckte Daten bleiben enthalten.
 - Im Register **Format** lassen sich Zahlen, Tausendertrennung, Prozent, Euro und US-Dollar mit null bis sechs Dezimalstellen einstellen. Die Anzeige verwendet österreichisches Deutsch. Datumsformate zeigen Zahlen aus dem Excel-Kalender ab 1900 an. Bei der Bearbeitung erscheint der Rohwert, bei Formeln der Ausdruck. Arbeitsmappen mit dem Datumssystem 1904 werden abgewiesen. Über **Format auf Bereich** lässt sich das Format der aktiven Zelle z. B. auf B2:B20 übertragen oder mit Standard entfernen. Eine Änderung ist als Ganzes rückgängig zu machen.
 - Die XLSX-Datenkopie unterstützt diese Zahlenmasken bei befüllten Zellen. Individuelle Fremdformate und Formatvorlagen für leere Zellen sind ausgenommen. Bei abweichenden Formatierungen blockiert Calc die Layoutkopie und verweist auf die Datenkopie. CSV und ODS übernehmen die Zellwerte ohne diese Darstellung.
 - Calc und XLSX unterstützen einzelne Zellen und Bereiche in anderen Blättern derselben Datei, etwa `=SUMME(Verkauf!$A$1:A20)`. Beim Umbenennen werden Verweise aktualisiert. Verwendete Blätter können erst nach Entfernen der Verweise gelöscht werden. Externe Arbeitsmappen und 3D-Bezüge sind nicht vorgesehen.

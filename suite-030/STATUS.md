@@ -4,6 +4,13 @@
 
 ## Aktueller Prüfstand
 
+### XLSX-Kopie mit Originallayout
+
+Der [Integrationslauf für ODS](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52803506297) bestand in Chromium, Firefox und WebKit. Die anschließende Erweiterung des XLSX-Layoutexports übernimmt Änderungen an bestehenden einfachen Textzellen. Der Browser prüft den Originaleintrag und die Verwendungen derselben Zeichenfolge auf allen Blättern, bevor er ihn ersetzt. Bei mehreren Verweisen bleiben die nicht bearbeiteten Zellen erhalten. Die Kopie enthält weiterhin die übrigen Originaldaten und ist nicht zur Entfernung vertraulicher Informationen geeignet.
+
+Der lokale Test mit XlsxWriter und openpyxl prüft unterschiedliche Änderungen an zwei Verweisen auf denselben Text, einen unveränderten Verweis auf einem anderen Blatt, gefettete Zellen, fixierte Bereiche, Spaltenbreite und XML-Sonderzeichen. Änderungen an gemischt formatierten Textabschnitten werden abgewiesen. Die Kontrolle der übrigen ZIP-Einträge ist bytegenau. Der zweite Test prüft direkt in Zellen gespeicherte Texte mit einer eigenen Formatvorlage.
+
+
 ### ODS-Zelltypen und Formatübernahme
 
 Der ODS-Export schrieb zuvor auch Datums-, Prozent- und Währungswerte als einfache Zahlen. Der Import lehnte Datumszellen ab. Der gemeinsame Calc-Editor liest jetzt Kalendertage und einfache Zahlenformate aus Zell-, Zeilen- und Spaltenstilen. Die Ausgabe verwendet native ODF-Zelltypen und prüft beim Rücklesen auch die Zahlenformate. Die [Dateigrenzen](README.md#dateigrenzen) gelten weiterhin.

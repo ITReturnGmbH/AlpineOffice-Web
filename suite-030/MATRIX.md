@@ -193,8 +193,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Leistungsfähige Tabellenberechnung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX öffnen|Zwei Blätter und Formel ohne Ergebnis geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX bearbeiten|Einfache Zahlen und SUM geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX wieder speichern|Datenkopie und eingeschränkte Layoutkopie geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX wieder speichern|Datenkopie und Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Trennzeichen, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Aktives Blatt und Textschutz in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS importieren|Datenkopie mit Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|

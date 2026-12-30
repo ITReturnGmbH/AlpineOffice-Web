@@ -103,6 +103,27 @@ try{
  await open('copy.xlsx');
  assert.equal(await label('A1').inputValue(),'Graz');
  console.log('PASS Calc import, edit, move and export');
+ phase='XLSX layout with text cells';
+ await open('shared.xlsx');
+ const editCell=async(key,value)=>{
+  await label(key).fill(value);await label(key).press('Tab');
+ };
+ assert.equal(await label('A1').inputValue(),'Wien');
+ await editCell('A1','Linz & <Süd>');
+ await editCell('C1','Erste');await editCell('D1','Zweite');
+ await editCell('G1','Änderung');
+ await click('Datei');await save(/XLSX mit Originallayout/,'shared-layout.xlsx');
+ await editCell('E1','Richtext');
+ await click(/XLSX mit Originallayout/);
+ await page.getByText(/Formatkopie nur für Zahlen/).waitFor();
+ await open('shared-layout.xlsx');
+ assert.equal(await label('A1').inputValue(),'Linz & <Süd>');
+ assert.equal(await label('B1').inputValue(),'Wien');
+ assert.equal(await label('E1').inputValue(),'Nordost');
+ await open('inline.xlsx');
+ await editCell('A1','Kärnten & Tirol');
+ await click('Datei');await save(/XLSX mit Originallayout/,'inline-layout.xlsx');
+ console.log('PASS XLSX text layout, shared strings, rejected rich text and inline cells');
  phase='Calc number formats';
  await open('input.xlsx');
  assert.equal(await label('A1').inputValue(),'3,00');

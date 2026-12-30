@@ -84,6 +84,27 @@ if argv[1]=='generate':
     sheet.add_chart(chart,'D2')
     book.create_sheet('Büro')['A1']='Graz'
     book.save(root/'input.xlsx')
+    # Shared strings span sheets. Editing one reference must leave the
+    # others alone. Rich text must never silently become plain text.
+    import xlsxwriter
+    with xlsxwriter.Workbook(root/'shared.xlsx') as shared:
+        source=shared.add_worksheet('Filialen')
+        mirror=shared.add_worksheet('Archiv')
+        bold=shared.add_format({'bold': True})
+        source.write_string('A1','Wien',bold)
+        source.write_string('B1','Wien')
+        mirror.write_string('A1','Wien')
+        source.write_string('C1','Entwurf')
+        source.write_string('D1','Entwurf')
+        source.write_rich_string('E1','Nord',bold,'ost')
+        source.write_formula('F1','=1+1',None,2)
+        source.set_column(0,0,24)
+        source.freeze_panes(1,1)
+        source.write_string('G1','Einzelwert')
+    inline=Workbook()
+    inline.active['A1']='Innsbruck'
+    inline.active['A1'].style='Headline 1'
+    inline.save(root/'inline.xlsx')
     linked=Workbook()
     overview=linked.active
     overview.title='Bericht'
@@ -166,6 +187,23 @@ elif argv[1]=='verify':
     assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
     print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
+    shared=load_workbook(root/'shared-layout.xlsx',rich_text=True)
+    edited=shared['Filialen']
+    assert [str(c.value) for c in edited[1]]==['Linz & <Süd>','Wien','Erste','Zweite','Nordost','=1+1','Änderung']
+    assert shared['Archiv']['A1'].value=='Wien'
+    assert edited['A1'].font.bold and edited['A1'].data_type=='s'
+    assert edited['E1'].value[1].font.b
+    assert edited.freeze_panes=='B2' and edited.column_dimensions['A'].width>23
+    assert load_workbook(root/'shared-layout.xlsx',data_only=True).active['F1'].value is None
+    with ZipFile(root/'shared.xlsx') as source,ZipFile(root/'shared-layout.xlsx') as output:
+        for entry in source.namelist():
+            if entry not in ['xl/workbook.xml','xl/worksheets/sheet1.xml','xl/sharedStrings.xml']:
+                assert source.read(entry)==output.read(entry),entry
+        strings=output.read('xl/sharedStrings.xml')
+        assert b'Entwurf' not in strings and b'Einzelwert' not in strings
+    inline=load_workbook(root/'inline-layout.xlsx').active['A1']
+    assert inline.value=='Kärnten & Tirol' and inline.style=='Headline 1'
+    print('PASS XLSX text layout, shared and inline cells, untouched rich text, styles and other sheets')
     layout=load_workbook(root/'layout.xlsx')
     assert layout['Mengen']['A1'].value==7 and layout['Mengen']['A1'].number_format=='0.00'
     assert layout['Mengen']['C1'].value=='=SUM(A1:B1)'

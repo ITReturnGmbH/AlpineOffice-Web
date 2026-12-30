@@ -42,7 +42,7 @@ export async function openSheet030(file,name,parse,open){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=await file.arrayBuffer();
  await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
- if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlenformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für reine Zahlenänderungen verfügbar. Das Original bleibt erhalten.'))return;
+ if(!confirm('XLSX als Datenkopie öffnen? Nur Zellwerte und unterstützte Formeln werden übernommen. Einfache Zahlenformate bleiben erhalten. Weitere Formate, Diagramme und externe Verknüpfungen gehen in der Kopie verloren. Nur in dieser Sitzung ist zusätzlich eine Layoutkopie für Änderungen an bestehenden Zahlen und einfachen Texten verfügbar. Das Original bleibt erhalten.'))return;
  const data=parse(bytes);
  rememberSource(data,file);
  await open('calc',name,data);
@@ -89,7 +89,7 @@ async function drawingImage(view){
 export function enhance030(module,ctx){
  const view=module.render(ctx),doc=ctx.doc;
  const tool=(title,fn)=>button(title,fn,ctx.notice);
- if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view);}
+ if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){
   view.output['Folien als PDF (.pdf)']=async()=>{
    const pages=structuredClone(doc.data.pages);
