@@ -43,14 +43,27 @@ export function removeEdge(word,last){
 
 // Repeated text can make several positions equivalent. Match the longest
 // common prefix, then verify both the inserted span and the remaining suffix.
-export function isSingleInsertion(before,after,addition){
+export function isSingleInsertion(before,after,addition,anchor=null){
  if(!addition||after.length!==before.length+addition.length)return false;
  let i=0;
  while(i<before.length&&before[i]===after[i])i++;
  // A repeated prefix may have absorbed part of the insertion.
  const first=Math.max(0,after.length-addition.length-commonSuffix(before,after));
- const pos=after.indexOf(addition,first);
- return pos>=0&&pos<=i;
+ if(anchor===null){
+  const pos=after.indexOf(addition,first);
+  return pos>=0&&pos<=i;
+ }
+ // Only accept an insertion inside or at the boundary of the word hit by
+ // LibreOffice. Repeated characters can admit several equivalent offsets.
+ if(!anchor||!anchor.trim())return false;
+ let pos=after.indexOf(addition,first);
+ let word=before.indexOf(anchor,Math.max(0,first-anchor.length));
+ while(pos>=0&&pos<=i&&word>=0&&word<=i){
+  if(pos<word)pos=after.indexOf(addition,word);
+  else if(pos>word+anchor.length)word=before.indexOf(anchor,pos-anchor.length);
+  else return true;
+ }
+ return false;
 }
 function commonSuffix(a,b){
  let n=0;

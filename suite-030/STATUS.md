@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Korrektur der Cursorposition im LibreOffice-Labor
+
+Der bisherige DOCX-Test ließ eine Einfügung hinter der Schlusstabelle zu, obwohl die erste Zeile angeklickt wurde. Die verschärfte Dateiprüfung wies die alte Datei mit Zielabsatz 6 statt 1 zurück. Der Worker setzt die Einfügemarke nun direkt über die LibreOfficeKit-Seitenkoordinaten. Mit Klick, mehrzeiliger Eingabe und simuliertem Touch landete die Änderung lokal jeweils im ersten Wort. LibreOfficeDev bestätigte den eingegebenen Text vor dem Folgeabsatz und der Schlusstabelle. Die 25 Node-Tests bestanden. Wiederholte gleichlautende Wörter, freie Cursorbewegung und echte Touchgeräte bleiben gesondert zu prüfen.
+
+Ein simulierter Ausfall während der Übergabe an den Writer-Worker ließ die offene Eingabe verfügbar. Die neue ZIP-Notfallsicherung enthielt die bytegleiche letzte Arbeitskopie und den separaten Unicode-Entwurf. Der Neustart und eine erneute Bestätigung übernahmen die Änderung einmal. Das deckt keinen vollständigen Prozessabsturz vor dem Download ab.
+
+### Vorherige Läufe
+
 - [Writer c10e11c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52793488132) bestand einschließlich Seitensprung, Änderung im letzten Teil und Prüfung von 1.200 Absätzen in ODT und PDF. Lokal bestanden 24 Node-Tests.
 - [Calc](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52791638632) und [Slides](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52792382610) bestanden mit den neuen Dateiproben. Die lokalen Gegenproben in LibreOfficeDev unter Linux verwendeten synthetische Dateien. Microsoft Office und reale Anwenderdokumente bleiben offen.
 - Ein abgebrochener lokaler Schreibvorgang bleibt als Fehler am jeweiligen Projekt sichtbar. „Erneut speichern“ schreibt den aktuellen Stand. In Chromium mit Notes wurde die Transaktion nach erfolgreicher Einzelanfrage abgebrochen. Der alte Datenbankstand und die neue Eingabe blieben erhalten. Nach Wiederholung und erzwungenem Prozessabsturz waren der bestätigte Stand und die ältere Sicherung als eigene Kopie verfügbar. In Chromium wurde anschließend ein wiederholter Quotenfehler simuliert. Nach erneutem Ändern und Speichern enthielt die über die Startseite geöffnete Kopie den neuesten Entwurf. Reale Speichererschöpfung bleibt offen.

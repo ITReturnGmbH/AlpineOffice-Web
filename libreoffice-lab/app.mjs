@@ -89,7 +89,7 @@ const inline=document.createElement('form');inline.id='inline-edit';inline.class
 inline.innerHTML='<label for="inline-text">Text ändern</label><input id="inline-text" autocomplete="off"><button type="submit">Übernehmen</button><button type="button" id="inline-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(inline);
 let pendingPoint=null;
-function closeInline(){inline.hidden=true;pendingPoint=null;}
+function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
 $('inline-cancel').onclick=closeInline;
 $('canvas').ondblclick=e=>{if(state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
  const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
@@ -127,6 +127,42 @@ function draftField(){
  if(pendingPoint&&$('inline-text').value!==pendingPoint.word)return $('inline-text');
  return null;
 }
+// A failed worker cannot accept a pending edit. Keep the two versions
+// separate and never mark the uncommitted text as part of the document.
+const rescueBox=document.createElement('section');
+rescueBox.hidden=true;
+rescueBox.innerHTML='<p>Die Eingabe ist noch nicht übernommen. Die unverschlüsselte ZIP-Datei enthält Arbeitskopie und Text getrennt. Sicher aufbewahren.</p><button id="rescue-draft">Arbeitskopie und Entwurf sichern (.zip)</button>';
+$('status').after(rescueBox);
+function updateRescue(){
+ rescueBox.hidden=!!state.engine||!state.bytes||!draftField();
+ $('rescue-draft').disabled=state.busy;
+}
+for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
+$('rescue-draft').onclick=()=>{
+ const field=draftField();
+ if(state.engine||!field||!state.bytes)return;
+ task(async()=>{
+  const zip=new JSZip();
+  const file='Arbeitskopie.'+state.format;
+  const point=field.id==='caret-text'?pendingCaret:pendingPoint;
+  const note=field.id==='caret-text'?'Text einfügen':'Wort ersetzen';
+  zip.file(file,state.bytes);
+  zip.file('Entwurf.txt',field.value);
+  zip.file('Hinweise.txt',[
+   'Die Arbeitskopie enthält die offene Eingabe noch nicht.',
+   'Entwurf.txt bei Bedarf manuell übernehmen.',
+   'Seite '+(point.point[0]+1)+' – '+note,
+   ...(field.id==='inline-text'?['Bisheriges Wort: '+point.word]:[]),
+   'SHA-256 '+file+' '+await sha256Hex(state.bytes)
+  ].join('\n'));
+  const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download='AlpineWriter-Notfallsicherung.zip';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status('Download angefordert. Die Eingabe bleibt offen. LibreOffice zum Übernehmen erneut starten.');
+ },field.form);
+};
 function keepDraft(submitting=null){
  const field=draftField();
  if(!field||field.form===submitting)return false;
@@ -139,7 +175,7 @@ window.addEventListener('beforeunload',event=>{
 });
 function closeCaret(){
  if(caretTimer!==null){clearTimeout(caretTimer);caretTimer=null;}
- caretForm.hidden=true;caretMarker.hidden=true;pendingCaret=null;
+ caretForm.hidden=true;caretMarker.hidden=true;pendingCaret=null;updateRescue();
 }
 $('caret-cancel').onclick=closeCaret;
 $('canvas').addEventListener('click',event=>{
@@ -185,9 +221,19 @@ caretForm.onsubmit=event=>{
   finally{modified=await editor.close();}
   if(!result?.success||!modified?.length)throw Error('Native Cursor-Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
   const after=await readPackage(modified,state.format);
-  const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
-  if(after.paragraphs.length!==before.paragraphs.length+lines.length-1||
-     !isSingleInsertion(old,changed,value)||objectSignature(before)!==objectSignature(after))
+  const paragraphs=after.paragraphs.slice();
+  // Writer serializes a final empty paragraph after an ODT ending in a
+  // table. Exclude only that new, empty sibling from the insertion check.
+  if(state.format==='odt'&&paragraphs.length===before.paragraphs.length+lines.length){
+   const last=paragraphs.at(-1);
+   const table=node=>node?.namespaceURI==='urn:oasis:names:tc:opendocument:xmlns:table:1.0'&&node.localName==='table';
+   const body=pkg=>pkg.xml.getElementsByTagNameNS(OFFICE,'text')[0];
+   if(table(body(before).lastElementChild)&&last===body(after).lastElementChild&&
+      table(last.previousElementSibling)&&last.localName==='p'&&!last.hasChildNodes())paragraphs.pop();
+  }
+  const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  if(paragraphs.length!==before.paragraphs.length+lines.length-1||
+     !isSingleInsertion(old,changed,value,result.data?.anchor??'')||objectSignature(before)!==objectSignature(after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   const next=await inspect(modified,state.format,state.page);
   remember();state.bytes=copy(modified);show(next);
@@ -483,7 +529,7 @@ $('zoom').onchange=()=>{
  if(keepDraft()){$('zoom').value=String(zoom);return;}
  closeInline();closeCaret();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
-const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
+const controls=()=>{updateRescue();const ready=!!state.engine,doc=ready&&!!state.bytes;
  $('autosave-toggle').disabled=state.busy;$('backup-download').disabled=state.busy||!state.bytes;$('backup-import').disabled=state.busy||!ready;
  $('autosave-restore').disabled=state.busy||!ready;$('autosave-delete').disabled=state.busy;
  $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;

@@ -166,6 +166,7 @@ with ZipFile(p/'original.docx') as old_zip, ZipFile(p/'native-caret.docx') as ne
  changed=[i for i,(before_text,after_text) in enumerate(zip(before,after)) if before_text!=after_text]
  assert len(changed)==1,(changed,before,after)
  idx=changed[0]
+ assert idx==0 and 0<after[idx].index('CursorProbe')<len('AlpineOffice'),(idx,after[idx])
  assert after[idx].count('CursorProbe')==1,(idx,after[idx])
  assert after[idx].replace('CursorProbe','',1)==before[idx],(idx,before[idx],after[idx])
  assert len(list(original_root.iter(w+'tbl')))==len(list(updated_root.iter(w+'tbl'))),'Native caret insertion lost table'
@@ -196,7 +197,7 @@ with ZipFile(p/'original.docx') as source, ZipFile(p/'native-keyboard.docx') as 
  assert len(new)==len(old)+1,(old,new)
  old_text='\n'.join(old);new_text='\n'.join(new)
  inserted='Tastatur äöü\nZweite Zeile'
- assert any(new_text==old_text[:i]+inserted+old_text[i:] for i in range(len(old_text)+1)),(old_text,new_text)
+ assert any(new_text==old_text[:i]+inserted+old_text[i:] for i in range(1,len('AlpineOffice'))),(old_text,new_text)
  assert len(list(before_root.iter(w+'tbl')))==len(list(after_root.iter(w+'tbl'))),'Keyboard typing changed table count'
 print('PASS independent native Unicode keyboard paragraphs and document preservation')
 
@@ -210,6 +211,7 @@ with ZipFile(p/'original.docx') as source, ZipFile(p/'native-touch.docx') as mob
  changed=[i for i,(old,new) in enumerate(zip(before,after)) if old!=new]
  assert len(changed)==1,(changed,before,after)
  idx=changed[0]
+ assert idx==0 and 0<after[idx].index('Mobil Probe äöü')<len('AlpineOffice'),(idx,after[idx])
  assert after[idx].count('Mobil Probe äöü')==1,after[idx]
  assert after[idx].replace('Mobil Probe äöü','',1)==before[idx],(before[idx],after[idx])
  for kind in ('tbl','drawing'):

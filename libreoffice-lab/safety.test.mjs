@@ -14,6 +14,15 @@ test('insertion preserves every other character, including repeated boundaries',
  const long='a'.repeat(150000);
  assert.ok(isSingleInsertion(long,long+'ß','ß'));
 });
+test('cursor insertion must be adjacent to the native word hit',()=>{
+ const old='AlpineOffice Test\nSchluss';
+ for(const pos of [0,2,12])
+  assert.ok(isSingleInsertion(old,old.slice(0,pos)+'Ö'+old.slice(pos),'Ö','AlpineOffice'));
+ assert.ok(!isSingleInsertion(old,old+'Ö','Ö','AlpineOffice'));
+ assert.ok(!isSingleInsertion(old,old+'Ö','Ö',''));
+ assert.ok(isSingleInsertion('aab','aaab','a','b'));
+ assert.ok(isSingleInsertion('rot rot','rot rÄot','Ä','rot'));
+});
 test('edge deletion respects grapheme clusters',()=>{
  assert.equal(removeEdge('Öl🇦🇹',true),'Öl');
  assert.equal(removeEdge('a\u0308pfel',false),'pfel');

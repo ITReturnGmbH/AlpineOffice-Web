@@ -18,6 +18,7 @@ with TemporaryDirectory(prefix='writer-render-') as name:
                     *(results / f for f in inputs)],env=env,check=True,timeout=300)
     keyboard = normalized(target/'native-keyboard.pdf')
     assert keyboard.count('Tastatur äöü Zweite Zeile') == 1 and 'Menge 12' in keyboard, keyboard
+    assert keyboard.index('Tastatur äöü Zweite Zeile') < keyboard.index('Empfaenger') < keyboard.index('Menge 12'), keyboard
     print('PASS desktop Writer keyboard input and table markers')
     for base in ['native-images.pdf','multi-paragraph.pdf','multipage.pdf']:
         assert normalized(target/base) == normalized(results/base), base

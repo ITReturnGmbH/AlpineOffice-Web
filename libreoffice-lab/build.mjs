@@ -74,7 +74,9 @@ alpineCaretTypeBlock(page,fx,fy,lines){
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
    return {success:false,error:"Page rectangle unavailable"};
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
-  l.resetSelection(p);l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
+  // LOK_SETTEXTSELECTION_RESET places the caret synchronously in twips.
+  // A queued mouse click can otherwise paste at the old document cursor.
+  l.setTextSelection(p,2,x,y);
   l.flushCallbacks(p);
   for(let i=0;i<lines.length;i++){
    if(i>0)l.postUnoCommand(p,".uno:InsertPara");
@@ -82,7 +84,7 @@ alpineCaretTypeBlock(page,fx,fy,lines){
      return {success:false,error:"Native keyboard paste rejected"};
   }
   l.flushCallbacks(p);
-  return {success:true,data:{paragraphs:lines.length}};
+  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text}};
  }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
 alpineCaretInsert(page,fx,fy,inserted){
@@ -97,8 +99,9 @@ alpineCaretInsert(page,fx,fy,inserted){
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
    return {success:false,error:"Page rectangle unavailable"};
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
-  l.resetSelection(p);
-  l.postMouseEvent(p,0,x,y,1,1,0);l.postMouseEvent(p,1,x,y,1,1,0);
+  // LOK_SETTEXTSELECTION_RESET places the caret synchronously in twips.
+  // A queued mouse click can otherwise paste at the old document cursor.
+  l.setTextSelection(p,2,x,y);
   l.flushCallbacks(p);
   if(!l.paste(p,"text/plain;charset=utf-8",inserted))
    return {success:false,error:"Native insertion rejected"};
