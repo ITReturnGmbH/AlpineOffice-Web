@@ -14,6 +14,10 @@ replace('const query=()=>{for(const worker of [registration.installing,registrat
 replace('if(data.phase==="ready"&&data.completed===data.total&&ev.source===registration.active&&registration.active?.state==="activated")resolve();','if(data.phase==="ready"&&data.completed===data.total)query();')
 # avoid a query storm from status messages: only query on interval/controllerchange, not on every ready message
 replace('if(data.phase==="ready"&&data.completed===data.total)query();','')
+# After skipWaiting/clients.claim the new registration.active worker can differ from
+# navigator.serviceWorker.controller until the next navigation. Ask the activated
+# worker directly over MessageChannel before reloading the application.
+replace('const controller=sw.controller;if(controller){','const controller=current?.active;if(controller?.state==="activated"){')
 replace('if(listener)sw?.removeEventListener("message",listener)','if(listener)sw?.removeEventListener("message",listener);if(controllerListener)sw?.removeEventListener("controllerchange",controllerListener)')
 # Use a unique navigation after completed activation, avoiding stale HTTP/module navigation cache.
 replace('status.textContent="Update vollständig. AlpineOffice wird neu geladen …";location.reload();','status.textContent="Update vollständig. AlpineOffice wird neu geladen …";const nextUrl=new URL(location.href);nextUrl.searchParams.set("alp-update",targetVersion);location.replace(nextUrl.href);')
