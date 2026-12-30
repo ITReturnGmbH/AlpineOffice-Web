@@ -1,12 +1,12 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 34695b9 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 983cda1 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
 | Modul | Nachweis | Einschränkung |
 |---|---|---|
-| Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, letzte Änderung in DOCX, ODT und 22 PDF-Seiten | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
+| Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, im lokalen Vergleich 24 Seiten mit gleichen Absatzanfängen in DOCX, ODT und PDF | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
 | Calc | 5.200 Zellen, Blattbezüge, Zahlen- und Schriftformate, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
 | Slides | Folien, Notizen, Bild und Tabelle mit sechs Zellen in PPTX. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro Folie ein Bild oder eine Tabelle. Freie Layoutbearbeitung fehlt |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
@@ -23,11 +23,12 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
-- [Integration für 34695b9](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52846602217) mit sechs Modulen, Word-Seitenabständen, neuen Tabellen, Notizbildern und Beschriftungen. Firefox, WebKit und Chromium unter Linux, Rückkehrprobe, Signaturtests und Inventarvergleich bestanden.
-- [LibreOfficeKit für 5b3400f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560042) mit Kaltstarts und Bearbeitung des letzten Absatzes im langen Dokument.
-- Lokal für 34695b9 bestanden 68 Node-Tests sowie der vollständige Chromium-Durchlauf mit separater Dateiprüfung. Chromium erzeugte die neuen Tabellenbeispiele. Unabhängige Leser prüften die Downloads. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
+- [Integration für 983cda1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850835224) mit sechs Modulen, Word-Seitenabständen, neuen Tabellen, Notizbildern und Beschriftungen. Firefox, WebKit und Chromium unter Linux, Rückkehrprobe, Signaturtests und Inventarvergleich bestanden.
+- [LibreOfficeKit für 983cda1](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850835240) mit Kaltstarts, Sprüngen zum Absatzanfang und -ende sowie Bearbeitung von Absatz 1200.
+- [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
+- Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-34695b9.sha256) enthält 466 Dateien. Zwei lokale Builds von 34695b9 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `0d327f7a740f80c8edbd675af62a0ac3f6e7e48d41cfed1908a8c4f626b44a40`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-34695b9.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-983cda1.sha256) enthält 467 Dateien. Drei lokale Builds von 983cda1 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `a1f989a38c05ede0f6ca724fcf554faf9a60f8ea5da5ffc0448a68a3d429a396`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-983cda1.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -63,7 +64,7 @@ Die Ausgangsdatei und die Downloads müssen aus demselben Testlauf stammen. Nach
 ```sh
 python3 qa/office-tables.py
 python3 qa/office-writer-input.py
-python3 qa/office-writer-volume.py
+python3 qa/office-writer-volume.py --strict-layout
 ```
 
 ## 7. Sicherheit und Datenschutz
@@ -72,11 +73,11 @@ Archivgrenzen, abgelehnte externe Word-Felder und Beziehungen, inaktive HTML-Inh
 
 ## 8. Lizenzen
 
-Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, Hinweise und Teile des Quellstands nach. Die zwölf TypeScript-Dateien und lokalen Worker-Änderungen sind als ZIP abrufbar. Die Herkunft der vollständigen WASM-Übersetzung und Verpflichtungen für eingebettete Komponenten und Schriften sind noch nicht abschließend geklärt.
+Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, Hinweise und Teile des Quellstands nach. Die [Prüfung der Paketquellen](PAKETPRUEFUNG-030.md) hat das Writer-Skript bytegleich reproduziert und 113 JavaScript-Dateien mit dem Inventar abgeglichen. Die zwölf TypeScript-Dateien und lokalen Worker-Änderungen sind als ZIP abrufbar. Die Herkunft der vollständigen WASM-Übersetzung und Verpflichtungen für eingebettete Komponenten und Schriften sind noch nicht abschließend geklärt.
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die Probe für 34695b9 erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 983cda1 erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
