@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 5b3400f – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 34695b9 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -23,11 +23,11 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
-- [Integration für 5b3400f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560048) mit den neuen Tabellen, Notizbildern und Beschriftungen in allen sechs Modulen.
+- [Integration für 34695b9](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52846602217) mit sechs Modulen, Word-Seitenabständen, neuen Tabellen, Notizbildern und Beschriftungen. Firefox, WebKit und Chromium unter Linux, Rückkehrprobe, Signaturtests und Inventarvergleich bestanden.
 - [LibreOfficeKit für 5b3400f](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560042) mit Kaltstarts und Bearbeitung des letzten Absatzes im langen Dokument.
-- Lokal für 5b3400f bestanden 68 Node-Tests sowie der vollständige Chromium-Durchlauf mit separater Dateiprüfung. Chromium erzeugte die neuen Tabellenbeispiele. Unabhängige Leser prüften die Downloads. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
+- Lokal für 34695b9 bestanden 68 Node-Tests sowie der vollständige Chromium-Durchlauf mit separater Dateiprüfung. Chromium erzeugte die neuen Tabellenbeispiele. Unabhängige Leser prüften die Downloads. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-5b3400f.sha256) enthält 466 Dateien. Zwei lokale Builds von 5b3400f in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `b444a48c36d8a0e56ce19d646bf4703269f116fd2c99403426765c222369af3a`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-5b3400f.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-34695b9.sha256) enthält 466 Dateien. Zwei lokale Builds von 34695b9 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `0d327f7a740f80c8edbd675af62a0ac3f6e7e48d41cfed1908a8c4f626b44a40`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-34695b9.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -47,7 +47,9 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 | [Native Writer-Eingabe](office-writer-input.py) | Alle fünf Ausgaben mit Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
 | [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
 
-**Abweichung beim Seitenumbruch.** Alle vier PDF-Dateien haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea, der direkte Browser-Export Helvetica. Beim DOCX-Export änderten sich die Abstände der Kopf- und Fußzeile von je 720 auf je 200 Twips. Die Ursachen für den Seitenumbruch sind damit nicht abschließend bestimmt. Für die Abnahme sind ein Vergleich der Seiten- und Absatzformate sowie Proben mit weiteren Dokumenten erforderlich.
+**Abweichung beim Seitenumbruch.** Alle vier PDF-Dateien haben das Letter-Format 612 × 792 Punkte. LibreOffice verwendete Caladea, der direkte Browser-Export Helvetica. Beim DOCX-Export mit 5b3400f änderten sich die Abstände der Kopf- und Fußzeile von je 720 auf je 200 Twips. Der Folgetest mit 34695b9 bestätigte je 720 Twips nach der Bearbeitung. Die Seitenzahlen blieben unverändert. Die Ursachen für die Umbruchunterschiede sind noch nicht abschließend bestimmt.
+
+Der zusätzliche [Test für die Seitenabstände](word-distances.py) verwendet einen laufenden lokalen Entwicklungsserver auf Port 4181 und eigene synthetische Dokumente. Bei `python3 qa/word-distances.py` blieben explizite Nullen und die Kombination 815 und 375 Twips erhalten. Fehlte ein Abstand, galt nur für diesen Wert die Vorgabe von 200 Twips. Mehrere Abschnitte und die Inhalte der Kopf- und Fußzeilen müssen gesondert geprüft werden. Für die Abnahme sind ein Vergleich der Seiten- und Absatzformate sowie Proben mit weiteren Dokumenten erforderlich.
 
 | Datei und Ausgabeweg | Seiten | Seiten mit Tabellenmarkierung |
 |---|---:|---|
@@ -74,7 +76,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für ecec5db erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die Probe für 34695b9 erhielt alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
