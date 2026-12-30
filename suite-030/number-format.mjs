@@ -134,3 +134,26 @@ export function formatTools(ctx,sheet,active,refresh){
  }
  return {group,sync,copyRange};
 }
+
+const plainFormats=new Map();
+export function plainNumber(value,locale){
+ if(!plainFormats.has(locale))
+  plainFormats.set(locale,new Intl.NumberFormat(locale,{useGrouping:false,maximumFractionDigits:12}));
+ return plainFormats.get(locale).format(value);
+}
+
+export function fitRows(field){
+ const rows=Math.min(5,field.value.split('\n',5).length);
+ if(field.rows!==rows)field.rows=rows;
+}
+
+export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
+ for(const [key,field] of fields){
+  // Formulas can refer to any sheet. All literal cells except the edited
+  // one are unchanged. Structural and formatting changes refresh all.
+  if(field===focused||edit&&key!==active&&!sheet.cells[key]?.startsWith('='))continue;
+  const value=showNumber(sheet,key,calculate(key),plain);
+  if(field.value!==value)field.value=value;
+  fitRows(field);
+ }
+}

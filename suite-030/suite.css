@@ -126,6 +126,7 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 }
 .formula textarea {flex:1;min-width:0}
 .sheet textarea {
+  field-sizing:fixed;
   display:block;
   width:7rem;
   min-width:6rem;

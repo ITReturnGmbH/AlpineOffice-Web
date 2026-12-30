@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Neuberechnung im vollen Calc-Raster
+
+Chromium öffnete eine synthetische CSV-Datei mit 200 Zeilen und 26 belegten Spalten. Nach einer Eingabe in Z200 änderten sich A1 und die davon abhängige Zelle B1, während der Fokus in Z200 blieb. Nach dem Neuladen enthielten B1, Y200 und Z200 die erwarteten Werte 26, 5198 und 12. Vom Einlesen bis zur Verfügbarkeit des letzten Zellwerts vergingen in einem lokalen Lauf 1.334 ms. Das ist eine Einzelmessung ohne Leistungszusage.
+
+Bei der Eingabe aktualisiert Calc die aktive Zelle und die Formeln. Format- und Strukturänderungen lösen weiterhin eine vollständige Aktualisierung aus. Für häufige Spracheinstellungen verwendet die Anzeige denselben Zahlenformatierer erneut. Der Test mit 5.200 Werten und zwei Formeln lässt keine Aussage über 5.200 voneinander abhängige Formeln zu.
+
 ### Speichern während der Eingabe in Calc
 
 Vor der Korrektur zeigte die aktive Zelle B3 „Entwurf Ö“ und der Status „Lokal gespeichert“. Nach dem Neuladen war B3 leer. Jetzt stößt jede abgeschlossene Eingabe im Raster und in der Formelleiste die lokale Speicherung an. Der Chromium-Test wartet auf die Bestätigung, prüft den Fokus und lädt ohne vorherigen Zellwechsel neu. B3 und die Formel in A1 blieben erhalten. Ein mehrstelliges Ergänzen der Formel ließ sich in einem Schritt rückgängig machen und wiederholen. Die Rückkehr zum ursprünglichen Text =1+2 einer CSV-Zelle erhielt dessen Texttyp auch nach erneutem Laden.

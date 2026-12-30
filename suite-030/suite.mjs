@@ -1,3 +1,4 @@
+import {fitRows} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {renameReferences,checkRemoval,shiftAxis} from './references.js';
@@ -178,6 +179,7 @@ function workbookHistory(ctx,view,tool){
   // Local textarea undo must also restore imported literal types and CRLF.
   const restored=initial?.field===field&&initial.raw.replace(/\r\n?/g,'\n')===field.value;
   view.editCell(restored?initial.raw:field.value,field,restored&&initial.literal);
+  if(field.matches('.sheet textarea'))fitRows(field);
   clearTimeout(refreshTimer);
   refreshTimer=setTimeout(()=>{
    if(view.body.isConnected)view.refreshCells();

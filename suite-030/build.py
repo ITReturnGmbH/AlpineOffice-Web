@@ -97,9 +97,12 @@ patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:(
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
 # the grid and print copy, including evaluated formula results.
-patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,editCell:g,refreshCells:m,sheetIndex:()=>a')
+patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,editCell:g,refreshCells:()=>m(true),sheetIndex:()=>a')
+# Keep number localization identical without constructing thousands of
+# Intl formatters. A single cell edit only invalidates itself and formulas.
+patch('e.toLocaleString(m(),{useGrouping:!1,maximumFractionDigits:12})','plainNumber(e,m())')
 patch('function m(){for(let[e,t]of p)document.activeElement!==t&&(t.value=nn(c(e)))',
-      'function m(){numberTools.sync();for(let[e,t]of p)document.activeElement!==t&&(t.value=showNumber(s(),e,c(e),nn))')
+      'function m(edit=false){numberTools.sync();refreshGrid(p,s(),o,c,nn,edit,document.activeElement)')
 patch('o=i,d.textContent=i,a.value=f.value=s().cells[i]', 'o=i,numberTools.sync(),d.textContent=i,a.value=f.value=s().cells[i]')
 patch('a.value=nn(c(i))','a.value=showNumber(s(),i,c(i),nn)')
 patch('t.nextElementSibling.textContent=nn(c(e))','t.nextElementSibling.textContent=showNumber(s(),e,c(e),nn)')
@@ -124,7 +127,7 @@ patch('alpZoomLabel.className="alp-zoom-percent";','alpZoomLabel.className="alp-
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
 patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color),o.style.backgroundColor=t.color)')
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
-code='import {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
+code='import {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,writerBytes030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

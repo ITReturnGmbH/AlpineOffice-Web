@@ -113,7 +113,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|ODT-Import|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|ODT-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|PDF-Export|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
-|Calc|Große bearbeitbare Tabellen|Maximal 200 × 26, Mehr Zeilen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Große bearbeitbare Tabellen|200 × 26 belegte Zellen und Neuladen in Chromium geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter erstellen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter löschen|Mit Bestätigung implementiert|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
@@ -191,7 +191,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Benannte Bereiche|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Größere Datenmengen|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Leistungsfähige Tabellenberechnung|Offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Leistungsfähige Tabellenberechnung|Eingabe aktualisiert nur betroffene Zelle und Formeln, große Formelbestände offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX öffnen|Zwei Blätter und Formel ohne Ergebnis geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX wieder speichern|Datenkopie und Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
@@ -343,7 +343,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Speicherverbrauch|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Verarbeitung größerer Dokumente|Writer-Labor mit 1.200 Absätzen über 50 Seiten geprüft, weitere Module offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Seitenrendering|Writer-Seite 50 und Zoom bei 75 Prozent geprüft, Lastmessung offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Tabellenberechnung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Tabellenberechnung|Zweistufige Abhängigkeit in 5.200 Zellen geprüft, komplexe Formelketten offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Offline-Betrieb|Notes und PDF aus Slides geprüft, Erststart der Engine offen|0.3.0|P0|H|H|Cache, Speicher und Browser|

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {showNumber,excelFormat} from './number-format.mjs';
+import {showNumber,excelFormat,plainNumber,refreshGrid} from './number-format.mjs';
 
 const show=(code,value)=>showNumber({formats:{A1:code}},'A1',value,String);
 test('number masks affect display only, including zero and negative values',()=>{
@@ -41,4 +41,21 @@ test('ODS civil dates bridge the Excel leap-day gap and reject lossy conversions
  }
  for(const serial of [60,0,45292.5,NaN,2958466])assert.throws(()=>odsDate(serial));
  for(const iso of ['1899-12-31','1900-02-29','2023-02-29','2024-01-01T10:00:00','2024-01-01Z','2024-13-01',''])assert.throws(()=>odsSerial(iso));
+});
+test('plain numbers retain locale, sign and precision across language changes',()=>{
+ for(const lang of ['de-AT','en-GB','de-AT'])for(const n of [-0,3422.95,1/3])
+  assert.equal(plainNumber(n,lang),n.toLocaleString(lang,{useGrouping:false,maximumFractionDigits:12}));
+});
+test('editing skips unchanged literals and the active draft but updates formula chains',()=>{
+ const sheet={cells:{A1:'2',B1:'=A1*2',C1:'=B1+1',D1:'Text'}};
+ const fields=new Map(Object.keys(sheet.cells).map(k=>[k,{value:'old',rows:1}]));
+ const calls=[];
+ const read=k=>{calls.push(k);return {A1:2,B1:4,C1:5,D1:'Text'}[k];};
+ refreshGrid(fields,sheet,'A1',read,String,true,fields.get('A1'));
+ assert.deepEqual(calls,['B1','C1']);
+ assert.equal(fields.get('A1').value,'old');
+ assert.equal(fields.get('C1').value,'5');
+ refreshGrid(fields,sheet,'A1',read,String,false,null);
+ assert.equal(fields.get('A1').value,'2');
+ assert.equal(fields.get('D1').value,'Text');
 });
