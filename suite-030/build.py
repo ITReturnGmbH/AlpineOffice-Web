@@ -176,11 +176,14 @@ patch('return o.addEventListener(`pointerdown`,e=>{if(e.button!==0||l)return;',
 patch('l={tool:c,color:f.value,width:', """l={tool:c,color:f.value,
       ...(["rect","ellipse"].includes(c)&&alpFill.value?{fill:alpFill.value}:{}),
       ...(alpDash.value?{dash:alpDash.value}:{}),width:""")
-patch('toolbar:[...m,f,p,t(h(`Rückgängig`)', 'toolbar:[...m,f,p,alpFill,alpDash,t(h(`Rückgängig`)')
+patch('s=[],c=`pen`,l,u;', 'c=`pen`,l,u;const layers=objectTools(i,o,key=>h(pn[key]),()=>r.change(),d,()=>!!l);')
+patch('toolbar:[...m,f,p,t(h(`Rückgängig`),()=>{i.length&&(s.push(i.pop()),r.change(),d())}),t(h(`Wiederholen`),()=>{s.length&&(i.push(s.pop()),r.change(),d())})]',
+      'toolbar:[...m,f,p,alpFill,alpDash,...layers.controls,t(h(`Rückgängig`),layers.undo),t(h(`Wiederholen`),layers.redo)]')
+patch('l=void 0,d()}),d(),{toolbar:[...m', 'l=void 0,d(),layers.highlight()}),d(),{toolbar:[...m')
 # At the sample limit, avoid corrupting the beginning of a pen stroke.
 patch('l.tool===`pen`&&l.points.length<5e3?l.points.push(t):l.points[1]=t',
       'extendStroke(l,t)')
-patch('l.tool===`pen`?l.points.push(t):l.points[1]=t,i.push(l)','extendStroke(l,t),i.push(l)')
+patch('l.tool===`pen`?l.points.push(t):l.points[1]=t,i.push(l),s.length=0,l=void 0,r.change(),d()', 'extendStroke(l,t);const shape=l;l=void 0;layers.add(shape)')
 # Validate the exact sanitized snapshot passed to the writer exporters.
 start=code.index('"Word-Datei (.docx)":async()=>{if(M.review?.original)')
 end=code.index('};function alpPhysicalMargins',start)
@@ -218,7 +221,7 @@ for title in ['Textdokument','Präsentation']:
     tag = '<title>'+title+'</title>'
     patch(start+tag,start+html_policy+tag)
 patch('n(r.name+`.xlsx`,e(i),$t)','n(r.name+`.xlsx`,await styledXlsx(structuredClone(i),e),$t)')
-code='import {extendStroke} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {extendStroke,objectTools} from "./draw.js";\nimport {updatePicture,validPicture,pictureMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

@@ -88,6 +88,8 @@ Die Integrationsprüfung vergleicht den Build vor und nach den Tests und legt di
 
 ## Zeichnen
 
+Über „Objekt auswählen“ eine Form oder einen Strich markieren. Die Liste beginnt mit dem hintersten Objekt. „In den Vordergrund“ und „In den Hintergrund“ ändern die Reihenfolge, auch bei vollständig verdeckten Formen. Rückgängig und Wiederholen gelten gemeinsam für Zeichenaktionen und Änderungen der Reihenfolge. Die Auswahl wird beim Schließen aufgehoben.
+
 Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fünf Füllfarben zur Verfügung. Ohne Auswahl bleiben Formen transparent. Die Einstellungen wirken auf neue Objekte. SVG bleibt eine Vektorausgabe, PNG und PDF enthalten Rasterbilder. Bei langen Stiftbewegungen wird die Zahl der Zwischenpunkte zugunsten des gesamten Strichverlaufs reduziert. Beim Öffnen in 0.2.13 sind Füllung und Linienart nicht sichtbar.
 
 ## Notizen

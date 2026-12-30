@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Zeichenobjekte auswählen und anordnen
+
+Draw zeigt die Objekte von hinten nach vorne in einer Liste. Neue Striche und Änderungen der Reihenfolge teilen sich einen Verlauf. Die Projektdaten behalten ihr bisheriges Format. Der lokale Chromium-Test prüfte Auswahl, beide Richtungen, Rückgängig, Wiederholen und erneutes Öffnen. Ein unabhängiger XML-Test prüfte die Reihenfolge im SVG ohne Auswahlmarkierung. Alle 64 Node-Tests bestanden. Freies Verschieben, Drehen und Mehrfachauswahl bleiben offen.
+
 ### Offline-Speicher und Leistung
 
 Die Offline-Einrichtung speicherte die vier Tesseract-Module doppelt. Der Build vergleicht Worker und alle vier eingebetteten Binärdateien mit den festgelegten npm-Paketen. Der Cache enthält nur die vier eigenständig lauffähigen Skripte. Die separaten WASM-Dateien bleiben auf dem Server. Die Summe der unkomprimierten Dateien für den Cache sank lokal von 65.080.932 auf 52.447.447 Bytes, also um 19,4 Prozent. Die tatsächliche Übertragungs- und Speichergröße hängt vom Browser und vom Server ab.

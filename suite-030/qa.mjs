@@ -894,7 +894,24 @@ try{
  assert.equal(await stroke.getAttribute('fill'),'none');
  const points=(await stroke.getAttribute('points')).trim().split(' ');
  assert.ok(points.length>=3&&points[0]!==points[1]);
- console.log('PASS Draw fill, stroke styles, pen, undo and exports');
+ const layers=label('Zeichenobjekt');
+ const order=()=>page.locator('svg.drawing').evaluate(el=>[...el.children].map(c=>c.localName));
+ await layers.selectOption('0');
+ assert.equal(await page.locator('svg.drawing rect.chosen-shape').count(),1);
+ assert.ok(await button('In den Hintergrund').isDisabled());
+ await click('In den Vordergrund');
+ assert.deepEqual(await order(),['polyline','rect']);
+ assert.ok(await button('In den Vordergrund').isDisabled());
+ await click('In den Hintergrund');
+ assert.deepEqual(await order(),['rect','polyline']);
+ await click('Rückgängig');await click('Wiederholen');await click('Rückgängig');
+ assert.deepEqual(await order(),['polyline','rect']);
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await page.reload();await page.locator('.file-open').first().click();
+ await shape.waitFor();
+ assert.deepEqual(await order(),['polyline','rect']);
+ await layers.selectOption('1');await click('Datei');await save(/Zeichnung \(.svg/,'layers.svg');
+ console.log('PASS Draw fill, stroke styles, pen, undo, stacking order and exports');
  phase='Notes Markdown';
  {
   await start('Notes');

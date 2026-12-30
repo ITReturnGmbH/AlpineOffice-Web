@@ -528,6 +528,10 @@ elif argv[1]=='verify':
             assert len(points)==3 and points[0]>points[1]>points[2]
             assert abs(2*(points[0]-points[1])-(points[1]-points[2]))<0.01
     print('PASS Calc standalone SVG labels, zero axis, negative bars and line proportions')
+    layers=ElementTree.parse(root/'layers.svg').getroot()
+    assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']
+    assert all(item.get('class') is None for item in layers)
+    print('PASS Draw exported stacking order without selection highlights')
     vector=ElementTree.parse(root/'drawing.svg').getroot()
     rect,=vector.findall('{*}rect')
     assert rect.get('fill')=='#fef3c7' and rect.get('stroke-dasharray')=='12 8'

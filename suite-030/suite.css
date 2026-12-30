@@ -198,3 +198,8 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .chart-dialog {max-height:68vh;overflow:auto}
 .chart-dialog svg {display:block;width:100%;min-width:40rem;height:auto;margin-block:.6rem}
 .chart-dialog select {font:inherit;padding:.45rem}
+
+.drawing .chosen-shape {
+  outline:2px dashed #1253a1;
+  outline-offset:4px;
+}
