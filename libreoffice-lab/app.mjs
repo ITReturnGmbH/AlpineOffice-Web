@@ -91,7 +91,7 @@ document.querySelector('.paper').append(inline);
 let pendingPoint=null;
 function closeInline(){inline.hidden=true;pendingPoint=null;}
 $('inline-cancel').onclick=closeInline;
-$('canvas').ondblclick=e=>{closeCaret();if(state.busy||!state.engine||!state.bytes)return;const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
+$('canvas').ondblclick=e=>{if(state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
  const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
  const position=[e.clientX-paper.left,e.clientY-paper.top];
  task(async()=>{
@@ -106,9 +106,9 @@ $('canvas').ondblclick=e=>{closeCaret();if(state.busy||!state.engine||!state.byt
  });
 };
 inline.onsubmit=e=>{e.preventDefault();if(!pendingPoint)return;const {point,word}=pendingPoint,replacement=$('inline-text').value;
- task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');});
+ task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');},inline);
 };
-inline.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Escape')closeInline();});
+inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!==229&&e.key==='Escape')closeInline();});
 // Mouse/touch coordinates map to native LibreOfficeKit page twips. A single
 // click positions a one-shot insertion field on the document image; this is
 // NOT a persistent editable canvas cursor (future work).
@@ -120,13 +120,30 @@ const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
 document.querySelector('.paper').append(caretMarker);
 let pendingCaret=null,caretTimer=null;
+// Pending text is not part of state.bytes until native editing and the
+// round-trip checks both succeed. Keep the original target and draft together.
+function draftField(){
+ if(pendingCaret&&$('caret-text').value.length)return $('caret-text');
+ if(pendingPoint&&$('inline-text').value!==pendingPoint.word)return $('inline-text');
+ return null;
+}
+function keepDraft(submitting=null){
+ const field=draftField();
+ if(!field||field.form===submitting)return false;
+ status('Offene Texteingabe zuerst übernehmen oder mit Abbrechen verwerfen.');
+ field.focus();
+ return true;
+}
+window.addEventListener('beforeunload',event=>{
+ if(draftField()){event.preventDefault();event.returnValue=true;}
+});
 function closeCaret(){
  if(caretTimer!==null){clearTimeout(caretTimer);caretTimer=null;}
  caretForm.hidden=true;caretMarker.hidden=true;pendingCaret=null;
 }
 $('caret-cancel').onclick=closeCaret;
 $('canvas').addEventListener('click',event=>{
- if(state.busy||!state.engine||!state.bytes||event.detail!==1)return;
+ if(state.busy||!state.engine||!state.bytes||event.detail!==1||keepDraft())return;
  const rect=event.currentTarget.getBoundingClientRect();
  const paper=document.querySelector('.paper').getBoundingClientRect();
  if(rect.width<=0||rect.height<=0)return;
@@ -136,7 +153,7 @@ $('canvas').addEventListener('click',event=>{
  if(caretTimer!==null)clearTimeout(caretTimer);
  caretTimer=setTimeout(()=>{
   caretTimer=null;
-  if(state.busy||!state.engine)return;
+  if(state.busy||!state.engine||keepDraft())return;
   closeInline();closeCaret();
   pendingCaret={point,source:state.bytes};
   $('caret-text').value='';
@@ -150,7 +167,6 @@ $('canvas').addEventListener('click',event=>{
   status('Einfügeposition gewählt. Text eingeben und mit Einfügen bestätigen.');
  },260);
 });
-$('canvas').addEventListener('dblclick',()=>closeCaret());
 caretForm.onsubmit=event=>{
  event.preventDefault();
  const snapshot=pendingCaret,value=$('caret-text').value.replace(/\r\n?/g,'\n');
@@ -158,8 +174,9 @@ caretForm.onsubmit=event=>{
  task(async()=>{
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
   const lines=value.split('\n');
-  if(!value||value.length>1800||lines.length>12||lines.some(x=>x.length>500||x.includes('\t')))
-   throw Error('Bitte maximal 12 Absätze mit je bis zu 500 Zeichen eingeben.');
+  if(value.includes('\t'))throw Error('Bitte Tabulatoren vor dem Einfügen durch Leerzeichen ersetzen.');
+  if(!value||value.length>1800||lines.length>12||lines.some(x=>x.length>500))
+   throw Error('Bitte 1 bis 12 Absätze mit je bis zu 500 Zeichen und insgesamt höchstens 1800 Zeichen eingeben.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
   const old=before.paragraphs.map(p=>flatten(p,state.format)).join('\n');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
@@ -175,7 +192,7 @@ caretForm.onsubmit=event=>{
   const next=await inspect(modified,state.format,state.page);
   remember();state.bytes=copy(modified);show(next);
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
- });
+ },caretForm);
 };
 caretForm.addEventListener('keydown',event=>{
  if(event.isComposing||event.keyCode===229||state.busy)return;
@@ -458,7 +475,9 @@ const viewTools=document.createElement('div');viewTools.className='view-tools';
 viewTools.innerHTML='<label for="zoom">Zoom</label><select id="zoom"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select><button id="copytext" disabled>Dokumenttext kopieren</button>';
 document.querySelector('.pagebar').after(viewTools);
 const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Doppelklick auf ein eindeutiges Wort auf der Seite, um es direkt zu ändern (Vorschau).';directHint.hidden=true;viewTools.after(directHint);
-$('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
+$('zoom').onchange=()=>{
+ if(keepDraft()){$('zoom').value=String(zoom);return;}
+ closeInline();closeCaret();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
  $('autosave-toggle').disabled=state.busy;$('backup-download').disabled=state.busy||!state.bytes;$('backup-import').disabled=state.busy||!ready;
@@ -470,7 +489,7 @@ const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
  $('caret-cancel').disabled=state.busy;
  $('caret-text').disabled=state.busy;$('caret-backspace').disabled=state.busy||!ready;$('caret-delete').disabled=state.busy||!ready;caretForm.querySelector('button[type=submit]').disabled=state.busy||!ready;
- $('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy||!ready;
+ $('inline-cancel').disabled=state.busy;$('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy||!ready;
  $('undo').disabled=state.busy||!ready||!undoStack.length;$('redo').disabled=state.busy||!ready||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;
   for(const id of ['find','replacement','replace','reset'])$(id).disabled=state.busy||!doc;
@@ -478,7 +497,9 @@ const controls=()=>{const ready=!!state.engine,doc=ready&&!!state.bytes;
   $('prev').disabled=state.busy||!doc||state.page===0;$('next').disabled=state.busy||!doc||state.page+1>=state.count;
 };
 function status(message){$('status').textContent=message;}
-async function task(action){if(state.busy)return;
+async function task(action,submitting=null){
+ if(state.busy||(action!==start&&keepDraft(submitting)))return;
+ if(caretTimer!==null){clearTimeout(caretTimer);caretTimer=null;}
  const prior=state.bytes,priorName=state.name;
  state.busy=true;controls();
  // Clear an earlier error immediately. Otherwise a status-based caller may
@@ -684,6 +705,9 @@ $('next').onclick=()=>task(async()=>show(await inspect(state.bytes,state.format,
 $('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
 $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'&&draftField()){
+  e.preventDefault();keepDraft();return;
+ }
  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,[contenteditable]'))return;
  const key=e.key.toLowerCase();
  if(key==='s'&&state.bytes){e.preventDefault();task(()=>save(state.format));return;}

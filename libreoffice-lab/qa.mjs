@@ -112,7 +112,19 @@ try{
   await page.locator('#canvas').click({position:xy});
   await page.locator('#caret-edit').waitFor({state:'visible'});
   assert.equal(await page.locator('#caret-marker').isVisible(),true);
+  await page.locator('#caret-text').fill('Cursor\tProbe');
+  await page.getByRole('button',{name:'Einfügen',exact:true}).click();
+  await page.locator('#status').filter({hasText:'Tabulatoren'}).waitFor();
+  assert.equal(await page.locator('#caret-text').inputValue(),'Cursor\tProbe');
   await page.locator('#caret-text').fill('CursorProbe');
+  await page.locator('#caret-text').press('Control+s');
+  assert.match(await page.locator('#status').innerText(),/Offene Texteingabe/);
+  await page.locator('#reset').click();
+  assert.match(await page.locator('#status').innerText(),/Offene Texteingabe/);
+  await page.locator('#canvas').dblclick({position:{x:10,y:10}});
+  assert.equal(await page.locator('#caret-text').inputValue(),'CursorProbe');
+  assert.ok(await page.locator('#caret-text').isVisible());
+  assert.equal(await page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
   await page.getByRole('button',{name:'Einfügen',exact:true}).click();
   await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
@@ -214,9 +226,15 @@ try{
   const selected=await page.locator('#inline-text').inputValue();
   assert.ok(['AlpineOffice','Test'].includes(selected),selected);
   await page.locator('#inline-text').fill('AlpineDirekt');
+  await page.locator('#zoom').selectOption('150');
+  assert.equal(await page.locator('#zoom').inputValue(),'100');
+  assert.equal(await page.locator('#inline-text').inputValue(),'AlpineDirekt');
+  assert.ok(await page.locator('#inline-text').isVisible());
   await page.getByRole('button',{name:'Übernehmen',exact:true}).click();
   await page.waitForFunction(()=>/^(Native Seitenänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Native Seitenänderung verifiziert/);
+  assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
+  console.log('PASS unsent drafts survive reset, double-click, save shortcut and zoom until commit');
   await download('DOCX','native-inline.docx');console.log('PASS native on-page double-click word editing');
  }catch(e){failures.push('Native page edit: '+e.message);console.error('FAIL '+failures.at(-1));}
  if(await page.locator('#inline-edit').isVisible())await page.locator('#inline-cancel').click();
