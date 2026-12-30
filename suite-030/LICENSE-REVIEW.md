@@ -17,7 +17,16 @@ Der lokale Probelauf erfasste 88 Installationen einschließlich Mehrfachinstalla
 | qpdf-WASM-Wrapper 0.1.0 | MIT | Lizenz und THIRD_PARTY_LICENSES bytegleich. Die enthaltenen Bibliotheken einzeln zuordnen. |
 | @pdf-lib/fontkit 1.1.1 | MIT | Kein eigenständiger Text im Paketstamm gefunden. Fontkit und ausgelieferte Schriftdateien einzeln prüfen. |
 | node-forge 1.7.0 | BSD-3-Clause oder GPL-2.0 | Bytegleiche Lizenzdatei. Gewählte Lizenz und Pflichten dokumentieren. |
-| Hyphen 1.14.1 | ISC | Kombinierten Text und Sprachen mit den Originaldateien vergleichen. |
+| Hyphen 1.14.1 | ISC | ISC-Text und Browsermodul geprüft. Hinweise für beide Trennmuster ergänzt. |
+
+## Silbentrennung im Writer
+
+Das [npm-Archiv Hyphen 1.14.1](https://registry.npmjs.org/hyphen/-/hyphen-1.14.1.tgz) enthält den ISC-Text und die beiden fertigen JavaScript-Muster. Der bisherige kombinierte Hinweis enthielt die ISC-Lizenz und einen CTAN-Verweis. Die Texte der Muster fehlten. Im Entwicklungsbuild enthält `assets/hyphenation-license.txt` zusätzlich die unveränderten Kopfzeilen mit den Urheber- und Lizenzangaben aus den TeX-Quellen des [zugehörigen Commits](https://github.com/ytiurin/hyphen/tree/dab57f490d7dfdd459fcaae538ab3e006c44ba8b/tex).
+
+- `hyph-de-1996.tex` vom 28. Februar 2024 enthält den MIT-Text und die Namen der Urheber der deutschen Trennmuster.
+- `hyph-en-us.tex` vom 30. Mai 2005 erlaubt die Weitergabe auch mit Änderungen unter Beibehaltung der Hinweise von Gerard D.C. Kuiken.
+
+Für die Prüfung das npm-Archiv und beide TeX-Dateien aus dem verlinkten Commit lokal speichern. Nach dem Build `python3 suite-030/hyphen_check.py /pfad/hyphen-1.14.1.tgz /pfad/tex` ausführen. Die Prüfung kontrolliert die Paketintegrität, die beiden Quellprüfsummen und die gelieferten Hinweise. Sie reproduziert `hyphenation-0164.js` aus drei npm-Dateien durch Anpassung der globalen Bindung an `globalThis` und zwei ES-Modulexporte. Ein erneutes Generieren der Muster aus TeX ist davon ausgenommen. Der Build prüft die Dateihashes und aktualisiert den Cache bei einer Änderung der Hinweise.
 
 ## Vor der Freigabe
 

@@ -21,6 +21,14 @@ try{
  });
  assert.ok(count>300);
  await ctx.setOffline(true);
+ const notice=await page.evaluate(async()=>{
+  const response=await fetch('./assets/hyphenation-license.txt');
+  if(!response.ok)throw Error('Missing hyphenation notices');
+  return response.text();
+ });
+ for(const author of ['Yevhen Tiurin','Stephan Hennig','Gerard D.C. Kuiken'])
+  assert.ok(notice.includes(author),author);
+ console.log('PASS offline ISC and both pattern notices');
  await page.reload();
  await page.getByRole('button',{name:/^AlpineNotes/}).first().click();
  await page.getByLabel('Seitentitel',{exact:true}).fill('Offline-Test');

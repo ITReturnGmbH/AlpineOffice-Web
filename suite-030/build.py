@@ -140,7 +140,23 @@ files = ['assets/'+n for n in ('suite.js','project-storage.js','presentation.js'
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)
 files.extend(ocr_check.install(assets/"pdf-tools"))
+# The existing SW already caches this path. Always start with the pristine
+# notice, including on an incremental rebuild, and invalidate stale caches.
+notice = 'hyphenation-license.txt'
+original = (src/'assets'/notice).read_bytes()
+patterns = (here/'hyphen-notices.txt').read_bytes()
+for data,expected in [
+    ((assets/'hyphenation-0164.js').read_bytes(),'b16291af811e91f2fc218e8fb205edc52f79cdb50760a1d69be4defa7e95c52c'),
+    (original,'0fa6b07fcb135af2756b7f2278ef31d43429610c8389e867d8d886428984da1e'),
+    (patterns,'71ba0321c8ec2b2e0658953118e1ca4e3925c16d92b5e808696c3a806de4115a')
+]:
+    if hashlib.sha256(data).hexdigest()!=expected:
+        raise ValueError('Review hyphenation module or notices')
+if 'assets/'+notice not in sw:
+    files.append('assets/'+notice)
+(assets/notice).write_bytes(original+patterns)
 digest = hashlib.sha256((code+sheet).encode())
+digest.update(original+patterns)
 for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
     digest.update(worker.read_bytes())
 digest.update((here/'pdf-deps/package-lock.json').read_bytes())
