@@ -355,10 +355,12 @@ try{
   phase=kind+' End visibility';
   await page.keyboard.press('End');
   assert.equal(await focused.innerText(),await tabs.last().innerText());
-  assert.ok(await focused.evaluate(b=>{
-   const box=b.getBoundingClientRect();
-   return box.left>=-1&&box.right<=innerWidth+1;
-  }),kind+' focus must be visible');
+  const bounds=await focused.evaluate(async b=>{
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   const box=b.getBoundingClientRect(),bar=b.parentElement;
+   return {left:box.left,right:box.right,width:innerWidth,scroll:bar.scrollLeft,client:bar.clientWidth};
+  });
+  assert.ok(bounds.left>=-1&&bounds.right<=bounds.width+1,kind+' focus must be visible '+JSON.stringify(bounds));
   phase=kind+' wrap and activate File';
   await page.keyboard.press('ArrowRight');
   assert.equal(await focused.innerText(),'Datei');

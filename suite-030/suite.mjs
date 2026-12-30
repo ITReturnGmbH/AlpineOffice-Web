@@ -206,7 +206,14 @@ export function ribbon030(bar,...buttons){
  function focus(button){
   tabStop(button);
   button.focus({preventScroll:true});
-  button.scrollIntoView({block:'nearest',inline:'nearest'});
+  // WebKit can leave the last button outside a nested horizontal scroller
+  // with scrollIntoView. Bring its focus ring inside the bar itself.
+  const box=button.getBoundingClientRect(),bounds=bar.getBoundingClientRect();
+  const left=Math.max(0,bounds.left+bar.clientLeft)+4;
+  const right=Math.min(innerWidth,bounds.left+bar.clientLeft+bar.clientWidth)-4;
+  if(box.left<left)bar.scrollLeft+=Math.floor(box.left-left);
+  else if(box.right>right)bar.scrollLeft+=Math.ceil(box.right-right);
+
  }
  bar.replaceChildren(...buttons);
  tabStop(selected);

@@ -160,3 +160,7 @@ Die getrennte Gegenprobe in LibreOfficeDev Writer 26.8.0.0.alpha0 bestätigte be
 ## PDF-Signaturtest und Menüband
 
 Im [Integrationslauf für df04100](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52798716902) wartete der ältere Test auf die Navigation „Menüband“. Der lokal reproduzierte Fehler trat vor dem Klick auf „Sichern“ auf. Die temporäre Testkopie sucht jetzt gezielt nach der Werkzeugleiste „Menüband“. Beide Prüfungen mit synthetischen Testdateien bestanden anschließend lokal einschließlich der separaten OpenSSL-Kontrolle beider Revisionen und der Erkennung einer veränderten PDF-Datei. Der Stand 0.2.13 und seine Testdatei blieben unverändert.
+
+## Fokus am rechten Rand des Menübands
+
+Der [Browserlauf für 7b60964](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52800225036) grenzte das Problem in WebKit auf die Taste Ende in Writer ein. Der richtige Knopf erhielt den Fokus, lag aber außerhalb des sichtbaren Bereichs. Das Menüband berechnet nun den horizontalen Versatz direkt aus der Position der Schaltfläche und dem sichtbaren Rand. Der Test misst die unveränderten Sichtbarkeitsgrenzen nach dem nächsten Bildaufbau. Chromium bestand lokal in allen sechs Modulen. Der lokale WebKit-Download und der Abruf des Playwright-Containers waren mit HTTP 403 gesperrt. WebKit wird in GitHub Actions geprüft.
