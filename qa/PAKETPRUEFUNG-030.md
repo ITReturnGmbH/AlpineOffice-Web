@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 58760e0
+# Paketquellen im Entwicklungsbuild 1266c1c
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 

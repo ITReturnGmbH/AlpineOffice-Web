@@ -114,7 +114,7 @@ try{
 """
 
 
-def check(in_table, wrapped=False):
+def check(in_table, wrapped=False, merged=False, target_merge=None):
     with TemporaryDirectory(prefix='writer-selection-') as name:
         target = Path(name)
         doc = Document()
@@ -125,6 +125,25 @@ def check(in_table, wrapped=False):
         table.cell(0, 1).text = 'AlpineOffice Test'
         table.cell(1, 0).text = 'Menge'
         table.cell(1, 1).text = '012'
+        if merged:
+            for _ in range(3):
+                table.add_row()
+            table.cell(2, 0).merge(table.cell(2, 1)).text = 'Abschnitt'
+            table.cell(3, 0).merge(table.cell(4, 0)).text = 'Summe'
+            table.cell(3, 1).text = '018'
+            table.cell(4, 1).text = '030'
+        if target_merge:
+            first = table.rows[0]._tr
+            top = table.add_row()
+            first.addprevious(top._tr)
+            if target_merge == 'horizontal':
+                top.cells[0].merge(top.cells[1]).text = 'AlpineOffice Test'
+            else:
+                second = table.add_row()
+                first.addprevious(second._tr)
+                top.cells[0].merge(second.cells[0]).text = 'AlpineOffice Test'
+                top.cells[1].text = '018'
+                second.cells[1].text = '030'
         if in_table:
             doc.add_paragraph('Unverändert')
         doc.save(target/'original.docx')
@@ -135,9 +154,27 @@ def check(in_table, wrapped=False):
             copy = Document(target/(key+'.docx'))
             assert len(copy.tables) == 1
             rows = [[cell.text for cell in row.cells] for row in copy.tables[0].rows]
-            assert len(rows) == 2 and len(rows[0]) == 2
-            assert rows[0][1] == 'AlpineOffice Test' and rows[1] == ['Menge', '012'], rows
             text = rows[0][0] if in_table else copy.paragraphs[0].text
+            if target_merge:
+                cells = copy.tables[0].rows
+                if target_merge == 'horizontal':
+                    assert cells[0].cells[0]._tc is cells[0].cells[1]._tc
+                    assert rows[0] == [text, text]
+                    rows = rows[1:]
+                else:
+                    assert cells[0].cells[0]._tc is cells[1].cells[0]._tc
+                    assert rows[:2] == [[text, '018'], [text, '030']]
+                    rows = rows[2:]
+                assert rows[0][0] == 'AlpineOffice Test'
+                print('PASS editing inside', target_merge, 'DOCX merge', key)
+            assert len(rows) == (5 if merged else 2) and all(len(row) == 2 for row in rows)
+            if merged:
+                assert rows[2:] == [['Abschnitt', 'Abschnitt'], ['Summe', '018'], ['Summe', '030']], rows
+                cells = copy.tables[0].rows
+                assert cells[2].cells[0]._tc is cells[2].cells[1]._tc
+                assert cells[3].cells[0]._tc is cells[4].cells[0]._tc
+                print('PASS horizontal and vertical DOCX merges preserved', key)
+            assert rows[0][1] == 'AlpineOffice Test' and rows[1] == ['Menge', '012'], rows
             assert text.count(word) == 1 and text.replace(word, '') == 'AlpineOffice Test', text
             assert (copy.paragraphs[0].text if in_table else rows[0][0]) == 'Unverändert'
         if wrapped:
@@ -153,3 +190,6 @@ if __name__ == '__main__':
     check(True, wrapped=True)
     check(True)
     check(False)
+    check(True, merged=True)
+    check(True, target_merge='horizontal')
+    check(True, target_merge='vertical')
