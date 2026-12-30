@@ -215,3 +215,24 @@ with ZipFile(p/'original.docx') as source, ZipFile(p/'native-touch.docx') as mob
  for kind in ('tbl','drawing'):
   assert len(list(before_root.iter(w+kind)))==len(list(after_root.iter(w+kind))),'Touch changed '+kind
 print('PASS independent Chromium touchscreen Unicode DOCX and object preservation')
+
+# Exported portable backups are independent files, not browser-only IndexedDB.
+# Both original and edited Office documents must retain their exact bytes.
+import hashlib,json,struct
+backup=(p/'portable.alpinebackup').read_bytes()
+assert backup[:9]==b'ALPINEWB1'
+meta_length=struct.unpack_from('<I',backup,9)[0]
+meta=json.loads(backup[13:13+meta_length])
+assert meta['type']=='alpineoffice-writer-portable-backup' and meta['version']==1
+assert meta['name']=='multipage.odt' and meta['format']=='odt'
+start=13+meta_length
+original=backup[start:start+meta['originalLength']]
+working=backup[start+meta['originalLength']:]
+assert hashlib.sha256(original).hexdigest()==meta['originalSha256']
+assert hashlib.sha256(working).hexdigest()==meta['workingSha256']
+assert original==(p/'multipage.odt').read_bytes()
+assert working==(p/'portable-working.odt').read_bytes()
+assert (p/'portable-restored.odt').read_bytes()==working
+assert (p/'portable-original-restored.odt').read_bytes()==original
+assert (p/'portable-after-rejected.odt').read_bytes()==working
+print('PASS independent portable backup lengths SHA-256 integrity and exact two-document restoration')

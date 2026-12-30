@@ -432,5 +432,49 @@ try{
  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Lokale Sicherung gelöscht.'||document.querySelector('#status').textContent.startsWith('Fehler:'));assert.equal(await page.locator('#status').innerText(),'Lokale Sicherung gelöscht.');
  await page.getByRole('button',{name:'Sicherung öffnen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
  console.log('PASS local backup survives reload, exact restoration, and deletion');
+ // Portable file backup retains both original and working bytes across a full
+ // browser reload. A corrupted file must be rejected without any state change.
+ try{
+  await page.locator('#replacement').fill('Portable Sicherung mit äöü');
+  await page.getByRole('button',{name:'Text am Ende einfügen',exact:true}).click();
+  await page.waitForFunction(()=>/^(Native Texteingabe verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Texteingabe verifiziert/);
+  await download('ODT','portable-working.odt');
+  const pending=page.waitForEvent('download',{timeout:45000});
+  await page.getByRole('button',{name:'Portable Sicherung herunterladen',exact:true}).click();
+  const saved=await pending;saved.saveAs(out+'/portable.alpinebackup');
+  await saved.saveAs(out+'/portable.alpinebackup');
+  await page.locator('#reset').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+  await download('ODT','portable-original.odt');
+  assert.deepEqual(await readFile(out+'/portable-original.odt'),await readFile(out+'/multipage.odt'));
+  await page.reload();
+  await page.getByRole('button',{name:'LibreOffice-Technologie starten',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#file').disabled||document.querySelector('#status').textContent.startsWith('Fehler:'),null,{timeout:180000});
+  assert.match(await page.locator('#status').innerText(),/bereit/);
+  await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
+  await page.waitForFunction(()=>/^(Portable Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
+  assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+  await download('ODT','portable-restored.odt');
+  assert.deepEqual(await readFile(out+'/portable-restored.odt'),await readFile(out+'/portable-working.odt'));
+  await page.locator('#reset').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Original wiederhergestellt.');
+  await download('ODT','portable-original-restored.odt');
+  assert.deepEqual(await readFile(out+'/portable-original-restored.odt'),await readFile(out+'/multipage.odt'));
+  // Return to recovered working state to ensure a rejected backup does not
+  // replace a valid current document.
+  await page.locator('#backup-import').setInputFiles(out+'/portable.alpinebackup');
+  await page.waitForFunction(()=>/^(Portable Sicherung geöffnet|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Portable Sicherung geöffnet/);
+  const corrupt=Buffer.from(await readFile(out+'/portable.alpinebackup'));corrupt[corrupt.length-1]^=1;
+  await page.locator('#backup-import').setInputFiles({name:'corrupt.alpinebackup',mimeType:'application/octet-stream',buffer:corrupt});
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Fehler:'));
+  assert.match(await page.locator('#status').innerText(),/Prüfsumme/);
+  await download('ODT','portable-after-rejected.odt');
+  assert.deepEqual(await readFile(out+'/portable-after-rejected.odt'),await readFile(out+'/portable-working.odt'));
+  console.log('PASS portable original and working file backup, browser reload, hashes and corruption no-change retention');
+ }catch(e){failures.push('Portable file backup: '+e.message);console.error('FAIL '+failures.at(-1));}
+
  if(failures.length)throw Error(failures.join('\n'));
 }finally{await browser.close();}

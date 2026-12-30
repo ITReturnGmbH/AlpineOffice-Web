@@ -337,6 +337,84 @@ const autoBar=document.createElement('div');
 autoBar.className='backup-tools';
 autoBar.innerHTML='<h2>Automatische lokale Sicherung</h2><label><input id="autosave-toggle" type="checkbox"> Nach Änderungen automatisch in diesem Browser sichern</label><p class="note">Freiwillig. Die Sicherung wird nur lokal gespeichert, kann durch Löschen der Browserdaten verloren gehen und ersetzt keinen Dateiexport.</p><p id="autosave-state" class="note" role="status">Automatische Sicherung ausgeschaltet.</p><button id="autosave-restore" disabled>Automatische Sicherung öffnen</button><button id="autosave-delete" disabled>Automatische Sicherung löschen</button>';
 backupBar.after(autoBar);
+// Portable file backups survive clearing browser storage and changing devices.
+// This binary container is versioned, bounded, and checksummed. It is not
+// encrypted or digitally signed; users should protect downloaded files.
+const portableBar=document.createElement('div');
+portableBar.className='backup-tools';
+portableBar.innerHTML='<h2>Portable Sicherungsdatei</h2><p class="note">Original und Arbeitskopie in einer .alpinebackup-Datei speichern. Ohne Cloud. Die Datei enthält unverschlüsselte Dokumentdaten – sicher aufbewahren.</p><button id="backup-download" disabled>Portable Sicherung herunterladen</button><label for="backup-import">Portable Sicherung öffnen</label><input id="backup-import" type="file" accept=".alpinebackup" disabled>';
+autoBar.after(portableBar);
+const backupMagic='ALPINEWB1';
+const backupEncoder=new TextEncoder();
+async function sha256Hex(bytes){
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+ return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
+}
+$('backup-download').onclick=()=>task(async()=>{
+ const original=copy(state.original),working=copy(state.bytes);
+ if(original.length>30*1024*1024||working.length>30*1024*1024)throw Error('Sicherung überschreitet das Limit von 30 MB pro Dokument.');
+ const metadata={
+  type:'alpineoffice-writer-portable-backup',version:1,
+  name:state.name,format:state.format,
+  originalLength:original.length,workingLength:working.length,
+  originalSha256:await sha256Hex(original),workingSha256:await sha256Hex(working)
+ };
+ const header=backupEncoder.encode(JSON.stringify(metadata));
+ if(header.length>8192)throw Error('Metadaten der Sicherung sind zu groß.');
+ const output=new Uint8Array(13+header.length+original.length+working.length);
+ output.set(backupEncoder.encode(backupMagic));
+ new DataView(output.buffer).setUint32(9,header.length,true);
+ output.set(header,13);output.set(original,13+header.length);
+ output.set(working,13+header.length+original.length);
+ const url=URL.createObjectURL(new Blob([output],{type:'application/octet-stream'}));
+ const link=document.createElement('a');
+ link.href=url;
+ link.download=(state.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,100)||'AlpineWriter')+'.alpinebackup';
+ link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ status('Portable Sicherung heruntergeladen.');
+});
+$('backup-import').onchange=event=>{
+ const file=event.target.files?.[0];event.target.value='';
+ if(!file)return;
+ task(async()=>{
+  if(!file.size||file.size>2*30*1024*1024+8192+13)
+   throw Error('Sicherungsdatei ist zu groß oder leer.');
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes.length<15||new TextDecoder().decode(bytes.subarray(0,9))!==backupMagic)
+   throw Error('Keine gültige AlpineOffice-Sicherungsdatei.');
+  const length=new DataView(bytes.buffer).getUint32(9,true);
+  if(!length||length>8192||13+length>bytes.length)
+   throw Error('Ungültiger Sicherungskopf.');
+  const metadata=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(13,13+length)));
+  const limit=30*1024*1024;
+  if(metadata?.type!=='alpineoffice-writer-portable-backup'||metadata.version!==1||
+     !['docx','odt'].includes(metadata.format)||
+     typeof metadata.name!=='string'||!metadata.name||metadata.name.length>240||
+     /[\/\\\u0000-\u001f]/.test(metadata.name)||
+     !Number.isSafeInteger(metadata.originalLength)||metadata.originalLength<1||metadata.originalLength>limit||
+     !Number.isSafeInteger(metadata.workingLength)||metadata.workingLength<1||metadata.workingLength>limit||
+     !/^[a-f0-9]{64}$/.test(metadata.originalSha256||'')||
+     !/^[a-f0-9]{64}$/.test(metadata.workingSha256||'')||
+     13+length+metadata.originalLength+metadata.workingLength!==bytes.length)
+   throw Error('Ungültige Sicherungsmetadaten oder Dateilängen.');
+  const begin=13+length,original=bytes.slice(begin,begin+metadata.originalLength);
+  const working=bytes.slice(begin+metadata.originalLength);
+  if(await sha256Hex(original)!==metadata.originalSha256||
+     await sha256Hex(working)!==metadata.workingSha256)
+   throw Error('Prüfsumme stimmt nicht überein. Sicherung wurde verändert oder beschädigt.');
+  // Neither original nor working copy is trusted just because its checksum
+  // matches: apply the same ZIP/XML limits as ordinary Office imports.
+  await readPackage(original,metadata.format);
+  await readPackage(working,metadata.format);
+  const next=await inspect(working,metadata.format,state.page);
+  undoStack.length=0;redoStack.length=0;
+  state.original=original;state.bytes=working;
+  state.name=metadata.name;state.format=metadata.format;
+  show(next);
+  status('Portable Sicherung geöffnet.');
+ });
+};
+
 function backupDB(op,value,key='working'){return new Promise((resolve,reject)=>{
  const request=indexedDB.open('alpineoffice-writer-lab',1);
  request.onupgradeneeded=()=>request.result.createObjectStore('drafts');
@@ -391,7 +469,8 @@ const directHint=document.createElement('p');directHint.className='note';directH
 $('zoom').onchange=()=>{closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};
 $('copytext').onclick=()=>task(async()=>{if(!navigator.clipboard)throw Error('Zwischenablage nicht verfügbar.');await navigator.clipboard.writeText(await extract(state.bytes));status('Dokumenttext kopiert.');});
 const controls=()=>{const ready=!!state.engine,doc=!!state.bytes;
- $('autosave-toggle').disabled=state.busy;$('autosave-restore').disabled=state.busy||!ready;$('autosave-delete').disabled=state.busy;
+ $('autosave-toggle').disabled=state.busy;$('backup-download').disabled=state.busy||!doc;$('backup-import').disabled=state.busy||!ready;
+ $('autosave-restore').disabled=state.busy||!ready;$('autosave-delete').disabled=state.busy;
  $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;
  imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!doc;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
