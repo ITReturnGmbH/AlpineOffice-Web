@@ -145,7 +145,7 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -155,7 +155,7 @@ highlights.id='selection-boxes';
 highlights.setAttribute('aria-hidden','true');
 caretMarker.before(highlights);
 const selectedText=document.createElement('p');
-selectedText.id='caret-selection';selectedText.hidden=true;
+selectedText.id='caret-selection';selectedText.hidden=true;selectedText.tabIndex=0;
 selectedText.setAttribute('role','status');
 $('caret-text').before(selectedText);
 let pendingCaret=null,caretBatch=false,draftEdited=false;
@@ -270,6 +270,7 @@ function beginCaret(position){
  selectionTools.hidden=!position.selection;
  selectedText.hidden=!position.selection;
  selectedText.textContent=position.selection?'Auswahl „'+position.selection.value+'“':'';
+ selectedText.scrollTop=0;
  caretForm.querySelector('button[type=submit]').textContent=position.selection?'Auswahl ersetzen':'Einfügen';
  for(const id of ['caret-backspace','caret-delete'])$(id).hidden=!!position.selection;
  if(!caretBatch){$('caret-text').value='';draftEdited=false;}
@@ -464,7 +465,7 @@ caretForm.addEventListener('keydown',event=>{
   return;
  }
  if(event.target===$('caret-text')&&!event.target.value&&pendingCaret?.offset!==undefined&&
-    !event.altKey&&!event.metaKey&&(!event.shiftKey||['ArrowLeft','ArrowRight'].includes(event.key))&&
+    !event.altKey&&!event.metaKey&&(!event.shiftKey||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))&&
     (['ArrowLeft','ArrowRight','Backspace','Delete'].includes(event.key)||
      (event.ctrlKey&&['ArrowUp','ArrowDown'].includes(event.key)))){
   event.preventDefault();

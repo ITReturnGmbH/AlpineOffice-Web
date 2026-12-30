@@ -221,8 +221,8 @@ test('paragraph keys stop at newlines and use complete graphemes within the work
  assert.equal(paragraphTarget(text,end,1),null);
  assert.equal(paragraphTarget(text,5,1),null);
  assert.equal(paragraphTarget('a\tb',0,1),null);
- assert.equal(paragraphTarget('a'.repeat(65),65,-1),null);
- assert.equal(paragraphTarget('a'.repeat(64),64,-1).steps,64);
+ assert.equal(paragraphTarget('a'.repeat(501),501,-1),null);
+ assert.equal(paragraphTarget('a'.repeat(500),500,-1).steps,500);
 });
 
 test('selection validates both grapheme boundaries, direction, size and separators',()=>{
@@ -231,8 +231,8 @@ test('selection validates both grapheme boundaries, direction, size and separato
  assert.deepEqual(selectionRange(text,7,1),{start:1,direction:-1,value:'ÖßA\u0308😀',steps:4,offset:1});
  for(const index of [-1,0,4,6,8,1.5,NaN])assert.equal(selectionRange(text,0,index),null);
  for(const sep of ['\n','\r','\t'])assert.equal(selectionRange('a'+sep+'b',0,3),null);
- assert.equal(selectionRange('a'.repeat(65),65,0),null);
- assert.equal(selectionRange('a'.repeat(64),64,0).steps,64);
+ assert.equal(selectionRange('a'.repeat(501),501,0),null);
+ assert.equal(selectionRange('a'.repeat(500),500,0).steps,500);
 });
 
 test('native highlights map all rectangles relative to the page and reject partial geometry',()=>{
@@ -293,4 +293,16 @@ test('selection formatting rejects mixed target flags, invalid ranges and unknow
  for(const args of [[0,4,'bold'],[3,2,'italic'],[-1,1,'bold'],[1,0,'bold'],[1,65,'bold'],
   [66,1,'underline'],[.5,2,'italic'],[1,2.1,'italic'],[0,2,'constructor']])
   assert.equal(toggledFlags(flags,...args),null);
+});
+
+test('long paragraph selection retains grapheme boundaries and only toggles its range',()=>{
+ const paragraph='ab '.repeat(166)+'A\u0308';
+ const text='X\n'+paragraph+'\nY';
+ assert.equal(paragraphTarget(text,2,1).steps,499);
+ assert.equal(selectionRange(text,2,501),null);
+ assert.equal(selectionRange(text,502,2).value,paragraph);
+ const flags=new Uint8Array(text.length);
+ assert.equal(toggledFlags(flags,1,501,'bold'),null);
+ assert.deepEqual(toggledFlags(flags,2,500,'italic'),flags.slice().fill(2,2,502));
+ assert.equal(selectionRange(text,3,503),null);
 });

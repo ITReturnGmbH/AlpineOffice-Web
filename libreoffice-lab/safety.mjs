@@ -168,8 +168,12 @@ export function wordTarget(text,offset,direction){
    target=index;
   }else if(index>offset){target=index;break;}
  }
- return movement(text,offset,target);
+ return movement(text,offset,target,64);
 }
+
+// Limit explicit selections and paragraph jumps to one input field.
+// Keep implicit word deletion capped independently to avoid large deletions.
+export const selectionLimit=500;
 
 // Never cross a paragraph, field separator or tab. A tab is not an
 // end-of-paragraph, so decline rather than stop at an unexpected place.
@@ -178,13 +182,13 @@ export function paragraphTarget(text,offset,direction){
  const start=direction<0?text.lastIndexOf('\n',offset-1)+1:offset;
  const next=direction>0?text.indexOf('\n',offset):offset;
  const end=next===-1?text.length:next;
- if(end-start>64||/[\t\r]/.test(text.slice(start,end)))return null;
+ if(end-start>selectionLimit||/[\t\r]/.test(text.slice(start,end)))return null;
  return movement(text,offset,direction<0?start:end);
 }
 
-function movement(text,offset,target){
+function movement(text,offset,target,limit=selectionLimit){
  const value=text.slice(Math.min(offset,target),Math.max(offset,target));
- if(!value||value.length>64)return null;
+ if(!value||value.length>limit)return null;
  const steps=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length;
  return {value,offset:target,steps};
 }
@@ -192,7 +196,7 @@ function movement(text,offset,target){
 // Validate both endpoints, including selections that reverse across the anchor.
 export function selectionRange(text,anchor,offset){
  if(!Number.isInteger(anchor)||!Number.isInteger(offset)||anchor===offset||
-    Math.abs(offset-anchor)>64||typeof Intl.Segmenter!=='function')return null;
+    Math.abs(offset-anchor)>selectionLimit||typeof Intl.Segmenter!=='function')return null;
  const start=Math.min(anchor,offset),end=Math.max(anchor,offset);
  if(start<0||end>text.length||!adjacentText(text,start,1)||!adjacentText(text,end,-1))return null;
  const value=text.slice(start,end);
@@ -236,7 +240,7 @@ export function tableStructure(body){
 export function toggledFlags(before,start,length,kind){
  const bit=kind==='bold'?1:kind==='italic'?2:kind==='underline'?4:0;
  if(!bit||!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||
-    length>64||start+length>before.length)return null;
+    length>selectionLimit||start+length>before.length)return null;
  const result=before.slice();
  for(let i=start;i<start+length;i++){
   if((before[i]&bit)!==(before[start]&bit))return null;

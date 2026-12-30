@@ -80,7 +80,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
-     typeof expected!=="string"||!expected||expected.length>64||
+     typeof expected!=="string"||!expected||expected.length>500||
      !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean"||
      typeof replacement!=="string"||replacement.length>500||(!erase&&replacement)||/[\\r\\n\\t]/.test(replacement))
    return {success:false,error:"Invalid cursor movement"};

@@ -54,7 +54,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Direkte Texteingabe im Dokument|Folgetext mit Strg+Enter vormerken, abbrechen und nach Worker-Ausfall wiederherstellen im Labor geprüft, Folgetext separat bestätigen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Maus|Einfügeposition im ersten Wort geprüft, freie Bewegung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Tastatur|Zeichenweise im Absatz in DOCX und ODT geprüft, wortweise und zu Absatzrändern in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Textmarkierung|Im Haupteditor und im Labor per Tastatur geprüft, ODT- und DOCX-Markierung auf der Seite, freie Mausauswahl im Labor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Textmarkierung|Im Haupteditor und im Labor per Tastatur geprüft, bis zum Absatzrand mit Strg+Umschalt+↑ oder ↓, ODT- und DOCX-Markierung auf der Seite, freie Mausauswahl im Labor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Markieren über mehrere Absätze|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft, Strg+Rücktaste in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft, Strg+Entf und Auswahl löschen in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

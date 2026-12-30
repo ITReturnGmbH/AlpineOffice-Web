@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Längere Textauswahl im Writer-Labor
+
+Strg+Umschalt+↑ und Strg+Umschalt+↓ markieren bei leerem Eingabefeld bis zum jeweiligen Absatzrand. Absatzsprünge und Auswahlen unterstützen bis zu 500 UTF-16-Codeeinheiten. Die Vorschau lässt sich bei langen Texten mit der Tastatur scrollen. Wortsprünge und die unmittelbare Wortlöschung bleiben auf 64 Einheiten je Schritt begrenzt. Freie Mausauswahl, Absatzwechsel und Markieren über Tabulatoren bleiben offen.
+
+Der [Chromium-Test](../libreoffice-lab/long-selection.mjs) prüft in einem neuen ODT einen umgebrochenen Absatz mit 500 Einheiten in beiden Richtungen, das Aufheben der Auswahl, eine schmale Ansicht mit 390 Pixeln, Ersetzen und bytegenaue Rücknahme und Wiederholung. Eine zusätzliche Eingabe verlängert den Absatz über die Grenze. Writer weist den Sprung ab und lässt die Datei unverändert. Die exportierten Absatztexte werden unabhängig mit Python geprüft.
+
 ### Markierten Text im Writer-Labor formatieren
 
 Mit leerem Eingabefeld schalten die Schaltflächen oder Strg+B, Strg+I und Strg+U Fett, Kursiv und Unterstreichung für die Tastaturauswahl um. LibreOfficeKit bestätigt den ausgewählten Text vor der Änderung. Die Prüfung der gespeicherten DOCX- und ODT-Daten vergleicht den Absatztext sowie die drei direkten Attribute innerhalb und außerhalb der Auswahl. Danach muss die Einfügestelle wegen möglicher Änderungen am Umbruch erneut angeklickt werden.
 
-Im Chromium-Test erhielt nur „Grüße“ im ODT die jeweilige Formatierung. In einer DOCX-Tabellenzelle blieb die Änderung auf das ausgewählte „e“ beschränkt. Ein simulierter zusätzlicher Kursivstil in der Nachbarzelle wurde abgewiesen. Die Datei blieb bytegleich, die Auswahl blieb erhalten. 81 Node-Tests bestanden lokal. Vererbte Formatierungen und komplexe Textstrukturen bleiben offen. Die Auswahl ist weiter auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes beschränkt.
+Im Chromium-Test erhielt nur „Grüße“ im ODT die jeweilige Formatierung. In einer DOCX-Tabellenzelle blieb die Änderung auf das ausgewählte „e“ beschränkt. Ein simulierter zusätzlicher Kursivstil in der Nachbarzelle wurde abgewiesen. Die Datei blieb bytegleich, die Auswahl blieb erhalten. 81 Node-Tests bestanden lokal. Vererbte Formatierungen und komplexe Textstrukturen bleiben offen. Die Auswahl ist jetzt auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes beschränkt.
 
 ### Folientabellen als Raster bearbeiten
 
@@ -37,7 +43,7 @@ Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänder
 
 Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
 
-Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
 
 ### Bilder und Formen an der Folie ausrichten
 
@@ -53,7 +59,7 @@ Ein erster lokaler Versuch blockierte den Modulstart durch einen Namenskonflikt 
 
 ### Navigation im Writer-Labor
 
-Nach verifizierter Eingabe springen Strg+↑ und Strg+↓ bei leerem Eingabefeld zum Anfang oder Ende desselben Absatzes. Die Engine muss den gesamten übersprungenen Text bestätigen und eine gültige Cursorposition liefern. Ein Tabulator, eine andere Absatzgrenze oder ein Weg von mehr als 64 UTF-16-Codeeinheiten verhindert den Sprung. Ein vorhandener Entwurf behält die normale Tastaturbedienung des Eingabefelds.
+Nach verifizierter Eingabe springen Strg+↑ und Strg+↓ bei leerem Eingabefeld zum Anfang oder Ende desselben Absatzes. Die Engine muss den gesamten übersprungenen Text bestätigen und eine gültige Cursorposition liefern. Ein Tabulator, eine andere Absatzgrenze oder ein Weg von mehr als 500 UTF-16-Codeeinheiten verhindert den Sprung. Ein vorhandener Entwurf behält die normale Tastaturbedienung des Eingabefelds.
 
 Im lokalen Chromium-Test bestätigte LibreOfficeKit den Sprung an den Anfang und zurück zum Ende eines ODT-Absatzes mit Umlauten. Danach funktionierten Rücknahme, Wiederholung und beide Wortlöschungen. Der gezielte Test prüfte auch die fortgesetzte Eingabe in DOCX. Die Node-Suite bestand mit 72 Tests. Sprünge über Absätze und die freie native Auswahl sind offen.
 
