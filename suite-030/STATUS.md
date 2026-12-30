@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Weiterschreiben am bestätigten Cursor
+
+Das Writer-Labor verwendet die letzte Positionsmeldung von LibreOfficeKit nach dem Einfügen. Die sichtbare Marke skaliert mit der Seite. Die nächste Einfügung wird am zuvor verifizierten Textindex geprüft. Für die DOCX-Probe fügt Chromium im ersten Wort „CursorXY“ ein, bewegt die Marke mit beiden Pfeiltasten und löscht Y mit Entf sowie X mit Rücktaste. Ohne erneuten Klick folgt „Probe“. Die unabhängige Prüfung verlangt im exportierten DOCX genau eine Änderung zu „CursorProbe“ im ursprünglichen Wort sowie unveränderte Absatz-, Tabellen- und Zeichnungsanzahl. Bei einem neuen ODT prüft der Test die Fortsetzung der Eingabe in einem Absatz und nach einer Leerzeile, den ODT- und DOCX-Export und zwei Rücknahmen bis zur bytegleichen Ausgangsdatei.
+
+Die Tastenschritte im Dokument funktionieren bei leerem Eingabefeld und bestätigter Cursorposition. Jedes Kommando öffnet eine eigene Sitzung. Das begrenzt die Geschwindigkeit. Eine durchgängige Bearbeitung während der Verarbeitung, Bereichsauswahl, Schriftwechsel und Geräteeingaben brauchen weitere Tests. Das getrennte Labor bleibt experimentell.
+
 ### Offline-Texterkennung
 
 Der lokale Chromium-Test lädt nach dem Wechsel in den Offlinebetrieb die mitgelieferte Tesseract-Bibliothek. Je ein neuer Worker verarbeitet je ein synthetisches Wort auf Deutsch, Englisch, Polnisch, Rumänisch und Ukrainisch. Alle fünf Wörter wurden korrekt erkannt. Das prüft den Betrieb der Modelle ohne Netz. Die Genauigkeit bei eingescannten Dokumenten, Layouts mit mehreren Spalten und gemischten Sprachen ist weiter offen. Die [Quellenprüfung](LICENSE-REVIEW.md#sprachdateien-für-die-texterkennung) umfasst nun auch die unveränderten Lizenztexte und den Vergleich mit den Ausgangsmodellen.

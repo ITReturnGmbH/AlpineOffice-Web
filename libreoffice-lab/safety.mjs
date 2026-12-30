@@ -89,3 +89,45 @@ export async function verifyDraft(draft){
  if(draft.version!==1||draft.digest!==await draftDigest(draft))
   throw Error('Prüfsumme der lokalen Sicherung stimmt nicht. Arbeitskopie bleibt unverändert.');
 }
+
+// A repeated sequence can admit multiple identical edits. Only continue
+// automatically when there is one possible text offset or a verified prior one.
+export function insertionEnd(before,after,addition,prior){
+ if(!addition||after.length!==before.length+addition.length)return null;
+ const matches=i=>after===before.slice(0,i)+addition+before.slice(i);
+ if(prior!==undefined){
+  if(!Number.isInteger(prior)||prior<0||prior>before.length||!matches(prior))return null;
+  return prior+addition.length;
+ }
+ let last=0;
+ while(last<before.length&&before[last]===after[last])last++;
+ const first=before.length-commonSuffix(before,after);
+ const position=after.indexOf(addition,first);
+ if(position<0||position>last||!matches(position))return null;
+ const second=after.indexOf(addition,position+1);
+ return second>=0&&second<=last?null:position+addition.length;
+}
+
+// Kit reports the caret and page bounds in document twips. Hit-test halfway
+// down the glyph, keeping the marker at its actual top edge.
+export function cursorPosition(cursor,page){
+ if(typeof cursor?.box!=='string'||typeof cursor?.pageBox!=='string')return null;
+ const rect=text=>/^\s*\d+(?:\s*,\s*\d+){3}\s*$/.test(text)?text.split(',').map(Number):[];
+ const [x,y,width,height]=rect(cursor.box);
+ const [left,top,w,h]=rect(cursor.pageBox);
+ if(![x,y,width,height,left,top,w,h].every(Number.isSafeInteger)||
+    width!==0||height<=0||w<=0||h<=0||x<left||x>left+w||y<top||y+height>top+h)return null;
+ return {point:[page,(x-left)/w,(y-top+height/2)/h],height:height/h};
+}
+
+// Arrow keys operate on complete graphemes, never part of a surrogate pair
+// or a combining sequence. A paragraph boundary needs separate layout logic.
+export function adjacentText(text,offset,direction){
+ if(!Number.isInteger(offset)||offset<0||offset>text.length||![-1,1].includes(direction)||
+    typeof Intl.Segmenter!=='function')return null;
+ const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text);
+ const hit=segments.containing(offset+(direction<0?-1:0));
+ if(!hit||hit.segment.length>32||/[\r\n\t]/.test(hit.segment))return null;
+ if(direction<0?hit.index+hit.segment.length!==offset:hit.index!==offset)return null;
+ return {value:hit.segment,offset:offset+direction*hit.segment.length};
+}

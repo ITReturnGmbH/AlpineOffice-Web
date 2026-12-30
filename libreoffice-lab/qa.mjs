@@ -12,6 +12,38 @@ try{
  page.on('console',m=>{if(m.type()==='error')console.error('Browser error',m.text().slice(0,500));});
  await page.goto('http://127.0.0.1:4173/');
  assert.equal(await page.evaluate(()=>crossOriginIsolated),true);
+ async function continueFrom(text,erase=false){
+  const field=page.locator('#caret-text');
+  assert.equal(await field.isVisible(),true,'no native insertion position');
+  await page.waitForFunction(()=>document.activeElement?.id==='caret-text'&&!document.activeElement.disabled,null,{timeout:5000});
+  assert.equal(await field.inputValue(),'');
+  const marker=page.locator('#caret-marker');
+  const start=await marker.boundingBox();
+  assert.ok(start&&start.height>0);
+  for(const key of ['ArrowLeft','ArrowRight']){
+   const x=(await marker.boundingBox()).x;
+   await page.keyboard.press(key);
+   await page.waitForFunction(()=>/^(Einfügemarke|Fehler:)/.test(document.querySelector('#status').textContent));
+   assert.match(await page.locator('#status').innerText(),/^Einfügemarke/);
+   const delta=(await marker.boundingBox()).x-x;
+   assert.ok(key==='ArrowLeft'?delta<0:delta>0);
+  }
+  assert.ok(Math.abs((await marker.boundingBox()).x-start.x)<1);
+  if(erase){
+   for(const key of ['ArrowLeft','Delete','Backspace']){
+    await page.keyboard.press(key);
+    await page.waitForFunction(()=>/^(Einfügemarke|Zeichen am Cursor|Fehler:)/.test(document.querySelector('#status').textContent));
+    assert.match(await page.locator('#status').innerText(),key==='ArrowLeft'?/^Einfügemarke/:/^Zeichen am Cursor/);
+   }
+  }
+  const insertionX=(await marker.boundingBox()).x;
+  await page.keyboard.insertText(text);
+  await page.keyboard.press('Control+Enter');
+  await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+  assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
+  const end=await marker.boundingBox();
+  assert.ok(end&&end.x>insertionX&&Math.abs(end.y-start.y)<2,'cursor should advance on this line');
+ }
  async function download(format,filename){
   const download=page.waitForEvent('download',{timeout:45000});
   await page.getByRole('button',{name:format,exact:true}).click();
@@ -116,18 +148,19 @@ try{
   await page.getByRole('button',{name:'Einfügen',exact:true}).click();
   await page.locator('#status').filter({hasText:'Tabulatoren'}).waitFor();
   assert.equal(await page.locator('#caret-text').inputValue(),'Cursor\tProbe');
-  await page.locator('#caret-text').fill('CursorProbe');
+  await page.locator('#caret-text').fill('CursorXY');
   await page.locator('#caret-text').press('Control+s');
   assert.match(await page.locator('#status').innerText(),/Offene Texteingabe/);
   await page.locator('#reset').click();
   assert.match(await page.locator('#status').innerText(),/Offene Texteingabe/);
   await page.locator('#canvas').dblclick({position:{x:10,y:10}});
-  assert.equal(await page.locator('#caret-text').inputValue(),'CursorProbe');
+  assert.equal(await page.locator('#caret-text').inputValue(),'CursorXY');
   assert.ok(await page.locator('#caret-text').isVisible());
   assert.equal(await page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
   await page.getByRole('button',{name:'Einfügen',exact:true}).click();
   await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
+  await continueFrom('Probe',true);
   await download('DOCX','native-caret.docx');
   console.log('PASS native point insertion by page click and verified DOCX export');
  }catch(e){failures.push('Native page cursor: '+e.message);console.error('FAIL '+failures.at(-1));}
@@ -361,7 +394,7 @@ try{
   // No word exists to anchor a click before the first letter. Verify both
   // native insertion paths and undo back to the same pristine ODT each time.
   await download('ODT','blank-original.odt');
-  for(const [name,lines] of [['single',['Österreich – Grüße']],['multi',['Erster Absatz','','Über die Alpen']]]){
+  for(const [name,lines] of [['single',['Österreich']],['multi',['Erster Absatz','','Über die']]]){
    await page.locator('#canvas').click({position:{x:110,y:100}});
    // No wait for the focus event. The field must receive the first key.
    assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
@@ -372,10 +405,13 @@ try{
    await page.keyboard.press('Control+Enter');
    await page.waitForFunction(()=>/^(Native (Tastatureingabe|Cursor-Einfügung) verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
    assert.match(await page.locator('#status').innerText(),/^Native (Tastatureingabe|Cursor-Einfügung) verifiziert/);
+   await continueFrom(name==='single'?' – Grüße':' Alpen');
    await download('ODT','blank-'+name+'.odt');
    await download('DOCX','blank-'+name+'.docx');
-   await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
-   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+   for(let j=0;j<2;j++){
+    await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+   }
    await download('ODT','blank-undo.odt');
    assert.deepEqual(await readFile(out+'/blank-undo.odt'),await readFile(out+'/blank-original.odt'));
    console.log('PASS blank page cursor input and exact undo '+name);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardWorker,isSingleInsertion,removeEdge} from './safety.mjs';
+import {guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -127,4 +127,32 @@ test('actual decompression is bounded even when both headers agree on an incorre
   header.setUint32(directory+24,size,true);
   await assert.rejects(verifiedOfficeZip(bytes,'content.xml',null),/Größenangabe|ZIP-Größe/);
  }
+});
+
+test('cursor follows only an unambiguous or previously verified insertion offset',()=>{
+ assert.equal(insertionEnd('Alpen','Al♥pen','♥'),3);
+ assert.equal(insertionEnd('Alpen','Al♥pen','♥',2),3);
+ assert.equal(insertionEnd('Alpen','Al♥pen','♥',3),null);
+ assert.equal(insertionEnd('aaaa','aaaaa','a'),null);
+ assert.equal(insertionEnd('aaaa','aaaaa','a',2),3);
+ assert.equal(insertionEnd('a','👋a','👋'),2);
+ assert.equal(insertionEnd('abc','axbc','q'),null);
+ assert.equal(insertionEnd('abc','axbd','x'),null);
+});
+test('native cursor geometry excludes stale pages and invalid rectangles',()=>{
+ const pageBox='284, 284, 12000, 16000';
+ assert.deepEqual(cursorPosition({pageBox,box:'1484, 2084, 0, 400'},2),{point:[2,.1,.125],height:.025});
+ for(const box of ['EMPTY','284,284,100,100','284,284,0,0','284,16284,0,200','0,0,0,30',null])
+  assert.equal(cursorPosition({box,pageBox},0),null);
+ assert.equal(cursorPosition(null,0),null);
+});
+
+test('native arrows cannot split characters, emoji or paragraphs',()=>{
+ const text='a\u0308👩‍💻\nb';
+ assert.deepEqual(adjacentText(text,0,1),{value:'a\u0308',offset:2});
+ assert.deepEqual(adjacentText(text,2,-1),{value:'a\u0308',offset:0});
+ assert.deepEqual(adjacentText(text,2,1),{value:'👩‍💻',offset:7});
+ assert.deepEqual(adjacentText(text,7,-1),{value:'👩‍💻',offset:2});
+ for(const [offset,direction] of [[0,-1],[1,1],[4,-1],[7,1],[8,-1],[9,1],[2,0]])
+  assert.equal(adjacentText(text,offset,direction),null);
 });

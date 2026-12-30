@@ -64,15 +64,51 @@ const bridge=`alpineSelectAt(page,fx,fy){
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
-alpineCaretTypeBlock(page,fx,fy,lines){
+alpineCursor(page){
+ try{
+  const box=this.lok.pollAllCallbacks().filter(event=>event.type===1).at(-1)?.payload;
+  const pageBox=this.lok.getPartPageRectangles(this.docPtr)?.split(";")[page];
+  return box&&pageBox?{box,pageBox}:null;
+ }catch{return null;}
+}
+alpineCaretStep(page,fx,fy,direction,expected,erase){
+ try{
+  if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
+     ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
+     typeof expected!=="string"||!expected||expected.length>32)
+   return {success:false,error:"Invalid cursor movement"};
+  const l=this.lok,p=this.docPtr;
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return {success:false,error:"Page rectangle unavailable"};
+  const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
+  l.setEditMode(p,1);l.resetSelection(p);l.setTextSelection(p,2,x,y);
+  l.flushCallbacks(p);l.clearCallbackQueue();
+  l.postUnoCommand(p,direction<0?".uno:CharLeftSel":".uno:CharRightSel");
+  l.flushCallbacks(p);
+  const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
+  if(selected!==expected)return {success:false,error:"Character mismatch"};
+  if(erase===true){
+   // A left selection already ends at the deletion point. Kit emits no
+   // new cursor event when deleting leaves the caret at that same point.
+   // A right selection ends beyond the deleted character, never reuse it.
+   if(direction>0)l.clearCallbackQueue();
+   l.postUnoCommand(p,".uno:Delete");
+   l.flushCallbacks(p);
+  }
+  const cursor=this.alpineCursor(page);
+  return {success:!!cursor,data:{cursor}};
+ }catch(e){return {success:false,error:"Native cursor movement: "+String(e)}}
+}
+alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
  try{
   if(this.getDocumentType()!=="writer"||!Array.isArray(lines)||lines.length<2||lines.length>12||
      lines.some(line=>typeof line!=="string"||line.length>500||
         [9,10,13].some(code=>line.includes(String.fromCharCode(code))))||
      lines.reduce((n,line)=>n+line.length,0)>1800)
     return {success:false,error:"Unsupported multiline keyboard input"};
-  const hit=this.alpineSelectAt(page,fx,fy);
-  if(!hit.success||!hit.data?.text)return {success:false,error:"No editable text near cursor"};
+  if(!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid position"};
+  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy);
+  if(!hit.success)return {success:false,error:"No editable text near cursor"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
@@ -80,24 +116,26 @@ alpineCaretTypeBlock(page,fx,fy,lines){
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
   // LOK_SETTEXTSELECTION_RESET places the caret synchronously in twips.
   // A queued mouse click can otherwise paste at the old document cursor.
+  if(resume===true){l.setEditMode(p,1);l.resetSelection(p);}
   l.setTextSelection(p,2,x,y);
-  l.flushCallbacks(p);
+  l.flushCallbacks(p);l.clearCallbackQueue();
   for(let i=0;i<lines.length;i++){
    if(i>0)l.postUnoCommand(p,".uno:InsertPara");
    if(lines[i]&&!l.paste(p,"text/plain;charset=utf-8",lines[i]))
      return {success:false,error:"Native keyboard paste rejected"};
   }
   l.flushCallbacks(p);
-  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text}};
+  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page)}};
  }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
-alpineCaretInsert(page,fx,fy,inserted){
+alpineCaretInsert(page,fx,fy,inserted,resume=false){
  try{
   if(this.getDocumentType()!=="writer"||typeof inserted!=="string"||!inserted||inserted.length>500||
      [9,10,13].some(code=>inserted.includes(String.fromCharCode(code))))
      return {success:false,error:"Unsupported caret insertion"};
-  const hit=this.alpineSelectAt(page,fx,fy);
-  if(!hit.success||!hit.data?.text)return {success:false,error:"No editable word at cursor position"};
+  if(!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid position"};
+  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy);
+  if(!hit.success)return {success:false,error:"No editable word at cursor position"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)
@@ -105,12 +143,13 @@ alpineCaretInsert(page,fx,fy,inserted){
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
   // LOK_SETTEXTSELECTION_RESET places the caret synchronously in twips.
   // A queued mouse click can otherwise paste at the old document cursor.
+  if(resume===true){l.setEditMode(p,1);l.resetSelection(p);}
   l.setTextSelection(p,2,x,y);
-  l.flushCallbacks(p);
+  l.flushCallbacks(p);l.clearCallbackQueue();
   if(!l.paste(p,"text/plain;charset=utf-8",inserted))
    return {success:false,error:"Native insertion rejected"};
   l.flushCallbacks(p);
-  return {success:true,data:{anchor:hit.data.text}};
+  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page)}};
  }catch(e){return {success:false,error:"Native caret insertion: "+String(e)}}
 }
 alpineReplaceAt(page,fx,fy,expected,replacement){
@@ -140,12 +179,12 @@ alpineAppendParagraphs(lines,empty){
      lines.reduce((total,line)=>total+line.length,0)>3000)return {success:false,error:"Unsupported paragraph input"};
   const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
   l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
-  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");l.flushCallbacks(p);l.clearCallbackQueue();
   for(let i=0;i<lines.length;i++){
    if(!empty||i>0)l.postUnoCommand(p,".uno:InsertPara");
    if(lines[i]&&!l.paste(p,"text/plain;charset=utf-8",lines[i]))return {success:false,error:"Native paragraph paste rejected"};
   }
-  l.flushCallbacks(p);return {success:true,data:{paragraphs:lines.length}};
+  l.flushCallbacks(p);return {success:true,data:{paragraphs:lines.length,cursor:this.alpineCursor(0)}};
  }catch(e){return {success:false,error:"Native paragraph insertion: "+String(e)}}
 }
 alpineAppendText(text,empty){
@@ -153,10 +192,10 @@ alpineAppendText(text,empty){
   if(this.getDocumentType()!=="writer"||typeof text!=="string"||!text||text.length>2000||/[\\r\\n\\t]/.test(text))return {success:false,error:"Unsupported append text"};
   const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
   l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
-  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");l.flushCallbacks(p);l.clearCallbackQueue();
   if(!empty)l.postUnoCommand(p,".uno:InsertPara");
   if(!l.paste(p,"text/plain;charset=utf-8",text))return {success:false,error:"Native paste rejected"};
-  l.flushCallbacks(p);return {success:true};
+  l.flushCallbacks(p);return {success:true,data:{cursor:this.alpineCursor(0)}};
  }catch(e){return {success:false,error:"Native append: "+String(e)}}
 }
 alpineFormatText(expected,offset,format){

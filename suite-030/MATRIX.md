@@ -50,14 +50,14 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Komponenten|Gemeinsame Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
 |Komponenten|Einheitliche Dateidialoge|Vorhanden, Teilumfang|0.3.0|P0|H|H|Gemeinsame Oberfläche|
 |Komponenten|Gemeinsame Statusanzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Gemeinsame Oberfläche|
-|Writer|Dauerhaft sichtbaren Textcursor|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Direkte Texteingabe im Dokument|Sofortiger Fokus, leere Seite, Zielwort und Absatzwechsel in Chromium geprüft, dauerhafter nativer Cursor offen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Dauerhaft sichtbaren Textcursor|Native Positionsmeldung nach Bestätigung, dauerhafte Sitzung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Direkte Texteingabe im Dokument|Bestätigte Eingaben ohne zweiten Klick im Writer-Labor, laufender Entwurf im Eingabefeld|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Cursorbewegung mit Maus|Einfügeposition im ersten Wort geprüft, freie Bewegung offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Cursorbewegung mit Tastatur|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Cursorbewegung mit Tastatur|Links und rechts innerhalb eines Absatzes mit DOCX und ODT geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Textmarkierung|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Markieren über mehrere Absätze|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Rücktaste|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Entfernen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kopieren|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Ausschneiden|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Einfügen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
