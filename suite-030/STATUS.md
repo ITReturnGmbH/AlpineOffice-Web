@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Browserprüfungen und Quellarchiv
+
+Der [Lauf für 03f068a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52841836203) bestätigte den Zeilenumbruch nach der zweiten Messung auch in Firefox und WebKit. Der [native Lauf für 491dbf8](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52842432291) bestätigte das Löschen von Wortbereichen und die Prüfung beider ODT-Dateien. Das [Quellarchiv](LICENSE-REVIEW.md#quellarchiv-für-browser-und-worker) für den Konverter ist lokal in Chromium abrufbar. 65 Node-Tests, der Abgleich der zwölf TypeScript-Dateien und der statische Start mit neuem ODT bestanden. Der vollständige Lizenznachweis bleibt offen.
+
 ### Wortbereiche im Writer-Labor löschen
 
 Strg+Rücktaste und Strg+Entf wirken bei leerem Eingabefeld nach einer bestätigten Einfügung bis zum Ziel des jeweiligen Wortsprungs. Vor dem Löschen muss die native Auswahl exakt stimmen. Danach müssen Absatztexte, Absatzanzahl und erfasste Objekte der erwarteten Änderung entsprechen. Keine Überschreitung von Absatzgrenzen oder Tabulatoren, höchstens 64 UTF-16-Codeeinheiten. Satzzeichen und Leerraum innerhalb des Bereichs werden mit entfernt.

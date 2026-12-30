@@ -39,6 +39,12 @@ try{
  const notices=base+'writer/Embedded-fonts.txt';
  await page.goto(lab);
  assert.equal(await page.getByRole("link",{name:"Schriftlizenzen"}).evaluate(a=>a.href),notices);
+ const link=page.getByRole('link',{name:'Konverter-Quelltext (ZIP)'});
+ const download=page.waitForEvent('download');
+ await link.click();
+ const archive=await download;
+ assert.equal(archive.suggestedFilename(),'converter-sources.zip');
+ assert.equal(await archive.failure(),null);
  const metadata=await page.request.get(notices);
  assert.ok(metadata.ok());
  assert.equal((await metadata.text()).match(/^SHA-256 [0-9a-f]{64}$/gm)?.length,137);

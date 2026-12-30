@@ -8,5 +8,19 @@
     "soffice.js": "b67acadcb30171e6ec018754fcbe5b527443a3ef1c84f352e29aecff6d210e43",
     "soffice.wasm": "ea3d8f3b69bd1e586a8ea973e0dfa61c758612fcc529dc94ac2e30519f8b4f7b",
     "soffice.worker.js": "458bc142e7f837baf44a2d186a0b65b0a11ece760e5dab79ebca2789c9feeef5"
+  },
+  "typescriptSha256": {
+    "src/browser.ts": "4cf454a3f05af284cb7cdd5287eb5d93436d8ac024802cb321bde988110ec7af",
+    "src/browser.worker.ts": "aa00e1e9684cd1a4f5b0735d3ca8874a78ec2c4d526dab2acc4187d8d0e641d0",
+    "src/converter.ts": "5341320bff2acdb2b801da25e7d252d84f667c64fce04dcc5c2b080cd970e79e",
+    "src/editor/base.ts": "b1334b9b624d72e045c9b21a3fc9b46f63d645a6341e4c50b29b18874051bd8d",
+    "src/editor/calc.ts": "af71cfde3c11b1d3e242e318cb491e4170440cca1b19be57dc759d7d4f9dd0b9",
+    "src/editor/draw.ts": "dd83c03b2e673227b6fa2bae3bec670dcc00b05f7825f25148cbda967a3cd5a3",
+    "src/editor/impress.ts": "bfe808b910ea9acd8507a6f05aa8e5d2dbdaed7862a86fae5fe0f4e53639d3d7",
+    "src/editor/index.ts": "e38ed913f1b5a2a15f7864df4c585daab7c85e7ca1fa664aa3991e1ae2e01d83",
+    "src/editor/writer.ts": "3062af3d4cd8bf7cb5c9238d1b64a96c2a012338e2a4eb8bc4db6b12730f1ce1",
+    "src/font-loader.browser.ts": "c11de28ed77f5fb6b03bdf1f134bc51a8066d468caece4542396d5e176fd6558",
+    "src/lok-bindings.ts": "f12a498c29c1bd4a4179952c964ee035e0949579ba7de80672df09cbc023f436",
+    "src/types.ts": "98fb2cc39ddc15f4f786c4623a54716e74ef93be0f2f9bc5d3dfabab1aaafa88"
   }
 }

@@ -1,5 +1,6 @@
 """Review embedded resources without running any code from the engine."""
 import hashlib
+from zipfile import ZipFile
 import io
 import json
 from pathlib import Path
@@ -10,6 +11,22 @@ from fontTools.ttLib import TTFont
 here=Path(__file__).resolve().parent
 engine=here/'dist'/'writer'
 manifest=json.loads((engine/'engine-sources.json').read_text())
+original=here.parent/'libreoffice-lab'
+with ZipFile(engine/'converter-sources.zip') as archive:
+    checks=manifest['typescriptSha256']
+    local={'build.mjs','converter-sources.mjs','engine-sources.json','LICENSE-MPL-2.0.txt'}
+    names=set(checks)|local|{'README.txt'}
+    if len(checks)!=12 or sorted(archive.namelist())!=sorted(names):
+        raise ValueError('Unexpected converter source archive contents')
+    for path,digest in checks.items():
+        if hashlib.sha256(archive.read(path)).hexdigest()!=digest:
+            raise ValueError('Unexpected converter source '+path)
+    for path in local:
+        if archive.read(path)!=(original/path).read_bytes():
+            raise ValueError('Stale local file in converter sources '+path)
+    if manifest['source'] not in archive.read('README.txt').decode():
+        raise ValueError('Missing source reference')
+print('PASS converter TypeScript sources, local changes and licence')
 script=(engine/'wasm'/'soffice.js').read_text()
 # Check the archived notices against the two upstream Git blob IDs.
 for filename,blob in [('LibreOffice-NOTICE.txt','15a5e5ad4101b933fa5ba9a697dac29e7fb12561'),

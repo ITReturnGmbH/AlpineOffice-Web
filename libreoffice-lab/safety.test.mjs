@@ -201,3 +201,13 @@ test('word movements respect German words, punctuation, graphemes and paragraph 
  for(const [offset,direction] of [[4,-1],[14,1],[0,-1],[19,1],[3,1]])assert.equal(wordTarget(text,offset,direction),null);
  assert.equal(wordTarget('x'.repeat(65),0,1),null);
 });
+
+test('converter source pack rejects an altered browser reference before writing',async()=>{
+ const {writeSources}=await import('./converter-sources.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const manifest=JSON.parse(await readFile(new URL('engine-sources.json',import.meta.url)));
+ manifest.typescriptSha256['src/browser.ts']='0'.repeat(64);
+ const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
+ await assert.rejects(()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js'),
+  {message:'Review converter source ../src/browser.ts'});
+});

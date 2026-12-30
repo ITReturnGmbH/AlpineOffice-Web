@@ -1,3 +1,4 @@
+import {writeSources} from './converter-sources.mjs';
 import {mkdir,cp,readdir,writeFile,readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
@@ -45,6 +46,7 @@ if(!worker)throw Error('Browser worker missing');
 // Local MPL-covered worker extension for the pinned 2.7.2 package.
 // Fail closed if its exact class accessor is no longer present. No arbitrary UNO
 // commands are accepted from the UI; only the narrow operation below.
+await writeSources(root,dest,sources,worker);
 const vendor=await readFile(root+'/dist/'+worker,'utf8');
 const anchor=/getDocPtr\(\)\s*\{\s*return this\.docPtr;?\s*\}/g;
 if([...vendor.matchAll(anchor)].length!==1)throw Error('Pinned worker accessor changed; review native bridge');
@@ -246,6 +248,7 @@ await writeFile(dest+'/ENGINE-NOTICE.txt',`Experimental AlpineWriter integration
 ${pkg.name} ${pkg.version} • Mozilla Public License 2.0
 License text: LICENSE-MPL-2.0.txt
 Converter source: ${sources.source}
+Browser and worker TypeScript sources and local changes: converter-sources.zip
 Local modifications: engine-changes.mjs.txt (Kit-only startup, thread pool and editor bridge)
 Original engine file hashes: engine-sources.json
 Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}

@@ -4,7 +4,7 @@
 
 ## Umfang und Aussagekraft
 
-Der lokale Probelauf erfasste 88 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 413 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 61 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
+Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 465 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 92 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
 
 `identicalWebFiles` weist bytegleiche Hinweistexte nach. Leere Listen erfordern eine inhaltliche Zuordnung, etwa bei kombinierten Lizenzdateien. Für zwölf Paketversionen fehlt im Probelauf eine separate Datei mit erkanntem Namen im Paketstamm. Das allein sagt nichts über eine mögliche Pflichtverletzung aus.
 
@@ -64,6 +64,12 @@ Die [npm-Metadaten zu 2.7.2](https://registry.npmjs.org/@matbee%2flibreoffice-co
 Der Writer-Build liefert den MPL-2.0-Text nach Entfernen eines abschließenden Leerzeichens in Zeile 38 aus dem Debian-Verzeichnis `/usr/share/common-licenses/MPL-2.0` mit ursprünglichem SHA-256 `fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85` aus. Die lokalen Änderungen an Worker und Startlogik sind als `engine-changes.mjs.txt` enthalten. Die Quelldateien des Konverters sind im Hinweis verlinkt.
 
 Das [Buildskript des Herstellers](https://github.com/matbeedotcom/libreoffice-document-converter/blob/b72a3d584bc28c5111afafcf25def7a24fb5fcb0/build/build-wasm.sh) verwendet standardmäßig den Zweig libreoffice-24-8 und Emscripten 3.1.74. Beides lässt sich überschreiben. Aus den Standardwerten ist der tatsächliche Core-Commit der Binärdateien nicht ableitbar. Vollständigkeit des korrespondierenden Quellcodes einschließlich Patches, verwendeter Schriftarten und weiterer Drittkomponenten bleibt vor Veröffentlichung zu klären.
+
+### Quellarchiv für Browser und Worker
+
+Der Build entnimmt den beiden npm-Quellkarten `browser.js.map` und `browser.worker.global.js.map` zwölf unterschiedliche TypeScript-Dateien. Ihre Git-Blob-IDs stimmten jeweils mit dem [Quellbaum des npm-Commits](https://api.github.com/repos/matbeedotcom/libreoffice-document-converter/git/trees/b72a3d584bc28c5111afafcf25def7a24fb5fcb0?recursive=1) überein. Das Manifest enthält für zukünftige Builds die SHA-256-Werte der unveränderten Inhalte. Ein Test mit verändertem Prüfwert bestätigt den Abbruch.
+
+Das Writer-Labor bietet `converter-sources.zip` über einen Download im Seitenfuß an. Darin liegen die zwölf Originaldateien, die beiden lokalen Buildskripte mit den Änderungen an der Engine, das Quellenmanifest und der MPL-Text. Die unabhängige ZIP-Prüfung in `engine_inventory.py` kontrolliert Inhalt und Prüfsummen. Zwei Builds in unterschiedlichen Zeitzonen ergaben dasselbe ZIP mit SHA-256 `0148c14a45358eb186d728d10baf611202f036699a8112726416ed2da62fe728`. Das Archiv deckt die beiden Quellkarten ab. Der Nachweis für die vollständige WASM-Übersetzung und ihre Abhängigkeiten bleibt offen.
 
 ## Eingebettete LibreOffice-Daten
 
