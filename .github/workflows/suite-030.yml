@@ -29,6 +29,7 @@ jobs:
           if ! command -v pdftoppm || ! command -v pdftotext; then
             sudo apt-get update && sudo apt-get install -y poppler-utils
           fi
+          node --check suite-030/qa.mjs
           bash suite-030/base.sh
           python suite-030/engine_inventory.py
           node --test suite-030/*.test.mjs
