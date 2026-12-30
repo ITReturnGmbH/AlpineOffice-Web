@@ -73,8 +73,24 @@ try{
   const odt=new Zip().file('content.xml','<p xmlns:l="http://www.w3.org/1999/xlink" l:href="https://example.invalid/"/>');
   try{await officeArchive(await odt.generateAsync({type:'uint8array'}),'content.xml');results.push('accepted');}
   catch(e){results.push(e.message);}
+  const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const doc='word/document.xml';
+  const page=body=>'<w:p xmlns:w="'+word+'">'+body+'</w:p>';
+  const safe=new Zip().file(doc,page('<w:t>INCLUDETEXT</w:t><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="MERGEFIELD Link"/>'));
+  await officeArchive(await safe.generateAsync({type:'uint8array'}),doc);
+  for(const [main,path,xml] of [
+   [doc,'word/header1.xml',page('<w:fldSimple w:instr=" INCLUDEPICTURE "/>')],
+   [doc,doc,page('<w:fldChar w:fldCharType="begin"/><w:instrText>INCLUDE</w:instrText><w:instrText>TEXT</w:instrText><w:fldChar w:fldCharType="end"/>')],
+   ['content.xml','content.xml','<p><dde-connection-decl/></p>']
+  ]){
+   const file=new Zip().file(main,'<p/>').file(path,xml);
+   try{await officeArchive(await file.generateAsync({type:'uint8array'}),main);results.push('accepted');}
+   catch(e){results.push(e.message);}
+  }
   return results;
  });
+ assert.equal(checks.length,9);
+ for(const result of checks.slice(6))assert.match(result,/Aktive/);
  assert.match(checks[0],/externen/);assert.match(checks[1],/externen/);
  assert.match(checks[2],/Aktive/);assert.match(checks[3],/Dokumenttyp/);
  assert.match(checks[4],/Aktive/);assert.match(checks[5],/externen/);

@@ -122,6 +122,32 @@ export function parseXml(source){
  return xml;
 }
 
+// Links and data sources can also occur in Word field instructions
+// without an OPC relationship. Join instructions split across formatting
+// runs. Visible document text is never interpreted as an instruction.
+function checkWordFields(xml){
+ const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const stack=[];
+ const reject=()=>{throw Error('Aktive oder externe Word-Felder werden nicht unterstützt.');};
+ function check(code){
+  if(/^\s*(?:DDEAUTO|DDE|DATABASE|INCLUDETEXT|INCLUDEPICTURE|LINK|IMPORT|MACROBUTTON|RD)\b/i.test(code)||
+     /^\s*HYPERLINK\b(?!\s+\\l\s)/i.test(code))reject();
+ }
+ for(const node of xml.getElementsByTagNameNS(word,'*')){
+  if(node.localName==='fldSimple')check(node.getAttributeNS(word,'instr')??'');
+  else if(node.localName==='fldChar'){
+   const type=node.getAttributeNS(word,'fldCharType');
+   if(type==='begin')stack.push('');
+   if(type==='separate'&&stack.length){check(stack.at(-1));stack[stack.length-1]='';}
+   if(type==='end'&&stack.length)check(stack.pop());
+  }else if(['instrText','delInstrText'].includes(node.localName)){
+   if(stack.length)stack[stack.length-1]+=node.textContent;
+   else check(node.textContent);
+  }
+ }
+ for(const code of stack)check(code);
+}
+
 export async function readOfficePackage(bytes,part,JSZip){
  const zip=await verifiedOfficeZip(bytes,part,JSZip);
  for(const entry of Object.values(zip.files)){
@@ -145,13 +171,16 @@ export async function readOfficePackage(bytes,part,JSZip){
     if(/macroEnabled|vbaProject|activeX|oleObject/i.test(node.getAttribute('ContentType')||''))
      throw Error('Aktive Office-Inhalte werden nicht unterstützt.');
    }
+  }else if(part==='word/document.xml'&&/^word\/.*\.xml$/i.test(entry.name)){
+   const source=await entry.async('text');
+   if(/fldSimple|instrText|delInstrText/.test(source))checkWordFields(parseXml(source));
   }else if(part==='content.xml'&&/\.xml$/i.test(entry.name)){
    const xml=parseXml(await entry.async('text'));
    for(const node of xml.getElementsByTagName('*')){
     const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
     if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
      throw Error('Datei mit externen Verknüpfungen abgelehnt.');
-    if(['event-listener','script','applet','plugin','encryption-data'].includes(node.localName))
+    if(['event-listener','script','applet','plugin','encryption-data','dde-link','dde-source','dde-connection','dde-connection-decl','object-ole'].includes(node.localName))
      throw Error('Aktive oder verschlüsselte ODT-Inhalte werden nicht unterstützt.');
    }
   }

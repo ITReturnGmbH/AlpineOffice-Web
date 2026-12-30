@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Importprüfung für Feldanweisungen
+
+Der gemeinsame Import prüft jetzt auch Word-Felder in Dokument und Kopfzeile sowie weitere aktive OpenDocument-Elemente. Die lokale Chromium-Probe prüfte normale Seitenfelder, ein Seriendruckfeld und Text als positive Fälle. Eine externe Bildanweisung, ein aufgeteiltes Textfeld zum Nachladen und eine DDE-Verbindungsdeklaration wurden abgelehnt. Die Beispiele enthalten keine aktiven Nutzdaten. Andere Namensräume und Feldvarianten sind nicht vollständig geprüft.
+
+Das Writer-Labor bestätigte mit LibreOfficeKit DOCX-Folgetext und ODT mit Wortlöschung sowie Rücknahme. Die separate Browserprüfung für lokale Daten meldete ausschließlich GET-Anfragen an denselben Ursprung und keine Testmarkierung in URLs oder Kopfzeilen. Das ausgewählte Original blieb erhalten. 68 Node-Tests bestanden lokal.
+
+Zwei Builds von ecec5db mit derselben archivierten Basis und getrennten npm-Installationen ergaben 466 bytegleiche Dateien. Der SHA-256-Wert der Prüfsummenliste lautet `601de35871fb10d8c580eb0b7945b45153124860ee3438b9f00763e9ad4a5cc8`. Er gilt nur für diesen Entwicklungsstand vor der erweiterten Feldprüfung. Alle drei npm-Audits waren ohne Befund. [Wiederholungsmessung und Offline-Tabellen](../qa/WEB-030.md) sind getrennt dokumentiert.
+
 ### Beschriftungen in Draw
 
 Einzeiliger Text ist in der Objektliste wählbar und über den Dialog änderbar. Beschriftungen liegen getrennt vom alten Formenfeld und tragen ihre Position in der Reihenfolge. Lokal bestanden 68 Node-Tests. Chromium prüfte abgelehnte Platzierung außerhalb der Fläche, Bearbeitung, Rücknahme, Wiederholung, Anordnung und erneutes Öffnen. Die XML-Prüfung bestätigte Text und Reihenfolge im SVG. Pillow fand die Beschriftung im PNG. Der Rückwechsel auf 0.2.13 mit Textobjekt, Notizbild und Folientabelle erhielt alle zwölf Projekte und die wiederhergestellten Kopien. Die alte Darstellung kennt diese Merkmale nicht. Schriftunterschiede zwischen Systemen können die Textbreite verändern.
