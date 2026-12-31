@@ -535,6 +535,26 @@ try{
   assert.equal(await label('A2').inputValue(),'29');
   console.log('PASS leap day and date components after XLSX, ODS, edit and XLSX reimport');
  }
+ phase='Calc ranked values';
+ {
+  const values=async expected=>{
+   for(const [i,n] of expected.entries())assert.equal(await label('D'+(i+1)).inputValue(),String(n));
+  };
+  await open('rank.xlsx');await values([9,0,-4,9]);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'rank.ods');
+  await open('rank.ods');await values([9,0,-4,9]);
+  await label('A1').fill('-7');await label('A1').press('Tab');
+  await values([3,-4,-7,9]);
+  await label('C1').fill('3');await label('C1').press('Tab');
+  await label('D1').focus();
+  assert.equal(await label('D1').inputValue(),'=KGRÖSSTE($A$1:B4;C1)');
+  await label('C1').focus();
+  await values([0,0,-7,9]);
+  await label('C1').fill('2');await label('C1').press('Tab');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'rank-copy.xlsx');
+  await open('rank-copy.xlsx');await values([3,-4,-7,9]);
+  console.log('PASS ranked values in ODS and XLSX');
+ }
  phase='Calc arithmetic';
  {
   const values=async expected=>{

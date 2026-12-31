@@ -1,4 +1,4 @@
-const functions={DATE:'DATUM',YEAR:'JAHR',MONTH:'MONAT',DAY:'TAG',TIME:'ZEIT',HOUR:'STUNDE',MINUTE:'MINUTE',SECOND:'SEKUNDE',LEFT:'LINKS',RIGHT:'RECHTS',MID:'TEIL',LEN:'LÄNGE',TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',MEDIAN:'MEDIAN',SQRT:'WURZEL',INT:'GANZZAHL',POWER:'POTENZ',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',IFERROR:'WENNFEHLER',AVERAGEIF:'MITTELWERTWENN',AVERAGEIFS:'MITTELWERTWENNS',COUNTIFS:'ZÄHLENWENNS',SUMIFS:'SUMMEWENNS',COUNTIF:'ZÄHLENWENN',SUMIF:'SUMMEWENN',AND:'UND',OR:'ODER'};
+const functions={LARGE:'KGRÖSSTE',SMALL:'KKLEINSTE',DATE:'DATUM',YEAR:'JAHR',MONTH:'MONAT',DAY:'TAG',TIME:'ZEIT',HOUR:'STUNDE',MINUTE:'MINUTE',SECOND:'SEKUNDE',LEFT:'LINKS',RIGHT:'RECHTS',MID:'TEIL',LEN:'LÄNGE',TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',MEDIAN:'MEDIAN',SQRT:'WURZEL',INT:'GANZZAHL',POWER:'POTENZ',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',IFERROR:'WENNFEHLER',AVERAGEIF:'MITTELWERTWENN',AVERAGEIFS:'MITTELWERTWENNS',COUNTIFS:'ZÄHLENWENNS',SUMIFS:'SUMMEWENNS',COUNTIF:'ZÄHLENWENN',SUMIF:'SUMMEWENN',AND:'UND',OR:'ODER'};
 const english=Object.fromEntries(Object.entries(functions).map(([k,v])=>[v,k]));
 const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und ODS übertragen werden.');
 
@@ -11,7 +11,7 @@ const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-
 const literal=/"(?:[^"\x00-\x1f]|"")*"/y;
 // Consume the entire exponent before checking the next cell reference.
 // Otherwise 1E3 would become 1[.E3] even though Calc evaluated it as 1000.
-const other=/[A-ZÄ]+(?=\s*\()|\d+(?:[.,]\d+)?(?:E[+-]?\d+)?|[\s()+*/;=<>-]/iy;
+const other=/[A-ZÄÖÜß]+(?=\s*\()|\d+(?:[.,]\d+)?(?:E[+-]?\d+)?|[\s()+*/;=<>-]/iy;
 
 function reference([,quoted,bare,first,last],writing){
  const name=quoted?.replaceAll("''","'")??bare;
@@ -48,7 +48,7 @@ export function formula(value,writing){
   other.lastIndex=i;
   const token=other.exec(value)?.[0];
   if(!token)throw unsupported();
-  if(/^[A-ZÄ]/i.test(token)){
+  if(/^[A-ZÄÖÜß]/i.test(token)){
    const fn=(writing?english:functions)[token.toUpperCase()];
    if(!fn)throw unsupported();
    result+=fn;

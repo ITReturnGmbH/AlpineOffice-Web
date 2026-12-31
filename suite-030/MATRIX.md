@@ -158,7 +158,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Uhrzeitfunktionen|ZEIT, STUNDE, MINUTE und SEKUNDE mit ganzen Sekunden, Tageswechsel, Zeitstempel und Neuberechnung zwischen XLSX und ODS geprüft|0.3.0|P1|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textfunktionen|LINKS, RECHTS, TEIL und LÄNGE mit XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mathematische Funktionen|GANZZAHL mit negativem Argument, WURZEL und POTENZ in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Statistische Funktionen|MEDIAN mit gerader Anzahl von Zahlen in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Statistische Funktionen|MEDIAN sowie KGRÖSSTE und KKLEINSTE mit mehrfachen Werten und variablem Rang in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Relative Zellbezüge|Beide Bereichsenden auf einem benannten Blatt beim Kopieren geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Absolute Zellbezüge|Beim Kopieren unverändert, XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Gemischte Zellbezüge|Feste Spalte und feste Zeile beim Kopieren in ein anderes Blatt geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

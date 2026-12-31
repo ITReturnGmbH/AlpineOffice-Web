@@ -430,6 +430,12 @@ if argv[1]=='generate':
         times.active[key].number_format='hh:mm:ss'
     times.active['C1'].number_format='yyyy-mm-dd hh:mm:ss'
     times.save(root/'time-functions.xlsx')
+    ranks=Workbook()
+    ranks.active.append([9,9,2,'=LARGE($A$1:B4,C1)'])
+    ranks.active.append([-4,0,None,'=SMALL($A$1:B4,C1)'])
+    ranks.active.append(['Text',None,None,'=LARGE(A1:B4,5)'])
+    ranks.active.append([3,None,None,'=SMALL(A1:B4,5)'])
+    ranks.save(root/'rank.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
     arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
@@ -734,6 +740,20 @@ elif argv[1]=='verify':
     assert results['B1'].value.date().isoformat()=='2023-02-28'
     assert [c.value for c in results[1][2:]]==[2023,2,28,58]
     print('PASS calendar formulas, leap day, date type and changed XLSX caches')
+
+    ranked=load(str(root/'rank.ods')).spreadsheet.getElementsByType(TableCell)
+    expr=[c for c in ranked if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in expr]==[
+        'of:=LARGE([.$A$1:.B4];[.C1])','of:=SMALL([.$A$1:.B4];[.C1])',
+        'of:=LARGE([.A1:.B4];5)','of:=SMALL([.A1:.B4];5)']
+    assert [float(c.getAttribute('value')) for c in expr]==[9,0,-4,9]
+    original=load_workbook(root/'rank.xlsx').active
+    edited=load_workbook(root/'rank-copy.xlsx').active
+    results=load_workbook(root/'rank-copy.xlsx',data_only=True).active
+    for key,expected in zip(['D1','D2','D3','D4'],[3,-4,-7,9],strict=True):
+        assert edited[key].value==original[key].value,(key,edited[key].value)
+        assert results[key].value==expected,(key,results[key].value)
+    print('PASS ranked values with duplicate numbers, text, blanks and edited XLSX caches')
 
     arithmetic=load(str(root/'arithmetic.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in arithmetic if c.getAttribute('formula')]

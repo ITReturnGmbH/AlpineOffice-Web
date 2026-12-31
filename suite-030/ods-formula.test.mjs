@@ -61,3 +61,10 @@ test('clock components and nested time formulas survive both translations',()=>{
  assert.equal(formula(calc,true),ods);
  assert.equal(formula(ods,false),calc);
 });
+test('rank functions with umlauts round-trip without rewriting text',()=>{
+ const expr='=KGRÖSSTE($A1:B3;C1)+KKLEINSTE(A1:B3;1)';
+ const of='of:=LARGE([.$A1:.B3];[.C1])+SMALL([.A1:.B3];1)';
+ assert.equal(formula(expr,true),of);
+ assert.equal(formula(of,false),expr);
+ assert.equal(formula('="KGRÖSSTE"',true),'of:="KGRÖSSTE"');
+});

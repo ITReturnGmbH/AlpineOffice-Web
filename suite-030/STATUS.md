@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Rangwerte in Zellbereichen
+
+KGRÖSSTE und KKLEINSTE zählen wiederholte Zahlen einzeln. Die Berechnung sortiert eine eigene Liste der Zahlen, damit die Reihenfolge im Quellbereich erhalten bleibt. Der Parser und die Konvertierung unterstützen auch die Eingabe „kgrößte“. Der Rang kann aus einer Zelle stammen. Bruchzahlen als Rang sind ausgeschlossen.
+
+Die Browserprobe öffnet XLSX, speichert als ODS, ändert nach erneutem Öffnen eine Zahl und den Rang und prüft die neu gespeicherte XLSX-Datei. Geprüft werden auch die Formeln LARGE und SMALL mit festen und relativen Bezügen und ihre gespeicherten Werte. Der Einzeltest umfasst zusätzlich Blattverweise und Zirkelbezüge.
+
 ### Writer-Labor – Auswahl über einen automatischen Seitenumbruch bearbeiten
 
 Bei Umschalt mit ← oder → und Strg+Umschalt mit ↑ oder ↓ berechnet Writer den Bereich von der ursprünglichen Seite aus. Die aktive Seite folgt dem beweglichen Ende, auch beim Zurücknehmen der Markierung. Auf zwei benachbarten Seiten zeigt das Formular den vollständigen Auswahltext ohne farbige Flächen im Dokument. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten. Die Auswahl lässt sich bei genau einem Übergang zwischen einfachen Standardabsätzen löschen oder durch eine einzelne Textzeile ersetzen. Vor einer Änderung prüft Writer die Position beider Enden in temporären Kopien. Die Übernahme erfordert den erwarteten Text aller Absätze, den Strukturvergleich, die überprüfte Folgeposition und eine verfügbare Zielseite. Ausschneiden und Formatieren über die Seitengrenze bleiben gesperrt.

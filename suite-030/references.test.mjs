@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -514,4 +514,22 @@ test('each second of the day round-trips alone and in a timestamp',()=>{
    assert.equal(calendar030('SEKUNDE',[serial]),s);
   }
  }
+});
+
+test('ranked values count duplicates, ignore non-numbers and respect references',()=>{
+ const {read,sheets}=sample();
+ Object.assign(sheets[0].cells,{A1:'-5',B1:'9',A2:'9',B2:'0',A3:'90',A4:'=WAHR()',B4:'=1+1'});
+ sheets[0].textCells={A3:true};
+ assert.equal(read('=kgrößte(A1:B4;B4)'),9);
+ assert.equal(read('=KKLEINSTE(A1:B4;2)'),0);
+ assert.equal(read('=KGRÖSSTE(A1:B4;5)'),-5);
+ assert.equal(read('=KGRÖSSTE(A1:B4;6)'),'#ZAHL!');
+ assert.equal(read("=KKLEINSTE('O''Brien & Co'!A1:A2;2)"),5);
+ assert.equal(read('=KGRÖSSTE(A1;1)'),-5);
+ assert.equal(read('=KKLEINSTE(A3;1)'),'#ZAHL!');
+ assert.equal(read('=WENNFEHLER(KKLEINSTE(A1:B4;0);7)'),7);
+ assert.equal(read('=KGRÖSSTE(A1:B4;1,5)'),'#ZAHL!');
+ assert.equal(read('=KKLEINSTE(A1:B4;"2")'),'#WERT!');
+ assert.equal(read('=KKLEINSTE(A1:B4)'),'#FORMEL!');
+ assert.equal(read('=KGRÖSSTE(A1:D4;1)'),'#KREIS!');
 });

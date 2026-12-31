@@ -526,3 +526,18 @@ export function movedCells(sheets,index,source,destination,toIndex=index){
  if(!found)throw Error('Der ausgewählte Bereich ist leer.');
  return next;
 }
+
+// SMALL and LARGE count repeated numbers separately. Filter into a fresh
+// array so sorting cannot reorder the range seen by INDEX or a later lookup.
+export function rankValue030(name,args){
+ if(args.length!==2)throw Error('#FORMEL!');
+ const range=args[0](),rank=args[1]();
+ if(typeof rank!=='number')throw Error('#WERT!');
+ if(!Number.isInteger(rank)||rank<1)throw Error('#ZAHL!');
+ const values=Array.isArray(range)?range:[range];
+ if(!Array.isArray(range)&&!args[0].reference&&typeof range!=='number')throw Error('#WERT!');
+ const numbers=values.filter(Number.isFinite);
+ if(rank>numbers.length)throw Error('#ZAHL!');
+ numbers.sort((a,b)=>a-b);
+ return numbers[name==='KGRÖSSTE'?numbers.length-rank:rank-1];
+}
