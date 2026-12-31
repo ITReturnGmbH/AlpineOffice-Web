@@ -7,6 +7,7 @@ const mime='application/vnd.oasis.opendocument.spreadsheet';
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 const office=ns+'office:1.0', table=ns+'table:1.0', text=ns+'text:1.0';
 const unsupported=()=>Error('Diese ODS-Funktion oder Zellart wird noch nicht unterstützt. Die Datei bleibt unverändert.');
+const typedValues=['value','boolean-value','time-value','date-value','string-value'];
 const address=(col,row)=>String.fromCharCode(65+col)+(row+1);
 
 function repeat(node,space,key,max){
@@ -16,11 +17,12 @@ function repeat(node,space,key,max){
 }
 function getText(cell){
  let result='';
- const walker=cell.ownerDocument.createTreeWalker(cell,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+ const walker=cell.ownerDocument.createTreeWalker(cell,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT|NodeFilter.SHOW_CDATA_SECTION);
  let paragraphs=0;
  for(let node=walker.nextNode();node;node=walker.nextNode()){
-  if(node.nodeType===Node.TEXT_NODE){
+  if(node.nodeType===Node.TEXT_NODE||node.nodeType===Node.CDATA_SECTION_NODE){
    if(node.parentNode!==cell)result+=node.data;
+   else if(node.data.trim())throw unsupported();
   }else if(node.namespaceURI!==text)throw unsupported();
   else switch(node.localName){
    case 'p':if(paragraphs++)result+='\n';break;
@@ -64,8 +66,10 @@ export async function readOds(file){
     if(cell.namespaceURI!==table||!['covered-table-cell','table-cell'].includes(cell.localName))throw unsupported();
     const width=repeat(cell,table,'number-columns-repeated',16384);
     const type=cell.getAttributeNS(office,'value-type'),expr=cell.getAttributeNS(table,'formula');
+    // Never turn untyped data into a blank or substitute a formula's cached label.
+    if(expr===''||type===''||(!type&&!expr&&typedValues.some(key=>cell.hasAttributeNS(office,key))))throw unsupported();
     if(!expr&&!type&&!cell.childElementCount){
-     if(cell.textContent.trim()||cell.hasAttributeNS(office,'value')||cell.hasAttributeNS(office,'string-value'))throw unsupported();
+     if(cell.textContent.trim())throw unsupported();
      const properties=texts.get(cell.getAttributeNS(table,'style-name'));
      if(properties){
       for(let y=row;y<Math.min(200,row+height);y++)for(let x=col;x<Math.min(26,col+width);x++)

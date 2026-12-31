@@ -44,7 +44,17 @@ if argv[1]=='generate':
         logic.addElement(TableCell(valuetype='boolean',booleanvalue=flag,formula='of:='+expr))
     tab.addElement(logic)
     sample.spreadsheet.addElement(tab)
-    sample.save(str(root/'literal.ods'))
+    # XML text may be split across ordinary text, spans and CDATA.
+    original=BytesIO()
+    sample.save(original)
+    with ZipFile(original) as src, ZipFile(root/'literal.ods','w') as dest:
+        for entry in src.infolist():
+            data=src.read(entry)
+            if entry.filename=='content.xml':
+                data=data.replace(b'>=1+2<',b'><![CDATA[=1+2]]><')
+                data=data.replace('Grüße &amp; Öl'.encode(),'Grü<text:span><![CDATA[ße & ]]></text:span>Öl'.encode())
+                assert data.count(b'<![CDATA[')==2
+            dest.writestr(entry,data)
     row.setAttribute('numberrowsrepeated',201)
     sample.save(str(root/'too-many.ods'))
     from odf.table import TableColumn
@@ -481,6 +491,10 @@ if argv[1]=='generate':
         ('rich-writer.docx','template.docx','[Content_Types].xml',b'wordprocessingml.document.main',b'wordprocessingml.template.main'),
         ('rich-writer.docx','wrong-xml.docx','word/document.xml',b'w:document',b'w:other'),
         ('hidden-odf.odt','wrong-manifest.odt','META-INF/manifest.xml',b'opendocument.text',b'opendocument.spreadsheet'),
+        ('literal.ods','orphan.ods','content.xml',b'<text:p>00123</text:p>',b'<![CDATA[00123]]>'),
+        ('literal.ods','long-text.ods','content.xml',b'<![CDATA[=1+2]]>',b'<![CDATA['+b'x'*32768+b']]>'),
+        ('literal.ods','untyped.ods','content.xml',b'office:value-type="boolean"',b''),
+        ('literal.ods','empty-formula.ods','content.xml',b'office:value-type="string"',b'office:value-type="string" table:formula=""'),
         ('hidden.ods','wrong-body.ods','content.xml',b'office:spreadsheet',b'office:text'),
         ('hidden.ods','two-bodies.ods','content.xml',b'</office:body>',b'<office:text/></office:body>'),
     ]:
@@ -559,6 +573,10 @@ elif argv[1]=='verify':
     assert literal['A3'].value=='=AND(D1,NOT(E2))'
     assert literal['B3'].value=='=OR(E1,FALSE())'
     flags=load(str(root/'logical.ods')).spreadsheet.getElementsByType(TableCell)
+    from odf.teletype import extractText
+    for offset in (0,5):
+        assert [extractText(c) for c in flags[offset:offset+3]]==['00123','=1+2','Grüße & Öl']
+        assert all(c.getAttribute('valuetype')=='string' for c in flags[offset:offset+3])
     typed=[c for c in flags if c.getAttribute('valuetype')=='boolean']
     assert [c.getAttribute('booleanvalue') for c in typed]==['true','false']*3
     assert typed[-1].getAttribute('formula')=='of:=OR([.E1];FALSE())'

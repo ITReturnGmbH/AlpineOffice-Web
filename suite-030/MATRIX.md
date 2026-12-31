@@ -203,7 +203,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Trennzeichen bei gleicher Häufigkeit, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV exportieren|Aktives Blatt und Textschutz in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS importieren|Datenkopie mit Schriftgestaltung, Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten. Warnung vor ausgeblendeten Daten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS importieren|Datenkopie mit Schriftgestaltung, Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten einschließlich CDATA. Fehlende Werttypen bei Wertattributen und leere Formelangaben abgewiesen. Warnung vor ausgeblendeten Daten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS exportieren|Zelltypen, Schriftgestaltung, Zahlenformate, Exponenten neben E-Spaltenbezügen, Blattverweise und XLSX-Rückimport geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|

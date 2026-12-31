@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Text in ODS-Zellen
+
+Der Import hat CDATA-Abschnitte übergangen. Im reproduzierten Fall war die Zelle mit dem wörtlichen Text `=1+2` nach dem Öffnen leer. Calc liest solche Abschnitte jetzt innerhalb der Absätze und Textspannen in Dokumentreihenfolge. Die Browserprobe führt wiederholte Zeilen über XLSX zurück nach ODS. openpyxl und odfpy prüfen den Text und den Zelltyp. Lose Zeichen direkt in der Zelle, überlange Texte, fehlende Typangaben bei Wertattributen und leere Formelattribute führen in den vier Fehlerproben zum Abbruch ohne lokales Projekt. Eine originalgetreue Übernahme von Formatwechseln innerhalb desselben Textes ist weiterhin offen.
+
 ### Writer – Weiterschreiben nach einem automatischen Umbruch
 
 Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Mehrseitige Sprünge, manuelle Umbrüche und komplexer Satz bleiben offen.

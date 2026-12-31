@@ -189,6 +189,14 @@ try{
   assert.equal(await projectCount(),0,fixture+' must not persist cached results as data');
  }
  console.log('PASS unsafe Excel formula caches and error constants refused');
+ phase='Ambiguous ODS input';
+ for(const file of ['orphan.ods','long-text.ods','untyped.ods','empty-formula.ods']){
+  await open(file);
+  await page.getByText(/Diese ODS-Funktion oder Zellart/).first().waitFor();
+  assert.equal(await label('A1').count(),0);
+  assert.equal(await projectCount(),0,file+' should not create a partial project');
+ }
+ console.log('PASS rejected misplaced or oversized ODS text, missing type and empty formula');
  phase='Office package identity';
  for(const file of ['wrong-root.xlsx','two-roots.pptx','template.docx','wrong-xml.docx',
                     'wrong-manifest.odt','wrong-body.ods','two-bodies.ods']){
@@ -288,6 +296,8 @@ try{
  await click('Datei');await save(/Excel-Arbeitsmappe/,'via-ods.xlsx');
  phase='ODS literal cells';
  await open('literal.ods');
+ assert.equal(await label('B2').inputValue(),'=1+2');
+ assert.equal(await label('C1').inputValue(),'Grüße & Öl');
  assert.equal(await label('A2').inputValue(),'00123');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'literal.xlsx');
  await open('literal.xlsx');
