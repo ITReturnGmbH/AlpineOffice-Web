@@ -1,5 +1,6 @@
 // Run against the unmodified python-pptx v1.0.2 PowerPoint for Mac fixture.
 // https://github.com/scanny/python-pptx/blob/v1.0.2/features/steps/test_files/sld-background.pptx
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -64,4 +65,30 @@ try{
  await second();
  assert.equal(await effect.inputValue(),'push-l');
  console.log('PASS PowerPoint for Mac fixture, fade, push, undo and reload');
+ await open(input);
+ const label=name=>page.getByLabel(name,{exact:true});
+ await click('Textfeld einfügen');
+ await label('Text 1').fill('Alpen & Täler\nGraz');
+ await label('Notiz 1').fill('Nur intern\nWien');
+ const pending=page.waitForEvent('download');
+ await click('PPTX-Kopie herunterladen');
+ const path=await (await pending).path();
+ execFileSync('python3',['-c',`
+from pptx import Presentation
+import sys
+slides=Presentation(sys.argv[1]).slides
+assert len(slides)==2
+assert [s.text for s in slides[0].shapes if s.has_text_frame]==['Alpen & Täler'+chr(11)+'Graz']
+assert slides[0].notes_slide.notes_text_frame.text=='Nur intern'+chr(11)+'Wien'
+assert not slides[1].has_notes_slide
+`,path]);
+ for(let i=0;i<3;i++)await click('Rückgängig');
+ await verify([]);
+ await open(await readFile(path));
+ for(const [name,value] of [['Text 1','Alpen & Täler'],['Text 2','Graz'],['Notiz 1','Nur intern'],['Notiz 2','Wien']])
+  assert.equal(await label(name).inputValue(),value);
+ await second();
+ assert.equal(await label('Notiz 1').inputValue(),'');
+ assert.equal(await label('Text 1').count(),0);
+ console.log('PASS PowerPoint for Mac fixture, multiline text box, first notes, undo and reopen');
 }finally{await browser.close();}
