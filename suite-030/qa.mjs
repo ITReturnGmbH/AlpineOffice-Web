@@ -72,7 +72,37 @@ try{
   const initial=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname));
   for(const asset of ['hyphenation-0164.js','alpinepdf-0212.js','slide-position.js','jszip.min-Brn995oq.js'])
    assert.ok(!initial.some(path=>path.endsWith('/'+asset)),asset);
-  for(const [name,file] of [['Writer','hyphenation-0164.js'],['PDF','alpinepdf-0212.js']]){
+  async function enablePatterns(){
+   await click('Layout');await click(/Silbentrennung/);
+   await click('Automatisch (Dokumentsprache)');
+  }
+  const paper=page.locator('article.paper[contenteditable]').first();
+  const patterns='**/assets/hyphenation-0164.js';
+  let resume;
+  const gate=new Promise(resolve=>{resume=resolve;});
+  let requested=false;
+  await page.route(patterns,async route=>{requested=true;await gate;await route.continue();},{times:1});
+  await click(/^AlpineWriter/);
+  await paper.click();
+  const word='Donaudampfschifffahrtsgesellschaft';
+  await page.keyboard.insertText(word);
+  await page.keyboard.press('Enter');
+  assert.equal(requested,false);
+  const started=page.waitForRequest(patterns);
+  await enablePatterns();
+  await started;
+  await paper.press('Control+End');
+  await page.keyboard.insertText('Österreich');
+  resume();
+  await paper.locator('[data-alp-auto-hyphen]').first().waitFor();
+  assert.ok(await paper.evaluate(el=>document.activeElement===el));
+  await page.keyboard.insertText(' – Grüße');
+  assert.equal((await paper.innerText()).replace(/[\u00ad\n]/g,'').replaceAll('\u00a0',' '),word+'Österreich – Grüße');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await home();
+  console.log('PASS typing before and during the first hyphenation request');
+  {
+   const name='PDF',file='alpinepdf-0212.js';
    const pattern='**/assets/'+file;
    let received;
    const request=page.waitForRequest(pattern);
@@ -97,7 +127,8 @@ try{
   if(engine==='chromium'){
    await page.route('**/assets/hyphenation-0164.js',route=>route.abort(),{times:1});
    await click(/^AlpineWriter/);
-   const paper=page.locator('article.paper[contenteditable]').first();
+   await enablePatterns();
+   await page.getByText(/^Lokale Trennmuster fehlen/).waitFor();
    await paper.fill('Ohne Trennmuster');
    await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
    assert.equal(await paper.innerText(),'Ohne Trennmuster');

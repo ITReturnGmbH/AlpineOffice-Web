@@ -25,26 +25,44 @@ patch('yn=`0.2.13`',f'yn=`{version}`')
 # Load heavy editor code only when its module is opened. The service worker
 # still installs the same files for offline use. Never replace a newer view.
 patch('import {renderAlpinePDF} from "./alpinepdf-0212.js";', 'let renderAlpinePDF;')
-patch('import {hyphenateDe,hyphenateEn} from "./hyphenation-0164.js";',
-      'let hyphenateDe,hyphenateEn;')
+patch('import {hyphenateDe,hyphenateEn} from "./hyphenation-0164.js";', '''
+let hyphenateDe,hyphenateEn,patternRequest030;
+function loadPatterns030(){
+ return patternRequest030??=import("./hyphenation-0164.js").then(module=>{
+  ({hyphenateDe,hyphenateEn}=module);
+ },()=>{hyphenateDe=hyphenateEn=null;});
+}''')
+# A bare first line can be a text node directly inside the paper. Do
+# not treat the outer editor wrapper as its paragraph during selection.
+patch('const protectedBlock=node=>{if(!range)return false;const block=node.closest(',
+      'const protectedBlock=node=>{if(!range)return false;const block=node.parentElement?.closest(')
+patch('range.intersectsNode(block&&block!==paper?block:node)',
+      'range.intersectsNode(block&&block!==paper&&paper.contains(block)?block:node)')
+patch('&&!protectedBlock(el))nodes.push(node)', '&&!protectedBlock(node))nodes.push(node)')
+# Never replace a live editing surface when a delayed import resolves.
+# Schedule the regular layout pass, which protects the active text block.
+patch('function alpRunFlow(){alpFlowStarted=0;', '''let waitingPatterns030=false;
+function alpRunFlow(){
+ if(M.alpHyphenation===true&&hyphenateDe===undefined&&!waitingPatterns030){
+  waitingPatterns030=true;
+  loadPatterns030().then(()=>{
+   if(!i.isConnected||!M.alpHyphenation)return;
+   if(!hyphenateDe)r.notice("Lokale Trennmuster fehlen. Writer nutzt die Silbentrennung des Browsers.");
+   alpScheduleFlow();
+  });
+ }
+ alpFlowStarted=0;''')
+patch('Automatische Silbentrennung aktiv. Deutsch und Englisch verwenden ein lokales Trennmuster.',
+      'Automatische Silbentrennung aktiv. Verfügbare deutsche und englische Trennmuster werden lokal angewendet.')
 patch('function gr(n){', '''function gr(n){
- const writer=n.kind==="writer"&&hyphenateDe===undefined;
- if(writer||n.kind==="pdf"&&!renderAlpinePDF){
-  const panel=e("section",{class:"subpage",role:"status","aria-live":"polite"},
-   writer?"AlpineWriter wird geladen …":"AlpinePDF wird geladen …");
+ if(n.kind==="pdf"&&!renderAlpinePDF){
+  const panel=e("section",{class:"subpage",role:"status","aria-live":"polite"},"AlpinePDF wird geladen …");
   const current=()=>panel.isConnected&&Y===n.id&&q.get(Y)===n;
-  const load=writer?import("./hyphenation-0164.js"):import("./alpinepdf-0212.js");
-  load.then(module=>{
-   if(writer)({hyphenateDe,hyphenateEn}=module);
-   else renderAlpinePDF=module.renderAlpinePDF;
+  import("./alpinepdf-0212.js").then(module=>{
+   renderAlpinePDF=module.renderAlpinePDF;
    if(current())yr();
   },()=>{
-   if(writer){
-    hyphenateDe=hyphenateEn=null;
-    if(current()){yr();Z("Lokale Trennmuster fehlen. Writer nutzt die Silbentrennung des Browsers.");}
-   }else if(current()){
-    panel.textContent="AlpinePDF konnte nicht geladen werden. Bitte offene Änderungen speichern, die Verbindung prüfen und die Seite neu laden.";
-   }
+   if(current())panel.textContent="AlpinePDF konnte nicht geladen werden. Bitte offene Änderungen speichern, die Verbindung prüfen und die Seite neu laden.";
   });
   return panel;
  }
@@ -270,6 +288,7 @@ function alpPhysicalMargins(data){""")
 patch('holder.replaceChildren(paper);await Promise.all([...paper.querySelectorAll("img")].map(img=>img.decode().catch(()=>{})));await document.fonts?.ready;\n const flow=alpPageFlow(paper,data,null);',
       """holder.replaceChildren(paper);
  await alpCheckPictures(paper,"PDF");
+ if(data.alpHyphenation===true)await loadPatterns030();
  await document.fonts?.ready;
  const flow=alpPageFlow(paper,data,null);""")
 # Standalone exports contain only text, inline presentation styles and

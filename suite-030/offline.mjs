@@ -96,6 +96,11 @@ try{
   await fresh.goto(url);
   await fresh.getByRole('button',{name:new RegExp('^Alpine'+name)}).first().click();
   await fresh.locator('.toolbar').waitFor();
+  if(name==='Writer'){
+   await fresh.getByRole('button',{name:'Layout',exact:true}).first().click();
+   await fresh.getByRole('button',{name:/Silbentrennung/}).first().click();
+   await fresh.getByRole('button',{name:'Automatisch (Dokumentsprache)',exact:true}).click();
+  }
   assert.ok((await response).fromServiceWorker());
   await fresh.close();
  }
