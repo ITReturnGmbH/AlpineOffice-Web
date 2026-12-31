@@ -533,3 +533,17 @@ test('ODT word edit accepts only one truly empty paragraph after a final table',
  for(const text of ['Bergbüro','Bergbüro\n\n','Bergbüro\nx','Falsch\n'])assert.ok(!check(p,text));
  assert.ok(!matchesReplacement(doc(table,p),doc(p,p,p,p),'odt','a','a\n'));
 });
+
+test('selection drafts require the same UTF-16 range, page and content in either direction',async()=>{
+ const {selectionNote,matchesDraft}=await import('./pending.mjs');
+ const target=(a,b,value='B🌲\nA',page=3)=>({kind:'selection',page,
+  point:{offset:b,selection:{anchor:{offset:a},value}}});
+ const right=target(0,5),left=target(5,0);
+ const draft={text:'Österreich\nSüd',note:selectionNote(3,right.point)};
+ assert.ok(matchesDraft(draft,right)&&matchesDraft(draft,left));
+ for(const other of [target(6,11),target(0,5,'B🌲\nB'),target(0,5,undefined,4),{kind:'insert'},{kind:'word',word:'A',page:3}])
+  assert.ok(!matchesDraft(draft,other));
+ for(const text of ['','B🌲\nA','A\rB','A\tB'])assert.ok(!matchesDraft({...draft,text},right));
+ assert.ok(!matchesDraft({...draft,note:'Seite 3 – Auswahl ersetzen · B🌲\nA'},right));
+ for(const a of [-1,0.5,undefined,1,5])assert.throws(()=>selectionNote(3,target(a,5).point));
+});

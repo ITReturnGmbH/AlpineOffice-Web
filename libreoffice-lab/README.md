@@ -135,7 +135,9 @@ Nach einem Neustart im selben Browserprofil unter derselben Webadresse **Entwurf
 
 Für einen **Einfügetext** kannst du die Arbeitskopie aus der ZIP-Datei oder dieselbe unveränderte Datei öffnen. Klicke an die gewünschte Stelle und wähle **Entwurf ins Eingabefeld laden**. Bestätige das Laden und prüfe Position und Text. Erst **Einfügen** oder Strg+Enter ändert das Dokument. Die ursprüngliche Position wird nicht automatisch rekonstruiert. Die Sicherung bleibt bestehen. Ein bereits bearbeitetes Feld zuerst schließen und eine neue Stelle wählen.
 
-Für eine **Wortänderung** öffne dieselbe unveränderte Arbeitskopie und klicke auf derselben Seite doppelt auf das ursprüngliche, eindeutige Wort. Wähle **Entwurf ins Eingabefeld laden**, bevor du etwas in das Feld schreibst. Prüfe nach der Bestätigung den Ersatz und drücke erst dann Enter zum Übernehmen. Für eine Auswahl, leere oder mehrzeilige Ersetzungen und unklare Fundstellen den Text aus der ZIP-Datei manuell vergleichen.
+Für eine **Wortänderung** öffne dieselbe unveränderte Arbeitskopie und klicke auf derselben Seite doppelt auf das ursprüngliche, eindeutige Wort. Wähle **Entwurf ins Eingabefeld laden**, bevor du etwas in das Feld schreibst. Prüfe nach der Bestätigung den Ersatz und drücke erst dann Enter zum Übernehmen. Für leere oder mehrzeilige Wortänderungen und unklare Fundstellen den Text aus der ZIP-Datei manuell vergleichen.
+
+Für den **Ersatz einer Auswahl** markiere in der unveränderten Arbeitskopie dieselbe Passage auf derselben Seite. Die Markierungsrichtung ist beliebig. Wähle **Entwurf ins Eingabefeld laden** und bestätige. Prüfe vor **Auswahl ersetzen** die Markierung und den geladenen Text. Eine andere Stelle mit gleichem Text wird abgelehnt. Bei älteren Sicherungen ohne Positionsangabe oder wenn du die Passage nicht mehr eindeutig markieren kannst, vergleiche den Text aus der ZIP-Datei manuell.
 
 `node draft-recovery.mjs` verwendet ein temporäres Chromium-Profil und beendet nur diesen Testbrowser abrupt. Der Test benötigt wie `npm test` die ODT-Testdatei und den laufenden Laborserver.
 

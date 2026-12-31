@@ -24,10 +24,10 @@ const read=()=>page.evaluate(async()=>{
   db.close();resolve([keys.result,req.result?.text]);
  };});
 });
-async function open(){
+async function open(file='qa-output/fixture.odt'){
  await el('init').click();
  await page.waitForFunction(()=>!document.querySelector('#file').disabled,null,{timeout:180000});
- await el('file').setInputFiles('qa-output/fixture.odt');
+ await el('file').setInputFiles(file);
  await page.waitForFunction(()=>!document.querySelector('#reset').disabled,null,{timeout:150000});
  await el('canvas').click({position:{x:110,y:100}});
  await el('caret-text').waitFor();
@@ -36,6 +36,70 @@ async function crash(session){
  const closed=context.waitForEvent('close',{timeout:20000});
  const stopped=session.send('Browser.crash').catch(()=>{});
  await closed;await stopped;
+}
+async function recoverSelection(){
+ // Repeated "A" on the same page must not identify the wrong range.
+ const zip=await JSZip.loadAsync(await readFile('qa-output/fixture.odt'));
+ const source=await zip.file('content.xml').async('string');
+ zip.file('content.xml',source.replace(/<office:text>.*?<\/office:text>/s,
+  '<office:text><text:p>ABA</text:p></office:text>'));
+ const file={name:'Auswahl.odt',mimeType:'application/vnd.oasis.opendocument.text',
+  buffer:await zip.generateAsync({type:'nodebuffer'})};
+ async function select(last){
+  await el('caret-cancel').click();
+  const position=await el('canvas').evaluate((c,last)=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   let left=w,right=0,top=h,bottom=0;
+   for(let i=0;i<data.length;i+=4)if(data[i]<120&&data[i+3]>200){
+    const x=i/4%w,y=Math.floor(i/4/w);
+    left=Math.min(x,left);right=Math.max(x,right);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   }
+   return {x:(last?right+3:left-2)*r.width/w,y:(top+bottom)/2*r.height/h};
+  },last);
+  await el('canvas').click({position});
+  await el('caret-text').press(last?'Shift+ArrowLeft':'Shift+ArrowRight');
+  await el('status').filter({hasText:/Textauswahl geprüft|Fehler:/}).waitFor({timeout:90000});
+  assert.equal(await el('status').textContent(),'Textauswahl geprüft.');
+  assert.equal(await el('caret-selection').textContent(),'Auswahl „A“');
+ }
+ await open(file);
+ await select(false);
+ await el('caret-text').fill('Grüße');
+ await el('pending-toggle').check();await wait('lokal gesichert');
+ await crash(await context.newCDPSession(page));
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await wait('vorhanden');
+ await open(file);
+ await select(true);
+ await el('pending-restore').click();await wait('passt nicht');
+ assert.equal(await el('caret-text').inputValue(),'');
+ await select(false);
+ // Even a cancelled composition during the queued read invalidates this field.
+ await page.evaluate(()=>{
+  document.querySelector('#pending-restore').click();
+  const field=document.querySelector('#caret-text');
+  for(const name of ['compositionstart','compositionend'])
+   field.dispatchEvent(new CompositionEvent(name,{bubbles:true}));
+ });
+ await wait('Eingabe hat sich geändert');
+ assert.equal(await el('caret-text').inputValue(),'');
+ await select(false);
+ await el('pending-restore').click();await wait('Laden abgebrochen');
+ page.once('dialog',d=>d.accept());
+ await el('pending-restore').click();await wait('Entwurf geladen');
+ assert.equal(await el('caret-text').inputValue(),'Grüße');
+ assert.ok(await el('undo').isDisabled());
+ await el('caret-text').press('Control+Enter');
+ await el('status').filter({hasText:/Auswahl ersetzt|Fehler:/}).waitFor({timeout:90000});
+ assert.equal(await el('status').textContent(),'Auswahl ersetzt und geprüft.');
+ const saved=page.waitForEvent('download');
+ await page.locator('[data-format="odt"]').click();
+ const result=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+ assert.match(await result.file('content.xml').async('string'),/>GrüßeBA<\/text:p>/);
+ page.once('dialog',d=>d.accept());
+ await el('pending-delete').click();await wait('gelöscht');
+ await context.close();
+ console.log('PASS selection recovery rejects identical text elsewhere and replaces only the confirmed range');
 }
 async function recoverWord(){
  await open();
@@ -108,6 +172,8 @@ async function recoverWord(){
  console.log('PASS word recovery after crash rejects insertion and simultaneous edits, honors cancellation and commits once');
 }
 try{
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await recoverSelection();
  context=await launch();page=await context.newPage();await page.goto(url);
  await recoverWord();
  context=await launch();page=await context.newPage();await page.goto(url);

@@ -1,4 +1,4 @@
-import {installRecovery,wordNote,matchesDraft} from './pending.mjs';
+import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
 import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
@@ -175,6 +175,7 @@ let requestedDraft=null;
 let composingDraft=false;
 $('caret-text').addEventListener('compositionstart',()=>{
  composingDraft=true;
+ if(pendingCaret)pendingCaret.compositionStarted=true;
  if(requestedDraft!==null)requestNext(null);
 });
 for(const type of ['compositionend','blur'])
@@ -247,7 +248,7 @@ function rescueSnapshot(){
  const point=field.id==='caret-text'?pendingCaret:pendingPoint;
  const page=point.point[0]+1;
  const note=field.id==='inline-text'?wordNote(page,point.word):
-  'Seite '+page+' – '+(point.selection?'Auswahl ersetzen · '+point.selection.value:'Text einfügen');
+  point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
  return {bytes:state.bytes,format:state.format,text:field.value,note};
 }
 async function downloadRescue({bytes,format,text:value,note}){
@@ -1048,17 +1049,19 @@ function restoreTarget(){
  const ready=()=>point&&point.source===state.bytes&&state.engine&&!state.busy&&
   !caretBatch&&!composingDraft&&!composingWord&&!pendingMoves.length&&
   (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
-   pendingCaret===point&&!point.selection&&!draftEdited&&!field.value&&!caretForm.hidden);
+   pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdited&&!field.value&&!caretForm.hidden);
  if(!ready())return null;
  return record=>{
   if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
   if(state.format!==record.format||state.bytes.length!==record.bytes.length||
      !state.bytes.every((byte,i)=>byte===record.bytes[i]))
    return 'Andere Arbeitskopie. Bitte die Arbeitskopie aus der Entwurfs-ZIP öffnen.';
-  const target=word?{kind:'word',page:state.page+1,word:point.word}:{kind:'insert'};
+  const target=word?{kind:'word',page:state.page+1,word:point.word}:
+   point.selection?{kind:'selection',page:state.page+1,point}:{kind:'insert'};
   if(!matchesDraft(record,target))
-   return 'Entwurf passt nicht zur Einfügestelle oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
+   return 'Entwurf passt nicht zur Einfügestelle, Auswahl oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
   const prompt=word?'Entwurf für „'+point.word+'“ auf Seite '+target.page+' zur Prüfung laden?':
+   point.selection?'Entwurf für die markierte Auswahl auf Seite '+target.page+' zur Prüfung laden?':
    record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden?';
   if(!confirm(prompt+' Das Dokument bleibt zunächst unverändert.'))return 'Laden abgebrochen.';
   field.value=record.text;
@@ -1068,6 +1071,7 @@ function restoreTarget(){
   field.setSelectionRange(field.value.length,field.value.length);
   updateRescue();
   return word?'Entwurf geladen. Wort und Ersatz vor dem Übernehmen prüfen.':
+   point.selection?'Entwurf geladen. Auswahl und Ersatz vor dem Übernehmen prüfen.':
    'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
  };
 }

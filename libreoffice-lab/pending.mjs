@@ -12,8 +12,19 @@ async function checksum({version,id,format,bytes,text,note}){
 // Version 1 binds the operation and original word to the checksummed note.
 // Never convert a selection replacement into an insertion or word edit.
 export const wordNote=(page,word)=>'Seite '+page+' – Wort ersetzen\nBisheriges Wort: '+word;
+// Include the verified UTF-16 range, independent of drag direction. Older
+// selection notes lack positions and remain available through ZIP only.
+export function selectionNote(page,point){
+ const {anchor,value}=point.selection;
+ const start=Math.min(anchor.offset,point.offset),end=Math.max(anchor.offset,point.offset);
+ if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(end)||!value||end-start!==value.length)
+  throw Error('Auswahlposition unklar.');
+ return 'Seite '+page+' – Auswahl ersetzen (UTF-16, '+start+' bis vor '+end+')\nAuswahl: '+value;
+}
 export function matchesDraft(record,target){
  if(!record.text)return false;
+ if(target.kind==='selection')return !!target.point?.selection&&!/[\r\t]/.test(record.text)&&
+  record.text!==target.point.selection.value&&record.note===selectionNote(target.page,target.point);
  if(target.kind==='insert')return /^Seite [1-9][0-9]* – Text einfügen$/u.test(record.note);
  return target.kind==='word'&&!!target.word&&record.text!==target.word&&
   !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);
@@ -81,7 +92,7 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
   // Capture the intended insertion point before waiting for a queued read.
   const restore=restoreTarget();
   if(!restore){
-   message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle wählen oder das ursprüngliche Wort doppelt anklicken.';
+   message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle wählen, die ursprüngliche Auswahl markieren oder das ursprüngliche Wort doppelt anklicken.';
    return;
   }
   enqueue(async()=>{
