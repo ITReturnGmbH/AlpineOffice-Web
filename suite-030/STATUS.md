@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Abbruch beim Speichern einer bildreichen DOCX
+
+Der Test bricht eine IndexedDB-Transaktion nach erfolgreichem Schreibauftrag und vor der dauerhaften Übernahme ab. Bei einer DOCX mit rund 19 MB Bilddaten bleiben im Haupteditor das gespeicherte Projekt und im Labor die automatisch gesicherten Arbeitsdaten unverändert. Beide warnen vor dem Verlassen der Seite. Erst nach erfolgreicher Wiederholung wird die Warnung aufgehoben. Nach dem Neuladen enthalten beide Exporte die letzte Eingabe, sechs Beschriftungen und sechs pixelgleiche Bilder in gleicher Reihenfolge.
+
+Das Labor verwirft eine portable Sicherung mit einem veränderten letzten Byte. Ein DOCX-Download danach stimmt bytegenau mit dem noch geöffneten Original überein. Die gültige Sicherung stellt die bearbeitete Kopie wieder her. Ein Abbruch der Transaktion simuliert keinen Stromausfall. Bei ungesicherten Änderungen sollte die Seite bis zur erfolgreichen Wiederholung geöffnet bleiben.
+
 ### Slides – Übergänge in bestehenden PPTX
 
 Überblenden, Schieben und Wischen lassen sich ändern, entfernen und rückgängig machen. Beim Verschieben bleibt der Effekt bei seiner Folie. Tonaktionen, erweiterte Attribute und unbekannte Effekte sperren die Auswahl. Die XML-Prüfung vergleicht Klicksteuerung, Zeit und Geschwindigkeit mit der Vorlage und kontrolliert die Reihenfolge vor dem Animationsblock.

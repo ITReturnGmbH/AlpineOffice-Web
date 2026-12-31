@@ -329,14 +329,14 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|Gemeinsamer Schalter, manuelle Sicherung bei ausgeschalteter Automatik, Wiederholung und Konfliktschutz in zwei Writer-Labortabs geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Browserabsturz|Notes und Writer-Labor in Chromium geprüft, Writer mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie und beide Writer-Editoren nach abgebrochenem Schreibvorgang und erfolgreicher Wiederholung in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Beschädigte Gesamtsicherung abgewiesen, lokale Einträge übersprungen, Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Wiederherstellung von sechs Dokumenten als Kopien geprüft, weitere Dateipfade offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kaltstarts, gedrosselte Datenübertragung über 45 Sekunden, Abbruch bei Stillstand und Neustart geprüft. Reale Geräte und Zielserver offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Stabilität|Probleme beim Öffnen größerer Dokumente|600 Absätze, sechs Tabellen und sechs Bilder als DOCX im Haupteditor geprüft, große Binärdaten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Probleme beim Öffnen größerer Dokumente|600 Absätze mit Tabellen im Haupteditor, zusätzlich DOCX mit 19 MB Bilddaten in beiden Writer-Editoren geprüft. Mobilgeräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei langen Textdokumenten|1200 Absätze, letzte Seite, ODT und PDF in Chromium geprüft|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Unzuverlässige native Texteingabe|Unicode, Absatzwechsel und Entwurfsrettung bei laufender japanischer Eingabe in Chromium geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Einschränkungen beim Textcursor|Position nach Übernahme und Rücknahme geprüft, dauerhafte native Sitzung fehlt|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

@@ -21,6 +21,7 @@ def check_pixels(data):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--lab", action="store_true", help="test LibreOffice on port 4173 instead of the main editor")
+parser.add_argument("--interrupt", action="store_true", help="abort a pending save, retry and restore")
 args = parser.parse_args()
 with TemporaryDirectory(prefix="alpine-media-") as folder:
     root = Path(folder)
@@ -41,6 +42,8 @@ with TemporaryDirectory(prefix="alpine-media-") as folder:
     command = ["node", Path(__file__).with_suffix(".mjs"), root]
     if args.lab:
         command.append("--lab")
+    if args.interrupt:
+        command.append("--interrupt")
     run(command, check=True, timeout=500)
     word = Document(root / "copy.docx")
     labels = [f"Motiv {i+1}" for i in range(6)] + ["Schluss – geprüft"]

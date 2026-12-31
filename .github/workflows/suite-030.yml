@@ -2,7 +2,7 @@ name: AlpineOffice Web 0.3 integration (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['suite-030/**', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
+    paths: ['suite-030/**', 'qa/writer-media.mjs', 'qa/writer-media.py', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,6 +52,8 @@ jobs:
           node redaction.mjs
           ulimit -c 0
           node crash-recovery.mjs
+          python ../qa/writer-media.py --interrupt
+          python ../qa/writer-media.py --lab --interrupt
           node portable-backup.mjs
           node local-data.mjs
           node concurrent.mjs
