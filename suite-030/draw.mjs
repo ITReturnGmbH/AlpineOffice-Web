@@ -69,11 +69,20 @@ export function translatedObject(item,[dx,dy]){
 export function objectTools(shapes,svg,name,ctx,redraw,busy,point){
  let drag;
  const locked=()=>busy()||!!drag;
+ // WebKit can leave keyboard focus on the toolbar during SVG capture.
+ function cancelKey(event){
+  if(event.key!=='Escape')return;
+  event.preventDefault();event.stopPropagation();
+  finish();
+ }
+ function cancelBlur(){finish();}
  function finish(event){
   if(!drag||event&&event.pointerId!==drag.id)return;
   const {node,index,item,id}=drag;
   const next=event?.type==='pointerup'?translatedObject(item,position(event)):item;
   drag=null;
+  window.removeEventListener('keydown',cancelKey,true);
+  window.removeEventListener('blur',cancelBlur);
   node.removeAttribute('transform');
   if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
   if(next!==item&&shapes[index]===item)history.replace(index,next);
@@ -86,11 +95,14 @@ export function objectTools(shapes,svg,name,ctx,redraw,busy,point){
   if(locked())return;
   const index=Array.prototype.indexOf.call(svg.children,event.target);
   select.selectedIndex=index+1;highlight();
+  event.preventDefault();
   svg.focus({preventScroll:true});
   if(index<0)return;
   const [x,y]=point(event);
   svg.setPointerCapture(event.pointerId);
   drag={id:event.pointerId,index,item:shapes[index],node:event.target,box:moveBox(shapes[index]),x,y};
+  window.addEventListener('keydown',cancelKey,true);
+  window.addEventListener('blur',cancelBlur);
  }
  svg.addEventListener('pointermove',event=>{
   if(!drag||event.pointerId!==drag.id)return;
@@ -99,7 +111,6 @@ export function objectTools(shapes,svg,name,ctx,redraw,busy,point){
  });
  for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,finish);
  svg.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){finish();return;}
   if(locked()||event.ctrlKey||event.metaKey||event.altKey||!svg.classList.contains('moving'))return;
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
   const index=select.selectedIndex-1,item=shapes[index];

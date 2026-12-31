@@ -2013,9 +2013,14 @@ try{
    await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
    await page.mouse.down();
    await page.mouse.move(canvas.x+2,canvas.y+2,{steps:5});
-   assert.ok(await shape.getAttribute('transform'));
-   if(cancel)await page.keyboard.press('Escape');
+   const preview=svg.locator('rect[transform]');
+   await preview.waitFor({state:'attached'});
+   if(cancel){
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'detached'});
+   }
    await page.mouse.up();
+   await preview.waitFor({state:'detached'});
    assert.equal(await shape.getAttribute('transform'),null);
   }
   await drag(true);
