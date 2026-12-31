@@ -1,0 +1,47 @@
+"""Verify synthetic PPTX shapes after conversion to ODP in desktop Impress."""
+from pathlib import Path
+import os
+import subprocess
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+source = Path(__file__).resolve().parents[1] / 'suite-030' / 'results'
+draw = '{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}'
+style = '{urn:oasis:names:tc:opendocument:xmlns:style:1.0}'
+svg = '{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}'
+expected = [
+    ('ooxml-rect', '#175aa6', (2, 3, 5.08, 3.81)),
+    ('ooxml-ellipse', '#127456', (10.795, 8.09625, 2.54, 1.905)),
+    ('ooxml-triangle', '#175aa6', (12.7, 9.525, 5.08, 3.81)),
+]
+
+
+def verify(path, count):
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    props = {node.get(style+'name'): node.find(style+'graphic-properties')
+             for node in root.iter(style+'style') if node.get(style+'family') == 'graphic'}
+    shapes = list(root.iter(draw+'custom-shape'))
+    assert len(shapes) == count
+    for shape, (kind, color, bounds) in zip(shapes, expected[:count]):
+        assert shape.find(draw+'enhanced-geometry').get(draw+'type') == kind
+        paint = props[shape.get(draw+'style-name')]
+        assert paint.get(draw+'fill') == 'solid' and paint.get(draw+'fill-color') == color
+        for key, value in zip(('x', 'y', 'width', 'height'), bounds):
+            actual = shape.get(svg+key)
+            # Impress can subtract one hundredth of a millimeter from extents.
+            assert actual.endswith('cm') and abs(float(actual[:-2])-value) <= 0.00101, (key, actual, value)
+    print('PASS desktop Impress shape type, color and geometry', path.name)
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory(prefix='slides-shapes-') as name:
+        target = Path(name)
+        env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
+        subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
+                        '--headless', '--convert-to', 'odp', '--outdir', target,
+                        source/'shapes.pptx', source/'shapes-removed.pptx'],
+                       check=True, env=env, timeout=240)
+        verify(target/'shapes.odp', 3)
+        verify(target/'shapes-removed.odp', 2)

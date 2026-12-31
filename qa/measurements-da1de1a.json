@@ -1,0 +1,272 @@
+{
+  "version": "156.0.8078.79",
+  "samples": [
+    {
+      "run": 1,
+      "name": "Writer",
+      "homeMs": 2169,
+      "editorMs": 348,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 11.4,
+        "encodedKiB": 2945
+      }
+    },
+    {
+      "run": 1,
+      "name": "Calc",
+      "homeMs": 2617,
+      "editorMs": 283,
+      "home": {
+        "heapMiB": 9.9,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 12.2,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 1,
+      "name": "Slides",
+      "homeMs": 4823,
+      "editorMs": 291,
+      "home": {
+        "heapMiB": 10,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.4,
+        "encodedKiB": 2905
+      },
+      "tenSlides": {
+        "heapMiB": 12.6,
+        "encodedKiB": 2905
+      },
+      "tenSlidesMs": 4520
+    },
+    {
+      "run": 1,
+      "name": "PDF",
+      "homeMs": 2706,
+      "editorMs": 295,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2780
+      },
+      "editor": {
+        "heapMiB": 10.6,
+        "encodedKiB": 2780
+      }
+    },
+    {
+      "run": 1,
+      "name": "Notes",
+      "homeMs": 4006,
+      "editorMs": 240,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.1,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 1,
+      "name": "Draw",
+      "homeMs": 2878,
+      "editorMs": 479,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.2,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 2,
+      "name": "Writer",
+      "homeMs": 4464,
+      "editorMs": 738,
+      "home": {
+        "heapMiB": 9.9,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 11.7,
+        "encodedKiB": 2945
+      }
+    },
+    {
+      "run": 2,
+      "name": "Calc",
+      "homeMs": 4364,
+      "editorMs": 394,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 12,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 2,
+      "name": "Slides",
+      "homeMs": 3260,
+      "editorMs": 206,
+      "home": {
+        "heapMiB": 10,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.4,
+        "encodedKiB": 2905
+      },
+      "tenSlides": {
+        "heapMiB": 12.6,
+        "encodedKiB": 2905
+      },
+      "tenSlidesMs": 2416
+    },
+    {
+      "run": 2,
+      "name": "PDF",
+      "homeMs": 2278,
+      "editorMs": 265,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.6,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 2,
+      "name": "Notes",
+      "homeMs": 2273,
+      "editorMs": 387,
+      "home": {
+        "heapMiB": 10,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.4,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 2,
+      "name": "Draw",
+      "homeMs": 4247,
+      "editorMs": 224,
+      "home": {
+        "heapMiB": 9.9,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.4,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 3,
+      "name": "Writer",
+      "homeMs": 3144,
+      "editorMs": 602,
+      "home": {
+        "heapMiB": 9.9,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 11.7,
+        "encodedKiB": 2945
+      }
+    },
+    {
+      "run": 3,
+      "name": "Calc",
+      "homeMs": 4191,
+      "editorMs": 379,
+      "home": {
+        "heapMiB": 10,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 12.3,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 3,
+      "name": "Slides",
+      "homeMs": 3196,
+      "editorMs": 556,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.1,
+        "encodedKiB": 2905
+      },
+      "tenSlides": {
+        "heapMiB": 12.3,
+        "encodedKiB": 2905
+      },
+      "tenSlidesMs": 2923
+    },
+    {
+      "run": 3,
+      "name": "PDF",
+      "homeMs": 2306,
+      "editorMs": 181,
+      "home": {
+        "heapMiB": 9.9,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.8,
+        "encodedKiB": 2905
+      }
+    },
+    {
+      "run": 3,
+      "name": "Notes",
+      "homeMs": 3208,
+      "editorMs": 172,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2780
+      },
+      "editor": {
+        "heapMiB": 10.1,
+        "encodedKiB": 2780
+      }
+    },
+    {
+      "run": 3,
+      "name": "Draw",
+      "homeMs": 2902,
+      "editorMs": 132,
+      "home": {
+        "heapMiB": 9.7,
+        "encodedKiB": 2905
+      },
+      "editor": {
+        "heapMiB": 10.2,
+        "encodedKiB": 2905
+      }
+    }
+  ]
+}
