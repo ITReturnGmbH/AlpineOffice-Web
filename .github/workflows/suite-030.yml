@@ -46,27 +46,45 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$SUITE_URL" >/dev/null
-          python formats.py generate
-          node qa.mjs
-          python formats.py verify
-          node offline.mjs
-          node redaction.mjs
+          # Preserve the failing command and diagnostic in the check summary
+          # even when access to the full runner logs is restricted.
+          check_web() {
+            local result=0
+            "$@" 2>&1 | tee "$RUNNER_TEMP/web-check.log" || result=$?
+            if (( result != 0 )); then
+              python - "$RUNNER_TEMP/web-check.log" "$*" <<'PYTHON'
+          from pathlib import Path
+          import sys
+          lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          details = [line for line in lines if line and not line.startswith("PASS ")]
+          message = sys.argv[2] + "\n" + "\n".join(details[-24:])[-2500:]
+          print("::error title=Web integration::" + message.replace("%", "%25").replace("\n", "%0A"))
+          PYTHON
+              return "$result"
+            fi
+          }
+          set -o pipefail
+          check_web python formats.py generate
+          check_web node qa.mjs
+          check_web python formats.py verify
+          check_web node offline.mjs
+          check_web node redaction.mjs
           ulimit -c 0
-          node crash-recovery.mjs
-          node ../qa/writer-quota.mjs
-          node ../qa/writer-size-boundary.mjs
-          node ../qa/project-save.mjs
-          node ../qa/linked-project.mjs
-          python ../qa/writer-media.py --interrupt
-          python ../qa/writer-media.py --lab --interrupt
-          python ../qa/writer-media.py --rescue
-          node portable-backup.mjs
-          node local-data.mjs
-          node concurrent.mjs
-          node writer-keys.mjs
-          node accessibility.mjs
-          node html-export.mjs
-          node isolation.mjs
+          check_web node crash-recovery.mjs
+          check_web node ../qa/writer-quota.mjs
+          check_web node ../qa/writer-size-boundary.mjs
+          check_web node ../qa/project-save.mjs
+          check_web node ../qa/linked-project.mjs
+          check_web python ../qa/writer-media.py --interrupt
+          check_web python ../qa/writer-media.py --lab --interrupt
+          check_web python ../qa/writer-media.py --rescue
+          check_web node portable-backup.mjs
+          check_web node local-data.mjs
+          check_web node concurrent.mjs
+          check_web node writer-keys.mjs
+          check_web node accessibility.mjs
+          check_web node html-export.mjs
+          check_web node isolation.mjs
       - name: Test PDF signing, multiple revisions and independent verification
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
