@@ -69,10 +69,24 @@ try{
   const home=()=>page.goto(process.env.SUITE_URL||'http://127.0.0.1:4181/');
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
   const click=name=>button(name).click();
+  phase='Deferred modules – initial load';
   await home();
+  await button(/^AlpineWriter/).waitFor();
   const initial=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname));
   for(const asset of ['hyphenation-0164.js','alpinepdf-0212.js','slide-position.js','jszip.min-Brn995oq.js'])
    assert.ok(!initial.some(path=>path.endsWith('/'+asset)),asset);
+  // Leave via the app before navigating away from an editor. The PDF
+  // toolbar may appear before the viewer has finished initializing.
+  async function returnToStart(name){
+   phase='Deferred modules – exit '+name;
+   await click('Startseite');
+   await button(/^AlpineCalc/).waitFor();
+   assert.equal(await page.locator('.toolbar').count(),0);
+   phase='Deferred modules – reload after '+name;
+   await home();
+   await button(/^AlpineWriter/).waitFor();
+  }
+  phase='Deferred modules – Writer patterns';
   async function enablePatterns(){
    await click('Layout');await click(/Silbentrennung/);
    await click('Automatisch (Dokumentsprache)');
@@ -100,9 +114,10 @@ try{
   await page.keyboard.insertText(' – Grüße');
   assert.equal((await paper.innerText()).replace(/[\u00ad\n]/g,'').replaceAll('\u00a0',' '),word+'Österreich – Grüße');
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
-  await home();
+  await returnToStart('Writer');
   console.log('PASS typing before and during the first hyphenation request');
   {
+   phase='Deferred modules – PDF import';
    const name='PDF',file='alpinepdf-0212.js';
    const pattern='**/assets/'+file;
    let received;
@@ -122,10 +137,11 @@ try{
    assert.equal(await page.locator('.toolbar').count(),0);
    await click(new RegExp('^Alpine'+name));
    await page.locator('.toolbar').waitFor();
-   await home();
+   await returnToStart('PDF');
   }
   console.log('PASS deferred Writer and PDF assets, navigation during download and reopen');
   if(engine==='chromium'){
+   phase='Deferred modules – missing resources';
    await page.route('**/assets/hyphenation-0164.js',route=>route.abort(),{times:1});
    await click(/^AlpineWriter/);
    await enablePatterns();
