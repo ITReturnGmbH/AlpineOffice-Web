@@ -1,7 +1,7 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -62,12 +62,13 @@ const nativeEdit=document.createElement('button');
 nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
 nativeEdit.disabled=true;$('reset').before(nativeEdit);
 function objectSignature(p){return [...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');}
-function requireSameTablesAndNotes(before,after){
+function requireSameStructure(before,after){
+ if(before.starts!==after.starts)throw Error('Manueller Seitenumbruch verändert. Arbeitskopie bleibt unverändert.');
  if(before.notes!==after.notes)throw Error('Fuß- oder Endnotentext verändert. Arbeitskopie bleibt unverändert.');
  if(before.tables!==after.tables)throw Error('Tabellenstruktur verändert. Arbeitskopie bleibt unverändert.');
 }
 function sameStructure(before,after){
- requireSameTablesAndNotes(before,after);
+ requireSameStructure(before,after);
  return objectSignature(before)===objectSignature(after);
 }
 function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
@@ -659,7 +660,9 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    status('Auswahl aufgehoben.');return;
   }
   const atBreak=text[snapshot.offset+(direction<0?-1:0)]==='\n';
-  const breaks=atBreak||snapshot.selection?.value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,lines):undefined;
+  // Explicit page starts are safe to visit, never to merge or select.
+  const breaks=atBreak||snapshot.selection?.value.includes('\n')?
+   bodyBreaks(pkg.body,pkg.paragraphs,lines,{navigationOnly:!erase&&!extend}):undefined;
   let target=editing?{offset:snapshot.offset}:(paragraph?paragraphTarget:word?wordTarget:adjacentText)(text,snapshot.offset,direction,breaks);
   if(!target)throw Error(paragraph?'Absatzsprung nicht möglich. Bitte die Position anklicken.':word?'Wortsprung an dieser Stelle nicht möglich. Bitte die Position anklicken.':'Absatzgrenze erreicht. Bitte die nächste Position anklicken.');
   if(extend&&target.offset===anchor.offset){
@@ -1062,7 +1065,7 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
  const imageTag=state.format==='docx'?'drawing':'image';
  await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),{objects:(p,q)=>{
   const old=objectSignature(p).split(',').filter(Boolean),next=objectSignature(q).split(',').filter(Boolean);
-  old.push(imageTag);requireSameTablesAndNotes(p,q);
+  old.push(imageTag);requireSameStructure(p,q);
   return old.sort().join(',')===next.sort().join(',');
  }});
  status('Natives Bild eingefügt und Dateistruktur verifiziert.');
@@ -1492,13 +1495,14 @@ async function readPackage(data,format){
  if(!body)throw Error('Kein Dokumenttextkörper.');
  const paragraphs=[...body.getElementsByTagNameNS(format==='docx'?WORD:ODF,'*')].filter(n=>format==='docx'?n.localName==='p':['p','h'].includes(n.localName));
  const notes=format==='docx'?await noteSignature(zip,body):'';
- return {zip,name,xml,body,paragraphs,notes,tables:tableStructure(body)};
+ return {zip,name,xml,body,paragraphs,notes,starts:manualStarts(body,paragraphs),tables:tableStructure(body)};
 }
 function flatten(node,format){
  if(node.nodeType===3)return format==='odt'||(node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='t')?node.nodeValue:'';
  if(node.namespaceURI===WORD){
   // w:tabs/w:tab sets a paragraph stop. Only w:r/w:tab consumes a cursor position.
   if(node.localName==='tab')return node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='r'?'\t':'';
+  if(terminalPageBreak(node))return '';
   if(['br','cr'].includes(node.localName))return '\n';
  }
  if(node.namespaceURI===ODF){if(node.localName==='s')return ' '.repeat(Math.min(10000,Number(node.getAttributeNS(ODF,'c'))||1));if(node.localName==='tab')return '\t';if(node.localName==='line-break')return '\n';}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -404,6 +404,61 @@ test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=
  for(const child of [node('pPr',node('numPr')),node('r',node('br')),node('r',node('rPr',node('b'))),node('fldSimple')]){
   b.children=[child];
   assert.equal(allowed().size,0);
+ }
+});
+
+test('only terminal DOCX page breaks directly between body paragraphs match pageBreakBefore',()=>{
+ const namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ function node(localName,...children){
+  const n={localName,namespaceURI,children,lastElementChild:children.at(-1),getAttributeNS:()=>null};
+  children.forEach((child,i)=>{child.parentElement=n;child.nextElementSibling=children[i+1];});
+  return n;
+ }
+ const before=node('pageBreakBefore'),lead=node('p'),start=node('p',node('pPr',before));
+ const original=manualStarts(node('body',lead,start),[lead,start]);
+ assert.equal(original,'1');
+ const br=node('br'),run=node('r',br),p=node('p',run),next=node('p');
+ br.getAttributeNS=(_,key)=>key==='type'?'page':null;
+ const body=node('body',p,next);
+ assert.ok(terminalPageBreak(br));
+ assert.equal(manualStarts(body,[p,next]),original);
+ assert.equal(bodyBreaks(body,[p,next],['Wien','Graz']).size,0);
+ assert.deepEqual([...bodyBreaks(body,[p,next],['Wien','Graz'],{navigationOnly:true})],[4]);
+ for(const n of [br,run,p]){
+  const old=n.nextElementSibling;
+  n.nextElementSibling=node('t');
+  assert.equal(terminalPageBreak(br),false);
+  assert.notEqual(manualStarts(body,[p,next]),original);
+  n.nextElementSibling=old;
+ }
+ br.getAttributeNS=()=>null;
+ assert.equal(terminalPageBreak(br),false);
+ assert.equal(manualStarts(body,[p,next]),'');
+});
+
+test('manual page starts allow navigation without allowing selection edits or joins',()=>{
+ const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const text='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+ const style='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+ const lines=['Wien','Graz'];
+ const page={namespaceURI:style,localName:'paragraph-properties',children:[],attributes:[{}],
+  getAttributeNS:(_,key)=>key==='break-before'?'page':null};
+ const automatic={attributes:[{},{},{}],children:[page],getAttributeNS:(_,key)=>
+  ({family:'paragraph',name:'NewPage','parent-style-name':'Standard'})[key]};
+ const body={ownerDocument:{getElementsByTagNameNS:()=>[automatic]}};
+ for(const namespaceURI of [word,text]){
+  const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children,getAttributeNS:()=>null});
+  const a=node('p'),b=node('p');
+  a.nextElementSibling=b;
+  if(namespaceURI===word)b.children=[node('pPr',node('pageBreakBefore'))];
+  else b.getAttributeNS=()=> 'NewPage';
+  const paragraphs=[a,b],navigate=()=>bodyBreaks(body,paragraphs,lines,{navigationOnly:true});
+  assert.deepEqual([...navigate()],[4]);
+  assert.equal(bodyBreaks(body,paragraphs,lines).size,0);
+  assert.equal(replacementPlan({body,paragraphs},lines,4,'\n',''),null);
+  if(namespaceURI===word)b.children[0].children.push(node('numPr'));
+  else page.attributes.push({});
+  assert.equal(navigate().size,0);
  }
 });
 

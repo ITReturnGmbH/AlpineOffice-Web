@@ -214,15 +214,56 @@ export function stepPosition(cursor,page,count,direction){
  return here??there;
 }
 
+const styleNS='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+const foNS='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
+const wordNode=(node,name)=>node?.namespaceURI===wordNS&&node.localName===name;
+function pageBefore(node){
+ return wordNode(node,'pageBreakBefore')&&!node.children.length&&
+  [null,'1','true','on'].includes(node.getAttributeNS(wordNS,'val'));
+}
+
+// LibreOffice serializes pageBreakBefore as a terminal page break in
+// the previous paragraph. Only normalize that exact body boundary.
+export function terminalPageBreak(node){
+ if(!wordNode(node,'br')||node.getAttributeNS(wordNS,'type')!=='page'||node.nextElementSibling)return false;
+ const run=node.parentElement,p=run?.parentElement;
+ return wordNode(run,'r')&&!run.nextElementSibling&&wordNode(p,'p')&&
+  wordNode(p.parentElement,'body')&&wordNode(p.nextElementSibling,'p');
+}
+
+export function manualStarts(body,paragraphs){
+ const starts=[];
+ if(wordNode(body,'body')){
+  for(const [index,p] of paragraphs.entries()){
+   if(p.parentElement!==body)continue;
+   for(const node of p.children){
+    if(wordNode(node,'pPr')&&Array.from(node.children).some(pageBefore))starts.push(index);
+    if(wordNode(node,'r')&&terminalPageBreak(node.lastElementChild))starts.push(index+1);
+   }
+  }
+ }else{
+  const styles=new Set();
+  for(const node of body.ownerDocument.getElementsByTagNameNS(styleNS,'style')){
+   if(node.getAttributeNS(styleNS,'family')!=='paragraph')continue;
+   const name=node.getAttributeNS(styleNS,'name');
+   if(name&&Array.from(node.children).some(prop=>prop.namespaceURI===styleNS&&
+      prop.localName==='paragraph-properties'&&prop.getAttributeNS(foNS,'break-before')==='page'))styles.add(name);
+  }
+  for(const [index,p] of paragraphs.entries())
+   if(p.parentElement===body&&styles.has(p.getAttributeNS(textNS,'style-name')))starts.push(index);
+ }
+ return starts.join(',');
+}
+
 // A flattened LF can also be a line break or cell separator. Only accept
 // boundaries between adjacent simple body paragraphs. Do not join lists,
 // fields, nonstandard paragraph styles, tables or manual page breaks.
-function simpleParagraphs(body,paragraphs,lines){
+function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
  if(!body||lines.length!==paragraphs.length)return [];
  // Writer can wrap Standard in an automatic style containing only
  // a revision identifier after a save. Reject actual style overrides.
  const standard=new Set([null,'Standard']);
- const style='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+ const style=styleNS;
  if(paragraphs[0]?.namespaceURI===textNS){
   const seen=new Set();
   for(const node of body.ownerDocument.getElementsByTagNameNS(style,'style')){
@@ -231,8 +272,13 @@ function simpleParagraphs(body,paragraphs,lines){
    if(!name||name==='Standard'||seen.has(name)){standard.delete(name);continue;}
    seen.add(name);
    if(node.getAttributeNS(style,'parent-style-name')==='Standard'&&node.attributes.length===3&&
-      Array.from(node.children).every(prop=>prop.namespaceURI===style&&prop.localName==='text-properties'&&
-       !prop.children.length&&Array.from(prop.attributes).every(a=>a.namespaceURI==='http://openoffice.org/2009/office'&&a.localName==='paragraph-rsid')))
+      Array.from(node.children).every(prop=>{
+       if(prop.namespaceURI!==style||prop.children.length)return false;
+       if(navigationOnly&&prop.localName==='paragraph-properties')
+        return prop.attributes.length===1&&prop.getAttributeNS(foNS,'break-before')==='page';
+       return prop.localName==='text-properties'&&Array.from(prop.attributes).every(a=>
+        a.namespaceURI==='http://openoffice.org/2009/office'&&a.localName==='paragraph-rsid');
+      }))
     standard.add(name);
   }
  }
@@ -248,8 +294,9 @@ function simpleParagraphs(body,paragraphs,lines){
    for(const prop of node.children){
     if(prop.namespaceURI!==wordNS)return false;
     if(prop.localName==='rPr'&&!prop.children.length)continue;
-    if(node.localName==='r'&&prop.localName==='t')continue;
+    if(node.localName==='r'&&(prop.localName==='t'||navigationOnly&&terminalPageBreak(prop)))continue;
     if(node.localName==='pPr'&&(
+       navigationOnly&&pageBefore(prop)||
        prop.localName==='pStyle'&&prop.getAttributeNS(wordNS,'val')==='Normal'||
        prop.localName==='bidi'&&['0','false'].includes(prop.getAttributeNS(wordNS,'val'))||
        prop.localName==='jc'&&prop.getAttributeNS(wordNS,'val')==='left'))continue;
@@ -261,8 +308,8 @@ function simpleParagraphs(body,paragraphs,lines){
  return paragraphs.map((p,index)=>!/[\r\n\t]/.test(lines[index])&&simple(p));
 }
 
-export function bodyBreaks(body,paragraphs,lines){
- const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines);
+export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false}={}){
+ const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines,navigationOnly);
  if(!allowed.length)return breaks;
  let at=0,previous=false;
  for(const [index,p] of paragraphs.entries()){

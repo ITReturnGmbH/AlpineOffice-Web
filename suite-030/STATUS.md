@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – manuelle Seitenanfänge
+
+Die native Eingabe erkennt beim DOCX-Speichern einen Seitenumbruch am Ende des vorigen Absatzes als gleichwertig zu `pageBreakBefore` am folgenden Absatz. Das gilt nur direkt zwischen Absätzen im Dokumentkörper. Die ODT-Probe verwendet einen automatischen Absatzstil mit `fo:break-before="page"`. Pfeiltasten und Strg+↓ wechseln über diese Grenze, während Rücktaste, Entf und die Auswahl über den Umbruch gesperrt bleiben. Geprüft werden beide Dateistrukturen nach einer Texteingabe auf Seite zwei und die Originalbytes nach Rücknahme. Änderungen der Absatznummer eines erkannten manuellen Seitenanfangs blockieren die native Übernahme vorsorglich. Umbrüche innerhalb eines Absatzes, geerbte Formatierungen und komplexe Layouts bleiben offen.
+
 ### Writer – erster Textblock über drei Seiten
 
 Bei zwölf Absätzen mit sehr breiten Zeichen schloss das Labor das Eingabefeld auf Seite eins, obwohl die Eingabe auf Seite drei endete. Die Cursorprüfung wertet jetzt bis zu zwölf Folgeseiten aus. Bei einem Seitenwechsel muss die Textposition auf einer separaten Kopie mit dem erwarteten Einfügeende übereinstimmen. Auch im leeren Dokument gilt diese Prüfung. Nach Rückgängig bis zum leeren Dokument wird der erste Klick wiederhergestellt, ohne dessen Koordinaten als bestätigten Textversatz zu behandeln. Die Browserprobe vergleicht alle Absätze einschließlich vorgemerktem Folgetext, die ursprünglichen Bytes, den Fokus und die Zielseite nach Wiederholen in DOCX und ODT.
@@ -18,7 +22,7 @@ Der Import hat CDATA-Abschnitte übergangen. Im reproduzierten Fall war die Zell
 
 ### Writer – Weiterschreiben nach einem automatischen Umbruch
 
-Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Manuelle Umbrüche und komplexer Satz bleiben offen.
+Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Komplexer Satz bleibt offen.
 
 ### Writer – erzeugte Dateien und Register
 

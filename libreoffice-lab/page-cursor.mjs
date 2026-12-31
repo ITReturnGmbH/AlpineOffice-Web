@@ -1,6 +1,6 @@
-// Test automatic page breaks in empty and populated Writer documents.
+// Test manual and automatic page breaks in empty and populated Writer documents.
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 import Zip from 'jszip';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
@@ -60,6 +60,7 @@ try{
      Array.from(p.getElementsByTagNameNS('*','t'),t=>t.textContent).join(''):p.textContent);
    },{xml:await copy.file(path).async('string'),word});
    assert.deepEqual(paragraphs,expected);
+   return edited;
   }
   async function load(name,buffer){
    await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
@@ -115,7 +116,7 @@ try{
 
   const source=await makeDocument(lines);
   await load('Seiten.'+ext,source);
-  const {x,y,count}=await canvas.evaluate(c=>{
+  const lastLine=()=>canvas.evaluate(c=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
    const rows=[];
    for(let y=0;y<h;y++){
@@ -129,6 +130,7 @@ try{
    const row=rows.at(-1);
    return {x:(row.left-2)*r.width/w,y:(row.top+row.bottom)*r.height/(2*h),count:rows.length};
   });
+  const {x,y,count}=await lastLine();
   assert.ok(count>10&&count<lines.length);
   console.log(ext,count,'lines on first page');
   await canvas.click({position:{x,y}});
@@ -234,6 +236,42 @@ try{
   await step('Control+z',/^Dokumentstand/,1);
   assert.ok(original.equals(await save()));
   await field.press('Escape');
+  // The second paragraph starts on a new page by explicit formatting.
+  const body=word?
+   '<w:p><w:r><w:t>Wien</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Graz</w:t></w:r></w:p>':
+   '<text:p>Wien</text:p><text:p text:style-name="NewPage">Graz</text:p>';
+  const head=xml.slice(0,first).replace('</office:automatic-styles>',
+   '<style:style style:name="NewPage" style:family="paragraph" style:parent-style-name="Standard">'+
+   '<style:paragraph-properties fo:break-before="page"/></style:style></office:automatic-styles>');
+  zip.file(path,head+body+xml.slice(last));
+  const manual=await zip.generateAsync({type:'nodebuffer'});
+  await load('Manuell.'+ext,manual);
+  assert.equal(await page.locator('#pages').innerText(),'1 / 2');
+  const start=await lastLine();
+  assert.equal(start.count,1);
+  await canvas.click({position:{x:start.x,y:start.y}});
+  await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
+  await step('Delete',/^Fehler: Absatzgrenze/,1);
+  await step('ArrowRight',/^Einfügemarke auf Seite /,2);
+  await visibleMarker();
+  await step('Backspace',/^Fehler: Absatzgrenze/,2);
+  await step('ArrowLeft',/^Einfügemarke auf Seite /,1);
+  assert.ok(manual.equals(await save()));
+  await step('Control+ArrowDown',/^Einfügemarke auf Seite /,2);
+  await field.fill(' geprüft');
+  await step('Control+Enter',/^Native/,2);
+  await writeFile('qa-output/manual-page.'+ext,await checkText(['Wien','Graz geprüft']));
+  assert.equal(await page.locator('#pages').innerText(),'2 / 2');
+  // DOCX now uses a terminal w:br instead of w:pageBreakBefore.
+  await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/,2);
+  await step('Shift+ArrowLeft',/^Fehler: Absatzgrenze/,2);
+  await step('ArrowLeft',/^Einfügemarke auf Seite /,1);
+  await step('Delete',/^Fehler: Absatzgrenze/,1);
+  await step('ArrowRight',/^Einfügemarke auf Seite /,2);
+  await step('Control+z',/^Dokumentstand/,2);
+  assert.ok(manual.equals(await save()));
+  await field.press('Escape');
+  console.log('PASS manual page break navigation, protected boundary and exact undo',ext);
   console.log('PASS page navigation, copy, delete, replace, redo, exact insertion and undo',ext);
  }
  assert.deepEqual(errors,[]);
