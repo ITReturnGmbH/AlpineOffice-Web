@@ -250,11 +250,10 @@ export function toggledFlags(before,start,length,kind){
 
 // A drag must resolve to one interval even if the same string overlaps
 // itself. Do not recover text offsets from glyph widths or mouse pixels.
-export function dragRange(text,page,hit){
+export function dragRange(text,page,hit,verifiedAnchor){
  const value=hit?.text;
  if(typeof value!=='string'||!value||value.length>selectionLimit)return null;
- const start=text.indexOf(value);
- if(start<0||start!==text.lastIndexOf(value))return null;
+
  const anchor=cursorPosition(hit.anchor,page),focus=cursorPosition(hit.cursor,page);
  const boxes=selectionBoxes(hit.cursor);
  if(!anchor||!focus||!boxes.length||hit.anchor.pageBox!==hit.cursor.pageBox)return null;
@@ -262,6 +261,13 @@ export function dragRange(text,page,hit){
  const sameLine=Math.abs(y-v)<Math.min(anchor.height,focus.height)/2;
  const direction=Math.sign(sameLine?u-x:v-y);
  if(!direction)return null;
+ let start=text.indexOf(value);
+ if(start<0)return null;
+ if(verifiedAnchor!==undefined){
+  if(!Number.isInteger(verifiedAnchor))return null;
+  start=direction>0?verifiedAnchor:verifiedAnchor-value.length;
+  if(start<0||!text.startsWith(value,start))return null;
+ }else if(start!==text.lastIndexOf(value))return null;
  const end=start+value.length;
  const range=selectionRange(text,direction>0?start:end,direction>0?end:start);
  if(!range)return null;

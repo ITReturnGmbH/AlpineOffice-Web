@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -320,6 +320,15 @@ $('canvas').addEventListener('pointerdown',event=>{
  event.currentTarget.setPointerCapture(event.pointerId);
 });
 $('canvas').addEventListener('lostpointercapture',()=>{mouseDown=null;});
+// A marker in the disposable editor disambiguates repeated text. Never
+// put the resulting bytes into document state, history, autosave or exports.
+async function locateDrag(pkg,text,hit,temporary,marker){
+ const after=await readPackage(temporary,state.format);
+ if(after.paragraphs.length!==pkg.paragraphs.length||!sameStructure(pkg,after))return null;
+ const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+ const end=insertionEnd(text,changed,marker);
+ return end===null?null:dragRange(text,state.page,hit,end-marker.length);
+}
 $('canvas').addEventListener('pointerup',event=>{
  const from=mouseDown;
  if(!from||event.pointerId!==from.id)return;
@@ -337,12 +346,24 @@ $('canvas').addEventListener('pointerup',event=>{
   status('Textauswahl wird geprüft …');
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
   const text=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
-  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+  let editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let verified;
   try{
    const send=(name,params)=>state.engine._sendEditorOperation(editor.sessionId,name,params);
    const hit=await send('alpineDrag',[state.page,...args]);
-   const selected=hit?.success&&dragRange(text,state.page,hit.data);
+   let selected=hit?.success&&dragRange(text,state.page,hit.data);
+   const value=hit?.success&&hit.data?.text;
+   if(!selected&&typeof value==='string'&&value.length<=selectionLimit&&!/[\t\r\n]/.test(value)&&
+      text.indexOf(value)!==text.lastIndexOf(value)){
+    const anchor=cursorPosition(hit.data.anchor,state.page);
+    const marker=crypto.randomUUID();
+    if(anchor&&!text.includes(marker)){
+     const probe=await send('alpineCaretInsert',[...anchor.point,marker,true]);
+     const temporary=await editor.close();editor=null;
+     if(probe?.success&&temporary?.length)selected=await locateDrag(pkg,text,hit.data,temporary,marker);
+     if(selected)editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+    }
+   }
    if(!selected)throw Error('Bitte eindeutigen Text in einem Absatz markieren (bis 500 Zeichen).');
    const {anchor,range,focus,boxes}=selected;
    const check=await send('alpineCaretStep',[...anchor.point,range.direction,range.value,false,range.steps]);
@@ -351,7 +372,7 @@ $('canvas').addEventListener('pointerup',event=>{
       JSON.stringify(selectionBoxes(check.data.cursor))!==JSON.stringify(boxes))
     throw Error('Auswahl nicht eindeutig. Bitte erneut markieren.');
    verified={...focus,offset:range.offset,selection:{anchor,value:range.value,boxes}};
-  }finally{await editor.close();}
+  }finally{await editor?.close();}
   beginCaret(verified);status('Textauswahl geprüft.');
  }).then(ok=>{if(ok&&pendingCaret)$('caret-text').focus({preventScroll:true});});
 });
@@ -932,7 +953,7 @@ navigation.className='page-jump';
 navigation.innerHTML='<label for="jump-page">Seite</label><input id="jump-page" type="number" inputmode="numeric" min="1" step="1" required><button type="submit">Gehe zu</button>';
 viewTools.prepend(navigation);
 document.querySelector('.pagebar').after(viewTools);
-const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Mit der Maus über eindeutigen Text in einem Absatz ziehen. Nach der Prüfung lässt sich die Auswahl bearbeiten. Doppelklick ändert ein einzelnes Wort.';directHint.hidden=true;viewTools.after(directHint);
+const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Mit der Maus über Text in einem Absatz ziehen. Nach der Prüfung lässt sich die Auswahl bearbeiten. Doppelklick ändert ein einzelnes Wort.';directHint.hidden=true;viewTools.after(directHint);
 $('zoom').onchange=()=>{
  if(keepDraft()){$('zoom').value=String(zoom);return;}
  closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};

@@ -340,3 +340,15 @@ test('mouse selection rejects ambiguous offsets, split graphemes and invalid geo
   assert.equal(dragRange('A',0,{text:'A',anchor,cursor:{...cursor,...change}}),null);
  }
 });
+
+test('verified native boundaries locate repeated and overlapping selections',()=>{
+ const box=x=>({box:x+', 50, 0, 20',pageBox:'0, 0, 1000, 1000',selection:'20, 50, 50, 20'});
+ const hit={text:'Wien',anchor:box(20),cursor:box(70)};
+ const text='Graz\nWien Wien';
+ assert.equal(dragRange(text,0,hit,5).range.offset,9);
+ assert.equal(dragRange(text,0,hit,10).range.offset,14);
+ assert.equal(dragRange(text,0,{...hit,anchor:box(70),cursor:box(20)},14).range.offset,10);
+ assert.equal(dragRange('aaaa',0,{...hit,text:'aa'},1).range.start,1);
+ for(const offset of [null,NaN,0,3,-2,4.5,6,9,11,14,100])assert.equal(dragRange(text,0,hit,offset),null);
+ assert.equal(dragRange('A\u0308A\u0308',0,{...hit,text:'A'},2),null);
+});

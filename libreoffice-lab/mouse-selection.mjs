@@ -143,6 +143,29 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   await field.press('Control+y');await ready();
   assert.deepEqual(await save(),edited);
   console.log('PASS mouse selection both ways, draft protection, replacement, exact undo and redo',ext);
+  await field.press('Escape');
+  await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+  // Locate the two identical words from opposite ends of the same line.
+  await drag(line.x,line.end);
+  await field.fill('Wien Wien');await field.press('Control+Enter');await ready();
+  const repeated=await save();
+  assert.equal(exportedText(repeated),'Wien Wien');
+  for(const second of [false,true]){
+   await field.press('Escape');
+   await page.evaluate(()=>window.scrollTo(0,0));
+   line=await bounds();
+   const middle=(line.x+line.end)/2;
+   await drag(second?line.end:line.x,middle+(second?2:-2));
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Wien“');
+   assert.ok((await save()).equals(repeated));
+   await field.fill('Linz');await field.press('Control+Enter');await ready();
+   assert.match(await status.innerText(),/^Auswahl ersetzt/);
+   assert.equal(exportedText(await save()),second?'Wien Linz':'Linz Wien');
+   await field.press('Control+z');await ready();
+   assert.ok((await save()).equals(repeated));
+  }
+  console.log('PASS repeated words, both drag directions, replacement and exact undo',ext);
  }
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await ready();
@@ -173,16 +196,23 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     end:r.x+(right+3)*r.width/w,y:r.y+(top+bottom)/2*r.height/h}));
   });
   assert.equal(lines.length,2);
+  // Force a marker collision. A failed position proof must leave no selection.
+  if(!crossParagraph)await page.evaluate(()=>Object.defineProperty(crypto,'randomUUID',{
+   configurable:true,value:()=>{window.markerRequested=true;return 'Wien';}
+  }));
   const end=crossParagraph?{x:lines[1].end,y:lines[1].y}:{x:(lines[0].x+lines[0].end)/2-2,y:lines[0].y};
   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,lines[0]),'canvas');
   await page.mouse.move(lines[0].x,lines[0].y);await page.mouse.down();
   await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();await ready();
   assert.match(await status.innerText(),/^Fehler: Bitte eindeutigen Text/);
+  if(!crossParagraph)assert.equal(await page.evaluate(()=>{
+   delete crypto.randomUUID;return window.markerRequested;
+  }),true);
   assert.equal(await field.isVisible(),false);
   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="odt"]').click()]);
   assert.deepEqual(await readFile(await file.path()),original);
   await ready();
  }
- console.log('PASS ambiguous text and paragraph crossing leave ODT unchanged');
+ console.log('PASS marker collision and paragraph crossing leave ODT unchanged');
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}

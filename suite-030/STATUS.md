@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Wiederholte Wörter im Writer-Labor
+
+Beim Ziehen mit der Maus kann Writer jetzt auch gleichlautende Wörter unterscheiden. Die Engine ermittelt die Position auf einer verworfenen Kopie und prüft die Auswahl auf dem unveränderten Dokument erneut. Der Chromium-Test ersetzt in „Wien Wien“ getrennt das erste und das zweite Wort durch „Linz“, liest die XML-Datei aus ODT und DOCX und vergleicht nach der Rücknahme alle Bytes. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten innerhalb eines Absatzes auf einer Seite.
+
 ### Startseite und nachgeladenes Werkzeug
 
 Writer lädt die Trennmuster erst bei aktiver automatischer Silbentrennung. AlpinePDF lädt seine Werkzeuge beim ersten Öffnen. Die ZIP-Bibliothek und die Objektpositionierung in PPTX werden erst bei Bedarf importiert. Das Offline-Paket enthält diese Dateien weiter. Der lokale Chromium-Vergleich ohne Service Worker erfasste vor der Änderung 2.973.994 Byte und danach 1.667.562 Byte an Startressourcen ohne das HTML-Hauptdokument. Die erste Modulaktivierung kann dadurch länger dauern.
