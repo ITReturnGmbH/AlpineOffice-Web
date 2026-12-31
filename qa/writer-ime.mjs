@@ -181,5 +181,34 @@ with ZipFile(sys.argv[1]) as archive:
  await checkExports('雪 in Tirol');
  assert.deepEqual(lastOdt,beforeRestart);
  console.log('PASS explicit retry after worker restart and byte-exact ODT undo');
+ // Undo returned to the original selection anchor at the paragraph end.
+ // Interrupt the queued step only after the first native movement finished.
+ await p.evaluate(()=>{
+  const worker=window.writerWorker,send=worker.postMessage.bind(worker);
+  const marker=document.querySelector('#caret-marker'),start=marker.style.left;
+  worker.postMessage=(...args)=>{
+   worker.postMessage=(...next)=>{
+    if(marker.style.left===start)return send(...next);
+    worker.postMessage=send;
+    window.secondStepInterrupted=true;
+    queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
+   };
+   window.releaseFirstStep=()=>send(...args);
+  };
+ });
+ await field.press('ArrowLeft');
+ await p.waitForFunction(()=>!!window.releaseFirstStep);
+ await field.press('ArrowLeft');
+ await compose('ゆき');await commit('雪');
+ await field.press('Control+Enter');
+ await p.evaluate(()=>window.releaseFirstStep());
+ await rescue.waitFor({state:'visible',timeout:45000});
+ assert.ok(await p.evaluate(()=>window.secondStepInterrupted));
+ assert.equal(await field.inputValue(),'雪');
+ const [backup]=await Promise.all([p.waitForEvent('download'),rescue.click()]);
+ const recovered=await JSZip.loadAsync(await readFile(await backup.path()),{checkCRC32:true});
+ assert.deepEqual(await recovered.file('Arbeitskopie.odt').async('nodebuffer'),beforeRestart);
+ assert.equal(await recovered.file('Entwurf.txt').async('string'),'雪');
+ console.log('PASS worker interruption during queued movement retains IME draft and original bytes');
  assert.deepEqual(errors,[]);
 }finally{await b.close();}
