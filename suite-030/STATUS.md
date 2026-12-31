@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Start bei langsamer Dateiübertragung
+
+Die erste Initialisierung konnte nach 45 Sekunden trotz laufender Übertragung abbrechen. Die Frist für Stillstand beginnt jetzt bei nachweislich steigender Bytezahl des aktiven Startauftrags erneut. Eine zusätzliche Obergrenze von 140 Sekunden beendet auch eine fortwährend langsame Initialisierung. Die [Zeitprüfungen](../libreoffice-lab/safety.test.mjs) simulieren Fortschritt, veraltete Meldungen, die absolute Obergrenze, eine Bearbeitung und manuellen Abbruch. Das Zeitlimit für Bearbeitungen bleibt bei 40 Sekunden.
+
+Die [Kaltstartprobe](../libreoffice-lab/cold-start.mjs) vergleicht den vom Worker gemeldeten Empfang von `soffice.data` mit der Dateigröße. Sie protokolliert auch abgebrochene Browseranfragen. Chromium meldete lokal bei gedrosseltem Transfer `ERR_ABORTED` trotz vollständiger 99.735.918 Bytes im Worker. Für einen erfolgreichen Kaltstart müssen die Datenmenge stimmen und die Testseite ohne automatischen Neustart gerendert werden. Der frühere Einzelbefund bei der Notenprobe lässt sich ohne damalige Bytezählung nicht abschließend zuordnen.
+
 ### Writer – nativer DOCX-Titel mit Fuß- und Endnoten
 
 Beim Ersetzen des Titels wählte die Engine in der Probe Zeichen aus der zweiten Fußnote aus. Der Textvergleich verhinderte das Speichern. Der native Editor springt für die Suche und die Formatierung zweimal zum Dokumentanfang und prüft die Auswahl weiterhin exakt.

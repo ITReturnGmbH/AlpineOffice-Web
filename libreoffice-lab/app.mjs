@@ -1289,7 +1289,8 @@ function offerCancel(cancel){
   cancelEngine.onclick=null;
  };
 }
-async function start(retry=true){
+async function start(retry=true,budget=retry?140000:95000){
+ const began=performance.now();
  if(!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('Dieser Server benötigt COOP/COEP-Header. Der bestehende GitHub-Pages-Stand bleibt unverändert.');
  $('progress').hidden=false;$('progress').removeAttribute('value');
  let workerFailure;
@@ -1303,7 +1304,7 @@ async function start(retry=true){
     status('Fehler: '+error.message+(state.bytes?' Die letzte Arbeitskopie kann weiterhin gespeichert werden.':''));
    }
   }
- },40000,retry?45000:95000,offerCancel);
+ },40000,retry?45000:budget,offerCancel,budget);
  try{
   await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');
   // A crash/reload does not erase the IndexedDB recovery slot. Let the user
@@ -1318,9 +1319,10 @@ async function start(retry=true){
  }catch(e){
   stop(e);
   // Only retry startup. Never replay a document mutation.
-  if(!retry||workerFailure.name!=='TimeoutError')throw workerFailure;
+  const remaining=budget-(performance.now()-began);
+  if(!retry||workerFailure.name!=='TimeoutError'||remaining<45000)throw workerFailure;
   console.warn('LibreOffice-Start blockiert, ein neuer Worker wird gestartet.');
-  return await start(false);
+  return await start(false,Math.min(95000,remaining));
  }finally{$('progress').hidden=true;}
 }
 async function inspect(data,format,page=0){

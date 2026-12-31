@@ -1,6 +1,6 @@
 // The pinned 2.7.2 bridge has no response deadline after the worker loads.
 // destroy() itself waits for a reply, so a stalled worker needs termination.
-export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWaiting){
+export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWaiting,startLimitMs=startMs){
  const send=engine.sendMessage.bind(engine);
  // The converter removes a request before interpreting the response type.
  // An unrecognized response can therefore leave its promise unsettled and
@@ -31,7 +31,23 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWai
  engine.sendMessage=async(type,...args)=>{
   if(failure)throw failure;
   observe(engine.worker);
-  const timer=setTimeout(()=>stop(new DOMException('Zeitlimit für LibreOffice ('+type+'). Bitte erneut starten.','TimeoutError')),type==='init'?startMs:operationMs);
+  const expire=()=>stop(new DOMException('Zeitlimit für LibreOffice ('+type+'). Bitte erneut starten.','TimeoutError'));
+  const worker=engine.worker;
+  let timer=setTimeout(expire,type==='init'?startMs:operationMs);
+  // Only measured download progress for this init can renew the idle timer.
+  // Never extend a document operation or the absolute startup deadline.
+  let limit,requestId;
+  const downloaded=new Map();
+  function progress({data}){
+   if(data?.type!=='progress'||data.id!==requestId||!engine.pendingRequests.has(requestId))return;
+   const {phase,bytesLoaded,bytesTotal}=data.progress??{};
+   if(!['download-data','download-wasm'].includes(phase)||
+      !Number.isSafeInteger(bytesTotal)||!Number.isSafeInteger(bytesLoaded)||
+      bytesLoaded>bytesTotal||bytesLoaded<=(downloaded.get(phase)??0))return;
+   downloaded.set(phase,bytesLoaded);
+   clearTimeout(timer);
+   timer=setTimeout(expire,startMs);
+  }
   let interrupt;
   const stopped=new Promise((_,reject)=>{interrupt=reject;});
   waiting.add(interrupt);
@@ -43,12 +59,20 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWai
     };
     finishWait={cancel,hide:onWaiting(cancel)};
    }
-   const result=await Promise.race([send(type,...args),stopped]);
+   const sent=send(type,...args);
+   if(type==='init'&&startLimitMs>startMs&&worker){
+    requestId=engine.messageId;
+    limit=setTimeout(expire,startLimitMs);
+    worker.addEventListener('message',progress);
+   }
+   const result=await Promise.race([sent,stopped]);
    if(failure)throw failure;
    return result;
   }
   finally{
    clearTimeout(timer);
+   clearTimeout(limit);
+   if(limit!==undefined)worker.removeEventListener('message',progress);
    waiting.delete(interrupt);
    if(!waiting.size&&finishWait){
     const {hide}=finishWait;

@@ -1,6 +1,6 @@
 // Independent fresh profiles, standard browser settings and synthetic files only.
 import {chromium} from 'playwright-core';
-import {appendFile,writeFile} from 'node:fs/promises';
+import {appendFile,writeFile,stat} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
 import assert from 'node:assert/strict';
 
@@ -14,6 +14,20 @@ for(let i=1;i<=repetitions;i++){
  try{
   run.browser=browser.version();
   const page=await browser.newPage({locale:'de-AT'});
+  await page.addInitScript(()=>{
+   window.downloaded=0;
+   window.Worker=class extends Worker{
+    constructor(...args){
+     super(...args);
+     if(!String(args[0]).endsWith('/browser.worker.js'))return;
+     this.addEventListener('message',({data})=>{
+      const progress=data?.progress;
+      if(data?.type==='progress'&&progress?.phase==='download-data'&&progress.bytesLoaded>window.downloaded)
+       window.downloaded=progress.bytesLoaded;
+     });
+    }
+   };
+  });
   await page.goto('http://127.0.0.1:4173/');
   assert.ok(await page.evaluate(()=>crossOriginIsolated));
   const start=performance.now();
@@ -33,6 +47,13 @@ for(let i=1;i<=repetitions;i++){
    if(line.includes('[LOK C++] lok_documentLoad('))mark('native-load');
    if(line.includes('[LOK C++] lok_documentLoad done'))mark('native-loaded');
   });
+  page.on('requestfailed',request=>{
+   const file=new URL(request.url()).pathname.split('/').pop();
+   // Chromium can report an aborted request even after the worker has
+   // received every byte. Retain the event and check actual delivery below.
+   if(file==='soffice.data'&&request.failure()?.errorText==='net::ERR_ABORTED')mark('aborted-soffice.data');
+   else if(['soffice.data','soffice.wasm'].includes(file))mark('failed-'+file);
+  });
   page.on('requestfinished',request=>{
    const file=new URL(request.url()).pathname.split('/').pop();
    if(['soffice.data','soffice.wasm'].includes(file))mark(file);
@@ -42,6 +63,10 @@ for(let i=1;i<=repetitions;i++){
   const status=page.locator('#status');
   assert.match(await status.innerText(),/bereit/);
   mark('ready');
+  run.downloaded=await page.evaluate(()=>window.downloaded);
+  assert.equal(run.downloaded,(await stat('dist/wasm/soffice.data')).size,'incomplete worker download progress');
+  mark('verified-data');
+  assert.ok(!run.events.some(e=>e.phase.startsWith('failed-')),'engine asset download failed');
   await page.locator('#file').setInputFiles('qa-output/fixture.odt');
   await page.waitForFunction(()=>/^(Dokument geöffnet\.|Fehler:)/.test(document.querySelector('#status').textContent),null,{timeout:240000});
   assert.match(await status.innerText(),/^Dokument geöffnet\./);

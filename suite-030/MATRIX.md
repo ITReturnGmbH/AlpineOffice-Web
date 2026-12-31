@@ -334,7 +334,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Schutz vor beschädigten Backups|Beschädigte Gesamtsicherung abgewiesen, lokale Einträge übersprungen, Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Wiederherstellung von sechs Dokumenten als Kopien geprüft, weitere Dateipfade offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Fehler und Wiederholung bei simuliertem Quotenfehler in Notes geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kit-Start lokal 6/6 und CI 3/3, Abbruch bei blockierter Initialisierung und Neustart geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
+|Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kaltstarts, gedrosselte Datenübertragung über 45 Sekunden, Abbruch bei Stillstand und Neustart geprüft. Reale Geräte und Zielserver offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Öffnen größerer Dokumente|600 Absätze, sechs Tabellen und sechs Bilder als DOCX im Haupteditor geprüft, große Binärdaten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehler bei langen Textdokumenten|1200 Absätze, letzte Seite, ODT und PDF in Chromium geprüft|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Unzuverlässige native Texteingabe|Unicode, Absatzwechsel und Entwurfsrettung bei laufender japanischer Eingabe in Chromium geprüft, Geräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

@@ -1,5 +1,5 @@
 import {writeSources} from './converter-sources.mjs';
-import {mkdir,cp,readdir,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,cp,readdir,writeFile,readFile,stat} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
@@ -290,7 +290,14 @@ alpineReplaceFirst(expected,replacement,offset=0){
 const moduleStart='self.Module={mainScriptUrlOrBlob:';
 if(vendor.split(moduleStart).length!==2)throw Error('Review LibreOfficeKit startup on engine upgrade');
 const kitOnly=vendor.replace(moduleStart,'self.Module={noInitialRun:true,mainScriptUrlOrBlob:');
-await writeFile(dest+'/vendor/browser.worker.js',kitOnly.replace(anchor,m=>m+bridge));
+// The pinned fetch interceptor reports decoded bytes for soffice.data.
+// Content-Length may be missing or reflect HTTP compression. Use the exact
+// size of the hash-checked resource. Keep streaming WASM compilation intact.
+const lengthProbe='let a=s.headers.get("Content-Length"),d=a?parseInt(a,10):0;if(!d||!s.body)';
+if(kitOnly.split(lengthProbe).length!==2)throw Error('Review converter download progress on engine upgrade');
+const dataSize=(await stat(dest+'/wasm/soffice.data')).size;
+const measured=kitOnly.replace(lengthProbe,'let d='+dataSize+';if(!d||!s.body)');
+await writeFile(dest+'/vendor/browser.worker.js',measured.replace(anchor,m=>m+bridge));
 
 for(const f of ['index.html','style.css'])await cp(f,dest+'/'+f);
 await build({entryPoints:['app.mjs'],bundle:true,format:'esm',platform:'browser',outfile:dest+'/app.js'});

@@ -564,3 +564,42 @@ test('caret checks account for intended paragraph changes without mutating the s
   assert.equal(comparableParagraphs(before,{body:{lastElementChild:end},paragraphs:[{},{},{},end]},'odt',3),null);
  }
 });
+
+for(const scenario of ['advancing','stale','absolute limit','edit','cancel']){
+ test('startup download deadline: '+scenario,async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let cancel,stops=0;
+  const worker=Object.assign(new EventTarget(),{terminate(){stops++;}});
+  const engine={worker,messageId:0,pendingRequests:new Map(),sendMessage(){
+   return new Promise((resolve,reject)=>this.pendingRequests.set(++this.messageId,{resolve,reject}));
+  }};
+  guardWorker(engine,()=>{},40,45,stop=>{cancel=stop;},140);
+  const pending=engine.sendMessage(scenario==='edit'?'render':'init');
+  const advance=ms=>t.mock.timers.tick(ms);
+  const report=(bytesLoaded,id=1,phase='download-data')=>worker.dispatchEvent(new MessageEvent('message',{
+   data:{type:'progress',id,progress:{phase,bytesLoaded,bytesTotal:100}}
+  }));
+  advance(30);report(10);
+  if(scenario==='edit')advance(11);
+  else if(scenario==='cancel')cancel();
+  else{
+   advance(30);assert.equal(stops,0);
+   if(scenario==='advancing'){
+    engine.pendingRequests.get(1).resolve(true);
+    assert.equal(await pending,true);
+    report(20);advance(200);
+    assert.equal(stops,0);
+    return;
+   }
+   if(scenario==='stale'){
+    report(10);report(20,2);report(101);report(40,1,'converting');
+    advance(16);
+   }else{
+    report(20);advance(30);report(30);advance(30);report(40);
+    assert.equal(stops,0);advance(21);
+   }
+  }
+  await assert.rejects(pending,{name:scenario==='cancel'?'AbortError':'TimeoutError'});
+  assert.equal(stops,1);
+ });
+}
