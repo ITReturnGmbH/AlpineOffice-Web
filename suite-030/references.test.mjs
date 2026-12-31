@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -457,4 +457,30 @@ test('repeated fallbacks do not expand the same failing dependency twice',()=>{
  cells.B1='=WENNFEHLER(A200;17)';
  assert.equal(evaluate(cells,'B1',{},sheets),17);
  assert.equal(reads,1);
+});
+
+test('calendar formulas normalize leap days, month overflow and fractional times in UTC',()=>{
+ const {sheets,read}=sample();
+ sheets[2].cells.A1='2024';
+ assert.equal(read('=DATUM(Büro!A1;3;0)'),45351);
+ assert.equal(read('=TAG(DATUM(2024;2;29)+0,75)'),29);
+ assert.equal(read('=MONAT(DATUM(2023;2;29))'),3);
+ assert.equal(read('=JAHR(DATUM(2024;0;1))'),2023);
+ assert.equal(read('=TAG(DATUM(2024;3;31)+1)'),1);
+ assert.equal(read('=DATUM(1900;3;1)'),61);
+ assert.equal(read('=DATUM(9999;12;31)'),2958465);
+ assert.equal(read('=JAHR(2958465,9)'),9999);
+ assert.equal(read('=DATUM(2024;13;1)'),45658);
+ assert.equal(read('=DATUM(2024;2;29)-DATUM(2024;2;1)'),28);
+});
+test('calendar formulas reject ambiguous early dates and invalid arguments',()=>{
+ const {read}=sample();
+ for(const expr of ['TAG(60,99)','MONAT(0)','JAHR(-1)','JAHR(2958466)','DATUM(1900;2;28)','DATUM(1900;2;29)','DATUM(1900;1;61)','DATUM(24;1;1)','DATUM(9999;13;1)','DATUM(2024;1E20;1)'])
+  assert.equal(read('='+expr),'#ZAHL!',expr);
+ assert.equal(read('=WENNFEHLER(TAG(60);42)'),42);
+ assert.equal(read('=DATUM(2024;1)'),'#FORMEL!');
+ assert.equal(read('=JAHR(1;2)'),'#FORMEL!');
+ assert.equal(read('=TAG(A1:A2)'),'#WERT!');
+ assert.equal(read('=MONAT("2024-01-01")'),'#WERT!');
+ assert.equal(read('=JAHR(D1)'),'#KREIS!');
 });

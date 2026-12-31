@@ -175,6 +175,33 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
  catch(e){return forExport?undefined:/^#/.test(e.message)?e.message:'#FORMEL!';}
 }
 
+// Excel's 1900 system and the ODS default epoch agree from 1900-03-01.
+// Use UTC calendar arithmetic, including overflow into adjacent months.
+export function calendar030(name,args){
+ if(args.length!==(name==='DATUM'?3:1))throw Error('#FORMEL!');
+ const numbers=args.map(value=>{
+  if(typeof value!=='number')throw Error('#WERT!');
+  if(!Number.isFinite(value))throw Error('#ZAHL!');
+  return Math.trunc(value);
+ });
+ const epoch=Date.UTC(1899,11,30),dayMs=86400000;
+ let serial=numbers[0];
+ if(name==='DATUM'){
+  const [year,month,day]=numbers;
+  // Do not let e.g. 1900-02-29 roll over to March 1 in JavaScript.
+  // Day overflow from a month before March crosses Excel's phantom day.
+  if(year<1900||year>9999||Date.UTC(year,month-1,1)<Date.UTC(1900,2,1))throw Error('#ZAHL!');
+  serial=(Date.UTC(year,month-1,day)-epoch)/dayMs;
+ }
+ if(!Number.isInteger(serial)||serial<61||serial>2958465)throw Error('#ZAHL!');
+ if(name==='DATUM')return serial;
+ const date=new Date(epoch+serial*dayMs);
+ if(name==='JAHR')return date.getUTCFullYear();
+ if(name==='MONAT')return date.getUTCMonth()+1;
+ if(name==='TAG')return date.getUTCDate();
+ throw Error('#FORMEL!');
+}
+
 export function text030(name,args){
  const mid=name==='TEIL',size=name==='LÄNGE';
  if(args.length<(mid?3:1)||args.length>(mid?3:size?1:2))throw Error('#FORMEL!');

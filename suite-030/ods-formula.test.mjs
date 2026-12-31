@@ -48,3 +48,10 @@ test('nested math functions retain argument order and range anchors',()=>{
  assert.equal(formula(calc,true),ods);
  assert.equal(formula(ods,false),calc);
 });
+test('calendar functions preserve date components, quoted literals and references',()=>{
+ const calc='=DATUM(JAHR($A1);MONAT(B$2);TAG(C3))';
+ const ods='of:=DATE(YEAR([.$A1]);MONTH([.B$2]);DAY([.C3]))';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+ assert.equal(formula('="DATUM(2024;1;1)"',true),'of:="DATUM(2024;1;1)"');
+});

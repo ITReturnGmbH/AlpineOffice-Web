@@ -343,6 +343,10 @@ if argv[1]=='generate':
     strings.active['D2']='=IF(E1=8,"offen",7.5)'
     strings.active['D2'].number_format='0.00'
     strings.save(root/'text-results.xlsx')
+    calendar=Workbook()
+    calendar.active.append([2024,'=DATE(A1,3,0)','=YEAR(B1)','=MONTH(B1)','=DAY(B1+0.75)','=DATE(C1,D1,E1)-DATE(C1,1,1)'])
+    calendar.active['B1'].number_format='yyyy-mm-dd'
+    calendar.save(root/'calendar.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
     arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
@@ -614,6 +618,20 @@ elif argv[1]=='verify':
             assert saved_formulas[key].value==text_source[key].value,(filename,key)
             assert saved_values[key].value==result,(filename,key,saved_values[key].value)
     print('PASS text formula results, leading zeros and switch to formatted number')
+    calendar=load(str(root/'calendar.ods')).spreadsheet.getElementsByType(TableCell)
+    assert [c.getAttribute('formula') for c in calendar[1:]]==[
+        'of:=DATE([.A1];3;0)','of:=YEAR([.B1])','of:=MONTH([.B1])','of:=DAY([.B1]+0.75)',
+        'of:=DATE([.C1];[.D1];[.E1])-DATE([.C1];1;1)']
+    assert calendar[1].getAttribute('datevalue')=='2024-02-29'
+    assert [float(c.getAttribute('value')) for c in calendar[2:]]==[2024,2,29,59]
+    original=load_workbook(root/'calendar.xlsx').active
+    edited=load_workbook(root/'calendar-copy.xlsx').active
+    results=load_workbook(root/'calendar-copy.xlsx',data_only=True).active
+    assert [edited[key].value for key in ['B1','C1','D1','E1','F1']]==[c.value for c in original[1][1:]]
+    assert results['B1'].value.date().isoformat()=='2023-02-28'
+    assert [c.value for c in results[1][2:]]==[2023,2,28,58]
+    print('PASS calendar formulas, leap day, date type and changed XLSX caches')
+
     arithmetic=load(str(root/'arithmetic.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in arithmetic if c.getAttribute('formula')]
     assert [c.getAttribute('formula') for c in expr]==[

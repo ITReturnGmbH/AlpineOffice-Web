@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Kalenderfunktionen in XLSX und ODS
+
+DATUM, JAHR, MONAT und TAG verwenden numerische Argumente und UTC-Kalendertage. Die [Browserprobe](qa.mjs) öffnet eine Arbeitsmappe mit dem letzten Februartag 2024 und wechselt über ODS auf 2023. Nach dem XLSX-Rückimport müssen das formatierte Datum, die Bestandteile und die Tagesdifferenz zum 1. Januar übereinstimmen. [Die unabhängige Prüfung](formats.py) liest Formeln, Datentyp und gespeicherte Ergebnisse. Eingaben vor März 1900, zweistellige Jahreszahlen, Datumstexte und das Excel-Datumssystem 1904 werden von diesen Funktionen nicht unterstützt.
+
 ### Slides – Ausrichtung und Unterstreichung für native Textfelder
 
 Jedes Feld hat eine eigene Ausrichtung und optional eine einfache Unterstreichung. Fehlen diese Angaben, bleibt der Text zentriert und ohne Linie. Die Vorschau, die Folie, der Präsentationsmodus und HTML verwenden dieselbe SVG-Darstellung. Die PDF-Ausgabe verwendet die gemessene Schriftbreite. PPTX speichert Ausrichtung, Rand und Unterstreichung als bearbeitbare Eigenschaften.

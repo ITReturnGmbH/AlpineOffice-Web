@@ -471,6 +471,29 @@ try{
   await page.getByText(/A3 – Formel konnte nicht berechnet werden/).waitFor();
   console.log('PASS text formula results, leading zeros and error detection in XLSX and ODS');
  }
+ phase='Calc calendar';
+ {
+  const values=async(year,day)=>{
+   for(const [key,value] of Object.entries({B1:year+'-02-'+day,C1:year,D1:2,E1:day,F1:day+30}))
+    assert.equal(await label(key).inputValue(),String(value),key);
+  };
+  await open('calendar.xlsx');
+  await values(2024,29);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'calendar.ods');
+  await open('calendar.ods');
+  await values(2024,29);
+  await label('A1').fill('2023');await label('A1').press('Tab');
+  await label('A2').click();
+  await values(2023,28);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'calendar-copy.xlsx');
+  await open('calendar-copy.xlsx');
+  await values(2023,28);
+  await label('A2').fill('=TAG(DATUM(1900;2;29))');await label('A2').press('Tab');
+  assert.equal(await label('A2').inputValue(),'#ZAHL!');
+  await label('A2').fill('=TAG(DATUM(2024;3;0))');await label('A2').press('Tab');
+  assert.equal(await label('A2').inputValue(),'29');
+  console.log('PASS leap day and date components after XLSX, ODS, edit and XLSX reimport');
+ }
  phase='Calc arithmetic';
  {
   const values=async expected=>{

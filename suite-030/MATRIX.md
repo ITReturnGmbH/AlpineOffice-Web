@@ -154,7 +154,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|XVERWEIS / XLOOKUP|Erster exakter Treffer und Ersatzwert im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|INDEX|Einzelwerte aus Bereichen, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|VERGLEICH / MATCH|Exakte Suche im Vektor, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Datumsfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datumsfunktionen|DATUM, JAHR, MONAT und TAG für numerische Werte ab März 1900, Schaltjahr und Wechsel zwischen XLSX und ODS geprüft|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textfunktionen|LINKS, RECHTS, TEIL und LÄNGE mit XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mathematische Funktionen|GANZZAHL mit negativem Argument, WURZEL und POTENZ in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Statistische Funktionen|MEDIAN mit gerader Anzahl von Zahlen in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|

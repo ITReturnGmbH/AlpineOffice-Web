@@ -2,14 +2,14 @@
 // Compare cached display values with independent evaluations of every formula.
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030} from '../suite-030/references.mjs';
+import {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030} from '../suite-030/references.mjs';
 const dir=new URL('../suite-030/dist/assets/',import.meta.url);
 const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',
- code.slice(start,end)+';return j')(text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',
+ code.slice(start,end)+';return j')(calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 const sheets=[{name:'Nord',cells:{}},{name:"Süd's",cells:{}}];
 const keys=[];
 for(let i=1;i<=200;i++){
