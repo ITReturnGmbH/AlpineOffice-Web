@@ -313,7 +313,7 @@ function beginCaret(position){
 function commitCaret(modified,next,cursor,offset){
  const position=offset===null?null:cursorPosition(cursor,next.index);
  // Keep the entire batch editable if we cannot attach its continuation.
- if(!position&&($('caret-text').value||pendingMoves.length))
+ if(!position&&(composingDraft||$('caret-text').value||pendingMoves.length))
   throw Error('Neue Position nicht eindeutig. Beide Eingaben bleiben gemeinsam im Entwurf.');
  remember();state.bytes=copy(modified);show(next);
  if(position)beginCaret({...position,offset});
@@ -441,7 +441,7 @@ $('canvas').addEventListener('click',event=>{
 caretForm.onsubmit=async event=>{
  event.preventDefault();
  const snapshot=pendingCaret,value=$('caret-text').value.replace(/\r\n?/g,'\n');
- if(!snapshot||state.busy||!state.engine)return;
+ if(composingDraft||!snapshot||state.busy||!state.engine)return;
  const lines=value.split('\n');
  if(value.includes('\t'))return status('Fehler: Bitte Tabulatoren vor dem Einfügen durch Leerzeichen ersetzen.');
  if(!value||value.length>1800||lines.length>12||lines.some(x=>x.length>500))
@@ -626,8 +626,21 @@ function caretCommand(event){
  return [['ArrowLeft','ArrowUp','Backspace'].includes(key)?-1:1,erase,
   paragraph?'paragraph':event.ctrlKey?'word':'character',event.shiftKey];
 }
+// Some virtual keyboards send only beforeinput. Hardware deletion is
+// handled at keydown and preventDefault suppresses its beforeinput.
+// Never promote a draft edit, IME correction or queued delete to a file edit.
+$('caret-text').addEventListener('beforeinput',event=>{
+ const field=event.currentTarget;
+ if(!event.cancelable||event.defaultPrevented||event.isComposing||composingDraft||
+    field!==document.activeElement||field.value||!pendingCaret||state.busy||!state.engine)return;
+ const direction=event.inputType==='deleteContentBackward'?-1:
+  event.inputType==='deleteContentForward'?1:0;
+ if(!direction)return;
+ event.preventDefault();
+ stepCaret(pendingCaret,direction,true,'character');
+});
 caretForm.addEventListener('keydown',event=>{
- if(event.isComposing||event.keyCode===229)return;
+ if(composingDraft||event.isComposing||event.keyCode===229)return;
  const command=caretCommand(event);
  if(state.busy){
   if(caretBatch&&command){
@@ -1394,7 +1407,7 @@ $('next').onclick=()=>goToPage(state.page+1);
 $('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
 $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
- if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
+ if(composingDraft||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
  const key=e.key.toLowerCase(),caret=e.target===$('caret-text');
  if(key==='s'&&draftField()){
   e.preventDefault();

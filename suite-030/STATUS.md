@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – laufende Zeicheneingabe und Bildschirmtastatur
+
+Während einer laufenden Umwandlung übernimmt Writer keine provisorische Schreibweise über das Formular. Die Tastenkürzel des Editors warten bis zum Ende der Umwandlung, auch wenn ein einzelnes Tastaturereignis das Kennzeichen für die laufende Eingabe nicht trägt. Damit kann die Eingabemethode Escape selbst behandeln.
+
+Bei leerem, fokussiertem Eingabefeld kann Writer Löschungen über abbrechbare `beforeinput`-Ereignisse ohne vorherigen Tastendruck verarbeiten. Dabei gelten die bisherigen Prüfungen von Cursorposition, Text und Dokumentstruktur. Während LibreOffice arbeitet, werden weitere Löschungen nicht vorgemerkt. Im Entwurf bleibt das Löschen dem Browser überlassen.
+
+`libreoffice-lab/virtual-keyboard.mjs` kombiniert eine Chromium-Zeichenumwandlung mit simulierten Tasten- und Löschereignissen. Der Test kontrolliert ODT-Inhalt und Rücknahme in beiden Richtungen. Mobilgeräte, deren Tastatur bei leerem Feld kein solches Ereignis sendet, bleiben offen.
+
 ### AlpinePDF – Seitenauswahl im Verlauf
 
 Bei einer Änderung speichert AlpinePDF die bisherige Seitennummer zusammen mit dem PDF im lokalen Arbeitsspeicher. Rückgängig und Wiederholen stellen die Position wieder her. Die Grenze bleibt bei fünf Rücknahmeschritten und 120 MiB im Rücknahmestapel. Der Verlauf endet beim Schließen des Dokuments.

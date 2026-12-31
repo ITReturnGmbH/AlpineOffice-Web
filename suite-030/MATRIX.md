@@ -68,7 +68,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Bearbeitung größerer Dokumente|160 Zeilen mit Neuladen im Haupteditor, 1200 Absätze im Writer-Labor, weitere Lasttests offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Mehrseitige Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Touchscreen-Eingabe|DOCX-Einfügung im Zielwort bei 390 px in Chromium geprüft, echte Geräte offen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Zuverlässige Bildschirmtastatur-Unterstützung|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Zuverlässige Bildschirmtastatur-Unterstützung|IME und synthetische Löschereignisse im ODT-Labor mit Chromium geprüft, echte Gerätetastaturen offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Schriftgrößen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Fett|Auch bei gemischten direkten Attributen in einfachen DOCX- und ODT-Absätzen geprüft, Einzelprobe in DOCX-Tabellenzelle|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
