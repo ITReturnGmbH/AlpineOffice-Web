@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 1dbd150
+# Paketquellen im Entwicklungsbuild a476d67
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -10,7 +10,7 @@ Im geprüften Build sind dies `jszip/dist/jszip.min.js` und `@matbee/libreoffice
 | https 1.0.0 | Das installierte Paket enthält nur package.json. Diese Aussage betrifft ausschließlich das npm-Paket. |
 | undici-types 5.26.5 | Enthält Typdeklarationen, README und Paketmetadaten. Keine ausführbare JavaScript-Datei im Paket. |
 | isarray 1.0.0 | Die drei identischen README-Dateien enthalten den MIT-Text mit dem Urhebervermerk von Julian Gruber. Der Test prüft die SHA-256-Summe der README. Die index.js kommt als eigenständige Datei nicht bytegleich im Web-Build vor. |
-| tr46 0.0.3 | Kein bytegleicher Treffer für index.js oder die Zuordnungstabelle. In 117 JavaScript-Dateien fand sich auch die Zeichenfolge `disallowed_STD3_valid` aus der Tabelle nicht. |
+| tr46 0.0.3 | Kein bytegleicher Treffer für index.js oder die Zuordnungstabelle. In 118 JavaScript-Dateien fand sich auch die Zeichenfolge `disallowed_STD3_valid` aus der Tabelle nicht. |
 
 Umbenannte, komprimierte oder anderweitig eingebettete Teile können bei dieser Suche unentdeckt bleiben. Die zwölf Einträge ohne separate Lizenzdatei bleiben im Inventar sichtbar. Die weiteren sieben Einträge betreffen den Konverter, Fontkit und fünf Sprachpakete. Siehe [Lizenzprüfung](../suite-030/LICENSE-REVIEW.md). Die Ergebnisse reichen für eine Freigabe nicht aus.
 
@@ -35,11 +35,14 @@ Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pd
 
 ## Writer-Laufzeithinweise
 
-Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm acht öffentliche Originaldateien per HTTPS. Das Skript vergleicht die sieben Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
+Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm acht öffentliche Originaldateien per HTTPS. Das Skript vergleicht sieben der zehn Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `8482493ca8ee626129f86cc7509f7211d23d3158c3247b61b08d240558eecdf9`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `583171a87b65ccc69e6ef3a21fc3ff20f5e25624c2cd714edb9c8a53f23c60d0`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice
 
 Der [Inventarbericht](../suite-030/LICENSE-REVIEW.md#eingebettete-libreoffice-daten) deckt das Datenpaket vollständig nach Bytebereichen ab. Nach dem Build prüft `python3 suite-030/engine_inventory.py` lokal die gespeicherten Zuordnungen. Anschließend gleicht `python3 qa/core-resources.py` die Git-Blob-IDs der zugeordneten Dateien mit den veröffentlichten Git-Bäumen des Core-Commits ab. Der Vergleich mit GitHub bestätigte 1.677 direkte Treffer und 4.526 Treffer innerhalb von Colibre. Das ist eine Inhaltsprüfung. Die Herkunft der übrigen Daten, Markenrechte und die Übersetzung der ausführbaren WASM-Datei sind damit nicht geklärt.
+
+
+Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei weiteren Hinweise mit den durch Core festgelegten Quellarchiven. Das Skript bestätigte außerdem 41 Fontconfig-Dateien und 14 XML-Dateien aus liblangtag bytegenau. Es reproduzierte zwei weitere Konfigurationen aus Vorlagen. Für 33 Einträge einschließlich des Symbolarchivs bleibt die vollständige Zuordnung offen. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
