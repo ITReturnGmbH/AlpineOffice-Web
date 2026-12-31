@@ -21,7 +21,7 @@ function checkpoint(){
  const origin=pendingCaret?.selection?.anchor??pendingCaret;
  const caret=pendingCaret?.source===bytes&&origin?.offset!==undefined?
   {point:[...origin.point],height:origin.height,offset:origin.offset}:null;
- return {bytes:copy(bytes),page,caret};
+ return {bytes:copy(bytes),page:caret?.point[0]??page,caret};
 }
 function remember(){undoStack.push(checkpoint());if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
 async function travel(from,to){
@@ -157,7 +157,7 @@ inline.addEventListener('keydown',event=>{
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Über einen automatischen Seitenwechsel hinweg ist nur Kopieren möglich. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -336,13 +336,36 @@ function layoutCaret(){
 const caretObserver=new ResizeObserver(layoutCaret);
 caretObserver.observe($('canvas'));
 caretObserver.observe(document.querySelector('.paper'));
+function copySelection(snapshot){
+ if(state.busy||!snapshot?.selection||snapshot.source!==state.bytes)return;
+ const report=message=>{if(snapshot===pendingCaret&&!state.busy)status(message);};
+ if(!navigator.clipboard)return report('Zwischenablage nicht verfügbar.');
+ navigator.clipboard.writeText(snapshot.selection.value).then(
+  ()=>report('Auswahl als Text kopiert.'),()=>report('Kopieren nicht möglich. Bitte die Browserberechtigung prüfen.'));
+}
+const copyButton=document.createElement('button');
+copyButton.type='button';copyButton.id='caret-copy';copyButton.textContent='Auswahl kopieren';
+copyButton.onclick=()=>{
+ copySelection(pendingCaret);
+ $('caret-text').focus({preventScroll:true});
+};
+const caretSubmit=caretForm.querySelector('button[type=submit]');
+caretSubmit.before(copyButton);
+function spansPages(position){
+ return !!position.selection&&position.selection.anchor.point[0]!==position.point[0];
+}
+function checkSelectionEdit(position){
+ if(spansPages(position))throw Error('Seitenübergreifende Auswahl kann nur kopiert werden.');
+}
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
- selectionTools.hidden=!position.selection||position.selection.value.includes('\n');
+ selectionTools.hidden=spansPages(position)||!position.selection||position.selection.value.includes('\n');
  selectedText.hidden=!position.selection;
- selectedText.textContent=position.selection?'Auswahl „'+position.selection.value+'“':'';
+ selectedText.textContent=position.selection?(spansPages(position)?'Nur kopieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
  selectedText.scrollTop=0;
- caretForm.querySelector('button[type=submit]').textContent=position.selection?'Auswahl ersetzen':'Einfügen';
+ caretSubmit.hidden=spansPages(position);
+ copyButton.hidden=!caretSubmit.hidden;
+ caretSubmit.textContent=position.selection?'Auswahl ersetzen':'Einfügen';
  for(const id of ['caret-backspace','caret-delete'])$(id).hidden=!!position.selection;
  if(!caretBatch){$('caret-text').value='';draftEdited=false;}
  caretForm.hidden=false;caretMarker.hidden=false;
@@ -563,11 +586,23 @@ async function resolveClick(pkg,text,point,direction){
   return origin&&{...origin,offset};
  }finally{await original.close();}
 }
+async function revealCaret(position){
+ const pageChanged=position.point[0]!==state.page;
+ if(pageChanged){
+  const next=await inspect(state.bytes,state.format,position.point[0]);
+  if(next.index!==position.point[0]||next.count!==state.count)
+   throw Error('Seitenwechsel nicht eindeutig. Bitte die Position erneut wählen.');
+  show(next);
+ }
+ beginCaret(position);
+ if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
+}
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
  await caretTask(snapshot,replacement,()=>applyCaretStep(snapshot,direction,erase,unit,extend,replacement));
 }
 async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replacement=''){
   if(state.bytes!==snapshot.source)throw Error('Bitte die Einfügestelle erneut wählen.');
+  if(erase)checkSelectionEdit(snapshot);
   if(unit==='cut'){
    // Request the clipboard while the key gesture is still active. An
    // unavailable or rejected write must never reach the native delete.
@@ -593,7 +628,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const anchor=snapshot.selection?.anchor??{point:snapshot.point,height:snapshot.height,offset:snapshot.offset};
   if(!extend&&!erase&&snapshot.selection&&unit==='character'){
    const edge=(snapshot.offset-anchor.offset)*direction>0?snapshot:anchor;
-   beginCaret({point:edge.point,height:edge.height,offset:edge.offset});
+   await revealCaret({point:edge.point,height:edge.height,offset:edge.offset});
    status('Auswahl aufgehoben.');return;
   }
   const atBreak=text[snapshot.offset+(direction<0?-1:0)]==='\n';
@@ -601,7 +636,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   let target=editing?{offset:snapshot.offset}:(paragraph?paragraphTarget:word?wordTarget:adjacentText)(text,snapshot.offset,direction,breaks);
   if(!target)throw Error(paragraph?'Absatzsprung nicht möglich. Bitte die Position anklicken.':word?'Wortsprung an dieser Stelle nicht möglich. Bitte die Position anklicken.':'Absatzgrenze erreicht. Bitte die nächste Position anklicken.');
   if(extend&&target.offset===anchor.offset){
-   beginCaret(anchor);status('Auswahl aufgehoben.');return;
+   await revealCaret(anchor);status('Auswahl aufgehoben.');return;
   }
   if(extend||editing){
    target=selectionRange(text,anchor.offset,target.offset,breaks);
@@ -616,23 +651,24 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   if(multiline&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
    throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+  const origin=extend||editing?anchor:snapshot;
   let result,modified;
   try{
    result=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretStep',
-    [...(extend||editing?anchor:snapshot).point,direction,target.value,erase,target.steps??1,replacement]);
+    [...origin.point,direction,target.value,erase,target.steps??1,replacement]);
   }finally{modified=await editor.close();}
   const cursor=result?.data?.cursor;
-  const position=erase?cursorPosition(cursor,state.page):stepPosition(cursor,state.page,state.count,direction);
+  const position=erase?cursorPosition(cursor,state.page):stepPosition(cursor,origin.point[0],state.count,direction);
   if(!result?.success||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   const pageChanged=position.point[0]!==state.page;
-  if(pageChanged&&extend)throw Error('Eine Auswahl über mehrere Seiten wird noch nicht unterstützt.');
+  const across=position.point[0]!==origin.point[0];
   const crossed=target.value.split('\n').length-1;
   // A native paragraph selection can end at an empty line or a page edge.
   // Confirm the position by inserting a marker into a disposable copy.
-  if((crossed||pageChanged)&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
+  if((crossed||pageChanged||across)&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
    throw Error('Absatzwechsel nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   if(extend){
-   beginCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:selectionBoxes(result.data.cursor)}});
+   await revealCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:across?[]:selectionBoxes(cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
    const after=await readPackage(modified,state.format);
@@ -649,14 +685,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    else if(editing)status(replacement?'Auswahl ersetzt und geprüft.':'Auswahl gelöscht und geprüft.');
    else status(crossed?'Absätze verbunden und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
-   if(pageChanged){
-    const next=await inspect(state.bytes,state.format,position.point[0]);
-    if(next.index!==position.point[0]||next.count!==state.count)
-     throw Error('Seitenwechsel nicht eindeutig. Bitte die Position erneut wählen.');
-    show(next);
-   }
-   beginCaret({...position,offset:target.offset});
-   if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
+   await revealCaret({...position,offset:target.offset});
    status(pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
   }
 }
@@ -730,10 +759,7 @@ caretForm.addEventListener('keydown',event=>{
     stepCaret(snapshot,0,true,'cut');
     return;
    }
-   const report=message=>{if(snapshot===pendingCaret&&!state.busy)status(message);};
-   if(!navigator.clipboard)return report('Zwischenablage nicht verfügbar.');
-   navigator.clipboard.writeText(snapshot.selection.value).then(
-    ()=>report('Auswahl als Text kopiert.'),()=>report('Kopieren nicht möglich. Bitte die Browserberechtigung prüfen.'));
+   copySelection(snapshot);
   }
   return;
  }
@@ -932,6 +958,7 @@ function formatSelection(kind){
   if(!snapshot?.selection||snapshot.source!==state.bytes)
    throw Error('Bitte Text erneut markieren.');
   const pkg=await readPackage(state.bytes,state.format);
+  checkSelectionEdit(snapshot);
   const flagsFor=state.format==='odt'?odtFlags:directFlags;
   const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=paragraphs.join('\n');
@@ -1250,7 +1277,7 @@ const controls=()=>{updateRescue();const ready=!!state.engine,doc=ready&&!!state
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
  for(const button of selectionTools.children)button.disabled=state.busy||!doc;
  $('caret-cancel').disabled=state.busy;
- $('caret-text').disabled=state.busy&&!caretBatch;$('caret-backspace').disabled=state.busy||!ready;$('caret-delete').disabled=state.busy||!ready;caretForm.querySelector('button[type=submit]').disabled=state.busy||!ready;
+ $('caret-text').disabled=state.busy&&!caretBatch;$('caret-backspace').disabled=state.busy||!ready;$('caret-delete').disabled=state.busy||!ready;copyButton.disabled=caretSubmit.disabled=state.busy||!ready;
  $('inline-cancel').disabled=state.busy;$('inline-text').disabled=state.busy;inline.querySelector('button[type=submit]').disabled=state.busy||!ready;
  $('undo').disabled=state.busy||!ready||!undoStack.length;$('redo').disabled=state.busy||!ready||!redoStack.length;
   $('init').disabled=state.busy||ready;$('file').disabled=state.busy||!ready;

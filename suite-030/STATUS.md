@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Auswahl über einen automatischen Seitenumbruch kopieren
+
+Bei Umschalt mit ← oder → und Strg+Umschalt mit ↑ oder ↓ berechnet Writer den Bereich von der ursprünglichen Seite aus. Die aktive Seite folgt dem beweglichen Ende, auch beim Zurücknehmen der Markierung. Auf zwei benachbarten Seiten zeigt das Formular den vollständigen Auswahltext ohne farbige Flächen im Dokument. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten. Ausschneiden, Löschen, Ersetzen und Formatieren einer solchen Auswahl sind gesperrt.
+
+Der [Chromium-Test](../libreoffice-lab/page-cursor.mjs) prüft in ODT und DOCX die Zwischenablage vorwärts per Strg+C und rückwärts per Schaltfläche einschließlich des Absatzwechsels. Er kontrolliert außerdem den Schutz der Zwischenablage bei Strg+X, den Entwurf nach abgewiesenem Ersetzen, die Rückkehr zur richtigen Seite und die Bytes der Arbeitskopie.
+
 ### Writer-Labor – Cursor über einen automatischen Seitenumbruch bewegen
 
-Der Worker übermittelt bei einem Tastenschritt auch das Rechteck der direkt benachbarten Seite in Bewegungsrichtung. Liegt die Einfügemarke dort, prüft Writer die Textposition mit einer temporären Kopie und vergleicht Seitenindex und Seitenanzahl der neuen Vorschau. Erst dann wechselt die sichtbare Seite. Die Navigation verändert keine Dokumentdaten. Mehrdeutige Positionen und seitenübergreifende Auswahl werden abgewiesen.
+Der Worker übermittelt bei einem Tastenschritt auch das Rechteck der direkt benachbarten Seite in Bewegungsrichtung. Liegt die Einfügemarke dort, prüft Writer die Textposition mit einer temporären Kopie und vergleicht Seitenindex und Seitenanzahl der neuen Vorschau. Erst dann wechselt die sichtbare Seite. Die Navigation verändert keine Dokumentdaten. Mehrdeutige Positionen werden abgewiesen.
 
-Der [Chromium-Test](../libreoffice-lab/page-cursor.mjs) erzeugt je eine ODT- und DOCX-Datei mit 130 nummerierten Absätzen und ermittelt die Zeilenzahl der ersten Seite am gerenderten Bild. Er prüft die abgewiesene Auswahl, → zur zweiten Seite, ← zurück und Strg+↓ zum Ende des ersten Absatzes auf Seite 2. Anschließend kontrolliert er den eingefügten Text in allen 130 Absätzen und die exakten Ausgangsbytes nach Rücknahme. Das deckt weder manuelle Umbrüche noch das Bearbeiten einer Auswahl über mehrere Seiten ab.
+Der [Chromium-Test](../libreoffice-lab/page-cursor.mjs) erzeugt je eine ODT- und DOCX-Datei mit 130 nummerierten Absätzen und ermittelt die Zeilenzahl der ersten Seite am gerenderten Bild. Er prüft → zur zweiten Seite, ← zurück und Strg+↓ zum Ende des ersten Absatzes auf Seite 2. Anschließend kontrolliert er den eingefügten Text in allen 130 Absätzen und die exakten Ausgangsbytes nach Rücknahme. Das deckt weder manuelle Umbrüche noch das Bearbeiten einer Auswahl über mehrere Seiten ab.
 
 ### Writer-Labor – Absatzsprünge mit der Tastatur
 
