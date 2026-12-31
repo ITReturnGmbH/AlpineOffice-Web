@@ -1,7 +1,9 @@
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {chromium}=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('playwright-core');
+const require=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url));
+const {chromium}=require('playwright-core');
+const JSZip=require('jszip');
 import {readFile} from 'node:fs/promises';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
@@ -65,4 +67,33 @@ try{
  await press('Control+z',/^Dokumentstand/);
  assert.ok((await save()).equals(split));
  console.log('PASS ambiguous merge rejected, reverse selection across empty paragraph and exact undo');
+ // Stop the worker after the verified selection was submitted, while
+ // more text is already waiting in the input field.
+ for(let i=0;i<2;i++)await press('Shift+ArrowLeft',/^Textauswahl/);
+ await page.evaluate(()=>{
+  const send=Worker.prototype.postMessage;
+  Worker.prototype.postMessage=function(message,...rest){
+   if(message?.editorMethod!=='alpineCaretStep')return send.call(this,message,...rest);
+   Worker.prototype.postMessage=send;
+   window.failPaste=()=>{
+    send.call(this,message,...rest);
+    queueMicrotask(()=>this.dispatchEvent(new Event('messageerror')));
+   };
+  };
+ });
+ const block='\nBüro\n',follow='Grüße aus Wien';
+ await field.fill(block);
+ await field.press('Control+Enter');
+ await page.waitForFunction(()=>!!window.failPaste,null,{timeout:60000});
+ await page.keyboard.insertText(follow);
+ await page.evaluate(()=>window.failPaste());
+ const rescue=page.locator('#rescue-draft');
+ await rescue.waitFor({timeout:15000});
+ assert.equal(await field.inputValue(),block+follow);
+ const pending=page.waitForEvent('download');
+ await rescue.click();
+ const zip=await JSZip.loadAsync(await readFile(await (await pending).path()),{checkCRC32:true});
+ assert.equal(await zip.file('Entwurf.txt').async('string'),block+follow);
+ assert.ok((await zip.file('Arbeitskopie.odt').async('nodebuffer')).equals(split));
+ console.log('PASS interrupted multiline replacement keeps both drafts and original ODT');
 }finally{await browser.close()}

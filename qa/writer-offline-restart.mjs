@@ -62,18 +62,34 @@ try{
  await page.locator('#caret-text').press('Control+Enter');
  await page.locator('#status').filter({hasText:/Native .*verifiziert/}).waitFor();
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
- for(const [key,expected] of [['Control+ArrowUp',/^Einfügemarke am Absatzanfang/],['Backspace',/^Absätze verbunden/]]){
+ async function step(key,expected){
   await field.press(key);
   await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
   assert.match(await page.locator('#status').innerText(),expected);
  }
+ await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/);
+ await step('Backspace',/^Absätze verbunden/);
+ await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
+ const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
+ const download=page.waitForEvent('download');
+ await field.press('Control+s');
+ const joined=await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
+ assert.match(await joined.file('content.xml').async('string'),/Grüße aus Wien/);
+ await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ for(let i=0;i<2;i++)await step('Shift+ArrowLeft',/^Textauswahl/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
+ await field.fill('Graz\n\nWeiter nach Wi');
+ await step('Control+Enter',/^Auswahl ersetzt/);
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
  const saved=await exportOdt();
- const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
  const zip=await JSZip.loadAsync(saved,{checkCRC32:true});
- assert.match(await zip.file('content.xml').async('string'),/Grüße aus Wien/);
+ const paragraphs=await page.evaluate(source=>{
+  const xml=new DOMParser().parseFromString(source,'application/xml');
+  return Array.from(xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
+ },await zip.file('content.xml').async('string'));
+ assert.deepEqual(paragraphs,['Grüße aus Graz','','Weiter nach Wien']);
  await context.close();
- console.log('PASS offline after restart, ODT paragraphs joined, verified and autosaved');
+ console.log('PASS offline after restart, ODT paragraphs joined, multiline selection replacement verified and autosaved');
  await startOffline();
  await page.locator('#autosave-restore').click();
  await page.getByText('Automatische Sicherung geöffnet.',{exact:true}).waitFor();
