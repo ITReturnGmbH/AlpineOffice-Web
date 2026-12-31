@@ -15,7 +15,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Kein verpflichtender Cloud-Dienst|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
-|Suite|Wiederherstellung nach Abstürzen|Notes und freiwillige Writer-Entwurfssicherung nach Chromium-Prozessabsturz geprüft, Writer auch nach Worker-Abbruch|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Wiederherstellung nach Abstürzen|Notes und freiwillige Writer-Entwurfssicherung nach Chromium-Prozessabsturz geprüft, Writer auch nach Worker-Abbruch und mit bestätigter Übernahme eines Einfügetexts|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, freiwilliges Writer-Paket mit Offline-Eingabe und ODT in Chromium|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
@@ -325,7 +325,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|Gemeinsamer Schalter, manuelle Sicherung bei ausgeschalteter Automatik, Wiederholung und Konfliktschutz in zwei Writer-Labortabs geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Browserabsturz|Notes in Chromium nach Abbruch, erneutem Speichern und Prozessabsturz geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Notes und Writer-Labor in Chromium geprüft, Writer mit freiwilliger Sicherung, ZIP und Einfügetext nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

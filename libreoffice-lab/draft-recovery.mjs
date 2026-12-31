@@ -72,7 +72,48 @@ try{
  const zip=await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
  assert.equal(await zip.file('Entwurf.txt').async('string'),expected);
  assert.deepEqual(await zip.file('Arbeitskopie.odt').async('nodebuffer'),await readFile('qa-output/fixture.odt'));
+ await el('pending-restore').click();
+ await wait('Einfügestelle');
  await open();
+ // Type before the asynchronous database read can complete.
+ await page.evaluate(()=>{
+  document.querySelector('#pending-restore').click();
+  const field=document.querySelector('#caret-text');
+  field.value='Zeitgleiche Eingabe';
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await wait('Eingabe hat sich geändert');
+ assert.equal(await el('caret-text').inputValue(),'Zeitgleiche Eingabe');
+ page.once('dialog',d=>d.accept());
+ await el('caret-cancel').click();
+ await el('canvas').click({position:{x:110,y:100}});
+ await el('caret-text').waitFor();
+ await el('pending-restore').click();
+ await wait('Laden abgebrochen');
+ assert.equal(await el('caret-text').inputValue(),'');
+ page.once('dialog',d=>d.accept());
+ await el('pending-restore').click();
+ await wait('Entwurf geladen');
+ assert.equal(await el('caret-text').inputValue(),expected);
+ assert.equal(await el('pending-toggle').isChecked(),false);
+ await el('pending-restore').click();
+ await wait('Einfügestelle');
+ assert.equal(await el('caret-text').inputValue(),expected);
+ await el('caret-text').press('Control+Enter');
+ await page.waitForFunction(()=>!document.querySelector('#reset').disabled&&
+  document.querySelector('#caret-text').value==='',null,{timeout:120000});
+ const saved=page.waitForEvent('download');
+ await page.locator('[data-format="odt"]').click();
+ const odt=await JSZip.loadAsync(await readFile(await (await saved).path()));
+ const xml=await odt.file('content.xml').async('string');
+ assert.equal(xml.split(expected).length,2);
+ await el('canvas').click({position:{x:110,y:100}});
+ await el('caret-text').waitFor();
+ await el('pending-restore').click();
+ await wait('Andere Arbeitskopie');
+ assert.equal(await el('caret-text').inputValue(),'');
+ assert.deepEqual(await read(),[['pending'],expected]);
+ console.log('PASS confirmed draft restored once after crash, wrong working copy rejected');
  await el('caret-text').fill('anderer Text');
  await el('pending-toggle').check();
  await wait('Anderer Entwurf');

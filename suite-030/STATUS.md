@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Einfügetext nach Browserabsturz wieder laden
+
+Das Writer-Labor prüft den gesicherten Entwurf und das Office-Paket. Eine Übernahme setzt eine bytegleiche Datei im selben Format und eine neu gewählte, leere Einfügestelle ohne Auswahl voraus. Writer kontrolliert die Stelle vor und nach dem Datenbankzugriff. Erst nach Bestätigung erscheint der Text im Eingabefeld. Die eigentliche Dokumentänderung benötigt eine weitere Aktion. Der Sicherungsplatz wird weder gelöscht noch für automatisches Überschreiben freigegeben.
+
+[Die Chromium-Probe](../libreoffice-lab/draft-recovery.mjs) beendet das Testprofil abrupt und prüft nach dem Neustart den ZIP-Download vor dem Engine-Start, Abbruch, die Übernahme in die ursprüngliche ODT-Datei und das Ergebnis im exportierten XML. Die geänderte Arbeitskopie wird für eine erneute Übernahme abgelehnt. Die Sicherung bleibt freiwillig. Die ursprüngliche Cursorposition, laufende Zeichenumwandlungen und Ersetzungen werden nicht automatisch wiederhergestellt.
+
 ### Calc – Bereiche zwischen Blättern verschieben
 
 Calc prüft die komplette Arbeitsmappe vor der Bestätigung. Formeln im verschobenen Bereich behalten Verbindungen zum Quellblatt. Direkte Verweise auf die verschobenen Zellen folgen zum Ziel, auch mit festen Spalten oder Zeilen. Unklare Bereiche, dynamische Adressen, belegte oder bereits referenzierte Ziele verhindern die Änderung. Grenzen bleiben A1 bis Z200 und direkte unterstützte Bezüge innerhalb einer Arbeitsmappe.

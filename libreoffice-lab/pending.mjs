@@ -9,13 +9,14 @@ async function checksum({version,id,format,bytes,text,note}){
  return sha256Hex(new TextEncoder().encode(JSON.stringify(fields)));
 }
 
-export function installRecovery({after,db,snapshot,download,validate,revision}){
+export function installRecovery({after,db,snapshot,download,validate,revision,restoreTarget}){
  const bar=document.createElement('div');
  bar.className='backup-tools';
  bar.innerHTML=`<h2>Letzter offener Entwurf</h2>
  <label><input id="pending-toggle" type="checkbox" autocomplete="off" disabled> Offene Eingaben für dieses Dokument lokal sichern</label>
  <p class="note">Ein gemeinsamer Platz für alle Writer-Tabs. Nach einer Schreibpause werden Text und Arbeitskopie unverschlüsselt in diesem Browser gespeichert. Auch nach Übernehmen, Verwerfen oder Ausschalten bleibt die letzte Sicherung bis zum Überschreiben oder Löschen erhalten. Browserdaten können verloren gehen.</p>
  <button id="pending-download">Entwurf als ZIP retten</button>
+ <button id="pending-restore">Entwurf ins leere Eingabefeld laden</button>
  <button id="pending-delete">Gesicherten Entwurf löschen</button>
  <p id="pending-state" role="status"></p>`;
  after.after(bar);
@@ -53,14 +54,38 @@ export function installRecovery({after,db,snapshot,download,validate,revision}){
   if(toggle.checked)changed();
   else{cancel();message.textContent='Ausgeschaltet. Vorhandene Sicherungen bleiben erhalten.';}
  };
- bar.querySelector('#pending-download').onclick=()=>enqueue(async()=>{
+ async function verified(){
   const record=await get();
   if(record===undefined){message.textContent='Kein gesicherter Entwurf vorhanden.';return;}
   if(await checksum(record)!==record.digest)throw Error('Prüfsumme stimmt nicht überein.');
   await validate(record.bytes,record.format);
+  return record;
+ }
+ bar.querySelector('#pending-download').onclick=()=>enqueue(async()=>{
+  const record=await verified();
+  if(!record)return;
   await download(record);
   message.textContent='ZIP angefordert. Vor manueller Übernahme den Dokumentstand prüfen.';
  });
+ bar.querySelector('#pending-restore').onclick=()=>{
+  // Capture the intended insertion point before waiting for a queued read.
+  const restore=restoreTarget();
+  if(!restore){
+   message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle ohne Auswahl wählen.';
+   return;
+  }
+  enqueue(async()=>{
+   const record=await verified();
+   if(!record)return;
+   // Version 1 stores the operation in the checksummed note. Never
+   // turn a word or selection replacement into a plain insertion.
+   if(!/^Seite [0-9]+ – Text einfügen$/u.test(record.note)||!record.text){
+    message.textContent='Nur Einfügetext kann geladen werden. Bitte die ZIP-Datei verwenden.';
+    return;
+   }
+   message.textContent=restore(record);
+  });
+ };
  bar.querySelector('#pending-delete').onclick=()=>enqueue(async()=>{
   const record=await get();
   if(record===undefined){message.textContent='Kein gesicherter Entwurf vorhanden.';return;}

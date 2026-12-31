@@ -1038,7 +1038,28 @@ $('backup-import').onchange=event=>{
 // A tab owns only the last snapshot it saved or explicitly restored. Starting
 // the engine (including recovery after a timeout) never claims an existing slot.
 const savedRevision={working:null,autosave:null};
-const recovery=installRecovery({after:autoBar,db:backupDB,snapshot:rescueSnapshot,
+function restoreTarget(){
+ const point=pendingCaret,field=$('caret-text');
+ const ready=()=>point&&pendingCaret===point&&point.source===state.bytes&&!point.selection&&
+  state.engine&&!state.busy&&!caretBatch&&!composingDraft&&!composingWord&&
+  !pendingMoves.length&&!draftEdited&&!field.value&&!caretForm.hidden;
+ if(!ready())return null;
+ return record=>{
+  if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
+  if(state.format!==record.format||state.bytes.length!==record.bytes.length||
+     !state.bytes.every((byte,i)=>byte===record.bytes[i]))
+   return 'Andere Arbeitskopie. Bitte die Arbeitskopie aus der Entwurfs-ZIP öffnen.';
+  if(!confirm(record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden? Das Dokument bleibt zunächst unverändert.'))
+   return 'Laden abgebrochen.';
+  field.value=record.text;
+  draftEdited=true;
+  field.focus();
+  field.setSelectionRange(field.value.length,field.value.length);
+  updateRescue();
+  return 'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
+ };
+}
+const recovery=installRecovery({restoreTarget,after:autoBar,db:backupDB,snapshot:rescueSnapshot,
  download:downloadRescue,validate:readPackage,revision:revisionOf});
 for(const id of ['caret-text','inline-text'])
  for(const type of ['input','compositionstart','compositionend'])
