@@ -196,7 +196,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Benannte Bereiche|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Größere Datenmengen|5.200 Zellen geprüft, größere Raster offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Leistungsfähige Tabellenberechnung|Eingabe aktualisiert nur betroffene Zelle und Formeln, große Formelbestände offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Leistungsfähige Tabellenberechnung|400 bedingte Mittelwerte bei 5.200 Zellen mit Neuberechnung nach XLSX und ODS geprüft. Gemeinsame Wertebereiche nur innerhalb einer Rasteraktualisierung, komplexe Formelketten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX öffnen|Zwei Blätter, Formel ohne Ergebnis, Desktop-Calc und Hinweis auf ausgeblendete Daten geprüft. Mehrdeutige Zellen und Blattziele abgewiesen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|

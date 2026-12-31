@@ -184,3 +184,15 @@ test('desktop ISO masks and timestamp seconds survive XLSX precision without rou
  for(const v of [60.123456789,45351.9999884258,45351+0.5/86400,45351.99999999999,2958466.5])
   assert.equal(excelNumber(v,timestampFormat),v);
 });
+
+test('grid discards its shared range cache before the next edit',()=>{
+ const sheet={cells:{A1:'2',B1:'=A1',C1:'=A1'}};
+ const fields=new Map(Object.keys(sheet.cells).map(k=>[k,{value:'',rows:1}]));
+ const calls=[];
+ const read=(key,cache)=>{calls.push(cache);return 2;};
+ for(let i=0;i<2;i++)refreshGrid(fields,sheet,'A1',read,String,true,fields.get('A1'));
+ assert.equal(calls.length,4);
+ assert.equal(calls[0],calls[1]);
+ assert.notEqual(calls[1],calls[2]);
+ assert.equal(calls[2],calls[3]);
+});

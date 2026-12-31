@@ -46,6 +46,31 @@ try{
  };
  await open('groups.xlsx',fixture);
  await check('import',false);
+ if(process.env.CALC_TIMINGS==='1'){
+  // Leaving a cell immediately flushes the pending calculation. Time that update
+  // inside the page, excluding the Playwright round trip and painting.
+  await value('B200').focus();
+  const times=await value('B200').evaluate(async field=>{
+   const last=document.querySelector('.sheet textarea[aria-label="Z200"]');
+   const samples=[];
+   for(let i=0;i<14;i++){
+    await new Promise(requestAnimationFrame);
+    field.focus();
+    field.value=i%2?'200':'400';
+    const event=new InputEvent('input',{bubbles:true,inputType:'insertText'});
+    field.dispatchEvent(event);
+    const start=performance.now();
+    field.blur();
+    const elapsed=performance.now()-start;
+    if(last.value!==(i%2?'155':'175'))throw Error('Incorrect Z200 after input '+i+': '+last.value);
+    if(i>=2)samples.push(elapsed);
+   }
+   return samples;
+  });
+  const sorted=[...times].sort((a,b)=>a-b);
+  console.log('Cell blur to DOM update ms',JSON.stringify(times),'median',(sorted[5]+sorted[6])/2);
+  await check('timing',false);
+ }
  const started=Date.now();
  await value('B200').fill('400');
  await page.waitForFunction(()=>document.querySelector('.sheet textarea[aria-label="Z200"]').value==='175');

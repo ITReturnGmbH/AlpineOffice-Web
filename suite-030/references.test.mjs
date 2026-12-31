@@ -357,3 +357,49 @@ test('conditional averages count numeric matches only, including zero and negati
  assert.equal(read('=MITTELWERTWENNS(A1:A2;B1:B2)'),'#FORMEL!');
  assert.equal(read('=MITTELWERTWENN(5;">2")'),'#WERT!');
 });
+
+test('one grid pass shares only literal ranges, preserving sheet identity and dimensions',()=>{
+ const {sheets}=sample();
+ const cells=sheets[0].cells;
+ Object.assign(cells,{A1:'2',A2:'3',B1:'6',B2:'7',C1:'=SUMME(A1:B2)',C2:'=INDEX(A1:B2;2;1)',
+  C3:"=SUMME('O''Brien & Co'!A1:A2)",C4:'=SUMME(Büro!A1:A2)',C5:'=SUMME(A1:A2)'});
+ const cache={values:new Map(),remaining:10};
+ const calc=key=>evaluate(cells,key,{},sheets,false,cache);
+ assert.equal(calc('C1'),18);
+ assert.equal(calc('C2'),3);
+ assert.equal(cache.remaining,6);
+ assert.equal(calc('C3'),8);
+ assert.equal(calc('C4'),7);
+ assert.equal(calc('C5'),5);
+ assert.equal(cache.remaining,0);
+ assert.equal(cache.values.size,4);
+ cells.C6='=SUMME(A2:B2)';
+ assert.equal(calc('C6'),10);
+ assert.equal(cache.values.size,4);
+});
+
+test('formula ranges, repeated references and cycles never leak results across roots',()=>{
+ const {sheets}=sample();
+ const cells=sheets[0].cells;
+ Object.assign(cells,{A1:'=B1+1',B1:'2',C1:'=A1+SUMME(A1:B1)',C2:'=SUMME(A1:B1)',
+  C3:'=SUMME(C3:C4)',C4:'=WENNFEHLER(SUMME(C3:C4);42)',C5:'=SUMME(Fehlt!B1:B2)'});
+ const cache={values:new Map(),remaining:40000};
+ for(const [key,value] of [['C1',8],['C2',5],['C3','#KREIS!'],['C4','#KREIS!'],['C5','#BEZUG!']])
+  assert.equal(evaluate(cells,key,{},sheets,false,cache),value,key);
+ assert.equal(cache.values.size,0);
+});
+
+test('ranges are read once per pass even when explicit text starts with an equals sign',()=>{
+ const {sheets}=sample();
+ const cells=sheets[0].cells;
+ Object.assign(cells,{A2:'=100',B1:'=SUMME(A1:A2)',B2:'=MITTELWERT(A1:A2)'});
+ sheets[0].textCells={A2:true};
+ let reads=0;
+ Object.defineProperty(cells,'A1',{get(){reads++;return '9';}});
+ const cache={values:new Map(),remaining:40000};
+ for(const key of ['B1','B2'])assert.equal(evaluate(cells,key,{},sheets,false,cache),9);
+ assert.equal(reads,1);
+ assert.equal(cache.remaining,39998);
+ assert.equal(evaluate(cells,'B1',{},sheets,true),9);
+ assert.equal(reads,2);
+});

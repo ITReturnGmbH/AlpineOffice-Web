@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – wiederholte Bereiche beim Aktualisieren des Rasters
+
+Für eine einzelne synchrone Aktualisierung merkt sich Calc bis zu 256 Bereiche mit zusammen höchstens 40.000 Zellwerten. Nur direkt in einer Formel gelesene Bereiche ohne weitere Formeln kommen dafür infrage. Die nächste Eingabe, der Wechsel des Blatts und die Rücknahme einer Änderung beginnen mit einem leeren Speicher. Export und Druck berechnen weiter unabhängig davon. Die Wartezeit von 250 ms während der Eingabe bleibt bestehen. Beim Verlassen einer geänderten Zelle rechnet Calc sofort.
+
+Die Tests prüfen gleiche Adressen auf verschiedenen Blättern, die Breite zweidimensionaler Bereiche, als Text erfasste Formeln, Zirkelbezüge und die Trennung zwischen Aktualisierungen. Mit `CALC_TIMINGS=1 node qa/calc-averages.mjs` im Repository-Stamm lässt sich die Aktualisierung nach Fokusverlust in Chromium messen. Ein lokaler Testserver auf Port 4181 und openpyxl werden benötigt.
+
 ### Calc – bedingte Mittelwerte
 
 MITTELWERTWENN und MITTELWERTWENNS verwenden dieselben Kriterien und Bereichsgrenzen wie die bedingten Summen. Der Divisor zählt nur passende Zahlen. Der Rechentest umfasst Null, negative Zahlen, Leerzellen, als Text erfasste Zahlen, fehlende Treffer, einzelne Zellbezüge, falsche Bereichsformen und WENNFEHLER.

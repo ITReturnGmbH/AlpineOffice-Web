@@ -247,6 +247,7 @@ export function fitRows(field){
 }
 
 export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
+ const ranges={values:new Map(),remaining:40000};
  for(const [key,field] of fields){
   // Formulas can refer to any sheet. All literal cells except the edited
   // one are unchanged. Structural and formatting changes refresh all.
@@ -258,7 +259,7 @@ export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
    continue;
   }
   if(edit&&key!==active&&!sheet.cells[key]?.startsWith('='))continue;
-  const value=showNumber(sheet,key,calculate(key),plain);
+  const value=showNumber(sheet,key,calculate(key,ranges),plain);
   if(field.value!==value)field.value=value;
   fitRows(field);
  }

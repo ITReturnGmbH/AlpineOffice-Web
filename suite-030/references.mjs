@@ -86,18 +86,35 @@ export function qualified030(tokens,index,read,range){
  return {length:4,value:()=>range(start,b.replaceAll('$',''),name)};
 }
 
-export function calculate030(sheets,cells,address,parse,numeric,forExport=false){
+export function calculate030(sheets,cells,address,parse,numeric,forExport=false,ranges){
  const memo=new Map(),active=new Set(),indices=new Map();
  const start=sheets.findIndex(s=>s.cells===cells);
+ // The grid owns this cache for one synchronous refresh. Never share
+ // formula results across roots: cycles, depth limits and IFERROR can
+ // make them depend on the evaluation path.
+ let formulaReads=0;
+ function range(first,last,name,load){
+  const key=JSON.stringify([start,name,first,last]);
+  const cached=ranges.values.get(key);
+  if(cached)return Object.assign(cached.slice(),{width:cached.width});
+  const prior=formulaReads;
+  const cells=load(first,last,name);
+  if(formulaReads===prior&&cells.length<=ranges.remaining&&ranges.values.size<256){
+   ranges.remaining-=cells.length;
+   ranges.values.set(key,Object.assign(cells.slice(),{width:cells.width}));
+  }
+  return cells;
+ }
  function evaluate(index,key){
   if(index<0)throw Error('#BEZUG!');
   const id=index+':'+key;
-  if(memo.has(id))return memo.get(id);
+  if(memo.has(id)){formulaReads++;return memo.get(id);}
   if(active.has(id))throw Error('#KREIS!');
   if(active.size>=100)throw Error('#LIMIT!');
   const sheet=sheets[index],raw=sheet.cells[key]??'';
   if(sheet.textCells?.[key])return raw;
   if(!raw.startsWith('='))return numeric(raw.trim())?Number(raw.trim().replace(',','.')):raw;
+  formulaReads++;
   active.add(id);
   try{
    const result=parse(raw.slice(1),(target,name)=>{
@@ -109,7 +126,7 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false)
      indices.set(key,sheets.indexOf(matches[0]));
     }
     return evaluate(indices.get(key),target);
-   });
+   },ranges&&active.size===1?range:undefined);
    if(Array.isArray(result))throw Error('#WERT!');
    if(typeof result==='number'&&!Number.isFinite(result))throw Error('#ZAHL!');
    memo.set(id,result);
