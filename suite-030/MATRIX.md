@@ -314,8 +314,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|PDF-Export|Rasterbild in Chromium und Poppler geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Dateien|Neues Dokument|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
-|Dateien|Speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
-|Dateien|Speichern unter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Speichern|Verknüpfte Writer-Datei aktualisiert, übergroße Änderung vor Schreibzugriff abgewiesen. Betriebssystemdialoge offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Speichern unter|Sechs Module mit Browser-Dateizugriff und Download verglichen, falsche Zielendung abgewiesen. Betriebssystemdialoge offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Importieren|Gemeinsame Grenze für native Projekte geprüft, Writer-Notkopie mit sechs PNGs erneut geöffnet. Weitere große Moduldateien offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Drucken|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|

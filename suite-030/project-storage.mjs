@@ -92,3 +92,24 @@ export function checkImportSize030(file,nativeKind){
   if(file.size>60*1024*1024)throw Error('PDF überschreitet 60 MiB.');
  }else if(file.size>25*1024*1024)throw Error('Datei überschreitet 25 MiB.');
 }
+
+// Serialize once per save. The picker, stream and download must refer to
+// the same snapshot, including UTF-8 bytes added by project metadata.
+export function projectSnapshot030(json){
+ const data=new Blob([json]);
+ if(data.size>projectLimit030)throw Error('Das Projekt überschreitet 85 MiB. Bitte vor dem Speichern verkleinern. Die Zieldatei wurde nicht geändert.');
+ return data;
+}
+
+export async function writeProject030(handle,extension,data){
+ if(!handle.name.toLowerCase().endsWith(extension)&&!/\.alpine$/i.test(handle.name))
+  throw Error('Bitte eine Datei mit der Endung '+extension+' oder .alpine wählen. Die Zieldatei wurde nicht geändert.');
+ const stream=await handle.createWritable();
+ try{
+  await stream.write(data);
+  await stream.close();
+ }catch(error){
+  try{await stream.abort();}catch{}
+  throw error;
+ }
+}

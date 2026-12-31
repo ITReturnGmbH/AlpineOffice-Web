@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Projekte – bestehende Datei beim Speichern schützen
+
+Der gemeinsame Speicherdialog prüft die tatsächliche UTF-8-Größe der Projektdatei einschließlich Metadaten vor der Dateiauswahl. Der direkte Schreibzugriff auf eine verknüpfte Datei prüft die Größe ebenfalls vor dem Öffnen des Schreibstroms. Über 85 MiB wird das reguläre Speichern als Projektdatei abgewiesen. Der gesonderte Download einer Notkopie bei vollem Browser-Speicher behält seine Warnung und die ausdrückliche Bestätigung. Beim Schreiben über die Dateischnittstelle muss die Endung zum Modul passen oder `.alpine` sein. Eine passende Endung allein erkennt keine zwischenzeitlich geänderte Datei.
+
+`node qa/project-save.mjs` vergleicht für alle sechs Module eine echte Datei im privaten Dateisystem von Chromium mit den Projektdaten eines Downloads. Die Dateiauswahl wird im Test ersetzt. Bei einem Ziel mit der Endung `.docx` blieb der vorherige Testinhalt erhalten. `node qa/writer-size-boundary.mjs` ergänzt 40.000 Umlaute in einem Writer-Projekt knapp unter der Grenze. Die größere Fassung wurde vor dem erneuten Schreibzugriff und vor der erneuten Dateiauswahl abgewiesen. Größe und Änderungszeit der gespeicherten Datei blieben gleich. Betriebssystemdialoge und physische Datenträger wurden damit nicht geprüft.
+
 ### Writer – große Notkopie wieder öffnen
 
 Eine DOCX mit 21.861.706 Byte und sechs Bildern wurde als Projektdatei mit 29.091.939 Byte gespeichert. Die bisherige Grenze für `.awriter` von 25 MiB verhinderte das Öffnen. Alle sechs nativen Dateiendungen teilen sich jetzt die 85-MiB-Grenze des allgemeinen Projektformats. Die Prüfung des Dokumenttyps bleibt erhalten. Reguläre Office-Dateien bleiben auf 25 MiB und PDF auf 60 MiB begrenzt.

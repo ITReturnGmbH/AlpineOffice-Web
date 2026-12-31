@@ -112,6 +112,21 @@ patch('function ir(e,t=tr(e.title,e.kind))', '''function rescueProject030(doc){
  n(tr("Notkopie – "+doc.title,doc.kind),data,alpNativeTypes[doc.kind].mime);
 }
 function ir(e,t=tr(e.title,e.kind))''')
+# Validate before choosing a destination or opening a previously linked file.
+patch('async function nr(e,t){let n=await t.createWritable();try{await n.write(er(e)),await n.close()}catch(e){throw await n.abort().catch(()=>{}),e}}',
+      'async function nr(e,t,data=projectSnapshot030(er(e))){await writeProject030(t,alpNativeTypes[e.kind].ext,data)}')
+patch('function ir(e,t=tr(e.title,e.kind)){n(t,er(e),alpNativeTypes[e.kind]?.mime||"application/x-alpineoffice")}',
+      'function ir(e,t=tr(e.title,e.kind),data){n(t,data??projectSnapshot030(er(e)),alpNativeTypes[e.kind]?.mime||"application/x-alpineoffice")}')
+patch('try{let t;if(a)try{t=await window.showSaveFilePicker(',
+      'try{const snapshot=projectSnapshot030(er(n));let t;if(a)try{t=await window.showSaveFilePicker(')
+patch('if(!t){ir(n,e),s.isConnected','if(!t){ir(n,e,snapshot),s.isConnected')
+patch('await nr(n,t),Dn.set(n.id,t)','await nr(n,t,snapshot),Dn.set(n.id,t)')
+patch('onclick:()=>ir(v.doc,tr(v.doc.title+"-Sicherung"))','onclick:$(()=>ir(v.doc,tr(v.doc.title+"-Sicherung")))')
+patch('()=>{ir(n),K.close()}', '$(()=>{ir(n),K.close()})')
+patch('catch(e){Z(e.message)}finally{On.delete(n.id),i.disabled=!1}',
+      'catch(error){if(K.open&&s.isConnected)saveError.textContent=error.message;else Z(error.message)}finally{On.delete(n.id),i.disabled=!1}')
+patch('let s=e(`form`,{class:`writer-bands-form`,onsubmit:e=>{e.preventDefault(),o()}}',
+      'let saveError=e("p",{role:"alert"}),s=e(`form`,{class:`writer-bands-form`,onsubmit:e=>{e.preventDefault(),saveError.textContent="",o()}},saveError')
 # En tracks the latest write per document, including failures until a retry commits.
 patch('for(let t of e)q.set(t.id,t);if(X=', 'for(let t of e)q.set(t.id,remember030(t));if(X=')
 patch('for(let e of n)q.set(e.id,e);Kn(', 'for(let e of n)q.set(e.id,remember030(e));Kn(')
@@ -347,7 +362,7 @@ patch('je(`Spalte löschen`,`col-remove`)',
       'je(`Spalte nach links`,`col-left`),je(`Spalte nach rechts`,`col-right`),je(`Tabellenschritt zurück`,`undo`),je(`Tabellenschritt wiederholen`,`redo`)')
 patch('function p(e,t,n=V()){','function p(e,t,n=V()){if(tableShortcut(i,e))return;')
 code='import {editTableAxis,tableKey,tableShortcut,watchCellTyping} from "./word-table.js";\n'+code
-code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {projectLimit030,checkImportSize030,remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {projectSnapshot030,writeProject030,projectLimit030,checkImportSize030,remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'

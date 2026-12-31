@@ -31,9 +31,49 @@ try{
   assert.equal(size,bytes);
  }
  const limit=85*1024*1024;
+ // Use a real writable stream in a temporary origin-private file system.
+ // Only replace the system picker, which cannot run unattended.
+ await page.evaluate(async()=>{
+  const root=await navigator.storage.getDirectory();
+  const target=await root.getFileHandle('Test.awriter',{create:true});
+  window.opens=0;
+  window.picks=0;
+  window.showSaveFilePicker=async()=>{window.picks++;return target;};
+  const create=target.createWritable.bind(target);
+  target.createWritable=(...args)=>{window.opens++;return create(...args);};
+  window.fileState=async()=>{
+   const file=await target.getFile();
+   return [window.picks,window.opens,file.size,file.lastModified];
+  };
+ });
+ await open(limit-65536);
+ const paper=page.locator('article.paper[contenteditable]').first();
+ assert.equal(await paper.innerText(),'Alpen');
+ const submit=page.locator('#modal').getByRole('button',{name:'Speichern',exact:true});
+ await page.keyboard.press('Control+Shift+s');
+ await submit.click();
+ await page.locator('#notice').filter({hasText:'wurde als Datei gespeichert'}).waitFor();
+ const previous=await page.evaluate(()=>window.fileState());
+ assert.deepEqual(previous.slice(0,2),[1,1]);
+ assert.ok(previous[2]>limit-70000&&previous[2]<limit);
+ await paper.click();
+ await page.keyboard.press('Control+End');
+ const suffix='ü'.repeat(40000);
+ await page.keyboard.insertText(suffix);
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await page.keyboard.press('Control+s');
+ await page.locator('#notice').filter({hasText:'Das Projekt überschreitet 85 MiB'}).waitFor();
+ await page.keyboard.press('Control+Shift+s');
+ await submit.click();
+ await page.locator('#modal [role=alert]').filter({hasText:'Das Projekt überschreitet 85 MiB'}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>window.fileState()),previous);
+ assert.ok((await paper.innerText())==='Alpen'+suffix);
+ console.log('PASS oversized UTF-8 snapshot blocked before second picker and before reopening writable stream');
+ await page.reload();
+ await page.locator('.file-open').first().waitFor();
  await open(limit+1);
  await page.getByText('Projektdatei überschreitet 85 MiB.',{exact:true}).waitFor();
- assert.equal(await page.locator('.file-open').count(),0);
+ assert.equal(await page.locator('.file-open').count(),1);
  await open(limit);
  const editor=page.locator('article.paper[contenteditable]').first();
  assert.equal(await editor.innerText(),'Alpen');
