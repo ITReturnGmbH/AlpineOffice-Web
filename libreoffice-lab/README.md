@@ -12,6 +12,12 @@ Supported experimental features include native new ODT, verified multi-paragraph
 ## CI / release gate
 The experimental workflow on this branch builds the pinned WASM assets, runs real Chromium browser actions, generates synthetic documents and independently inspects actual DOCX/ODT/PDF content. An earlier regression (commit 44f64ab75a3f8d915bf7c1ef34c9e697916fdcb6, [run 52273308174](https://github.com/mariostelzhamer7-code/AlpineOffice-Web/actions/runs/52273308174)) completed successfully with 34 PASS checkpoints: 24 browser checks and 10 independent artifact checks, including native edits, actual DOCX run formatting, a 150-paragraph PDF, actual embedded PNG, invalid import retention, clipboard, mobile/tablet/desktop widths, dark palette, warm offline PDF and exact backup restoration. These are synthetic browser tests, not real device or production-wide tests. Failures are release blockers. No workflow deploys a release or builds an installer. A local extension to the upstream minified worker is defined in `build.mjs`, with a fail-closed accessor check; this is a temporary pinned integration technique, not a maintainable full LibreOfficeKit fork. The modified MPL-covered worker, full corresponding source, fonts/licenses and bundled dependencies need audit and compliant distribution before release.
 
+## Lange LibreOffice-Vorgänge abbrechen
+
+Wartet Writer seit mindestens drei Sekunden auf die Antwort einer Engine-Anfrage, erscheint **LibreOffice-Vorgang abbrechen** unter der Statusmeldung. Die Schaltfläche gilt für die aktuelle Wartezeit, auch beim Initialisieren der Engine. Sie erscheint erst nach dem Laden des Worker-Skripts. Eine abgelehnte Rückfrage lässt die Anfrage weiterlaufen. Bei Bestätigung beendet Writer den Worker. Bereits bestätigte Änderungen bleiben in der Arbeitskopie. Der offene Text lässt sich bei Bedarf zusammen mit der Arbeitskopie als ZIP retten. LibreOffice anschließend neu starten und den Entwurf prüfen, bevor du ihn erneut übernimmst.
+
+Der Abbruch betrifft nur Anfragen an die Engine. Eine laufende lokale Sicherung hat keinen solchen Abbruchknopf. Das automatische Zeitlimit gilt pro Anfrage. Bei einer gestörten Antwort beendet Writer das Warten auch dann, wenn der Konverter die Anfrage bereits aus seiner eigenen Liste entfernt hat.
+
 ## Runtime notices
 
 This software is based in part on the work of the Independent JPEG Group.

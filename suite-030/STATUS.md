@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Abbruch einer blockierten Engine-Anfrage
+
+Bei einem unbekannten Antworttyp mit gültiger Kennung entfernte der Konverter die Anfrage aus seiner Liste, ohne sie abzuschließen. Selbst nach Beenden des Workers blieb die Bedienung gesperrt. Die Überwachung hält jetzt eigene Verweise auf alle wartenden Anfragen und beendet bei einem Fehler auch diese Wartevorgänge. Eine verspätete Antwort des alten Workers darf kein Dokument verändern.
+
+Nach drei Sekunden Wartezeit bietet Writer den Abbruch mit Rückfrage an. Er beendet den Worker und verlangt einen manuellen Neustart. Die letzte geprüfte Arbeitskopie bleibt erhalten. Der automatische Neustart nach einem Zeitlimit beim Initialisieren oder bei der Vorschau bleibt davon getrennt. Bearbeitungsbefehle müssen bewusst erneut bestätigt werden.
+
+Die [Browserprobe](../libreoffice-lab/worker-stop.mjs) unterbricht einen Start und ersetzt eine echte Antwort der Engine durch einen unbekannten Antworttyp. Sie prüft beide Entscheidungen der Rückfrage, die Zeitgrenze, während der Wartezeit ergänzten Text, die ODT-Kopie und das Ergebnis eines erneuten Versuchs. Die [Einzeltests](../libreoffice-lab/safety.test.mjs) prüfen auch überlappende Anfragen und ungültig gewordene Abbruchaktionen.
+
 ### Slides – erste Sprechernotizen in importierten PPTX-Dateien
 
 Bei Präsentationen ohne Notizenteile legt Slides auf Wunsch eine einfache Vorlage mit Folienbild und Textplatzhalter an. Sie nutzt das verknüpfte Design und die vorgegebene Seitengröße. Erst eine nicht leere Notiz erzeugt beim Download die benötigten Paketbestandteile. Vorhandene Vorlagen werden weiterverwendet, sofern sie eindeutig und geeignet sind. Das Anpassen der Vorlage bleibt offen.

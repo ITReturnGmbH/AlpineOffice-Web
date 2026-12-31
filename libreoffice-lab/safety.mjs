@@ -1,8 +1,12 @@
 // The pinned 2.7.2 bridge has no response deadline after the worker loads.
 // destroy() itself waits for a reply, so a stalled worker needs termination.
-export function guardWorker(engine,onStop,operationMs=40000,startMs=150000){
+export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWaiting){
  const send=engine.sendMessage.bind(engine);
- let failure,observed;
+ // The converter removes a request before interpreting the response type.
+ // An unrecognized response can therefore leave its promise unsettled and
+ // absent from pendingRequests. Keep the guard independent of that map.
+ const waiting=new Set();
+ let failure,observed,finishWait;
  const fail=()=>stop(Error('LibreOffice-Worker ausgefallen. Bitte erneut starten.'));
  // The worker can fail between requests while the user is typing.
  function observe(worker){
@@ -19,6 +23,7 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000){
   observe(null);
   engine.worker?.terminate();
   engine.worker=null;
+  for(const reject of waiting)reject(error);
   for(const request of engine.pendingRequests.values())request.reject(error);
   engine.pendingRequests.clear();
   onStop(error);
@@ -27,9 +32,29 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000){
   if(failure)throw failure;
   observe(engine.worker);
   const timer=setTimeout(()=>stop(new DOMException('Zeitlimit für LibreOffice ('+type+'). Bitte erneut starten.','TimeoutError')),type==='init'?startMs:operationMs);
-  try{return await send(type,...args);}
+  let interrupt;
+  const stopped=new Promise((_,reject)=>{interrupt=reject;});
+  waiting.add(interrupt);
+  try{
+   if(waiting.size===1&&onWaiting){
+    const cancel=()=>{
+     if(finishWait?.cancel===cancel&&!failure)
+      stop(new DOMException('LibreOffice-Vorgang abgebrochen. Bitte erneut starten.','AbortError'));
+    };
+    finishWait={cancel,hide:onWaiting(cancel)};
+   }
+   const result=await Promise.race([send(type,...args),stopped]);
+   if(failure)throw failure;
+   return result;
+  }
   finally{
    clearTimeout(timer);
+   waiting.delete(interrupt);
+   if(!waiting.size&&finishWait){
+    const {hide}=finishWait;
+    finishWait=undefined;
+    hide?.();
+   }
   }
  };
  return stop;

@@ -454,3 +454,49 @@ test('converter refuses incomplete runtime notices and altered licence or Core d
  delete manifest.runtimeNotices[license];
  await assert.rejects(build,{message:'Incomplete runtime notices'});
 });
+
+test('unknown converter reply cannot outlive the worker deadline',async()=>{
+ const {WorkerBrowserConverter}=await import('@matbee/libreoffice-converter/browser');
+ const engine=new WorkerBrowserConverter({browserWorkerJs:'http://localhost/test'});
+ let stops=0;
+ engine.worker=Object.assign(new EventTarget(),{
+  postMessage({id}){
+   queueMicrotask(()=>engine.handleWorkerMessage({data:{id,type:'unsupported-reply'}}));
+  },
+  terminate(){stops++;}
+ });
+ guardWorker(engine,()=>{},20);
+ await assert.rejects(engine.sendMessage('test'),{name:'TimeoutError'});
+ assert.equal(engine.pendingRequests.size,0);
+ assert.equal(stops,1);
+});
+
+test('manual stop covers overlapping requests, ignores stale cancellation and prevents late success',async()=>{
+ let cancel,hidden=0,stops=0;
+ const engine={
+  worker:Object.assign(new EventTarget(),{terminate(){stops++;}}),
+  pendingRequests:new Map(),
+  sendMessage(type){
+   if(type==='ready')return Promise.resolve(42);
+   return new Promise((resolve,reject)=>this.pendingRequests.set(type,{resolve,reject}));
+  }
+ };
+ guardWorker(engine,()=>{},2000,2000,stop=>{
+  cancel=stop;
+  return ()=>hidden++;
+ });
+ assert.equal(await engine.sendMessage('ready'),42);
+ const stale=cancel;
+ const one=engine.sendMessage('load'),two=engine.sendMessage('render');
+ stale();
+ assert.equal(stops,0);
+ assert.equal(hidden,1);
+ engine.pendingRequests.get('load').resolve(123);
+ engine.pendingRequests.delete('load');
+ cancel();cancel();
+ await Promise.all([one,two].map(p=>assert.rejects(p,{name:'AbortError'})));
+ assert.equal(hidden,2);
+ assert.equal(stops,1);
+ assert.equal(engine.pendingRequests.size,0);
+ await assert.rejects(engine.sendMessage('init'),{name:'AbortError'});
+});

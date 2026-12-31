@@ -1235,11 +1235,30 @@ async function task(action,submitting=null){
 }
 function copy(data){return new Uint8Array(data);}
 const paths=()=>createWasmPaths(new URL('wasm/',location.href).href);
+// Show the stop control only for a live engine request. Cancelling must
+// never interrupt a database write or discard a draft in the editor.
+const cancelEngine=document.createElement('button');
+cancelEngine.id='worker-cancel';cancelEngine.hidden=true;
+cancelEngine.textContent='LibreOffice-Vorgang abbrechen';
+$('status').after(cancelEngine);
+function offerCancel(cancel){
+ const timer=setTimeout(()=>{
+  cancelEngine.hidden=false;
+  cancelEngine.onclick=()=>{
+   if(confirm('LibreOffice beenden und laufenden Vorgang abbrechen? Die letzte bestätigte Arbeitskopie bleibt erhalten. Danach LibreOffice erneut starten.'))cancel();
+  };
+ },3000);
+ return ()=>{
+  clearTimeout(timer);
+  cancelEngine.hidden=true;
+  cancelEngine.onclick=null;
+ };
+}
 async function start(retry=true){
  if(!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('Dieser Server benötigt COOP/COEP-Header. Der bestehende GitHub-Pages-Stand bleibt unverändert.');
  $('progress').hidden=false;$('progress').removeAttribute('value');
- const engine=new WorkerBrowserConverter({...paths(),browserWorkerJs:new URL('vendor/browser.worker.js',location.href).href,enableProgressTracking:true,onProgress(p){if(Number.isFinite(p.percent))$('progress').value=p.percent;status('LibreOffice: '+p.message);}});
  let workerFailure;
+ const engine=new WorkerBrowserConverter({...paths(),browserWorkerJs:new URL('vendor/browser.worker.js',location.href).href,enableProgressTracking:true,onProgress(p){if(workerFailure)return;if(Number.isFinite(p.percent))$('progress').value=p.percent;status('LibreOffice: '+p.message);}});
  const stop=guardWorker(engine,error=>{
   workerFailure=error;
   if(state.engine===engine){
@@ -1249,7 +1268,7 @@ async function start(retry=true){
     status('Fehler: '+error.message+(state.bytes?' Die letzte Arbeitskopie kann weiterhin gespeichert werden.':''));
    }
   }
- },40000,retry?45000:95000);
+ },40000,retry?45000:95000,offerCancel);
  try{
   await engine.initialize();state.engine=engine;status('LibreOffice-Technologie bereit.');
   // A crash/reload does not erase the IndexedDB recovery slot. Let the user
