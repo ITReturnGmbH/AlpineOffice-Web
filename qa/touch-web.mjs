@@ -184,6 +184,16 @@ try{
   assert.equal(await field('Formhöhe (cm)').inputValue(),'2');
   assert.equal(await field('Folienobjekt').locator('option').count(),2);
   assert.ok(await page.locator('.office-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await tap('Eine Ebene nach hinten');
+  const mapOrder=()=>page.locator('.position-map button').allTextContents();
+  assert.deepEqual(await mapOrder(),['Form 1','Bild 2']);
+  assert.ok(await button('Eine Ebene nach hinten').isDisabled());
+  await tap('Rückgängig');
+  assert.deepEqual(await mapOrder(),['Bild 1','Form 2']);
+  await tap('Wiederholen');
+  assert.deepEqual(await mapOrder(),['Form 1','Bild 2']);
+  await tap('Eine Ebene nach vorne');
+  assert.deepEqual(await mapOrder(),['Bild 1','Form 2']);
   await tap('Letzte neue Form entfernen');
   assert.equal(await field('Folienobjekt').locator('option').count(),1);
   await tap('Textfeld einfügen');

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – benachbarte Objekte in PPTX-Dateien anordnen
+
+Der PPTX-Dialog kann zwei direkt benachbarte bewegliche Objekte auf derselben Folie tauschen. Dabei bleibt das gewählte Objekt aktiv. Die [Browserprobe](qa.mjs) prüft Textfelder, Bilder und Formen sowie das Entfernen und Wiederherstellen eines neu eingefügten Textfeldes auf einer mittleren Ebene. Die [Dateiprüfung](formats.py) vergleicht Objekt-IDs, XML der ursprünglichen Objekte und die übrigen Paketbestandteile. Nach vollständiger Rücknahme muss auch das Folien-XML bytegleich sein.
+
+Platzhalter, Gruppen und andere ausgelassene Objekte begrenzen den Tausch. Folien mit Zeitsteuerung oder doppelten Objekt-IDs sind für Ebenenänderungen gesperrt. Die schematische Ansicht zeigt nur bewegliche Objekte.
+
 ### Slides – Reihenfolge überlappender Textfelder
 
 Im nativen Dialog **Textfelder** bestimmt die **Textfeldebene**, welches Feld vorne liegt. Die Vorschau markiert das gewählte Feld auch bei Überdeckung. Die Reihenfolge wird im vorhandenen Feldverzeichnis der Folie gespeichert. Ältere Projekte behalten ihre bisherige Anordnung. Abbrechen verwirft die Vorschau. Rücknahme und Wiederholung behandeln eine Änderung von Text und Ebene gemeinsam.

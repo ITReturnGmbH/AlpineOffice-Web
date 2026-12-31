@@ -31,9 +31,9 @@ export function positionPanel(manifest,slide,changed,selected){
   if(node.namespaceURI!==p||!['sp','pic'].includes(node.localName))continue;
   const transform=child(child(node,p,'spPr'),a,'xfrm');
   const off=child(transform,a,'off'),ext=child(transform,a,'ext');
-  if(!off||!ext||Number(transform.getAttribute('rot')))continue;
+  if(!off||!ext||Number(transform.getAttribute('rot'))!==0)continue;
   const locked=key=>['spLocks','picLocks'].some(tag=>Array.from(node.getElementsByTagNameNS(a,tag))
-   .some(lock=>['1','true'].includes(lock.getAttribute(key))));
+   .some(lock=>lock.hasAttribute(key)&&!['0','false'].includes(lock.getAttribute(key).trim())));
   if(locked('noMove')||locked('noSelect'))continue;
   const x=integer(off,'x'),y=integer(off,'y'),w=integer(ext,'cx'),h=integer(ext,'cy');
   if(!w||!h||!(x+w<=width&&y+h<=height))continue;
@@ -136,6 +136,32 @@ export function positionPanel(manifest,slide,changed,selected){
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);
+ // Only cross an immediately adjacent movable sibling. An omitted shape,
+ // group, placeholder or extension must never silently change its layer.
+ const layers=new Set(objects.map(obj=>obj.node).filter(node=>{
+  const meta=child(node,p,node.localName==='pic'?'nvPicPr':'nvSpPr');
+  return integer(child(meta,p,'cNvPr'),'id')>0&&!node.getElementsByTagNameNS(p,'ph').length;
+ }));
+ const ids=Array.from(slide.xml.getElementsByTagNameNS(p,'cNvPr'),node=>integer(node,'id'));
+ if(slide.xml.getElementsByTagNameNS(p,'timing').length||ids.some(id=>!id||id>4294967295)||
+    new Set(ids).size!==ids.length)layers.clear();
+ const behind=element('button','Eine Ebene nach hinten'),ahead=element('button','Eine Ebene nach vorne');
+ tools.append(behind,ahead);
+ function neighbor(forward){
+  const node=active.node;
+  const other=forward?node.nextElementSibling:node.previousElementSibling;
+  return layers.has(node)&&layers.has(other)?other:null;
+ }
+ function reorder(forward){
+  if(!panel.isConnected)return;
+  const other=neighbor(forward);
+  if(!other)return;
+  const object=active.node,before=object.nextSibling;
+  tree.insertBefore(object,forward?other.nextSibling:other);
+  changed('Objektebene geändert. Zum Speichern die PPTX-Kopie herunterladen.',{object,layer:true,before});
+ }
+ behind.onclick=()=>reorder(false);
+ ahead.onclick=()=>reorder(true);
  let active=objects.find(obj=>obj.node===selected)??objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
  function paint(obj,x,y){
   obj.box.style.width=100*obj.w/width+'%';obj.box.style.height=100*obj.h/height+'%';
@@ -143,6 +169,8 @@ export function positionPanel(manifest,slide,changed,selected){
  }
  function sync(){
   select.selectedIndex=objects.indexOf(active);
+  behind.disabled=!neighbor(false);
+  ahead.disabled=!neighbor(true);
   for(const obj of objects){
    obj.box.setAttribute('aria-pressed',String(obj===active));
    if(obj.box.style.clipPath)obj.box.style.borderBottom=obj===active?'4px solid currentColor':'';
@@ -262,7 +290,7 @@ export function positionPanel(manifest,slide,changed,selected){
   box.onlostpointercapture=box.onpointercancel=()=>{drag=null;paint(obj,obj.x,obj.y);};
  }
  sync();
- panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich.'),board,tools);
+ panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich. Die Ebenenfolge lässt sich zwischen direkt benachbarten beweglichen Objekten ändern. Platzhalter und Folien mit Zeitsteuerung sind ausgenommen.'),board,tools);
  return panel;
 }
 
@@ -342,8 +370,9 @@ export function shapeTools(manifest,slide,refresh,remaining=5000){
   const last=inserted.at(-1),textBox=isTextBox(last);
   if(textBox&&!confirm('Neues Textfeld samt Inhalt entfernen?'))return;
   for(const run of last.getElementsByTagNameNS(a,'t'))slide.multiline?.delete(run);
+  const before=last.nextSibling;
   inserted.pop().remove();
-  refresh(textBox?'Neues Textfeld entfernt.':'Zuletzt eingefügte Form entfernt.',undefined,{shape:last,tree});
+  refresh(textBox?'Neues Textfeld entfernt.':'Zuletzt eingefügte Form entfernt.',undefined,{shape:last,tree,before});
  };
  tools.append(kind,color,add,addText,remove);
  return tools;

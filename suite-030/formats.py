@@ -1033,6 +1033,29 @@ elif argv[1]=='verify':
     assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
     print('PASS PDF page order, rotation and extraction with Poppler')
     from pptx.enum.text import PP_ALIGN
+    # Layer edits move entire XML objects and preserve their identities.
+    part='ppt/slides/slide1.xml'
+    for fixture,output,ids in [
+        ('label-order','layers-reversed',[2,3,5,4]),
+        ('label-order','layers-original',[2,3,4,5]),
+        ('label-order','layers-inserted',[2,3,4,6,5]),
+        ('input','layers-picture',[2,3,5,4])]:
+        slide=Presentation(root/(output+'.pptx')).slides[0]
+        assert [obj.shape_id for obj in slide.shapes]==ids
+        if output=='layers-inserted':
+            assert slide.shapes[3].text=='Mitte geändert'
+        with ZipFile(root/(fixture+'.pptx')) as source, ZipFile(root/(output+'.pptx')) as copy:
+            assert set(source.namelist())==set(copy.namelist())
+            for name in source.namelist():
+                if name!=part or output=='layers-original':
+                    assert source.read(name)==copy.read(name), (output,name)
+            def original_objects(archive):
+                tree=ElementTree.fromstring(archive.read(part)).find('.//{*}spTree')
+                return {int(node.find('.//{*}cNvPr').get('id')):ElementTree.tostring(node)
+                        for node in tree if node.tag.endswith(('}sp','}pic'))}
+            previous,changed=original_objects(source),original_objects(copy)
+            assert all(changed[key]==data for key,data in previous.items()), output
+    print('PASS PPTX layer order, exact undo, original objects, pictures and unrelated parts')
     layered=Presentation(root/'label-order.pptx').slides[0]
     boxes=[shape for shape in layered.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
     assert [box.text for box in boxes]==['Blaue Fläche','Grün vorne']

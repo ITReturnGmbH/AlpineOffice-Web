@@ -2019,6 +2019,75 @@ try{
   assert.ok(html.includes(blue)&&html.indexOf(blue)<html.indexOf('Grün vorne')&&!html.includes('current-label'));
   console.log('PASS text field paint order in preview, history, reload, presentation and HTML');
  }
+ phase='PPTX object order';
+ {
+  await open('label-order.pptx');
+  const dialog=page.getByRole('dialog',{name:/PPTX bearbeiten/});
+  const action=name=>dialog.getByRole('button',{name,exact:true});
+  const front=action('Eine Ebene nach vorne'),back=action('Eine Ebene nach hinten');
+  const undo=action('Rückgängig'),redo=action('Wiederholen');
+  const objects=dialog.locator('.position-map button');
+  await objects.nth(3).waitFor();
+  const order=async(first,second)=>{
+   assert.deepEqual((await objects.allTextContents()).slice(-2),[first,second]);
+   assert.equal(await label('Text 1').inputValue(),first);
+   assert.equal(await label('Text 2').inputValue(),second);
+  };
+  const blue='Blaue Fläche',green='Grün vorne';
+  await order(blue,green);
+  await label('Folienobjekt').selectOption({index:3});
+  assert.ok(await front.isDisabled());
+  await back.click();
+  await order(green,blue);
+  assert.equal(await objects.nth(2).getAttribute('aria-pressed'),'true');
+  await save('PPTX-Kopie herunterladen','layers-reversed.pptx');
+  await undo.click();await order(blue,green);
+  assert.ok(await undo.isDisabled());
+  await save('PPTX-Kopie herunterladen','layers-original.pptx');
+  await redo.click();await order(green,blue);
+  await front.click();await order(blue,green);
+  await click('Textfeld einfügen');
+  await page.keyboard.insertText('Mitte');
+  await back.click();
+  assert.deepEqual((await objects.allTextContents()).slice(-3),[blue,'Mitte',green]);
+  await click('Letztes neues Textfeld entfernen');await order(blue,green);
+  await undo.click();
+  assert.deepEqual((await objects.allTextContents()).slice(-3),[blue,'Mitte',green]);
+  await redo.click();await order(blue,green);
+  await undo.click();
+  await label('Text 2').fill('Mitte geändert');
+  await save('PPTX-Kopie herunterladen','layers-inserted.pptx');
+  await click('Schließen');
+  await open('layers-inserted.pptx');
+  await objects.nth(4).waitFor();
+  assert.deepEqual((await objects.allTextContents()).slice(-3),[blue,'Mitte geändert',green]);
+  await click('Schließen');
+  await open('input.pptx');
+  await click('Form einfügen');
+  await back.click();
+  assert.deepEqual(await objects.allTextContents(),['Form 1','Bild 2']);
+  assert.ok(await back.isDisabled());
+  await save('PPTX-Kopie herunterladen','layers-picture.pptx');
+  await click('Schließen');
+  const blocked=await page.evaluate(async()=>{
+   const {positionPanel}=await import('./assets/slide-position.js');
+   const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+   const ns='xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+   const manifest=xml('<p:presentation '+ns+'><p:sldSz cx="9000000" cy="5000000"/></p:presentation>');
+   const shape=(id,extra='')=>'<p:sp><p:nvSpPr><p:cNvPr id="'+id+'"/>'+extra+'</p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="500000" cy="500000"/></a:xfrm></p:spPr></p:sp>';
+   const disabled=(middle='',end='',id=3)=>{
+    const slide={xml:xml('<p:sld '+ns+'><p:cSld><p:spTree>'+shape(1)+middle+shape(id)+'</p:spTree></p:cSld>'+end+'</p:sld>')};
+    const panel=positionPanel(manifest,slide,()=>{});
+    return [...panel.querySelectorAll('button')].find(b=>b.textContent==='Eine Ebene nach vorne').disabled;
+   };
+   return [disabled(),disabled('<p:grpSp/>'),disabled('<p:graphicFrame/>'),disabled(shape(2,'<p:nvPr><p:ph/></p:nvPr>')),
+    disabled(shape(2,'<p:cNvSpPr><a:spLocks noMove="1"/></p:cNvSpPr>')),disabled('','<p:timing/>'),disabled('','',1),
+    disabled(shape(2,'<p:cNvSpPr><a:spLocks noSelect=" true "/></p:cNvSpPr>')),
+    disabled(shape(2,'<p:cNvSpPr><a:spLocks noMove="false"/></p:cNvSpPr>'))];
+  });
+  assert.deepEqual(blocked,[false,true,true,true,true,true,true,true,false]);
+  console.log('PASS PPTX adjacent layer swap, text binding, removal, history and reopen');
+ }
  phase='Native slide shapes';
  {
   await start('Slides');

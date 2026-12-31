@@ -241,7 +241,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|PPTX importieren|Separater Dialog für Text, Notizen und Reihenfolge, widersprüchliche Rückverweise, doppelte Folien- und Verknüpfungs-IDs abgelehnt. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX-Rücknahme und Wiederholen|In derselben Sitzung bis zu 30 Schritte. Acht Schritte mit Text, Notiz, Schrift, Bild, Textfeld, Sichtbarkeit und Reihenfolge im Dateivergleich geprüft|0.3.0|P1|M|M|PPTX-Dialog, XML-Objekte, Download|
-|Slides|PPTX bearbeiten|Mehrzeiliger Text, leere Notizenseiten, erste Notizen ohne Vorlage und vorhandene Vorlagen, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Mehrzeiliger Text, leere Notizenseiten, erste Notizen ohne Vorlage und vorhandene Vorlagen, Folienfolge, benachbarte Objektebenen, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen und ausgeblendeten Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft, ausgeblendete Folien ausgelassen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

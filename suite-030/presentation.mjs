@@ -568,13 +568,19 @@ export async function editPresentation030(file){
    const current=text.textContent;
    setText(part,text,entry.value);
    entry.value=current;
+  }else if(entry.layer){
+   const current=entry.object.nextSibling;
+   entry.object.parentNode.insertBefore(entry.object,entry.before);
+   entry.before=current;
+   updateRuns(slide);
   }else if(shape){
    if(shape.parentElement){
+    entry.before=shape.nextSibling;
     for(const node of shape.getElementsByTagNameNS(drawing,'t'))slide.multiline?.delete(node);
     slide.inserted.pop();
     shape.remove();
    }else{
-    tree.insertBefore(shape,first(tree,presentation,'extLst')??null);
+    tree.insertBefore(shape,entry.before);
     slide.inserted.push(shape);
     for(const node of shape.getElementsByTagNameNS(drawing,'t')){
      if(node.textContent.includes('\n'))(slide.multiline??=new Set()).add(node);
@@ -710,7 +716,13 @@ export async function editPresentation030(file){
   },5000-total);
   if(shapes)fields.append(shapes);
   const positions=positionPanel(manifest,slide,(message='Ungesicherte Position',change)=>{
-   record(slide,change);status.textContent=message;
+   record(slide,change);
+   if(change.layer){
+    updateRuns(slide);
+    refresh(slides.indexOf(slide),change.object);
+    fields.querySelector('[aria-pressed="true"]')?.focus();
+   }
+   status.textContent=message;
   },selected);
   if(positions)fields.append(positions);
   function editRuns(part,caption){
