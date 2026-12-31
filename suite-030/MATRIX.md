@@ -221,7 +221,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folien verschieben|Native und importierte Folien mit Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien sortieren|Natives Projekt und direkte Zielposition im PPTX-Dialog mit Rücknahme, geschützte Abschnitte bleiben gesperrt|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Texte frei positionieren|Native Textfelder direkt auf der Folie mit Ziehen, Abbruch, Tasten und Rücknahme. PPTX über Ziehen, Tasten und Koordinaten|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Textfelder|PPTX nach Download bearbeitbar, nativ bis zu zwölf einzeilige Textfelder mit vier Größen und Farben sowie linksbündiger, zentrierter oder rechtsbündiger Ausrichtung|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Textfelder|PPTX nach Download bearbeitbar, nativ bis zu zwölf einzeilige Textfelder mit wählbarer Ebenenfolge in Präsentation, HTML, PDF und PPTX, vier Größen und Farben sowie linksbündiger, zentrierter oder rechtsbündiger Ausrichtung|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Schriftformatierung|Einfache Unterstreichung pro nativem Feld in HTML, PDF und PPTX. Fett, Kursiv, Unterstreichung und Vererbung in importierter PPTX sowie Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder einfügen|Ein PNG oder JPEG je nativer Folie, Rücknahme, PDF, PPTX und HTML geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder skalieren|Nativ 50, 75 und 100 Prozent, PPTX proportional mit Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Reihenfolge überlappender Textfelder
+
+Im nativen Dialog **Textfelder** bestimmt die **Textfeldebene**, welches Feld vorne liegt. Die Vorschau markiert das gewählte Feld auch bei Überdeckung. Die Reihenfolge wird im vorhandenen Feldverzeichnis der Folie gespeichert. Ältere Projekte behalten ihre bisherige Anordnung. Abbrechen verwirft die Vorschau. Rücknahme und Wiederholung behandeln eine Änderung von Text und Ebene gemeinsam.
+
+[Die Browserprobe](qa.mjs) legt das zweite Feld hinter das erste und holt es mit verändertem Text nach vorne. Nach Neuladen und beim Präsentieren muss dieselbe Reihenfolge gelten. Die [Dateiprüfung](formats.py) liest die Anordnung der editierbaren PPTX-Objekte und prüft die Farbe der Überlappung im PDF. Die Ebenenauswahl gilt nur für native Textfelder untereinander. Überdecken entfernt keine Inhalte.
+
 ### Calc – Kalenderfunktionen in XLSX und ODS
 
 DATUM, JAHR, MONAT und TAG verwenden numerische Argumente und UTC-Kalendertage. Die [Browserprobe](qa.mjs) öffnet eine Arbeitsmappe mit dem letzten Februartag 2024 und wechselt über ODS auf 2023. Nach dem XLSX-Rückimport müssen das formatierte Datum, die Bestandteile und die Tagesdifferenz zum 1. Januar übereinstimmen. [Die unabhängige Prüfung](formats.py) liest Formeln, Datentyp und gespeicherte Ergebnisse. Eingaben vor März 1900, zweistellige Jahreszahlen, Datumstexte und das Excel-Datumssystem 1904 werden von diesen Funktionen nicht unterstützt.

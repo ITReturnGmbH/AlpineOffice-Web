@@ -34,8 +34,19 @@ with TemporaryDirectory(prefix='slides-labels-') as name:
     native = verify_edges(source/'labels.pdf')
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'pdf', '--outdir', target,
-                    source/'labels.pptx', source/'labels-edited.pptx'],
+                    source/'labels.pptx', source/'labels-edited.pptx', source/'label-order.pptx'],
                    check=True, env=dict(os.environ, XDG_CACHE_HOME=str(target/'cache')), timeout=180)
     for file in ['labels.pdf','labels-edited.pdf']:
         width = verify_edges(target/file)
         assert abs(native-width)<3, (file, native, width, 'Check DejaVu Sans availability')
+
+    for path in [source/'label-order.pdf',target/'label-order.pdf']:
+        with fitz.open(path) as doc:
+            assert len(doc)==1
+            page=doc[0]
+            assert page.search_for('Blaue Fläche') and page.search_for('Grün vorne')
+            image=page.get_pixmap()
+            for x,expected in [(65,(23,90,166)),(260,(18,116,86)),(600,(18,116,86))]:
+                pixel=image.pixel(x,475)
+                assert all(abs(a-b)<=1 for a,b in zip(pixel,expected,strict=True)), (x,pixel)
+            print('PASS visible overlap in', 'native PDF' if path.parent==source else 'Impress PDF')

@@ -140,6 +140,18 @@ export function enableMovement(root,items,change,move,describe){
  });
 }
 
+// The array is the paint order for SVG, PDF and PPTX. A new field has
+// source === items.length. Keep the dialog's source indices stable until save.
+export function orderedLabels(items,source,destination,draft){
+ const count=items.length+Number(source===items.length);
+ if(count>limit||![source,destination].every(i=>Number.isInteger(i)&&i>=0&&i<count))
+  throw Error('Ungültige Textfeldebene.');
+ const next=items.slice();
+ next.splice(source,1);
+ next.splice(destination,0,draft);
+ return next;
+}
+
 export function editLabels(ctx,page,apply){
  const items=page.labels??[];
  const form=document.createElement('form');form.className='slide-label-form';
@@ -170,6 +182,7 @@ export function editLabels(ctx,page,apply){
  const color=select('Feldfarbe',palette);
  const align=select('Textausrichtung',alignments);
  const underline=select('Unterstreichung',[['none','Keine'],['single','Einfach']]);
+ const order=select('Textfeldebene',[]);
  const status=document.createElement('p');status.role='alert';
  const save=document.createElement('button'),remove=document.createElement('button');
  save.textContent='Textfeld übernehmen';remove.type='button';remove.textContent='Textfeld entfernen';
@@ -178,29 +191,45 @@ export function editLabels(ctx,page,apply){
   ...(align.value==='center'?{}:{align:align.value}),...(underline.value==='single'?{underline:true}:{})});
  const measure=document.createElement('canvas').getContext('2d');
  function preview(){
-  const draft=read(),next=items.slice();
+  const draft=read(),destination=order.selectedIndex;
   measure.font=draft.size+'px '+fontFamily;
   const geometry=validLabels([{...draft,text:'A'}]);
   const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
-  if(geometry)next[list.selectedIndex]={...draft,text:fits&&validLabels([draft])?draft.text:'…'};
-  board.replaceChildren(layer(next));
-  board.querySelectorAll('rect')[list.selectedIndex]?.classList.add('current-label');
+  const next=geometry?orderedLabels(items,list.selectedIndex,destination,
+   {...draft,text:fits&&validLabels([draft])?draft.text:'…'}):items;
+  const root=layer(next);
+  board.replaceChildren(root);
+  if(geometry){
+   // Keep the outline visible even when another field fully covers this one.
+   const outline=svg('rect',{x:draft.x,y:draft.y,width:draft.width,height:labelHeight(draft.size),
+    fill:'none',class:'current-label','aria-hidden':'true'});
+   root.append(outline);
+  }
   status.textContent=!geometry?'Das Feld muss auf die Folie von 960 × 540 pt passen.':
    !fits?'Bitte das Feld verbreitern oder den Text kürzen.':
    'Feld ziehen oder mit Pfeiltasten verschieben. Die Vorschau zeigt nur Textfelder.';
   return geometry&&fits&&validLabels(next)&&validLabels([draft])?next:null;
  }
  let selected,initial;
+ const snapshot=()=>JSON.stringify([read(),order.selectedIndex]);
  function load(){
   selected=list.selectedIndex;
   const item=items[list.selectedIndex]??{text:'',x:60,y:470-items.length*38,width:360,size:20,color:'175AA6'};
   text.value=item.text;x.value=item.x;y.value=item.y;width.value=item.width;size.value=item.size;color.value=item.color;
   align.value=item.align??'center';underline.value=item.underline?'single':'none';
-  initial=JSON.stringify(read());
+  const count=items.length+Number(list.value==='new');
+  order.replaceChildren();
+  for(let i=0;i<count;i++){
+   const hint=count===1?'':i===0?' · Hinten':i===count-1?' · Vorne':'';
+   order.add(new Option((i+1)+' von '+count+hint,i));
+  }
+  order.selectedIndex=selected;
+  order.disabled=count===1;
+  initial=snapshot();
   remove.disabled=list.value==='new';preview();
  }
  list.onchange=()=>{
-  if(initial!==JSON.stringify(read())&&!confirm('Änderungen an diesem Textfeld verwerfen?')){
+  if(initial!==snapshot()&&!confirm('Änderungen an diesem Textfeld verwerfen?')){
    list.selectedIndex=selected;preview();return;
   }
   load();

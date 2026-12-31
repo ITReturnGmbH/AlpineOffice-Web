@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validLabels,labelHeight,labelPosition,labelOffset} from './slide-labels.mjs';
+import {validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
 
 test('free slide labels fit the page and use a fixed color palette',()=>{
  const field={text:'Grüße <Tirol> & Wien',size:24,x:600,y:492,width:360,color:'127456'};
@@ -32,4 +32,16 @@ test('text fields retain legacy centering and restrict alignment and underline',
  assert.equal(labelOffset(360,80,'center'),140);
  assert.equal(labelOffset(360,80,'left'),10);
  assert.equal(labelOffset(360,80,'right'),270);
+});
+
+test('paint order moves only the chosen label and never mutates the saved page',()=>{
+ const items=Object.freeze(['a','b','c','d']);
+ assert.deepEqual(orderedLabels(items,1,3,'B'),['a','c','d','B']);
+ assert.deepEqual(orderedLabels(items,3,1,'D'),['a','D','b','c']);
+ assert.deepEqual(orderedLabels(items,2,2,'C'),['a','b','C','d']);
+ assert.deepEqual(orderedLabels(items,4,0,'E'),['E','a','b','c','d']);
+ assert.deepEqual(orderedLabels([],0,0,'first'),['first']);
+ for(const [from,to] of [[-1,0],[0,-1],[0,4],[4,5],[5,0],[1.5,2],[0,NaN]])
+  assert.throws(()=>orderedLabels(items,from,to,'x'));
+ assert.throws(()=>orderedLabels(Array(12),12,0,'extra'));
 });

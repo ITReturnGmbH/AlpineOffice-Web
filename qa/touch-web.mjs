@@ -121,6 +121,16 @@ try{
    await tap('Rückgängig');
    assert.equal(await node.getAttribute('transform'),startPosition);
   }
+  await tap('Textfelder');
+  await field('Textfeld auswählen').selectOption('new');
+  await field('Text im Feld').fill('Dahinter');
+  await field('Textfeldebene').selectOption('0');
+  assert.ok(await page.locator('.slide-label-form').evaluate(form=>form.scrollWidth<=form.clientWidth+1));
+  assert.deepEqual(await board.locator('text').allTextContents(),['Dahinter','Alpen']);
+  await tap('Textfeld übernehmen');
+  assert.deepEqual(await caption.allTextContents(),['Dahinter','Alpen']);
+  await tap('Rückgängig');
+  assert.deepEqual(await caption.allTextContents(),['Alpen']);
   await dragObject(page.locator('.editor-stage .slide-labels g'));
   await tap('Rückgängig');
   assert.equal(await page.locator('.editor-stage .slide-labels').count(),0);

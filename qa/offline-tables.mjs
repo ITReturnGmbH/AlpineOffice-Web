@@ -121,6 +121,12 @@ try{
    await field('Textausrichtung').selectOption('right');
    await field('Unterstreichung').selectOption('single');
    await click('Textfeld übernehmen');
+   await click('Textfelder');await field('Textfeld auswählen').selectOption('new');
+   await field('Text im Feld').fill('Hintere Ebene');
+   await field('Feldfarbe').selectOption('127456');
+   await field('Links (pt)').fill('250');await field('Oben (pt)').fill('470');
+   await field('Textfeldebene').selectOption('0');
+   await click('Textfeld übernehmen');
    await click('Datei');
   }
   const download=page.waitForEvent('download');
@@ -184,7 +190,7 @@ try{
   }else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');
-   assert.match(second,/>Alpen offline</);
+   assert.match(second,/>Hintere Ebene<[\s\S]*>Alpen offline</);
    assert.match(second,/algn="r"/);
    assert.match(second,/u="sng"/);
    assert.match(second,/<a:prstGeom prst="triangle"/);
@@ -199,9 +205,9 @@ try{
    assert.equal(await shape.getAttribute('alt'),'Dreieck · Violett');
    assert.equal(await output.locator('table td').last().innerText(),'42');
    const label=output.locator('section .slide-labels text');
-   assert.equal(await label.textContent(),'Alpen offline');
-   assert.equal(await label.getAttribute('text-anchor'),'end');
-   assert.equal(await label.getAttribute('text-decoration'),'underline');
+   assert.deepEqual(await label.allTextContents(),['Hintere Ebene','Alpen offline']);
+   assert.equal(await label.last().getAttribute('text-anchor'),'end');
+   assert.equal(await label.last().getAttribute('text-decoration'),'underline');
    await output.close();
    console.log('PASS offline native triangle in editable PPTX and standalone HTML');
    await click('Start');await click('Folie ausblenden');
@@ -210,7 +216,7 @@ try{
    await click('Folien (.html)');
    const audience=await readFile(await (await publicFile).path(),'utf8');
    assert.match(audience,/Wien/);
-   assert.doesNotMatch(audience,/Alpen offline|Dreieck · Violett/);
+   assert.doesNotMatch(audience,/Alpen offline|Hintere Ebene|Dreieck · Violett/);
    console.log('PASS offline HTML omits hidden shape and label');
    // Reopen the generated deck in a fresh offline tab. No PPTX editor
    // assets should depend on opening a presentation while online.

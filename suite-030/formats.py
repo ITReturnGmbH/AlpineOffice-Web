@@ -1033,6 +1033,15 @@ elif argv[1]=='verify':
     assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
     print('PASS PDF page order, rotation and extraction with Poppler')
     from pptx.enum.text import PP_ALIGN
+    layered=Presentation(root/'label-order.pptx').slides[0]
+    boxes=[shape for shape in layered.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+    assert [box.text for box in boxes]==['Blaue Fläche','Grün vorne']
+    assert [str(box.fill.fore_color.rgb) for box in boxes]==['175AA6','127456']
+    assert [(box.left,box.top) for box in boxes]==[(60*12700,470*12700),(250*12700,470*12700)]
+    overlap=render('label-order.pdf')
+    assert overlap.getpixel((65,475))==(23,90,166)
+    assert overlap.getpixel((260,475))==overlap.getpixel((600,475))==(18,116,86)
+    print('PASS editable PPTX text field stacking and visible overlap in PDF')
     labels=Presentation(root/'labels.pptx')
     assert len(labels.slides)==3
     for i,slide in enumerate(labels.slides):

@@ -1974,6 +1974,51 @@ try{
   await click('Schließen');
   console.log('PASS native text fields, history, copy, table, presentation, reload and editable exports');
  }
+ phase='Native slide label order';
+ {
+  await start('Slides');
+  const overlay=page.locator('.editor-stage .slide-labels text');
+  const preview=page.locator('.label-board text');
+  const order=label('Textfeldebene');
+  const blue='Blaue Fläche',green='Grüne Fläche';
+  await click('Textfelder');
+  assert.ok(await order.isDisabled());
+  await label('Text im Feld').fill(blue);
+  await click('Textfeld übernehmen');
+  await click('Textfelder');await label('Textfeld auswählen').selectOption('new');
+  await label('Text im Feld').fill(green);
+  await label('Links (pt)').fill('250');await label('Oben (pt)').fill('470');
+  await label('Feldfarbe').selectOption('127456');
+  assert.equal(await order.inputValue(),'1');
+  await order.selectOption('0');
+  assert.deepEqual(await preview.allTextContents(),[green,blue]);
+  assert.equal(await page.locator('.label-board .current-label').getAttribute('x'),'250');
+  await click('Textfeld übernehmen');
+  assert.deepEqual(await overlay.allTextContents(),[green,blue]);
+  await click('Textfelder');await order.selectOption('1');
+  assert.deepEqual(await preview.allTextContents(),[blue,green]);
+  await click('Dialog schließen');
+  assert.deepEqual(await overlay.allTextContents(),[green,blue]);
+  await click('Textfelder');await order.selectOption('1');
+  await label('Text im Feld').fill('Grün vorne');
+  await click('Textfeld übernehmen');
+  const final=[blue,'Grün vorne'];
+  assert.deepEqual(await overlay.allTextContents(),final);
+  await click('Rückgängig');assert.deepEqual(await overlay.allTextContents(),[green,blue]);
+  await click('Wiederholen');assert.deepEqual(await overlay.allTextContents(),final);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.deepEqual(await overlay.allTextContents(),final);
+  await click('Präsentieren');
+  assert.deepEqual(await page.locator('.slide-content .slide-labels text').allTextContents(),final);
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'label-order.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','label-order.pdf');
+  await click('Datei');await save('Folien (.html)','label-order.html');
+  const html=await readFile(root+'label-order.html','utf8');
+  assert.ok(html.includes(blue)&&html.indexOf(blue)<html.indexOf('Grün vorne')&&!html.includes('current-label'));
+  console.log('PASS text field paint order in preview, history, reload, presentation and HTML');
+ }
  phase='Native slide shapes';
  {
   await start('Slides');
