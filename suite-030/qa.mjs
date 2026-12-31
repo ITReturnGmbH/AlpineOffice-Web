@@ -2836,6 +2836,13 @@ try{
  }
  console.log('PASS Writer DOCX and ODT imports');
  phase='Writer hidden';
+ {
+  const pending=page.waitForEvent('dialog',d=>d.message().startsWith('Kopie ohne ausgeblendeten Text'));
+  await open('hidden-paragraph.odt');
+  await pending;
+  const body=page.locator('article.paper[contenteditable]').first();
+  assert.equal((await body.innerText()).replaceAll('\u00ad','').trim(),'Talblick');
+ }
  for(const file of ['hidden-odf.odt','hidden-word.docx']){
   for(const cancel of [true,false]){
    cancelReview=cancel;

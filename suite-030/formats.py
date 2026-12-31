@@ -106,7 +106,21 @@ if argv[1]=='generate':
     line.addElement(Span(stylename=inherited_style,text='InternVorlage'))
     line.addText('blick')
     hidden_odt.text.addElement(line)
+    from odf.text import HiddenParagraph
+    line.addElement(HiddenParagraph(ishidden='false',condition='ooow:0'))
+    private_line=P(text='InternAbsatz')
+    private_line.addElement(HiddenParagraph(ishidden='true',condition='ooow:1'))
+    private_line.addElement(Span(text='InternDanach'))
+    hidden_odt.text.addElement(private_line)
     hidden_odt.save(str(root/'hidden-odf.odt'))
+    isolated=OpenDocumentText()
+    isolated.text.addElement(P(text='Talblick'))
+    nested=P(text='InternAbsatz')
+    marker=Span()
+    marker.addElement(HiddenParagraph(ishidden='true',condition='ooow:1'))
+    nested.addElement(marker)
+    isolated.text.addElement(nested)
+    isolated.save(str(root/'hidden-paragraph.odt'))
     from docx.shared import Inches as WordInches, Twips
     doc=Document()
     doc.add_paragraph('Grüße aus Österreich')
@@ -1178,7 +1192,7 @@ elif argv[1]=='verify':
         assert review_pdf.strip()==visible,review_pdf
     for original in ['odt','docx']:
         verify_visible('review-'+original,'Bergland geprüft',[b'InternerKommentar',b'Verworfen'])
-        verify_visible('visible-'+original,'Talblick geprüft',[b'InternDirekt',b'InternVorlage'])
+        verify_visible('visible-'+original,'Talblick geprüft',[b'InternDirekt',b'InternVorlage',b'InternAbsatz',b'InternDanach'])
     rich=Document(root/'writer-output.docx')
     assert rich.sections[0].header_distance.twips==0
     assert rich.sections[0].footer_distance.twips==815

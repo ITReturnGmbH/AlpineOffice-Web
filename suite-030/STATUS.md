@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – ausgeblendete ODT-Absätze
+
+Vor der Korrektur erschien in der Browserkopie hinter „Talblick“ der ausgeblendete Absatz „InternAbsatzInternDanach“. Desktop-LibreOffice zeigte nur „Talblick“. Der Haupteditor berücksichtigt jetzt den gespeicherten Zustand von `text:hidden-paragraph` im nächsten umgebenden Absatz oder in der Überschrift. Die Position des Felds innerhalb des Absatzes spielt dabei keine Rolle. Writer wertet den Bedingungsausdruck nicht neu aus.
+
+Die Browserprobe prüft die Rückfrage mit einem einzelnen verschachtelten Feld sowie eine Datei mit ausgeblendeten Zeichen, einem sichtbaren und einem ausgeblendeten Absatz. Für diese Datei folgen Abbruch, Übernahme, Bearbeitung, Neuladen und die Prüfung von DOCX, ODT und PDF.
+
 ### Slides – benachbarte Objekte in PPTX-Dateien anordnen
 
 Der PPTX-Dialog kann zwei direkt benachbarte bewegliche Objekte auf derselben Folie tauschen. Dabei bleibt das gewählte Objekt aktiv. Die [Browserprobe](qa.mjs) prüft Textfelder, Bilder und Formen sowie das Entfernen und Wiederherstellen eines neu eingefügten Textfeldes auf einer mittleren Ebene. Die [Dateiprüfung](formats.py) vergleicht Objekt-IDs, XML der ursprünglichen Objekte und die übrigen Paketbestandteile. Nach vollständiger Rücknahme muss auch das Folien-XML bytegleich sein.
@@ -236,7 +242,7 @@ Die Browserprobe öffnet XLSX, speichert ODS und XLSX, ändert nach ODS-Import d
 
 Der frühere Import machte ausgeblendete Wörter in DOCX und ODT sichtbar, auch im PDF. Die neue Prüfung arbeitet vor der HTML-Konvertierung auf einer temporären Kopie des geprüften Archivs. Der Nutzer kann die Übernahme abbrechen. Bei Zustimmung entfallen die erkannten versteckten Texte. Ein ausdrücklich wieder sichtbarer Word-Text bleibt erhalten.
 
-Die beiden Quelldateien zeigen in Desktop-LibreOffice „Talblick“. Die Browserprobe prüft Abbruch, Übernahme, Bearbeitung und Neuladen. Die unabhängige Prüfung sucht nach beiden ausgeblendeten Testwerten in allen XML-Teilen der vier Office-Ausgaben und vergleicht den Text der beiden PDF-Dateien. Die Übernahme verborgener Inhalte als editierbare, wieder einblendbare Elemente ist weiterhin offen.
+Die beiden Quelldateien zeigen in Desktop-LibreOffice „Talblick“. Die Browserprobe prüft Abbruch, Übernahme, Bearbeitung und Neuladen. Die unabhängige Prüfung sucht nach den ausgeblendeten Testwerten in allen XML-Teilen der vier Office-Ausgaben und vergleicht den Text der beiden PDF-Dateien. Die Übernahme verborgener Inhalte als editierbare, wieder einblendbare Elemente ist weiterhin offen.
 
 ### DOCX-Kommentare
 

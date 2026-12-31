@@ -83,14 +83,20 @@ function odtFilter(styles,content){
  }
  return xml=>{
   let changed=false;
-  function visit(node,inherited,depth){
+  // A field may occur after the text it hides, even inside a span.
+  // Collect its nearest paragraph before changing the live XML tree.
+  const removed=new Set();
+  const isHidden=node=>['true','1'].includes(node.getAttributeNS(text,'is-hidden')?.trim());
+  function visit(node,inherited,depth,paragraph){
    if(depth>100)throw Error('ODT enthält zu viele verschachtelte Elemente.');
    let hidden=inherited;
    if(node.namespaceURI===text){
     const attr=name=>node.getAttributeNS(text,name);
     const name=node.localName;
-    if((name==='section'&&(attr('display')==='none'||attr('is-hidden')==='true'))||
-       (name==='hidden-text'&&['true','1'].includes(attr('is-hidden')))){
+    if(name==='p'||name==='h')paragraph=node;
+    if(name==='hidden-paragraph'&&paragraph&&isHidden(node))removed.add(paragraph);
+    if((name==='section'&&(attr('display')==='none'||isHidden(node)))||
+       (name==='hidden-text'&&isHidden(node))){
      node.replaceChildren();
      changed=true;
      return;
@@ -99,7 +105,7 @@ function odtFilter(styles,content){
     hidden=resolveVisibility(family,attr('style-name'))??hidden;
    }
    for(const part of node.childNodes){
-    if(part.nodeType===1)visit(part,hidden,depth+1);
+    if(part.nodeType===1)visit(part,hidden,depth+1,paragraph);
     else if(hidden&&(part.nodeType===3||part.nodeType===4)&&part.data){
      part.data='';
      changed=true;
@@ -107,7 +113,8 @@ function odtFilter(styles,content){
    }
   }
   visit(xml.documentElement,false,0);
-  return changed;
+  for(const p of removed)p.remove();
+  return changed||removed.size>0;
  };
 }
 
