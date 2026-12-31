@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### AlpinePDF – Seitenauswahl im Verlauf
+
+Bei einer Änderung speichert AlpinePDF die bisherige Seitennummer zusammen mit dem PDF im lokalen Arbeitsspeicher. Rückgängig und Wiederholen stellen die Position wieder her. Die Grenze bleibt bei fünf Rücknahmeschritten und 120 MiB im Rücknahmestapel. Der Verlauf endet beim Schließen des Dokuments.
+
+Die Browserprobe verschiebt die erste von zwei Slides-Seiten, prüft die aktive Miniatur nach Rücknahme und Wiederholung und dreht die Seite nach rechts. Sie öffnet die gespeicherte PDF erneut, dreht die Seite zurück und extrahiert sie. Poppler prüft unabhängig Text, Reihenfolge und Rasterbilder. Die Probe belegt weder beliebige PDF-Strukturen noch die Sicherheit von Signaturen oder Schwärzungen.
+
 ### Draw – Objekte direkt verschieben
 
 Das Werkzeug „Verschieben“ wählt ein Objekt auf der Zeichenfläche aus. Die Bewegung bleibt bis zum Loslassen eine Vorschau. Escape und ein abgebrochenes Zeigerereignis verwerfen die Vorschau. Formen und Stiftpfade bleiben mit ihren Koordinaten innerhalb der Zeichenfläche. Wie beim Objektdialog kann die halbe Konturstärke überstehen. Beschriftungen berücksichtigen die lokal gemessenen Schriftmaße. Die Objektliste bleibt für überdeckte Objekte verfügbar.

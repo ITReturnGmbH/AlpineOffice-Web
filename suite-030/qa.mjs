@@ -2534,7 +2534,27 @@ try{
  console.log('PASS Writer direct keyboard input');
  phase='PDF';
  await start('PDF');await click('Seiten');await page.locator('.toolbar button').first().waitFor();
- console.log('PASS PDF page tools');
+ await open('slides.pdf');
+ async function pdfPage(number,portrait=false,total=2){
+  await page.getByText('Seite '+number+' von '+total+' ·',{exact:false}).first().waitFor();
+  await page.waitForFunction(({number,portrait})=>{
+   const thumb=document.querySelector('button[data-page="'+number+'"][aria-current="page"] canvas');
+   const view=document.querySelector('.alp-pdf-overlay')?.getBoundingClientRect();
+   return thumb&&view?.width>0&&[thumb,view].every(box=>portrait?box.height>box.width:box.width>box.height);
+  },{number,portrait});
+ }
+ await pdfPage(1);
+ await click('Seiten');await click('Seite nach unten');await pdfPage(2);
+ await click('Start');await click('Rückgängig');await pdfPage(1);
+ await click('Wiederholen');await pdfPage(2);
+ await click('Seiten');await click('Rechts drehen');await pdfPage(2,true);
+ await click('Start');await save('PDF speichern','moved.pdf');
+ await open('moved.pdf');await pdfPage(1);
+ await page.locator('button[data-page="2"]').click();await pdfPage(2,true);
+ await click('Seiten');await click('Links drehen');await pdfPage(2);
+ await click('Seiten extrahieren');await label('Seitenbereich').fill('2');
+ await save('PDF speichern','extracted.pdf');
+ console.log('PASS PDF page order, undo/redo focus, rotation, reopen and extraction');
  phase='narrow displays';
  await page.setViewportSize({width:390,height:844});
  for(const kind of ['Writer','Calc','Slides','PDF','Notes','Draw']){

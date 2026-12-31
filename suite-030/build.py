@@ -407,6 +407,27 @@ for name in ['suite','word-spacing','word-comments','word-visibility','slide-tab
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
+# PDF mutations can change the page number before serialization. Store the
+# original position together with the bytes in the bounded history.
+pdf_editor = assets/'alpinepdf-0212.js'
+editor = pdf_editor.read_bytes()
+if hashlib.sha256(editor).hexdigest() != '960b7bdb8cdb83c13dc26eb6f45166ec46b5eaba8aad996e5c41dbdddbe7a87a':
+    raise ValueError('Review PDF history before changing the baseline')
+editor = editor.decode()
+for before, after in [
+    ('persist(next,{history=true}', 'persist(next,{history=true,previousPage=page}'),
+    ('undo.push(bytes)', 'undo.push({bytes,page:previousPage})'),
+    ('undo.reduce((a,b)=>a+b.length', 'undo.reduce((a,b)=>a+b.bytes.length'),
+    ('async function mutate(fn){if(busy)return;', 'async function mutate(fn){if(busy)return;const previousPage=page;'),
+    ('persist(next);await reload()}finally',
+     'persist(next,{previousPage});await reload()}catch(err){page=previousPage;throw err}finally'),
+    ('to.push(bytes);persist(from.pop(),{history:false})',
+     'to.push({bytes,page});const entry=from.pop();page=entry.page;persist(entry.bytes,{history:false})'),
+]:
+    if editor.count(before) != 1:
+        raise ValueError('Unexpected PDF history anchor '+before)
+    editor = editor.replace(before,after)
+pdf_editor.write_text(editor)
 # Older WebKit has getReader() but no async iterator on ReadableStream.
 # Keep the compatibility code local to PDF.js and retain the license header.
 pdf_module = assets/'pdfjs/pdf.min.mjs'

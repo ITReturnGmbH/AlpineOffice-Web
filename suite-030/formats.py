@@ -850,6 +850,24 @@ elif argv[1]=='verify':
     assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
     def render(file,page=1):
         return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-f',str(page),'-singlefile',root/file]))).convert('RGB')
+    # Independent checks of actual page order, orientation and extraction.
+    for file,expected in [('moved.pdf',[text[1],text[0]]),('extracted.pdf',[text[0]])]:
+        output=check_output(['pdftotext','-enc','UTF-8',root/file,'-']).decode().split('\f')
+        assert [page.split() for page in output]==[page.split() for page in expected]+[[]], file
+    original=render('slides.pdf')
+    assert render('moved.pdf')==render('slides.pdf',2)
+    assert render('extracted.pdf')==original
+    # Font hinting can differ when Poppler rasterizes rotated text.
+    from PIL import ImageChops
+    rotated=render('moved.pdf',2)
+    target=original.rotate(-90,expand=True)
+    assert rotated.size==target.size
+    def dark_pixels(image):
+        return image.convert('L').point(lambda value: 255 if value<128 else 0)
+    ink=dark_pixels(target)
+    changed=ImageChops.difference(ink,dark_pixels(rotated))
+    assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
+    print('PASS PDF page order, rotation and extraction with Poppler')
     labels=Presentation(root/'labels.pptx')
     assert len(labels.slides)==3
     for i,slide in enumerate(labels.slides):

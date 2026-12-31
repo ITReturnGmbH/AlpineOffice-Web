@@ -248,8 +248,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|Objekte bearbeiten|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Seiten hinzufügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Seiten entfernen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|Seiten verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
-|PDF|Seiten drehen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
+|PDF|Seiten verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zwei Seiten mit Rücknahme, Wiederholung und aktiver Miniatur geprüft|
+|PDF|Seiten drehen|Vorhanden, Teilumfang|0.3.0|P1|M|M|90° rechts, neu öffnen, links zurück und Auszug mit Poppler vergleichen|
 |PDF|PDFs zusammenführen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDFs teilen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Kommentare|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
