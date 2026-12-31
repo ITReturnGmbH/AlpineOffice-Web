@@ -32,7 +32,84 @@ async function open(){
  await el('canvas').click({position:{x:110,y:100}});
  await el('caret-text').waitFor();
 }
+async function crash(session){
+ const closed=context.waitForEvent('close',{timeout:20000});
+ const stopped=session.send('Browser.crash').catch(()=>{});
+ await closed;await stopped;
+}
+async function recoverWord(){
+ await open();
+ await el('caret-cancel').click();
+ const position=await el('canvas').evaluate(canvas=>{
+  const {width:w,height:h}=canvas,rect=canvas.getBoundingClientRect();
+  const data=canvas.getContext('2d').getImageData(0,0,w,h).data;
+  for(let y=10;y<h;y++){
+   let left=w,count=0;
+   for(let x=10;x<w-10;x++){
+    const i=4*(y*w+x);
+    if(data[i]<100&&data[i+1]<100&&data[i+2]<100&&data[i+3]>200){left=Math.min(x,left);count++;}
+   }
+   if(count>=4)return {x:(left+8)*rect.width/w,y:(y+4)*rect.height/h};
+  }
+  throw Error('No text pixels found');
+ });
+ const field=el('inline-text'),replacement='Bergbüro';
+ const selectWord=async()=>{
+  await el('canvas').dblclick({position});
+  await el('inline-text').waitFor();
+  assert.equal(await el('inline-text').inputValue(),'AlpineOffice');
+ };
+ await selectWord();
+ await field.fill(replacement);
+ await el('pending-toggle').check();
+ await wait('lokal gesichert');
+ assert.deepEqual(await read(),[['pending'],replacement]);
+ await crash(await context.newCDPSession(page));
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await wait('vorhanden');
+ await open();
+ await el('pending-restore').click();await wait('passt nicht');
+ assert.equal(await el('caret-text').inputValue(),'');
+ await el('caret-cancel').click();
+ await selectWord();
+ // An intervening edit must win, even if it restores the initial value.
+ await page.evaluate(()=>{
+  document.querySelector('#pending-restore').click();
+  const field=document.querySelector('#inline-text');
+  for(const text of ['Noch offen','AlpineOffice']){
+   field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+ });
+ await wait('Eingabe hat sich geändert');
+ assert.equal(await el('inline-text').inputValue(),'AlpineOffice');
+ await el('inline-cancel').click();await selectWord();
+ await el('pending-restore').click();await wait('Laden abgebrochen');
+ assert.equal(await el('inline-text').inputValue(),'AlpineOffice');
+ page.once('dialog',d=>d.accept());
+ await el('pending-restore').click();await wait('Entwurf geladen');
+ assert.equal(await el('inline-text').inputValue(),replacement);
+ assert.equal(await el('pending-toggle').isChecked(),false);
+ assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+ await el('pending-restore').click();await wait('Einfügestelle');
+ assert.equal(await el('inline-text').inputValue(),replacement);
+ await el('inline-text').press('Enter');
+ await el('status').filter({hasText:/Native Seitenänderung verifiziert|Fehler:/}).waitFor();
+ assert.match(await el('status').textContent(),/Native Seitenänderung verifiziert/);
+ const saved=page.waitForEvent('download');
+ await page.locator('[data-format="odt"]').click();
+ const zip=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+ const xml=await zip.file('content.xml').async('string');
+ assert.equal(xml.split(replacement).length,2);
+ assert.ok(!xml.includes('AlpineOffice'));
+ assert.deepEqual(await read(),[['pending'],replacement]);
+ page.once('dialog',d=>d.accept());
+ await el('pending-delete').click();await wait('gelöscht');
+ await context.close();
+ console.log('PASS word recovery after crash rejects insertion and simultaneous edits, honors cancellation and commits once');
+}
 try{
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await recoverWord();
  context=await launch();page=await context.newPage();await page.goto(url);
  await open();
  await el('caret-text').fill('Entwurf');
@@ -61,9 +138,7 @@ try{
  await wait('fehlgeschlagen');
  assert.deepEqual(await read(),[['pending'],expected]);
  assert.equal(await el('caret-text').inputValue(),'noch offen');
- const closed=context.waitForEvent('close',{timeout:20000});
- const stopped=session.send('Browser.crash').catch(()=>{});
- await closed;await stopped;
+ await crash(session);
  context=await launch();page=await context.newPage();await page.goto(url);
  await wait('vorhanden');
  assert.equal(await el('pending-toggle').isChecked(),false);

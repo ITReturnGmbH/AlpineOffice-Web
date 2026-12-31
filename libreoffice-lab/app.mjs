@@ -1,7 +1,7 @@
-import {installRecovery} from './pending.mjs';
+import {installRecovery,wordNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -79,7 +79,8 @@ async function nativeMutation(find,replacement,method,args){
  if(!result?.success)throw Error('Native Auswahl oder Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  if(!modified?.length)throw Error('Native Speicherung lieferte keine Dateidaten.');
  const after=await readPackage(modified,state.format);
- if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||!sameStructure(pkg,after))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
+ const actual=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+ if(!matchesReplacement(pkg,after,state.format,expected,actual)||!sameStructure(pkg,after))throw Error('Native Änderung nicht eindeutig gespeichert. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);
  remember();state.bytes=copy(modified);show(next);
 }
@@ -122,6 +123,8 @@ inline.innerHTML='<label for="inline-text">Text ändern</label><input id="inline
 document.querySelector('.paper').append(inline);
 let pendingPoint=null,composingWord=false;
 $('inline-text').addEventListener('compositionstart',()=>{composingWord=true;});
+for(const type of ['input','compositionstart'])
+ $('inline-text').addEventListener(type,()=>{if(pendingPoint)pendingPoint.edited=true;});
 for(const type of ['compositionend','blur'])
  $('inline-text').addEventListener(type,()=>{composingWord=false;});
 function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
@@ -135,7 +138,7 @@ $('canvas').ondblclick=e=>{if(dragged||state.busy||!state.engine||!state.bytes||
   let result;try{result=await state.engine._sendEditorOperation(editor.sessionId,'alpineSelectAt',point);}finally{await editor.close();}
   const word=result?.data?.text;
   if(!result?.success||!word||count(await extract(state.bytes),word)!==1)throw Error('An dieser Stelle ist kein eindeutiges editierbares Wort erkannt.');
-  pendingPoint={point,word};$('inline-text').value=word;
+  pendingPoint={point,word,source:state.bytes,edited:false};$('inline-text').value=word;
   inline.style.left=Math.max(0,Math.min(position[0],document.querySelector('.paper').clientWidth-260))+'px';inline.style.top=Math.max(0,position[1]-35)+'px';
   inline.hidden=false;setTimeout(()=>{if(!inline.hidden){$('inline-text').focus();$('inline-text').select();}},0);status('Text direkt auf der Seite bearbeiten.');
  });
@@ -242,8 +245,9 @@ function rescueSnapshot(){
  const field=draftField();
  if(!field||!state.bytes||caretBatch||composingWord||composingDraft)return null;
  const point=field.id==='caret-text'?pendingCaret:pendingPoint;
- const action=point.selection?'Auswahl ersetzen · '+point.selection.value:field.id==='caret-text'?'Text einfügen':'Wort ersetzen';
- const note='Seite '+(point.point[0]+1)+' – '+action+(field.id==='inline-text'?'\nBisheriges Wort: '+point.word:'');
+ const page=point.point[0]+1;
+ const note=field.id==='inline-text'?wordNote(page,point.word):
+  'Seite '+page+' – '+(point.selection?'Auswahl ersetzen · '+point.selection.value:'Text einfügen');
  return {bytes:state.bytes,format:state.format,text:field.value,note};
 }
 async function downloadRescue({bytes,format,text:value,note}){
@@ -1039,24 +1043,32 @@ $('backup-import').onchange=event=>{
 // the engine (including recovery after a timeout) never claims an existing slot.
 const savedRevision={working:null,autosave:null};
 function restoreTarget(){
- const point=pendingCaret,field=$('caret-text');
- const ready=()=>point&&pendingCaret===point&&point.source===state.bytes&&!point.selection&&
-  state.engine&&!state.busy&&!caretBatch&&!composingDraft&&!composingWord&&
-  !pendingMoves.length&&!draftEdited&&!field.value&&!caretForm.hidden;
+ const word=!!pendingPoint,point=word?pendingPoint:pendingCaret;
+ const field=$(word?'inline-text':'caret-text');
+ const ready=()=>point&&point.source===state.bytes&&state.engine&&!state.busy&&
+  !caretBatch&&!composingDraft&&!composingWord&&!pendingMoves.length&&
+  (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
+   pendingCaret===point&&!point.selection&&!draftEdited&&!field.value&&!caretForm.hidden);
  if(!ready())return null;
  return record=>{
   if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
   if(state.format!==record.format||state.bytes.length!==record.bytes.length||
      !state.bytes.every((byte,i)=>byte===record.bytes[i]))
    return 'Andere Arbeitskopie. Bitte die Arbeitskopie aus der Entwurfs-ZIP öffnen.';
-  if(!confirm(record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden? Das Dokument bleibt zunächst unverändert.'))
-   return 'Laden abgebrochen.';
+  const target=word?{kind:'word',page:state.page+1,word:point.word}:{kind:'insert'};
+  if(!matchesDraft(record,target))
+   return 'Entwurf passt nicht zur Einfügestelle oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
+  const prompt=word?'Entwurf für „'+point.word+'“ auf Seite '+target.page+' zur Prüfung laden?':
+   record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden?';
+  if(!confirm(prompt+' Das Dokument bleibt zunächst unverändert.'))return 'Laden abgebrochen.';
   field.value=record.text;
-  draftEdited=true;
+  if(word)point.edited=true;
+  else draftEdited=true;
   field.focus();
   field.setSelectionRange(field.value.length,field.value.length);
   updateRescue();
-  return 'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
+  return word?'Entwurf geladen. Wort und Ersatz vor dem Übernehmen prüfen.':
+   'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
  };
 }
 const recovery=installRecovery({restoreTarget,after:autoBar,db:backupDB,snapshot:rescueSnapshot,

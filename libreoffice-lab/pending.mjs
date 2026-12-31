@@ -9,6 +9,16 @@ async function checksum({version,id,format,bytes,text,note}){
  return sha256Hex(new TextEncoder().encode(JSON.stringify(fields)));
 }
 
+// Version 1 binds the operation and original word to the checksummed note.
+// Never convert a selection replacement into an insertion or word edit.
+export const wordNote=(page,word)=>'Seite '+page+' – Wort ersetzen\nBisheriges Wort: '+word;
+export function matchesDraft(record,target){
+ if(!record.text)return false;
+ if(target.kind==='insert')return /^Seite [1-9][0-9]* – Text einfügen$/u.test(record.note);
+ return target.kind==='word'&&!!target.word&&record.text!==target.word&&
+  !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);
+}
+
 export function installRecovery({after,db,snapshot,download,validate,revision,restoreTarget}){
  const bar=document.createElement('div');
  bar.className='backup-tools';
@@ -16,7 +26,7 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
  <label><input id="pending-toggle" type="checkbox" autocomplete="off" disabled> Offene Eingaben für dieses Dokument lokal sichern</label>
  <p class="note">Ein gemeinsamer Platz für alle Writer-Tabs. Nach einer Schreibpause werden Text und Arbeitskopie unverschlüsselt in diesem Browser gespeichert. Auch nach Übernehmen, Verwerfen oder Ausschalten bleibt die letzte Sicherung bis zum Überschreiben oder Löschen erhalten. Browserdaten können verloren gehen.</p>
  <button id="pending-download">Entwurf als ZIP retten</button>
- <button id="pending-restore">Entwurf ins leere Eingabefeld laden</button>
+ <button id="pending-restore">Entwurf ins Eingabefeld laden</button>
  <button id="pending-delete">Gesicherten Entwurf löschen</button>
  <p id="pending-state" role="status"></p>`;
  after.after(bar);
@@ -71,18 +81,12 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
   // Capture the intended insertion point before waiting for a queued read.
   const restore=restoreTarget();
   if(!restore){
-   message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle ohne Auswahl wählen.';
+   message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle wählen oder das ursprüngliche Wort doppelt anklicken.';
    return;
   }
   enqueue(async()=>{
    const record=await verified();
    if(!record)return;
-   // Version 1 stores the operation in the checksummed note. Never
-   // turn a word or selection replacement into a plain insertion.
-   if(!/^Seite [0-9]+ – Text einfügen$/u.test(record.note)||!record.text){
-    message.textContent='Nur Einfügetext kann geladen werden. Bitte die ZIP-Datei verwenden.';
-    return;
-   }
    message.textContent=restore(record);
   });
  };

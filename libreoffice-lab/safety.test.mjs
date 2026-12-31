@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -499,4 +499,37 @@ test('manual stop covers overlapping requests, ignores stale cancellation and pr
  assert.equal(stops,1);
  assert.equal(engine.pendingRequests.size,0);
  await assert.rejects(engine.sendMessage('init'),{name:'AbortError'});
+});
+
+test('draft recovery binds a replacement to the exact word and page, never a selection or insertion',async()=>{
+ const {wordNote,matchesDraft}=await import('./pending.mjs');
+ const word={kind:'word',page:2,word:'Grüße'},insert={kind:'insert'};
+ const draft={text:'Grüße aus Wien',note:'Seite 2 – Wort ersetzen\nBisheriges Wort: Grüße'};
+ assert.equal(wordNote(2,'Grüße'),draft.note);
+ assert.ok(matchesDraft(draft,word));
+ assert.ok(!matchesDraft(draft,insert));
+ for(const patch of [{page:1},{word:'Grüsse'},{word:'grüße'},{kind:'selection'}])
+  assert.ok(!matchesDraft(draft,{...word,...patch}));
+ for(const text of ['','Grüße','Zwei\nZeilen','Zwei\rZeilen','A\tB'])
+  assert.ok(!matchesDraft({...draft,text},word));
+ const selection={...draft,note:'Seite 2 – Auswahl ersetzen · Grüße'};
+ assert.ok(!matchesDraft(selection,word)&&!matchesDraft(selection,insert));
+ const plain={...draft,note:'Seite 2 – Text einfügen'};
+ assert.ok(matchesDraft(plain,insert)&&!matchesDraft(plain,word));
+});
+
+test('ODT word edit accepts only one truly empty paragraph after a final table',()=>{
+ const table={namespaceURI:'urn:oasis:names:tc:opendocument:xmlns:table:1.0',localName:'table'};
+ const p={namespaceURI:'urn:oasis:names:tc:opendocument:xmlns:text:1.0',localName:'p',previousElementSibling:table};
+ const doc=(last,...paragraphs)=>({body:{lastElementChild:last},paragraphs});
+ const check=(end=p,actual='Bergbüro\n',format='odt',original=table)=>
+  matchesReplacement(doc(original,p),doc(end,p,end),format,'Bergbüro',actual);
+ assert.ok(check());
+ assert.ok(!check(p,'Bergbüro\n','docx'));
+ assert.ok(!check(p,'Bergbüro\n','odt',p));
+ assert.ok(!check({...p,firstChild:{}}));
+ assert.ok(!check({...p,previousElementSibling:p}));
+ assert.ok(!check({...p,localName:'h'}));
+ for(const text of ['Bergbüro','Bergbüro\n\n','Bergbüro\nx','Falsch\n'])assert.ok(!check(p,text));
+ assert.ok(!matchesReplacement(doc(table,p),doc(p,p,p,p),'odt','a','a\n'));
 });

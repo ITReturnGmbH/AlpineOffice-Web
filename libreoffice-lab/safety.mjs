@@ -398,3 +398,15 @@ export function clickOrigin(point,cursor,direction){
     Math.abs(x-start)>Math.min(width*0.75,height*0.8)||y<top||y>top+height)return null;
  return {point:[page,start,focus.point[2]],height:focus.height};
 }
+
+// Writer may append an empty paragraph after the final table on ODT save.
+// The caller separately verifies the table and embedded object signatures.
+export function matchesReplacement(before,after,format,expected,actual){
+ const delta=after.paragraphs.length-before.paragraphs.length;
+ if(!delta)return actual===expected;
+ if(format!=='odt'||delta!==1||actual!==expected+'\n')return false;
+ const table=node=>node?.namespaceURI===tableNS&&node.localName==='table';
+ const end=after.body.lastElementChild;
+ return table(before.body.lastElementChild)&&end?.namespaceURI===textNS&&end.localName==='p'&&
+  !end.firstChild&&end===after.paragraphs.at(-1)&&table(end.previousElementSibling);
+}
