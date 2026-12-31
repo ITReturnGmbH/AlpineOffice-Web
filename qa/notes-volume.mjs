@@ -10,6 +10,19 @@ try{
  await page.goto('http://127.0.0.1:4181/');
  await click(/^AlpineNotes/);
  const field=page.getByLabel('Inhalt',{exact:true});
+ const lines=Array.from({length:2500},(_,i)=>'Zeile '+i+' – Über die Alpen 🏔️ 東京').join('\n');
+ await field.fill('Start – Ende');
+ await field.evaluate(el=>el.setSelectionRange(6,7));
+ await page.context().grantPermissions(['clipboard-write'],{origin:new URL(page.url()).origin});
+ await page.evaluate(value=>navigator.clipboard.writeText(value),lines);
+ await field.press('Control+v');
+ assert.ok(await field.inputValue()==='Start '+lines+' Ende');
+ await click('Rückgängig');
+ assert.equal(await field.inputValue(),'Start – Ende');
+ await click('Wiederholen');
+ assert.ok(await field.inputValue()==='Start '+lines+' Ende');
+ console.log('PASS headless Chromium clipboard paste of 2500 lines, undo and redo');
+ await click('Seite hinzufügen');
  await field.fill('Start – Ende');
  await field.evaluate(el=>el.setSelectionRange(6,7));
  const text=('Grüße aus Wien 🏔️ '.repeat(50)+'\n').repeat(4300);
@@ -27,6 +40,8 @@ try{
  await verify();
  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
  await page.reload();await page.locator('.file-open').first().click();
+ assert.ok(await field.inputValue()==='Start '+lines+' Ende');
+ await page.locator('.page-list button').nth(1).click();
  await verify();
  console.log('PASS oversized history protects the current note, exact reload');
 }finally{await browser.close();}
