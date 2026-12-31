@@ -263,6 +263,22 @@ try{
     }
     console.log('PASS offline history restores all PPTX parts',command);
    }
+   await edit.getByLabel('Folie',{exact:true}).selectOption({index:1});
+   const objects=edit.locator('.position-map button');
+   assert.deepEqual((await objects.allTextContents()).slice(-2),['Hintere Ebene','Alpen offline']);
+   await edit.getByLabel('Folienobjekt',{exact:true}).selectOption({index:await objects.count()-1});
+   await edit.getByRole('button',{name:'Eine Ebene nach hinten',exact:true}).click();
+   assert.deepEqual((await objects.allTextContents()).slice(-2),['Alpen offline','Hintere Ebene']);
+   const layered=edit.waitForEvent('download');
+   await edit.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
+   const reordered=await JSZip.loadAsync(await readFile(await (await layered).path()),{checkCRC32:true});
+   const changed='ppt/slides/slide2.xml';
+   assert.match(await reordered.file(changed).async('text'),/>Alpen offline<[\s\S]*>Hintere Ebene</);
+   for(const key of Object.keys(edited.files)){
+    if(key===changed||edited.files[key].dir)continue;
+    assert.ok((await reordered.file(key).async('nodebuffer')).equals(await edited.file(key).async('nodebuffer')),key);
+   }
+   console.log('PASS offline PPTX layer order without changing other parts');
    await edit.close();
    console.log('PASS offline PPTX text box and private notes, unchanged table and second slide with notes');
   }
