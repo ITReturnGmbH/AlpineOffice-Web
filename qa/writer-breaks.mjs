@@ -1,0 +1,54 @@
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('playwright-core');
+import {readFile} from 'node:fs/promises';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage();
+ page.setDefaultTimeout(180000);
+ await page.goto('http://127.0.0.1:4173/');
+ const status=page.locator('#status'),field=page.locator('#caret-text');
+ await page.locator('#init').click();
+ await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+ await page.waitForFunction(()=>/^(Neues Textdokument erstellt|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await status.innerText(),/^Neues Textdokument erstellt/);
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ async function press(key,pattern){
+  const start=Date.now();
+  await field.press(key);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+  const message=await status.innerText();
+  console.log(key,Date.now()-start,message.slice(0,120));
+  assert.match(message,pattern);
+ }
+ async function save(){
+  const [file]=await Promise.all([page.waitForEvent('download'),field.press('Control+s')]);
+  const bytes=await readFile(await file.path());
+  await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
+  return bytes;
+ }
+ await field.fill('Wien\n\nGraz');
+ await press('Control+Enter',/^Native/);
+ const split=await save();
+ await press('Control+ArrowUp',/^Einfügemarke/);
+ // Force the verification marker to match existing text. The worker has
+ // already edited its copy by the time the resulting position is checked.
+ await page.evaluate(()=>{crypto.randomUUID=()=>'Wien';});
+ await press('Backspace',/^Fehler: Position nach Absatzänderung unklar/);
+ assert.ok((await save()).equals(split));
+ await page.evaluate(()=>{delete crypto.randomUUID;});
+ for(let i=0;i<2;i++)await press('Shift+ArrowLeft',/^Textauswahl/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „\n\n“');
+ await press('Delete',/^Auswahl gelöscht/);
+ const joined=await save();
+ const text=execFileSync('python3',['-c',[
+  'import sys,io,zipfile,xml.etree.ElementTree as ET',
+  'xml=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).read("content.xml")',
+  'print(["".join(p.itertext()) for p in ET.fromstring(xml).findall(".//{*}p")])'
+ ].join('\n')],{input:joined,encoding:'utf8'});
+ assert.equal(text.trim(),"['WienGraz']");
+ await press('Control+z',/^Dokumentstand/);
+ assert.ok((await save()).equals(split));
+ console.log('PASS ambiguous merge rejected, reverse selection across empty paragraph and exact undo');
+}finally{await browser.close()}

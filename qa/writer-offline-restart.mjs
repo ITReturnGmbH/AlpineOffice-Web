@@ -57,16 +57,23 @@ try{
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await page.getByText(/^Neues Textdokument erstellt/).waitFor();
  await page.locator('#canvas').click({position:{x:110,y:100}});
- await page.locator('#caret-text').fill('Grüße aus Wien');
+ const field=page.locator('#caret-text');
+ await field.fill('Grüße aus Wi\nen');
  await page.locator('#caret-text').press('Control+Enter');
  await page.locator('#status').filter({hasText:/Native .*verifiziert/}).waitFor();
+ await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
+ for(const [key,expected] of [['Control+ArrowUp',/^Einfügemarke am Absatzanfang/],['Backspace',/^Absätze verbunden/]]){
+  await field.press(key);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+  assert.match(await page.locator('#status').innerText(),expected);
+ }
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
  const saved=await exportOdt();
  const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
  const zip=await JSZip.loadAsync(saved,{checkCRC32:true});
  assert.match(await zip.file('content.xml').async('string'),/Grüße aus Wien/);
  await context.close();
- console.log('PASS offline after restart, ODT verified and autosaved');
+ console.log('PASS offline after restart, ODT paragraphs joined, verified and autosaved');
  await startOffline();
  await page.locator('#autosave-restore').click();
  await page.getByText('Automatische Sicherung geöffnet.',{exact:true}).waitFor();

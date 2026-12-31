@@ -11,6 +11,7 @@ repo = Path(__file__).resolve().parents[1]
 test = r"""
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
+import {readFile} from 'node:fs/promises';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
  const page=await browser.newPage({acceptDownloads:true});
@@ -173,6 +174,16 @@ try{
  await save('undo');
  await press('Control+Shift+z',/^Dokumentstand/);
  await save('redo');
+ if(!wrapped){
+  // The next flattened LF belongs to a different cell or a table.
+  await press('Control+ArrowDown',/^Einfügemarke am Absatzende/);
+  await press('Shift+ArrowRight',/^Fehler: Absatzgrenze/);
+  await press('Delete',/^Fehler: Absatzgrenze/);
+  await save('blocked');
+  const bytes=name=>readFile(folder+'/'+name+'.'+ext);
+  assert.ok((await bytes('blocked')).equals(await bytes('redo')));
+  console.log('PASS selection and deletion blocked at table boundary',ext);
+ }
  }
  if(process.argv[3]==='format')await formatTest();else await replaceTest();
 }finally{await browser.close();}
