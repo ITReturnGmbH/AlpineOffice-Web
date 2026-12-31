@@ -77,5 +77,19 @@ try{
   assert.deepEqual(await writes(),[...prior,changed,baseline]);
   await field.press('Escape');
   console.log('PASS selection and cursor probes wrote no autosaves, edit and undo matched downloads',ext);
+  // Identical W characters force both the original and the edited cursor
+  // to be verified on disposable copies. Neither may enter IndexedDB.
+  const beforeTyping=await writes();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.mouse.click(x+3,y);
+  await field.fill('W');await field.press('Control+Enter');await ready();
+  assert.match(await status.innerText(),/^Native Cursor-Einfügung/);
+  assert.equal(await field.isVisible(),true);
+  const doubled=await digest();
+  assert.notEqual(doubled,baseline);
+  assert.deepEqual(await writes(),[...beforeTyping,doubled]);
+  await field.press('Control+z');await ready();
+  assert.deepEqual(await writes(),[...beforeTyping,doubled,baseline]);
+  console.log('PASS repeated initial letter autosaved only the edit and byte-exact undo',ext);
  }
 }finally{await browser.close();}

@@ -322,10 +322,11 @@ $('canvas').addEventListener('pointerdown',event=>{
 $('canvas').addEventListener('lostpointercapture',()=>{mouseDown=null;});
 // A marker in the disposable editor disambiguates repeated text. Never
 // put the resulting bytes into document state, history, autosave or exports.
-async function markerOffset(pkg,text,temporary,marker){
+async function markerOffset(pkg,text,temporary,marker,anchor){
  const after=await readPackage(temporary,state.format);
  if(after.paragraphs.length!==pkg.paragraphs.length||!sameStructure(pkg,after))return null;
  const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+ if(anchor!==undefined&&!isSingleInsertion(text,changed,marker,anchor))return null;
  const end=insertionEnd(text,changed,marker);
  return end===null?null:end-marker.length;
 }
@@ -436,33 +437,44 @@ caretForm.onsubmit=async event=>{
       table(last.previousElementSibling)&&last.localName==='p'&&!last.hasChildNodes())paragraphs.pop();
   }
   const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
-  const end=insertionEnd(old,changed,value,snapshot.offset);
+  let end=insertionEnd(old,changed,value,snapshot.offset);
   if(paragraphs.length!==before.paragraphs.length+lines.length-1||
      (resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
+  // A repeated character can produce identical text at several offsets.
+  // Read both insertion boundaries on separate copies before continuing.
+  if(end===null&&!resume&&lines.length===1){
+   const position=cursorPosition(result.data?.cursor,state.page);
+   const start=position?await probeOffset(state.bytes,before,old,snapshot.point,result.data.anchor):null;
+   end=insertionEnd(old,changed,value,start);
+   if(end===null||await probeOffset(modified,after,changed,position.point)!==end)
+    throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
+  }
   const next=await inspect(modified,state.format,state.page);
   commitCaret(modified,next,result.data?.cursor,end);
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
+async function probeOffset(bytes,pkg,text,point,anchor){
+ const marker=crypto.randomUUID();
+ if(text.includes(marker))return null;
+ const editor=await state.engine.openDocument(copy(bytes),{inputFormat:state.format});
+ let probe,temporary;
+ try{
+  probe=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretInsert',[...point,marker,anchor===undefined]);
+ }finally{temporary=await editor.close();}
+ if(!probe?.success||!temporary?.length||(anchor!==undefined&&probe.data?.anchor!==anchor))return null;
+ return markerOffset(pkg,text,temporary,marker,anchor);
+}
 // A click focuses the input synchronously. Resolve its document offset only
 // when the first navigation or deletion key actually needs it.
 async function resolveClick(pkg,text,point,direction){
- const marker=crypto.randomUUID();
- if(text.includes(marker))return null;
- const open=()=>state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
- const editor=await open();
- let probe,temporary;
- try{
-  probe=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretInsert',[...point,marker,true]);
- }finally{temporary=await editor.close();}
- if(!probe?.success||!temporary?.length)return null;
- const offset=await markerOffset(pkg,text,temporary,marker);
+ const offset=await probeOffset(state.bytes,pkg,text,point);
  const adjacent=adjacentText(text,offset,direction);
  if(!adjacent)return null;
  // Kit snaps whitespace clicks to the nearest line. Check both edges
  // of a single native glyph selection before accepting the click.
- const original=await open();
+ const original=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  try{
   const next=await state.engine._sendEditorOperation(original.sessionId,'alpineCaretStep',
    [...point,direction,adjacent.value,false]);

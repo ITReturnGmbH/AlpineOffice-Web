@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Wiederholte Zeichen bei der ersten Writer-Eingabe
+
+Beim Einfügen von „Ö“ vor „Österreich“ schloss das Labor bisher nach der bestätigten Eingabe die Einfügemarke. Aus „ÖÖsterreich“ allein lässt sich der genaue Einfügeort nicht ableiten. Bei einer mehrdeutigen einzeiligen Eingabe prüft die Engine jetzt auf getrennten Kopien die ursprüngliche und die neue Position. Der Test in ODT und DOCX merkt während der Prüfung „X“ vor und liest „ÖXÖsterreich“ aus der exportierten Datei. Zwei Rücknahmen stellen die ursprünglichen Bytes wieder her. Eine simulierte Kollision der zweiten Prüfmarke lässt „ÖX“ als Entwurf stehen. Das Verfahren setzt gültige Cursorinformationen voraus und kann bei komplexem Layout abbrechen.
+
 ### Formen in nativen Slides-Projekten
 
 Eine Form je Folie ist neben dem Text möglich. Die Form belegt den Bildbereich, mit drei Größen und zwei Positionen. Freie Anordnung und mehrere Objekte bleiben im nativen Editor offen. Die drei exportierten PPTX-Objekte wurden in Impress als Rechteck, Ellipse und Dreieck erkannt. In der PDF-Probe liegen die Farben auf den erwarteten Seiten, die Notizen bleiben ausgeblendet.

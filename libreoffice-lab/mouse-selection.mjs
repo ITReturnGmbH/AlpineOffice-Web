@@ -53,9 +53,52 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await page.mouse.move(b,line.y,{steps:5});await page.mouse.up();
    await ready();
   };
+  const baseline=await readFile(path);
+  // Before the first Ö both "Ö|Ö" and "ÖÖ|" produce the same text.
+  // Never apply a queued keystroke at a guessed boundary.
+  for(const collide of [true,false]){
+   await page.mouse.click(line.x+3,line.y);
+   if(collide)await page.evaluate(()=>{
+    const uuid=crypto.randomUUID.bind(crypto);
+    window.probes=0;
+    Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>++window.probes===2?'Ö':uuid()});
+   });
+   // Hold the first worker request so even a fast runner types X while
+   // the first insertion is pending, then resume the real engine.
+   await page.evaluate(()=>{
+    const send=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(...args){
+     Worker.prototype.postMessage=send;
+     window.continueEdit=()=>{delete window.continueEdit;send.apply(this,args);};
+    };
+   });
+   await field.fill('Ö');await field.press('Control+Enter');
+   await field.fill('X');await field.press('Control+Enter');
+   await page.waitForFunction(()=>!!window.continueEdit);
+   assert.ok(await page.getByText(/^Eingabe vorgemerkt/).isVisible());
+   await page.evaluate(()=>window.continueEdit());
+   await ready();
+   if(collide){
+    assert.equal(await page.evaluate(()=>{delete crypto.randomUUID;return window.probes;}),2);
+    assert.match(await status.innerText(),/^Fehler: Einfügeposition nicht bestätigt/);
+    assert.equal(await field.inputValue(),'ÖX');
+    assert.equal(await page.locator('#undo').isDisabled(),true);
+    await field.press('Escape');
+   }else{
+    assert.equal(await field.isVisible(),true);
+    assert.equal(await field.inputValue(),'');
+    assert.equal(exportedText(await save()),'ÖXÖsterreich – Grüße');
+    await field.press('Control+z');await ready();
+    assert.equal(exportedText(await save()),'ÖÖsterreich – Grüße');
+    await field.press('Control+z');await ready();
+   }
+   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="'+ext+'"]').click()]);
+   assert.ok((await readFile(await file.path())).equals(baseline));
+   await ready();await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+  }
+  console.log('PASS repeated first input, failed cursor check, queued continuation and two undos',ext);
   // No insertion or selection before the first key. Clicks in the
   // whitespace beyond the last glyph must never erase the last letter.
-  const baseline=await readFile(path);
   for(const [x,key,expect] of [
    [line.x,'Delete','sterreich – Grüße'],[line.end,'Backspace','Österreich – Grüß'],
    [line.x,'Shift+ArrowRight'],[line.end,'ArrowLeft'],[line.end+90,'Backspace']
