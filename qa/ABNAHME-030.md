@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand ec71bef – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 82e51bb – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -23,6 +23,8 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Für 82e51bb bestanden die [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53055660435) mit Chromium, Firefox und WebKit und das [Writer-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53055660512) in Chromium einschließlich drei Kaltstarts. Lokal bestanden 177 JavaScript-Tests.
+- Writer 82e51bb. Die [Pfeiltastenprobe](../libreoffice-lab/page-cursor.mjs) wechselt zwischen einem teilweise fett formatierten Absatz und dem folgenden Absatz in DOCX und ODT. Rücknahme stellt die ursprünglichen Bytes wieder her. Nach dem Wiederöffnen der Änderung bestätigen XML-Prüfung und lokaler PDF-Export über LibreOfficeDev in beiden Formaten die Fettschrift nur auf „en“ in „Wien“ und die Ergänzung „Neu “ vor „Graz“. Auswahl und Löschen über diese Grenze bleiben gesperrt.
 - Für ec71bef bestand die [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53053654360) mit Chromium, Firefox und WebKit, unabhängiger Dateiprüfung, Rückkehrprobe und Inventarvergleich.
 - Calc ec71bef. LibreOfficeDev übernahm beim Umwandeln einer XLSX-Datei in ODS das Bezugsdatum 01.01.1904. Für den Zahlenwert 43889 in B1 lieferte `YEAR(B1)` dort 2024. Die gleiche Berechnung mit der Standardbasis von AlpineCalc ergab 2020. Chromium stoppte den Import dieser ODS-Datei vor der Anlage eines Projekts. Die [Browserprobe](../suite-030/qa.mjs) prüft fünf unzulässige Eingaben und zwei gültige Arbeitsmappen mit dem Schalttag 2024. Eine automatische Umrechnung von Arbeitsmappen mit anderer Datumsbasis bleibt offen. Lokal bestanden 176 JavaScript- und vier Python-Tests sowie der [Vergleich von 97.198 Monatsenden](calc-calendar.mjs).
 - Für 64524fb bestanden [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53051978960) mit Chromium, Firefox und WebKit unter Linux und [LibreOffice-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53051978979) mit Chromium.
@@ -469,7 +471,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-ec71bef.sha256) enthält 472 Dateien. Zwei lokale Builds von ec71bef in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `a9af45d792ccdbe016fb661abce2e0a17bc4434cfb597a204aa23ac6ffb722e3`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-ec71bef.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-82e51bb.sha256) enthält 472 Dateien. Zwei lokale Builds von 82e51bb in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `235e2dfcbfe098fd82cfe73170c6f1807e1218ebeeb339bbec599177bc00277f`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-82e51bb.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -539,7 +541,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für ec71bef erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für 82e51bb erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 **Wichtig für Vorführungen nach der Rückkehr.** 0.2.13 berücksichtigt die neue Kennzeichnung für ausgeblendete Folien nicht. Der alte Präsentations-, Druck- und HTML-Code verarbeitet sämtliche Folien. Vor einer Vorführung oder Weitergabe in 0.2.13 die Inhalte kontrollieren und nicht benötigte Folien in einer separaten Kopie entfernen. Ausblenden ist kein Zugriffsschutz.
 
