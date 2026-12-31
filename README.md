@@ -12,7 +12,7 @@
 
 ### Aktuelle Prüfergebnisse
 
-[Browserprüfung für e7e98f3](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52956502563) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
+[Browserprüfung für e616e2a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52962654656) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
 
 | Bereich | Geprüfter Umfang | Grenzen |
 |---|---|---|

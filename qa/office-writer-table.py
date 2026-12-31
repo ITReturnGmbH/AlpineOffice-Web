@@ -7,10 +7,11 @@ import fitz
 
 root = Path(__file__).resolve().parents[1] / 'suite-030' / 'results'
 grid = [('Ort', 'Land', 'Meter'), ('Graz', 'Steiermark', '353'), ('Innsbruck', 'Tirol', '574')]
+redone = [('Ort', None, 'Meter'), (None, 'Land', None), ('Innsbruck', 'Tirol', '574')]
 with TemporaryDirectory(prefix='writer-table-') as name:
     target = Path(name)
-    for extension in ['docx', 'odt', 'via-odt.docx']:
-        filename = 'writer-table' + ('-' if extension.startswith('via') else '.') + extension
+    for extension in ['docx', 'odt', 'via-odt.docx', 'redone.docx', 'redone.odt']:
+        filename = 'writer-table' + ('-' if '.' in extension else '.') + extension
         source = root / filename
         out = target / extension
         out.mkdir()
@@ -21,18 +22,30 @@ with TemporaryDirectory(prefix='writer-table-') as name:
             assert len(pdf) == 1
             page = pdf[0]
             words = page.get_text('words')
+            history = extension.startswith('redone')
             rows = []
-            for labels in grid:
-                positions = []
-                for label in labels:
-                    word, = [w for w in words if w[4] == label and (not positions or abs(w[1]-positions[0][1]) < 4)]
-                    positions.append((word[0], word[1]))
+            for labels in redone if history else grid:
+                positions = {}
+                for col,label in enumerate(labels):
+                    if label is None:
+                        continue
+                    # The header also says Tirol, so anchor the search to this row.
+                    word, = [w for w in words if w[4] == label and
+                             (not positions or abs(w[1]-next(iter(positions.values()))[1]) < 4)]
+                    positions[col] = (word[0], word[1])
                 rows.append(positions)
-            print(filename, rows, flush=True)
-            assert all(max(y for x,y in row)-min(y for x,y in row)<4 for row in rows)
-            assert all(max(x for x,y in col)-min(x for x,y in col)<4 for col in zip(*rows))
-            assert all(rows[i][0][1]<rows[i+1][0][1] for i in [0,1])
+            origin = rows[0][0][0]
+            prev = -1
             for row in rows:
-                assert all(abs(row[i+1][0]-row[i][0]-144)<4 for i in [0,1])
+                baseline = next(iter(row.values()))[1]
+                assert baseline > prev
+                prev = baseline
+                for col,(x,y) in row.items():
+                    assert abs(x-origin-col*144)<4 and abs(y-baseline)<4, (filename, rows)
+            if history:
+                # The edited two-word name may wrap in a narrow cell.
+                extra, = [w for w in words if w[4] == 'Altstadt']
+                assert origin-1 <= extra[0] < origin+144 and extra[1] >= prev-4
+                assert not any(w[4] == 'Stadt' for w in words)
             assert page.get_images()
             print('PASS Writer 3x3 rendered table and picture', filename)
