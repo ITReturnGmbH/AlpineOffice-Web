@@ -12,6 +12,8 @@ Die [Browserprobe](qa.mjs) erweitert eine importierte Tabelle auf drei Zeilen un
 
 Für jede Tabelle merkt sich Writer bis zu 20 Änderungen an Zeilen und Spalten. Die Rücknahme verwendet die ursprünglichen Zellen. Vor jedem Schritt prüft Writer Reihenfolge, Zugehörigkeit, Breite und verbundene Zellen. Der Verlauf endet beim Neuladen. Nach einer Texteingabe greifen die normalen Textbefehle. Die Tabellenwerkzeuge bleiben für eine gezielte Rücknahme verfügbar.
 
+Wenn der Browser nach der Texteingabe in einer Zelle den Rücknahmebefehl ohne Wirkung lässt, hält Writer eine zusammenhängende Eingabe zur Rücknahme und Wiederholung bereit. Das gilt für einfache Zellen mit höchstens 8.192 UTF-16-Einheiten und begrenztem Markup, ohne eingebettete Bilder und Untertabellen. Writer vergleicht vor der Änderung die Zelle mit ihrem letzten Zustand. Diese Ergänzung umfasst weder Zwischenablageoperationen noch laufende Eingabekompositionen oder einen vollständigen Textverlauf.
+
 Die Browserprobe entfernt eine Spalte, ändert den Nachbartext und stellt die Spalte samt Inhalt wieder her. Sie prüft auch den Abbruch einer Wiederholung, die Rückkehr zur Texteingabe, das Menüband, die Grenze von 20 Schritten und den Schutz nach einem Zeilentausch. Die unabhängige Prüfung liest nach dem Neuladen neun Zellpositionen einschließlich leerer Zellen und das Bild aus DOCX und ODT.
 
 ### Office-Import – Dateityp und Hauptdokument prüfen

@@ -2828,6 +2828,13 @@ try{
   cancelAxis=false;
   await key('Control+y');
   await checkCells('redo column',[['Ort'],['Innsbruck']]);
+  await paper.evaluate(el=>{
+   const events=[];
+   el.tableEvents=events;
+   for(const name of ['keydown','beforeinput','input'])el.addEventListener(name,e=>{
+    events.push([name,e.inputType||e.key,e.defaultPrevented]);
+   });
+  });
   await key('End');await page.keyboard.type(' Stadt');
   assert.equal((await matrix())[1][0],'Innsbruck Stadt');
   // A browser may record a typing run as one step or as individual keys.
@@ -2838,7 +2845,7 @@ try{
    // The final space can be a separate undo step and may be nonbreaking.
    const actual=await matrix(),value=(await cells.nth(1).textContent()).replaceAll('\u00a0',' ');
    assert.ok(value?.startsWith('Innsbruck')&&typed.startsWith(value)&&value.length<typed.length,
-    'native text undo from '+typed+' received '+JSON.stringify(actual));
+    'cell text undo from '+typed+' received '+JSON.stringify(actual)+' events '+JSON.stringify(await paper.evaluate(el=>el.tableEvents.slice(-8))));
    await checkCells('native text undo',[['Ort'],[value.trimEnd()]]);
    typed=value;
   }

@@ -15,6 +15,66 @@ function placeCaret(paper,cell){
  cell.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
+// Some WebKit builds accept undo without changing the editable content.
+// Retain one contiguous typing run in a small text-only cell. Keep DOM
+// snapshots private, never parse editor markup or replace the cell itself.
+const typing=new WeakMap();
+function activeCell(paper){
+ const selection=getSelection();
+ return selection?.rangeCount?selectedCell(paper,selection.getRangeAt(0)):null;
+}
+function simple(cell){
+ return cell?.isContentEditable&&cell.textContent.length<=8192&&
+  !cell.querySelector('table,img,video,audio,svg,canvas,object,iframe,input,textarea,select,[contenteditable]')&&
+  cell.childElementCount<=64&&cell.innerHTML.length<=16384;
+}
+
+export function watchCellTyping(paper){
+ let pending;
+ paper.addEventListener('beforeinput',event=>{
+  pending=null;
+  if(event.defaultPrevented||event.isComposing||event.inputType!=='insertText')return;
+  const cell=activeCell(paper);
+  if(!simple(cell))return;
+  const last=typing.get(paper);
+  const before=last?.cell===cell&&!last.undone&&last.after.isEqualNode(cell)&&
+   last.end===getSelection().anchorNode&&last.offset===getSelection().anchorOffset&&getSelection().isCollapsed
+   ?last.before:cell.cloneNode(true);
+  pending={cell,before};
+ });
+ paper.addEventListener('input',event=>{
+  const run=pending;
+  pending=null;
+  typing.delete(paper);
+  if(!run||event.isComposing||event.inputType!=='insertText'||activeCell(paper)!==run.cell||
+     !simple(run.cell)||run.cell.textContent===run.before.textContent)return;
+  const {anchorNode:end,anchorOffset:offset}=getSelection();
+  typing.set(paper,{...run,after:run.cell.cloneNode(true),end,offset,undone:false});
+ });
+}
+
+function undoTyping(paper,command){
+ const run=typing.get(paper);
+ const redo=command==='redo';
+ if(!run||run.undone!==redo||activeCell(paper)!==run.cell)return false;
+ const {cell,before,after}=run;
+ const current=redo?before:after,target=redo?after:before;
+ if(!cell.isContentEditable||!current.isEqualNode(cell))return false;
+ if(!redo){
+  document.execCommand('undo');
+  if(!paper.contains(cell)||!current.isEqualNode(cell)||typing.get(paper)!==run)return true;
+ }
+ cell.replaceChildren(...target.cloneNode(true).childNodes);
+ const range=document.createRange();
+ range.selectNodeContents(cell);
+ range.collapse(false);
+ getSelection().removeAllRanges();
+ getSelection().addRange(range);
+ paper.dispatchEvent(new Event('input'));
+ typing.set(paper,{...run,undone:!redo,end:null});
+ return true;
+}
+
 export function tableKey(event,paper){
  if(event.key==='Tab')return tableTab(event,paper);
  if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||
@@ -118,7 +178,7 @@ function publish(ctx,paper,table,focus){
 export function tableShortcut(paper,command){
  if(command!=='undo'&&command!=='redo')return false;
  const last=immediate.get(paper);
- if(!last||!paper.contains(last.table))return false;
+ if(!last||!paper.contains(last.table))return undoTyping(paper,command);
  const history=histories.get(last.table);
  if(!(command==='undo'?history.past:history.future).length)return false;
  travel(last.ctx,paper,last.table,command==='redo');
