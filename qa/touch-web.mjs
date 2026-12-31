@@ -81,6 +81,9 @@ try{
   await tap('Rückgängig');assert.equal(await page.locator('.editor-stage .slide-shape').count(),0);
   await tap('Textfelder');
   await field('Text im Feld').fill('Alpen');
+  await field('Textausrichtung').selectOption('left');
+  await field('Unterstreichung').selectOption('single');
+  assert.ok(await page.locator('.slide-label-form').evaluate(form=>form.scrollWidth<=form.clientWidth+1));
   const board=page.locator('.label-board');
   await board.evaluate(el=>el.scrollIntoView({block:'center'}));
   const bounds=await board.boundingBox();
@@ -96,7 +99,10 @@ try{
   assert.ok(Number(await field('Links (pt)').inputValue())>60);
   assert.ok(Number(await field('Oben (pt)').inputValue())<470);
   await tap('Textfeld übernehmen');
-  assert.equal(await page.locator('.editor-stage .slide-labels text').textContent(),'Alpen');
+  const caption=page.locator('.editor-stage .slide-labels text');
+  assert.equal(await caption.textContent(),'Alpen');
+  assert.equal(await caption.getAttribute('text-anchor'),'start');
+  assert.equal(await caption.getAttribute('text-decoration'),'underline');
   async function dragObject(node){
    const startPosition=await node.getAttribute('transform');
    for(const cancel of [true,false]){

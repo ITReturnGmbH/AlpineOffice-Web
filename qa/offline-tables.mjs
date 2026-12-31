@@ -118,6 +118,8 @@ try{
    await field('Füllfarbe').selectOption('872E65');await click('Form übernehmen');
    await page.locator('.editor-stage .slide-shape').evaluate(img=>img.decode());
    await click('Textfelder');await field('Text im Feld').fill('Alpen offline');
+   await field('Textausrichtung').selectOption('right');
+   await field('Unterstreichung').selectOption('single');
    await click('Textfeld übernehmen');
    await click('Datei');
   }
@@ -183,6 +185,8 @@ try{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');
    assert.match(second,/>Alpen offline</);
+   assert.match(second,/algn="r"/);
+   assert.match(second,/u="sng"/);
    assert.match(second,/<a:prstGeom prst="triangle"/);
    assert.match(second,/<a:srgbClr val="872E65"/);
    await click('Datei');
@@ -194,7 +198,10 @@ try{
    await shape.evaluate(img=>img.decode());
    assert.equal(await shape.getAttribute('alt'),'Dreieck · Violett');
    assert.equal(await output.locator('table td').last().innerText(),'42');
-   assert.equal(await output.locator('section .slide-labels text').textContent(),'Alpen offline');
+   const label=output.locator('section .slide-labels text');
+   assert.equal(await label.textContent(),'Alpen offline');
+   assert.equal(await label.getAttribute('text-anchor'),'end');
+   assert.equal(await label.getAttribute('text-decoration'),'underline');
    await output.close();
    console.log('PASS offline native triangle in editable PPTX and standalone HTML');
    await click('Start');await click('Folie ausblenden');
