@@ -1764,6 +1764,12 @@ try{
   await click('Schließen');
   for(const [fixture,error] of [['duplicate-slide',/Uneindeutige Foliennummer/],
                                 ['duplicate-link',/Uneindeutige Präsentationsverknüpfung/],
+                                ['two-lists',/Uneindeutige Folienliste/],
+                                ['wrong-slide-root',/Ungültige Folienstruktur/],
+                                ['two-slide-texts',/Uneindeutiger Textabschnitt/],
+                                ['two-note-texts',/Uneindeutiger Textabschnitt/],
+                                ['duplicate-forward',/Uneindeutige Präsentationsverknüpfung/],
+                                ['duplicate-reverse',/Uneindeutige Präsentationsverknüpfung/],
                                 ['wrong-slide-type',/Ungültige Folienverknüpfung/]]){
    await open(fixture+'.pptx');
    await page.getByText(error).first().waitFor();
@@ -1771,6 +1777,20 @@ try{
   }
   console.log('PASS direct PPTX positioning, undo, redo, hidden notes and ambiguous links');
  }
+ phase='PPTX adjacent runs';
+ await open('adjacent-runs.pptx');
+ await label('Text 1').fill('Neu\nFolge');
+ await label('Folie').selectOption('1');
+ await label('Notiz 1').fill('Neu\nFolge');
+ await save('PPTX-Kopie herunterladen','adjacent-copy.pptx');
+ await open('adjacent-copy.pptx');
+ for(const [index,caption] of [['0','Text'],['1','Notiz']]){
+  await label('Folie').selectOption(index);
+  for(const [i,value] of ['Neu','Folge',' · Ende'].entries())
+   assert.equal(await label(caption+' '+(i+1)).inputValue(),value);
+ }
+ await click('Schließen');
+ console.log('PASS PPTX adjacent title and speaker note runs after multiline edits');
  phase='PPTX first notes master';
  await open('input.pptx');
  await label('Notiz 1').fill('Vertraulich <Team> & Gäste\nZweite Zeile');

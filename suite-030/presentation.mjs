@@ -267,8 +267,8 @@ async function speakerNotes(zip,read,slidePath,used,template){
  const linksPath=relPart(slidePath);
  if(!zip.file(linksPath))return;
  const links=await read(linksPath);
- const refs=Array.from(links.getElementsByTagNameNS('*','Relationship'))
-  .filter(link=>link.getAttribute('Type')===relations+'/notesSlide');
+ relationshipMap(links);
+ const refs=related(links,'notesSlide');
  if(!refs.length){
   if(template&&links.documentElement.namespaceURI===packageRels&&related(links,'slideLayout').length===1)
    return blankNote(template,slidePath,links);
@@ -281,12 +281,14 @@ async function speakerNotes(zip,read,slidePath,used,template){
  const path='ppt/'+match[1];
  if(used.has(path))throw Error('Mehrere Folien verweisen auf dieselben Notizen.');
  used.add(path);
- const reverse=related(await read(relPart(path)),'slide');
+ const backlinks=await read(relPart(path));
+ relationshipMap(backlinks);
+ const reverse=related(backlinks,'slide');
  const dest=reverse[0]?.getAttribute('Target');
  if(reverse.length!==1||!['/'+slidePath,'../'+slidePath.slice(4)].includes(dest))
   throw Error('Notizenseite verweist nicht eindeutig auf ihre Folie.');
  const xml=await read(path),root=xml.documentElement;
- if(root.namespaceURI!==presentation||root.localName!=='notes')throw Error('Ungültige Notizenseite.');
+ validateSlidePart(xml,'notes');
  const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
  const runs=[],pending=[];
  for(const shape of children(tree,presentation,'sp')){
@@ -541,6 +543,35 @@ function applyTransition(xml,slide){
  transition.append(effect);
 }
 
+// Multiline export clones an entire run for each added line. Never clone
+// a second text value or silently omit it from the speaker notes editor.
+function validateSlidePart(xml,kind){
+ const root=xml.documentElement;
+ const bodies=children(root,presentation,'cSld');
+ if(root.namespaceURI!==presentation||root.localName!==kind||
+    bodies.length!==1||children(bodies[0],presentation,'spTree').length!==1)
+  throw Error(kind==='notes'?'Ungültige Notizenseite.':'Ungültige Folienstruktur.');
+ for(const run of xml.getElementsByTagNameNS(drawing,'r')){
+  const texts=children(run,drawing,'t');
+  if(texts.length!==1||texts[0].childElementCount)
+   throw Error('Uneindeutiger Textabschnitt in Folie oder Notiz. Bitte die Quelldatei prüfen.');
+ }
+}
+
+function relationshipMap(xml){
+ const root=xml.documentElement,links=new Map();
+ if(root.namespaceURI!==packageRels||root.localName!=='Relationships')
+  throw Error('Ungültige Präsentationsverknüpfungen.');
+ for(const link of root.children){
+  const key=link.getAttribute('Id');
+  if(link.namespaceURI!==packageRels||link.localName!=='Relationship'||
+     !key?.trim()||key.trim()!==key||links.has(key))
+   throw Error('Uneindeutige Präsentationsverknüpfung.');
+  links.set(key,link);
+ }
+ return links;
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=new Uint8Array(await file.arrayBuffer());
@@ -553,14 +584,11 @@ export async function editPresentation030(file){
  const {positionPanel,shapeTools}=await import('./slide-position.js');
  const manifest=await read('ppt/presentation.xml');
  const rels=await read('ppt/_rels/presentation.xml.rels');
- const links=new Map();
- for(const link of children(rels.documentElement,packageRels,'Relationship')){
-  const key=link.getAttribute('Id');
-  if(!key||links.has(key))throw Error('Uneindeutige Präsentationsverknüpfung.');
-  links.set(key,link);
- }
- const list=Array.from(manifest.documentElement.children).find(el=>el.namespaceURI===presentation&&el.localName==='sldIdLst');
- const ids=Array.from(list?.children||[]).filter(el=>el.namespaceURI===presentation&&el.localName==='sldId');
+ const links=relationshipMap(rels);
+ const lists=children(manifest.documentElement,presentation,'sldIdLst');
+ if(lists.length>1)throw Error('Uneindeutige Folienliste in der Präsentation.');
+ const [list]=lists;
+ const ids=children(list,presentation,'sldId');
  const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
  const allowMove=!sections&&ids.length===list?.children.length;
  if(!ids.length||ids.length>200)throw Error('Unterstützt werden 1 bis 200 Folien.');
@@ -580,6 +608,7 @@ export async function editPresentation030(file){
   if(usedPaths.has(path))throw Error('Doppelte Folienverweise werden nicht unterstützt.');
   usedPaths.add(path);
   const xml=await read(path);
+  validateSlidePart(xml,'sld');
   const runs=editableRuns030(xml);
   const notes=await speakerNotes(zip,read,path,usedPaths,template);
   if((total+=runs.length+(notes?notes.runs.length-notes.pending.length:0))>5000)throw Error('Mehr als 5000 Textabschnitte.');

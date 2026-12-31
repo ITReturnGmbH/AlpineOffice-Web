@@ -299,6 +299,11 @@ if argv[1]=='generate':
                         assert data.count(run)==1
                         data=data.replace(run,run*4995)
                     out.writestr(name,data)
+    for frame in [partial.slides[0].shapes.title.text_frame,partial.slides[1].notes_slide.notes_text_frame]:
+        suffix=frame.paragraphs[0].add_run()
+        suffix.text=' · Ende'
+        suffix.font.italic=True
+    partial.save(root/'adjacent-runs.pptx')
     notes=deck.slides[0].notes_slide.notes_text_frame
     notes.text='Erster Vortrag\nNur intern'
     notes.paragraphs[0].runs[0].font.bold=True
@@ -485,6 +490,12 @@ if argv[1]=='generate':
     linked.save(root/'linked.xlsx')
     # Keep the payload intact and vary one declaration at a time.
     for original,target,part,old,new in [
+        ('partial.pptx','two-lists.pptx','ppt/presentation.xml',b'</p:sldIdLst>',b'</p:sldIdLst><p:sldIdLst/>'),
+        ('partial.pptx','wrong-slide-root.pptx','ppt/slides/slide1.xml',b'p:sld',b'p:notes'),
+        ('partial.pptx','two-slide-texts.pptx','ppt/slides/slide1.xml',b'</a:t>',b'</a:t><a:t>Zweiter Text</a:t>'),
+        ('partial.pptx','two-note-texts.pptx','ppt/notesSlides/notesSlide1.xml',b'Bestehende Notiz</a:t>',b'Bestehende Notiz</a:t><a:t>Zweite Notiz</a:t>'),
+        ('partial.pptx','duplicate-forward.pptx','ppt/slides/_rels/slide2.xml.rels',b'Id="rId2"',b'Id="rId1"'),
+        ('partial.pptx','duplicate-reverse.pptx','ppt/notesSlides/_rels/notesSlide1.xml.rels',b'Id="rId2"',b'Id="rId1"'),
         ('input.xlsx','wrong-root.xlsx','_rels/.rels',b'xl/workbook.xml',b'xl/other.xml'),
         ('input.pptx','two-roots.pptx','_rels/.rels',b'</Relationships>',
          b'<Relationship Id="extra" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>'),
@@ -1090,6 +1101,16 @@ elif argv[1]=='verify':
                 assert source.read(entry)==changed.read(entry),entry
             assert source.read(entry)==restored.read(entry),entry
     print('PASS slide reordering, geometry, untouched media and exact part restoration')
+    adjacent=Presentation(root/'adjacent-copy.pptx').slides
+    for frame in [adjacent[0].shapes.title.text_frame,adjacent[1].notes_slide.notes_text_frame]:
+        assert frame.text=='Neu\vFolge · Ende',repr(frame.text)
+        assert [run.text for run in frame.paragraphs[0].runs]==['Neu','Folge',' · Ende']
+        assert frame.paragraphs[0].runs[-1].font.italic is True
+    with ZipFile(root/'adjacent-runs.pptx') as source, ZipFile(root/'adjacent-copy.pptx') as saved:
+        assert sorted(source.namelist())==sorted(saved.namelist())
+        assert {name for name in source.namelist() if source.read(name)!=saved.read(name)}=={
+            'ppt/slides/slide1.xml','ppt/notesSlides/notesSlide1.xml'}
+    print('PASS adjacent runs, line breaks and italic suffix in title and speaker notes')
     original_slides=Presentation(root/'partial.pptx').slides
     for target,indices in [('jump-last',[0,2,3,4,1]),('jump-first',[1,0,2,3,4])]:
         path=root/(target+'.pptx')

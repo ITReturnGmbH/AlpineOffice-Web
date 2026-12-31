@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – PPTX-Textabschnitte und Sprechernotizen
+
+Enthielt ein einzelner Textabschnitt zwei Textelemente, konnte ein zusätzlicher Zeilenumbruch den zweiten Text in der Kopie verdoppeln. Der Import prüft jetzt die Abschnitte auf Folien und Notizenseiten vor dem Bearbeiten. Auch mehrere Folienlisten, falsche Folienstrukturen und doppelte Beziehungs-IDs auf dem Hin- oder Rückweg zwischen Folie und Notiz werden abgewiesen. Sechs Fehlerproben ergänzen die bisherigen Prüfungen. Bei zwei regulären Abschnitten blieb der zweite kursiv und genau einmal erhalten, auch nach Umbrüchen im Titel und in der Notiz. Die Probe mit python-pptx vergleicht zusätzlich alle unveränderten Paketteile. Keine automatische Reparatur beschädigter Präsentationen.
+
 ### Calc – Text in ODS-Zellen
 
 Der Import hat CDATA-Abschnitte übergangen. Im reproduzierten Fall war die Zelle mit dem wörtlichen Text `=1+2` nach dem Öffnen leer. Calc liest solche Abschnitte jetzt innerhalb der Absätze und Textspannen in Dokumentreihenfolge. Die Browserprobe führt wiederholte Zeilen über XLSX zurück nach ODS. openpyxl und odfpy prüfen den Text und den Zelltyp. Lose Zeichen direkt in der Zelle, überlange Texte, fehlende Typangaben bei Wertattributen und leere Formelattribute führen in den vier Fehlerproben zum Abbruch ohne lokales Projekt. Eine originalgetreue Übernahme von Formatwechseln innerhalb desselben Textes ist weiterhin offen.
