@@ -127,6 +127,21 @@ if argv[1]=='generate':
             xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
             <office:body><office:text><text:p>Grüße aus Österreich</text:p></office:text></office:body>
             </office:document-content>''',compress_type=ZIP_DEFLATED)
+    # Revision boundaries can split a word. Review metadata must never become body text.
+    for ext,part,content in [
+        ('odt','content.xml','<office:annotation><text:p>InternerKommentar</text:p></office:annotation>'),
+        ('docx','word/document.xml','<w:del w:author="Test" w:id="1"><w:r><w:delText>Verworfen</w:delText></w:r></w:del><w:ins w:author="Test" w:id="2"><w:r><w:t>land</w:t></w:r></w:ins>')]:
+        with ZipFile(root/('input.'+ext)) as source, ZipFile(root/('review-source-'+ext+'.'+ext),'w') as target:
+            for name in source.namelist():
+                data=source.read(name)
+                if name==part:
+                    xml=data.decode()
+                    if ext=='odt':
+                        xml=xml.replace('Grüße aus Österreich','Berg'+content+'land')
+                    else:
+                        xml=xml.replace('Grüße aus Österreich</w:t></w:r>','Berg</w:t></w:r>'+content)
+                    data=xml.encode()
+                target.writestr(name,data,compress_type=source.getinfo(name).compress_type)
     deck=Presentation()
     page=deck.slides.add_slide(deck.slide_layouts[0])
     page.shapes.title.text='Alpen & Täler'
@@ -706,6 +721,18 @@ elif argv[1]=='verify':
     from odf import text as odftext,teletype
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
+    for original in ['odt','docx']:
+        prefix='review-'+original
+        for ext,part in [('docx','word/document.xml'),('odt','content.xml')]:
+            with ZipFile(root/(prefix+'.'+ext)) as archive:
+                xml=ElementTree.fromstring(archive.read(part))
+                assert 'Bergland geprüft' in ''.join(xml.itertext())
+                for name in archive.namelist():
+                    if name.endswith('.xml'):
+                        data=archive.read(name)
+                        assert b'InternerKommentar' not in data and b'Verworfen' not in data
+        review_pdf=check_output(['pdftotext',root/(prefix+'.pdf'),'-']).decode()
+        assert review_pdf.strip()=='Bergland geprüft',review_pdf
     rich=Document(root/'writer-output.docx')
     assert rich.sections[0].header_distance.twips==0
     assert rich.sections[0].footer_distance.twips==815

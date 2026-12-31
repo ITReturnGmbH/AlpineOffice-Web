@@ -41,6 +41,28 @@ export function rename030(sheets,index,value,ctx,draw){
  ctx.change();draw();
 }
 
+function reviewWarning(xml,odt){
+ const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const strict='http://purl.oclc.org/ooxml/wordprocessingml/main';
+ const office='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
+ const text='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+ const risks=new Set();
+ for(const node of xml.getElementsByTagName('*')){
+  const {namespaceURI:ns,localName:name}=node;
+  if(odt){
+   if(ns===office&&name==='annotation')risks.add('Kommentare');
+   if(ns===text&&['changed-region','change','change-start','change-end'].includes(name))risks.add('Änderungsverlauf');
+   if(ns===text&&name==='note')risks.add('Fuß- oder Endnoten');
+  }else if(ns===word||ns===strict){
+   if(['commentReference','commentRangeStart','commentRangeEnd'].includes(name))risks.add('Kommentare');
+   if(['ins','del','moveFrom','moveTo','cellIns','cellDel','cellMerge'].includes(name)||
+      name.endsWith('PrChange')||name==='tblGridChange')risks.add('Änderungsverlauf');
+   if(['footnoteReference','endnoteReference'].includes(name))risks.add('Fuß- oder Endnoten');
+  }
+ }
+ return [...risks].join(', ');
+}
+
 export async function importWriter030(file,part,parse,sanitize){
  const bytes=await file.arrayBuffer();
  const zip=await officeArchive(new Uint8Array(bytes),part);
@@ -48,6 +70,9 @@ export async function importWriter030(file,part,parse,sanitize){
  // can share the same source. Avoid counting the fallback of an OOXML choice.
  const xml=parseXml(await zip.file(part).async('text'));
  const odt=part==='content.xml';
+ const risks=reviewWarning(xml,odt);
+ if(risks&&!confirm('Eingeschränkte Writer-Kopie öffnen? '+risks+
+    ' können beim Bearbeiten und Exportieren verloren gehen oder als normaler Text erscheinen. Das Original bleibt unverändert.'))return null;
  const pictures=odt?['image']:['blip','imagedata'];
  const expected=pictures.flatMap(tag=>Array.from(xml.getElementsByTagNameNS('*',tag)))
   .filter(node=>!node.closest('Fallback')&&!node.closest('del')).length;

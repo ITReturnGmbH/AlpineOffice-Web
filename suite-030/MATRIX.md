@@ -102,8 +102,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Inhaltsverzeichnisse|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rechtschreibprüfung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Suchen und Ersetzen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Kommentare|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Änderungsverfolgung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kommentare|ODT-Kommentar im Haupteditor nach Warnung ausgelassen, kein strukturierter Rundlauf|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Änderungsverfolgung|DOCX-Einfügung nach Warnung übernommen und Löschung ausgelassen, Verlauf geht verloren|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Dokumentvergleich|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Druckvorschau|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenlayout|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

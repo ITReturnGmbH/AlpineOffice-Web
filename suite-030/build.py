@@ -341,6 +341,12 @@ if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT table margins')
 odt_code='import {odtPadding} from "./word-spacing.js";\n'+odt_code.replace(
     anchor,'for(const [key,val] of odtPadding(data.tablePaddingTwips))add(cell,key,val)')
+# The generic office:* fallback recursively renders annotation paragraphs as document text.
+anchor='if([NS.office,NS.text,NS.table].includes(k))await children(parent)'
+if odt_code.count(anchor)!=1:
+    raise ValueError('Review ODT annotation handling')
+odt_code=odt_code.replace(anchor,
+    'if(k===NS.office&&["annotation","annotation-end"].includes(l)){skipped++;return}'+anchor)
 (assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')

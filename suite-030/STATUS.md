@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer und interne Kommentare
+
+In einer ODT-Datei mit einem Kommentar mitten in „Bergland“ erschien der interne Kommentar bislang als eigener Absatz. Der Haupteditor überspringt jetzt die Anmerkung und warnt vor dem Anlegen einer unvollständigen Kopie. Die Browserprobe prüft Abbruch und Übernahme für ODT-Kommentare und DOCX-Revisionen. Nach dem Weiterschreiben prüft formats.py bei beiden Eingaben die XML-Dateien der DOCX- und ODT-Ausgabe und den PDF-Text. Der strukturierte Erhalt von Kommentaren, Revisionen und Noten bleibt offen.
+
 ### Formeln in Calc kopieren
 
 **Bereich kopieren** ersetzt **Werte kopieren**. Die interne Kopie lässt sich als Werte oder mit Formeln einfügen. Die Systemzwischenablage erhält bei markierten Bereichen weiterhin nur tabgetrennte Werte. Für das Einfügen mit Formeln werden alle Adressen vor der ersten Änderung überprüft. Die Rücknahme umfasst den gesamten Bereich.

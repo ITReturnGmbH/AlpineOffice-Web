@@ -13,11 +13,12 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- let cancelSheet=false,cancelPicture=false,cancelDate=false;
+ let cancelReview=false,cancelSheet=false,cancelPicture=false,cancelDate=false;
  const pictureWarning='Nicht alle Bilder wurden übernommen';
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
  page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
+  cancelReview&&d.message().startsWith("Eingeschränkte Writer-Kopie")||
   cancelPicture&&d.message().startsWith(pictureWarning)||
   cancelSheet&&/^(XLSX|ODS) als Datenkopie/.test(d.message())?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
@@ -1953,6 +1954,28 @@ try{
   assert.match(text,/Grüße aus Österreich/);
  }
  console.log('PASS Writer DOCX and ODT imports');
+ phase='Writer review';
+ for(const [ext,risk] of [['odt',/Kommentare/],['docx',/Änderungsverlauf/]]){
+  for(const cancel of [true,false]){
+   cancelReview=cancel;
+   const warning=page.waitForEvent('dialog',d=>d.message().startsWith('Eingeschränkte Writer-Kopie'));
+   await open('review-source-'+ext+'.'+ext);
+   assert.match((await warning).message(),risk);
+   if(cancel){
+    await page.reload();
+    assert.equal(await page.getByText('review-source-'+ext,{exact:true}).count(),0);
+   }
+  }
+  const body=page.locator('article.paper[contenteditable]').first();
+  assert.equal((await body.innerText()).trim(),'Bergland');
+  await body.click();await page.keyboard.press('Control+End');await page.keyboard.insertText(' geprüft');
+  assert.equal((await body.innerText()).trim(),'Bergland geprüft');
+  await click('Datei');
+  await save(/^Word-Datei/,'review-'+ext+'.docx');
+  await save(/^LibreOffice-Datei/,'review-'+ext+'.odt');
+  await save(/^PDF-Datei/,'review-'+ext+'.pdf');
+ }
+ console.log('PASS review warning, cancel, edit and export without annotation or deleted text');
  phase='Writer rich document';
  await home();
  const paddingChecks=await page.evaluate(async()=>{
