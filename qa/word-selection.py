@@ -163,9 +163,11 @@ try{
    const resized=await bounds();
    assert.ok(resized.every((value,i)=>Math.abs(value-original[i])<.001));
   }
-  await field.fill('ö\nü');
-  await press('Control+Enter',/^Fehler:/);
-  assert.equal(await field.inputValue(),'ö\nü');
+  const table=process.argv[6]!=='body';
+  const rejected=table?'ö\nü':'ö\tü';
+  await field.fill(rejected);
+  await press('Control+Enter',table?/^Fehler: Absatzwechsel beim Ersetzen/:/^Fehler: Bitte Tabulatoren/);
+  assert.equal(await field.inputValue(),rejected);
   await field.fill('en');
  }
  await press('Control+Enter',/^Auswahl ersetzt/);
@@ -288,7 +290,7 @@ def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False, c
         doc.save(target/'original.docx')
         if odt:
             return check_odt(target, target_merge)
-        subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single', 'docx', str(count)], input=test, text=True,
+        subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single', 'docx', str(count), 'table' if in_table else 'body'], input=test, text=True,
                        cwd=repo/'libreoffice-lab', timeout=480, check=True)
         expected = (' Donaudampfschifffahrt' * count, ' Schiff') if wrapped else ('Probe', 'Proben')
         for key, word in zip(('before', 'after'), expected):

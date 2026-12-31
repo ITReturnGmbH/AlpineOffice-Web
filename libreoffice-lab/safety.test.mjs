@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bodyBreaks,clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -405,4 +405,24 @@ test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=
   b.children=[child];
   assert.equal(allowed().size,0);
  }
+});
+
+test('replacement preserves untouched paragraph boundaries and empty inserted lines',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const p=()=>({parentElement:body,localName:'p',namespaceURI,children:[]});
+ const paragraphs=[p(),p(),p(),p()];
+ paragraphs[1].nextElementSibling=paragraphs[2];
+ const lines=['A\nB','Wien','Graz','Ende'];
+ const plan=(at,value,replacement)=>replacementPlan({body,paragraphs},lines,at,value,replacement);
+ assert.deepEqual(plan(7,'n\nG','X\n\nÖ'),['A\nB','WieX','','Öraz','Ende']);
+ assert.deepEqual(plan(6,'en','\nTirol\n'),['A\nB','Wi','Tirol','','Graz','Ende']);
+ assert.deepEqual(plan(7,'n\nG','\n'),['A\nB','Wie','raz','Ende']);
+ assert.equal(plan(1,'\n','X'),null);
+ assert.equal(plan(5,'en','A\nB'),null);
+ paragraphs[1].nextElementSibling={};
+ assert.equal(plan(7,'n\nG','x\ny'),null);
+ paragraphs[1].parentElement={};
+ assert.equal(plan(6,'en','x\ny'),null);
+ assert.deepEqual(plan(6,'en','rt'),['A\nB','Wirt','Graz','Ende']);
+ assert.deepEqual(lines,['A\nB','Wien','Graz','Ende']);
 });

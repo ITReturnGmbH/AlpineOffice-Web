@@ -117,6 +117,12 @@ for key,expected_text in [('word-Backspace','Österreich – '),('word-Delete','
   remaining=[''.join(line.itertext()) for line in root.iter(text_ns+'p')]
   assert remaining==[expected_text],(key,remaining)
 print('PASS independent ODT selection replacement and deletion, word deletion in both directions')
+for ext,part,ns in [('odt','content.xml',text_ns),('docx','word/document.xml','{http://schemas.openxmlformats.org/wordprocessingml/2006/main}')]:
+ with ZipFile(p/f'block-replaced.{ext}') as archive:
+  root=ET.fromstring(archive.read(part))
+  actual=[''.join(line.itertext()) for line in root.iter(ns+'p')]
+  assert actual==['ÖWieX','','Örazsterreich – Grüße'],(ext,actual)
+print('PASS independent multiline replacement with empty paragraph in ODT and DOCX')
 for mode,expected in [('single',['Österreich – Grüße']),('multi',['Erster Absatz','','Über die Alpen'])]:
  for ext,part in [('odt','content.xml'),('docx','word/document.xml')]:
   with ZipFile(p/f'blank-{mode}.{ext}') as z:

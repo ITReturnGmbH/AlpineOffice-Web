@@ -105,8 +105,10 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
      typeof expected!=="string"||!expected||expected.length>500||
      !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean"||
-     typeof replacement!=="string"||replacement.length>500||(!erase&&replacement)||/[\\r\\n\\t]/.test(replacement))
+     typeof replacement!=="string"||replacement.length>1800||(!erase&&replacement)||/[\\r\\t]/.test(replacement))
    return {success:false,error:"Invalid cursor movement"};
+  const lines=replacement.split(String.fromCharCode(10));
+  if(lines.length>12||lines.some(line=>line.length>500))return {success:false,error:"Invalid replacement size"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
   if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return {success:false,error:"Page rectangle unavailable"};
@@ -125,7 +127,13 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
   }
   if(replacement){
    l.clearCallbackQueue();
-   if(!l.paste(p,"text/plain;charset=utf-8",replacement))return {success:false,error:"Native paste rejected"};
+   // If the first line is empty, collapse the selection before inserting
+   // the paragraph break. Never send literal newlines as a single paste.
+   if(!lines[0])l.postUnoCommand(p,".uno:Delete");
+   for(let i=0;i<lines.length;i++){
+    if(i)l.postUnoCommand(p,".uno:InsertPara");
+    if(lines[i]&&!l.paste(p,"text/plain;charset=utf-8",lines[i]))return {success:false,error:"Native paste rejected"};
+   }
    l.flushCallbacks(p);
   }else if(erase===true){
    // A left selection already ends at the deletion point. Kit emits no

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Auswahl durch mehrere Absätze ersetzen
+
+Im LibreOffice-Labor ersetzt Strg+Enter eine geprüfte Auswahl in einfachen Standardabsätzen auch durch mehrzeiligen Text. Vor und nach dem Ersetzen prüft Writer die Position auf einer separaten Kopie. Die Arbeitskopie ändert sich erst nach dem Vergleich sämtlicher Absatztexte sowie der erfassten Tabellen und Objekte. Neue Absatzgrenzen in Tabellenzellen, Listen und komplexen Formatierungen bleiben beim Ersetzen gesperrt.
+
+Chromium prüfte in ODT und DOCX eine Leerzeile in der Mitte, Umbrüche an beiden Enden und einen einzelnen Umbruch. Die Folgeeingabe stand vor dem unberührten Rest. Rücknahme und Wiederholen stellten die Dateien bytegenau wieder her. In ODT bestand auch der Grenzfall mit zwölf Absätzen und 1800 UTF-16-Codeeinheiten. Die Begrenzung der ursprünglichen Markierung auf 500 Codeeinheiten bleibt bestehen.
+
 ### Slides – Rücknahme im PPTX-Dialog
 
 Ein gemeinsamer Verlauf hält bis zu 30 Änderungen im geöffneten Dialog. Er speichert die vorherigen Werte und die betroffenen XML-Elemente. So lässt sich auch ein entferntes neues Textfeld samt Zeilenumbrüchen wiederherstellen. Der Verlauf endet beim Schließen und ersetzt keine gespeicherte Kopie.

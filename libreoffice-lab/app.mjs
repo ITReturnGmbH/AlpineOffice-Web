@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -447,7 +447,6 @@ caretForm.onsubmit=async event=>{
  if(!value||value.length>1800||lines.length>12||lines.some(x=>x.length>500))
   return status('Fehler: Bitte 1 bis 12 Absätze mit je bis zu 500 Zeichen und insgesamt höchstens 1800 Zeichen eingeben.');
  if(snapshot.selection){
-  if(lines.length!==1)return status('Fehler: Bitte die Auswahl durch einzeiligen Text ersetzen.');
   return stepCaret(snapshot,0,true,'selection',false,value);
  }
  await caretTask(snapshot,value,async()=>{
@@ -577,6 +576,12 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
     throw Error('Auswahl nicht eindeutig oder zu lang. Bitte einen kürzeren Bereich wählen.');
    direction=target.direction;
   }
+  const start=editing?target.start:Math.min(snapshot.offset,target.offset);
+  const expected=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
+  if(erase&&!expected)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
+  const multiline=replacement.includes('\n');
+  if(multiline&&await probeOffset(state.bytes,pkg,text,anchor.point)!==anchor.offset)
+   throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let result,modified;
   try{
@@ -594,18 +599,12 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    beginCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:selectionBoxes(result.data.cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
-   const start=editing?target.start:Math.min(snapshot.offset,target.offset);
-   let index=0,local=start;
-   while(local>lines[index].length)local-=lines[index++].length+1;
-   const last=index+crossed;
-   const end=crossed?target.value.length-target.value.lastIndexOf('\n')-1:local+target.value.length;
-   lines.splice(index,crossed+1,lines[index].slice(0,local)+replacement+lines[last].slice(end));
    const after=await readPackage(modified,state.format);
-   if(after.paragraphs.length!==lines.length||
-      after.paragraphs.some((p,i)=>flatten(p,state.format)!==lines[i])||
+   if(after.paragraphs.length!==expected.length||
+      after.paragraphs.some((p,i)=>flatten(p,state.format)!==expected[i])||
       !sameStructure(pkg,after))
     throw Error('Änderung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
-   if(crossed&&await probeOffset(modified,after,lines.join('\n'),position.point)!==start+replacement.length)
+   if((crossed||multiline)&&await probeOffset(modified,after,expected.join('\n'),position.point)!==start+replacement.length)
     throw Error('Position nach Absatzänderung unklar. Arbeitskopie bleibt unverändert.');
    const next=await inspect(modified,state.format,state.page);
    remember();state.bytes=copy(modified);show(next);

@@ -40,6 +40,20 @@ try{
  await page.evaluate(()=>{delete crypto.randomUUID;});
  for(let i=0;i<2;i++)await press('Shift+ArrowLeft',/^Textauswahl/);
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „\n\n“');
+ // Reject a replacement after native paste, not at the initial anchor.
+ await page.evaluate(()=>{
+  const uuid=crypto.randomUUID.bind(crypto);
+  let count=0;
+  crypto.randomUUID=()=>++count===2?'Wien':uuid();
+ });
+ await field.fill('\nGrüße\n');
+ await press('Control+Enter',/^Fehler: Position nach Absatzänderung unklar/);
+ assert.equal(await field.inputValue(),'\nGrüße\n');
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „\n\n“');
+ await page.evaluate(()=>{delete crypto.randomUUID;});
+ await field.fill('');
+ assert.ok((await save()).equals(split));
+ console.log('PASS rejected multiline paste retains draft, selection and exact original');
  await press('Delete',/^Auswahl gelöscht/);
  const joined=await save();
  const text=execFileSync('python3',['-c',[

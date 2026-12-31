@@ -63,6 +63,26 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
  assert.deepEqual(await save(),initial);
  await press('Control+y',/^Dokumentstand/);
  assert.deepEqual(await save(),changed);
+ const block=Array.from({length:12},(_,i)=>'Zeile'+String(i+1).padStart(2,'0')+'ä'.repeat(i===11?143:142)).join('\n');
+ assert.equal(block.length,1800);
+ await press('Control+Shift+ArrowUp',/^Textauswahl/);
+ for(const invalid of [block+'x',Array(13).fill('X').join('\n'),'x'.repeat(501)+'\nEnde']){
+  await field.fill(invalid);
+  await press('Control+Enter',/^Fehler: Bitte 1 bis 12/);
+  assert.equal(await field.inputValue(),invalid);
+ }
+ await field.fill(block);
+ await press('Control+Enter',/^Auswahl ersetzt/);
+ const large=await save();
+ assert.equal(content(large),block);
+ await field.fill(' Ende');
+ await press('Control+Enter',/^Native/);
+ assert.equal(content(await save()),block+' Ende');
+ await press('Control+z',/^Dokumentstand/);
+ assert.deepEqual(await save(),large);
+ await press('Control+z',/^Dokumentstand/);
+ assert.deepEqual(await save(),changed);
+ console.log('PASS 12 paragraph replacement at the 1800 unit limit, continued typing and two undos');
  await field.fill(text);
  await press('Control+Enter',/^Native/);
  const tooLong=await save();

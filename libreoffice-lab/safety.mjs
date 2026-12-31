@@ -142,9 +142,8 @@ export function cursorPosition(cursor,page){
 // A flattened LF can also be a line break or cell separator. Only accept
 // boundaries between adjacent simple body paragraphs. Do not join lists,
 // fields, nonstandard paragraph styles, tables or manual page breaks.
-export function bodyBreaks(body,paragraphs,lines){
- const breaks=new Set();
- if(!body||lines.length!==paragraphs.length)return breaks;
+function simpleParagraphs(body,paragraphs,lines){
+ if(!body||lines.length!==paragraphs.length)return [];
  // Writer can wrap Standard in an automatic style containing only
  // a revision identifier after a save. Reject actual style overrides.
  const standard=new Set([null,'Standard']);
@@ -184,14 +183,43 @@ export function bodyBreaks(body,paragraphs,lines){
   }
   return true;
  }
+ return paragraphs.map((p,index)=>!/[\r\n\t]/.test(lines[index])&&simple(p));
+}
+
+export function bodyBreaks(body,paragraphs,lines){
+ const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines);
+ if(!allowed.length)return breaks;
  let at=0,previous=false;
  for(const [index,p] of paragraphs.entries()){
-  const eligible=!/[\r\n\t]/.test(lines[index])&&simple(p);
+  const eligible=allowed[index];
   if(previous&&eligible&&paragraphs[index-1].nextElementSibling===p)breaks.add(at-1);
   at+=lines[index].length+1;
   previous=eligible;
  }
  return breaks;
+}
+
+// Keep physical paragraph boundaries distinct from embedded line breaks.
+// A single-line edit can still occur in a table. New paragraphs from a
+// replacement are restricted to ordinary adjacent body paragraphs.
+export function replacementPlan({body,paragraphs},lines,start,value,replacement){
+ if(!Number.isInteger(start)||start<0||!value||lines.join('\n').slice(start,start+value.length)!==value)return null;
+ let index=0,local=start;
+ while(local>lines[index].length)local-=lines[index++].length+1;
+ const crossed=value.split('\n').length-1,last=index+crossed;
+ const parts=replacement.split('\n');
+ if(parts.length>1||crossed){
+  const allowed=simpleParagraphs(body,paragraphs,lines);
+  for(let i=index;i<=last;i++){
+   if(!allowed[i]||i>index&&paragraphs[i-1].nextElementSibling!==paragraphs[i])return null;
+  }
+ }
+ const end=crossed?value.length-value.lastIndexOf('\n')-1:local+value.length;
+ parts[0]=lines[index].slice(0,local)+parts[0];
+ parts[parts.length-1]+=lines[last].slice(end);
+ const expected=lines.slice();
+ expected.splice(index,crossed+1,...parts);
+ return expected;
 }
 
 // Arrow keys operate on complete graphemes, never part of a surrogate pair

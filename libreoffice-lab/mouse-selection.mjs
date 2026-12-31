@@ -190,6 +190,26 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   assert.ok((await save()).equals(replaced));
   console.log('PASS native paragraph join, selection, replacement and undo/redo',ext);
   await step('Control+z');
+  for(const block of ['X\n\nÖ','\nTirol\n','\n']){
+   for(let i=0;i<3;i++)await step('Shift+ArrowRight',/^Textauswahl/);
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „n\nG“');
+   await field.fill(block);
+   await step('Control+Enter',/^Auswahl ersetzt/);
+   const multiline=await save();
+   assert.equal(exportedText(multiline),'ÖWie'+block+'razsterreich – Grüße');
+   if(block==='X\n\nÖ')await writeFile('qa-output/block-replaced.'+ext,multiline);
+   await field.fill('Z');
+   await step('Control+Enter',/^Native/);
+   assert.equal(exportedText(await save()),'ÖWie'+block+'Zrazsterreich – Grüße');
+   await step('Control+z');
+   assert.ok((await save()).equals(multiline));
+   await step('Control+z');
+   assert.ok((await save()).equals(split));
+   await step('Control+y');
+   assert.ok((await save()).equals(multiline));
+   await step('Control+z');
+  }
+  console.log('PASS multiline replacement, continued typing and undo/redo',ext);
   await step('Control+z');
   assert.ok((await save()).equals(baseline));
   await field.press('Escape');

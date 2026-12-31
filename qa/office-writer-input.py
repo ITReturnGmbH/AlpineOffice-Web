@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 
 source = Path(__file__).resolve().parents[1] / 'libreoffice-lab' / 'qa-output'
 expected = {
+    'block-replaced.odt': 'ÖWieX Örazsterreich – Grüße',
+    'block-replaced.docx': 'ÖWieX Örazsterreich – Grüße',
     'paragraph-replaced.odt': 'ÖWieXrazsterreich – Grüße',
     'paragraph-replaced.docx': 'ÖWieXrazsterreich – Grüße',
     'word-Backspace.odt': 'Österreich –',
