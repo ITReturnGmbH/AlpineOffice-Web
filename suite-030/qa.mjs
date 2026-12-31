@@ -62,6 +62,48 @@ try{
   await page.unroute(path);
  }
  console.log('PASS web help and development updates stay on the preview channel');
+ phase='Deferred editor modules';
+ await home();
+ const initial=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname));
+ for(const asset of ['hyphenation-0164.js','alpinepdf-0212.js','slide-position.js','jszip.min-Brn995oq.js'])
+  assert.ok(!initial.some(path=>path.endsWith('/'+asset)),asset);
+ for(const [name,file] of [['Writer','hyphenation-0164.js'],['PDF','alpinepdf-0212.js']]){
+  const pattern='**/assets/'+file;
+  let received;
+  const request=page.waitForRequest(pattern);
+  const blocked=new Promise(resolve=>{received=resolve;});
+  await page.route(pattern,route=>received(route),{times:1});
+  await click(new RegExp('^Alpine'+name));
+  await page.getByText('Alpine'+name+' wird geladen …',{exact:true}).waitFor();
+  await request;
+  await click('Startseite');
+  await button(/^AlpineCalc/).waitFor();
+  await (await blocked).continue();
+  await page.evaluate(async file=>{
+   await import('./assets/'+file);
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+  },file);
+  assert.equal(await page.locator('.toolbar').count(),0);
+  await click(new RegExp('^Alpine'+name));
+  await page.locator('.toolbar').waitFor();
+  await home();
+ }
+ console.log('PASS deferred Writer and PDF assets, navigation during download and reopen');
+ if(engine==='chromium'){
+  await page.route('**/assets/hyphenation-0164.js',route=>route.abort(),{times:1});
+  await click(/^AlpineWriter/);
+  const paper=page.locator('article.paper[contenteditable]').first();
+  await paper.fill('Ohne Trennmuster');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  assert.equal(await paper.innerText(),'Ohne Trennmuster');
+  await home();
+  await page.route('**/assets/alpinepdf-0212.js',route=>route.abort(),{times:1});
+  await click(/^AlpinePDF/);
+  await page.getByText(/^AlpinePDF konnte nicht geladen werden/).waitFor();
+  await click('Startseite');
+  await button(/^AlpineCalc/).waitFor();
+  console.log('PASS missing editor resources retain Writer input and PDF navigation');
+ }
  phase='Hidden sheet privacy warning';
  for(const ext of ['xlsx','ods']){
   cancelSheet=true;

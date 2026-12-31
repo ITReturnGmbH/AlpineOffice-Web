@@ -90,6 +90,16 @@ try{
  assert.equal(await file.failure(),null);
  assert.match(file.suggestedFilename(),/\.pdf$/i);
  console.log('PASS offline Slides PDF with local font');
+ for(const [name,file] of [['Writer','hyphenation-0164.js'],['PDF','alpinepdf-0212.js']]){
+  const fresh=await ctx.newPage();
+  const response=fresh.waitForResponse(r=>r.url().endsWith('/assets/'+file));
+  await fresh.goto(url);
+  await fresh.getByRole('button',{name:new RegExp('^Alpine'+name)}).first().click();
+  await fresh.locator('.toolbar').waitFor();
+  assert.ok((await response).fromServiceWorker());
+  await fresh.close();
+ }
+ console.log('PASS offline Writer and PDF via deferred cached modules');
  // Exercise the shipped Tesseract worker, language files and WASM while
  // offline. No OCR model has been loaded into the worker's own cache.
  const tools=new URL('assets/pdf-tools/',url).href;

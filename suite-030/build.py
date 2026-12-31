@@ -22,6 +22,33 @@ def patch(anchor, replacement):
     code = code.replace(anchor, replacement)
 
 patch('yn=`0.2.13`',f'yn=`{version}`')
+# Load heavy editor code only when its module is opened. The service worker
+# still installs the same files for offline use. Never replace a newer view.
+patch('import {renderAlpinePDF} from "./alpinepdf-0212.js";', 'let renderAlpinePDF;')
+patch('import {hyphenateDe,hyphenateEn} from "./hyphenation-0164.js";',
+      'let hyphenateDe,hyphenateEn;')
+patch('function gr(n){', '''function gr(n){
+ const writer=n.kind==="writer"&&hyphenateDe===undefined;
+ if(writer||n.kind==="pdf"&&!renderAlpinePDF){
+  const panel=e("section",{class:"subpage",role:"status","aria-live":"polite"},
+   writer?"AlpineWriter wird geladen …":"AlpinePDF wird geladen …");
+  const current=()=>panel.isConnected&&Y===n.id&&q.get(Y)===n;
+  const load=writer?import("./hyphenation-0164.js"):import("./alpinepdf-0212.js");
+  load.then(module=>{
+   if(writer)({hyphenateDe,hyphenateEn}=module);
+   else renderAlpinePDF=module.renderAlpinePDF;
+   if(current())yr();
+  },()=>{
+   if(writer){
+    hyphenateDe=hyphenateEn=null;
+    if(current()){yr();Z("Lokale Trennmuster fehlen. Writer nutzt die Silbentrennung des Browsers.");}
+   }else if(current()){
+    panel.textContent="AlpinePDF konnte nicht geladen werden. Bitte offene Änderungen speichern, die Verbindung prüfen und die Seite neu laden.";
+   }
+  });
+  return panel;
+ }
+''')
 # Keep the PWA launch queue and service worker. Drop only the two known
 # desktop bridge fragments from the archived input, never from main.
 for start, stop, digest in [

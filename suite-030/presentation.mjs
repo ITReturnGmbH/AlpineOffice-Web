@@ -1,8 +1,6 @@
 import {tableRows} from './slide-table.js';
 import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
-import {positionPanel,shapeTools} from './slide-position.js';
-import JSZip from './jszip.min-Brn995oq.js';
 import {readOfficePackage,parseXml} from './archive.js';
 
 const drawing='http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -10,7 +8,8 @@ const mime='application/vnd.openxmlformats-officedocument.presentationml.present
 const relations='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 export {parseXml};
-export function officeArchive(bytes,part){
+export async function officeArchive(bytes,part){
+ const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
  return readOfficePackage(bytes,part,JSZip);
 }
 
@@ -207,6 +206,7 @@ export async function editPresentation030(file){
   if(!entry)throw Error('Unvollständige Präsentation.');
   return parseXml(await entry.async('text'));
  }
+ const {positionPanel,shapeTools}=await import('./slide-position.js');
  const manifest=await read('ppt/presentation.xml');
  const rels=await read('ppt/_rels/presentation.xml.rels');
  const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),

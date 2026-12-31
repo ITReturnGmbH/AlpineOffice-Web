@@ -1,7 +1,6 @@
 import {odsTimestamp,timestampFormat} from './number-format.js';
 import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
-import Zip from './jszip.min-Brn995oq.js';
 import {officeArchive,parseXml,download} from './presentation.js';
 
 const mime='application/vnd.oasis.opendocument.spreadsheet';
@@ -155,6 +154,7 @@ function tableXml(sheet,calculate,sheets,formats){
 }
 export async function writeOds(doc,calculate){
  doc={title:doc.title,data:structuredClone(doc.data)};
+ const {default:Zip}=await import('./jszip.min-Brn995oq.js');
  const zip=new Zip();
  const formats=odsFormats();
  const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets,formats)).join('');

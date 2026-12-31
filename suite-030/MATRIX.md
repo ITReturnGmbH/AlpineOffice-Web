@@ -338,7 +338,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Stabilität|Probleme bei der Wiederherstellung|Gesamtsicherung und Rückkehr mit zwölf Projekten geprüft, reale Daten offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Fehlgeschlagene GitHub-Actions-Tests|Syntaxfehler behoben, gemeinsame Integration 9123d85 und f958e2e bestanden, Langzeitprüfung offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Instabile Browser-Tests|Desktop-Linux mit drei Engines wiederholt geprüft, Langzeitstabilität offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
-|Leistung|Ladezeiten|18 lokale Modulstarts in Chromium gemessen, Pages offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Ladezeiten|Trennmuster, PDF und ZIP verzögert geladen, Startressourcen lokal gemessen, Pages offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Startzeit der LibreOffice-Engine|Drei Kaltstarts in CI geprüft, reale Geräte offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Speicherverbrauch|JS-Heap der Web-Module erfasst, Prozessspitzen und Engine offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Verarbeitung größerer Dokumente|Writer-Labor mit 1.200 Absätzen über 50 Seiten geprüft, weitere Module offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
@@ -346,7 +346,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Tabellenberechnung|Zweistufige Abhängigkeit in 5.200 Zellen geprüft, komplexe Formelketten offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Zehn Textfolien dreimal erstellt und gespeichert, große Medien offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Alle Module bei 390 und 1024 px mit simuliertem Touch geprüft, Hardware offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Offline-Betrieb|Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, Erststart der Engine benötigt Netz|0.3.0|P0|H|H|Cache, Speicher und Browser|
+|Leistung|Offline-Betrieb|Writer-Haupteditor, PDF, Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, Erststart der Engine benötigt Netz|0.3.0|P0|H|H|Cache, Speicher und Browser|
 |Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|137 Schriften mit prüfbarem Hinweisverzeichnis zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Fontkit, Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|

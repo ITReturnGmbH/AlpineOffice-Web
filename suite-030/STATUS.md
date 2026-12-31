@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Startseite und nachgeladenes Werkzeug
+
+Writer lädt die Trennmuster beim ersten Öffnen, AlpinePDF seine Werkzeuge. Die ZIP-Bibliothek und die Objektpositionierung in PPTX werden erst bei Bedarf importiert. Das Offline-Paket enthält diese Dateien weiter. Der lokale Chromium-Vergleich ohne Service Worker erfasste vor der Änderung 2.973.994 Byte und danach 1.667.562 Byte an Startressourcen ohne das HTML-Hauptdokument. Die erste Modulaktivierung kann dadurch länger dauern.
+
+Die Browserprobe hält jeden der beiden Modulabrufe an und wechselt zur Startseite. Nach dem Fortsetzen bleibt diese sichtbar und der nächste Aufruf öffnet den Editor. Bei fehlenden Trennmustern erlaubt Writer weiterhin Texteingabe und lokale Speicherung. Wenn AlpinePDF nicht geladen werden kann, bleibt die Navigation nutzbar. Neue Tabs konnten beide Module ohne Netzwerk über den Service Worker starten. Dieser Test umfasst den Writer-Haupteditor. Das getrennte LibreOffice-Labor benötigt weiterhin beim ersten Start eine Verbindung.
+
 ### Hilfe und Updateprüfung im Web-Build
 
 Die Hilfe verweist auf das Firmen-Repository und nennt die unterstützten Formate. Der Entwicklungsbuild entfernt den alten Desktop-Dateiempfang und den Windows-Download aus der archivierten Eingabe. Die Startwarteschlange der Web-App und ihr Service Worker bleiben erhalten. Bei einer geänderten Basis stoppt der Build, bis die beiden entfernten Abschnitte erneut geprüft wurden.
