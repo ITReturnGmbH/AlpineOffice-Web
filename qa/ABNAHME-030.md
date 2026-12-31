@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand c4fcc9b – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 21d2116 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -22,6 +22,13 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Mausauswahl unterstützt auch wiederholte Wörter auf einer Seite. Eine temporäre Textprobe ermittelt die Position. Bei leerem Eingabefeld prüft Writer die erste Pfeil- oder Löschtaste nach einem Klick zusätzlich anhand der Markierungsfläche eines Zeichens. Das erfordert weitere Dokumentöffnungen und kann bei komplexem Layout scheitern. Die Auswahl per Tastatur oder Maus ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Prüfung für 21d2116](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52899603680) bestand in Chromium, Firefox und WebKit unter Linux. Die unabhängige Prüfung der heruntergeladenen DOCX-Datei bestätigte nach Bearbeitung und Neuladen die Kommentarpositionen und den teilweise fett gesetzten Text.
+- Die [Web-Prüfung für 2673835](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52899041853) bestand in Chromium, Firefox und WebKit unter Linux einschließlich der unabhängigen Dateiprüfung.
+- Die [Offline-Prüfung der Kommentare](offline-review.mjs) öffnete nach der Installation erstmals Writer in einem neuen Chromium-Tab ohne Netzwerk und mit abgeschaltetem HTTP-Cache. Import, Bearbeitung, Neuladen und Export der DOCX-Datei mit den drei unterschiedlichen Zuordnungen gelangen. Nach dem Generieren der Beispieldateien und mit lokalem Server auf Port 4181 lässt sich die Probe mit `node qa/offline-review.mjs` wiederholen.
+- Bei 21d2116 bestanden 106 Einzeltests, der lokale Offline-Test mit 383 Cache-Einträgen und die Rückkehr zu 0.2.13 einschließlich der Wiederherstellung aller zwölf Testprojekte. Zwei lokale Builds stimmen in allen 470 Dateien überein.
+- Ein ODT-Kommentar zwischen „Berg“ und „land“ erschien vor 2673835 als eigener Absatz im Dokument. Writer warnt jetzt vor der Übernahme und lässt den Kommentar weg. Die zweite Probe öffnet eine DOCX-Revision mit Einfügung und Löschung. Nach Abbruch, erneutem Öffnen und Ergänzen um „ geprüft“ enthielten beide DOCX-, ODT- und PDF-Ausgaben den erwarteten Text. Die XML-Teile enthielten weder den ODT-Kommentar noch den gelöschten Text der Testdatei.
+- Ein punktueller DOCX-Kommentar aus Desktop-LibreOffice markierte beim Export zunächst den ganzen Absatz. Mit 21d2116 blieb der Verweis zwischen „Berg“ und „land“. Eindeutige markierte Zitate in einfachen Absätzen sind unterstützt. Mehrdeutige Zitate erhalten einen Hinweis ohne Textauswahl. Auch dabei können ursprüngliche Zitate im Kommentar stehen. Dies ist keine Bereinigung vertraulicher Inhalte. ODT-Kommentare und der Änderungsverlauf bleiben in der Arbeitskopie nicht strukturiert erhalten.
 
 - Die [Web-Prüfung für c4fcc9b](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52897537586) bestand in Chromium, Firefox und WebKit unter Linux einschließlich der Dateiprüfung. Auch Signaturen, Offline-Betrieb, Rückkehr und Abgleich mit dem Inventar bestanden. Lokal bestätigte LibreOffice Calc beide Konvertierungsrichtungen für kopierte und verschobene Zellbereiche.
 
@@ -169,7 +176,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-c4fcc9b.sha256) enthält 469 Dateien. Zwei lokale Builds von c4fcc9b in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `85deda57f119872733d9d2333b51ab082c4c96fa698ca1d6698be47421e84f49`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-163dcec.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-21d2116.sha256) enthält 470 Dateien. Zwei lokale Builds von 21d2116 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `2723ae4e06452b35620f812382596bcbf2dc46c394b7ff2e06f38e187369e0bd`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-21d2116.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -188,6 +195,7 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 | [Calc-Datum und Uhrzeit](../suite-030/office_check.py) | Vier XLSX- und acht ODS-Konvertierungen bestanden die Kontrollen für Formeln, Stile und Werte. Alle 40 ODS-Zahlenformate und der sekundengenaue Zeitwert wurden bestätigt. Bei der XLSX-Konvertierung nach ODS las LibreOffice den Excel-Wert 59 als 27. statt 28. Februar 1900. Calc warnt vor diesem Unterschied. |
 | [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
 | [Calc-Textersatz](office-replacement.py) | Nach dem Wechsel in beide Richtungen zwischen ODS und XLSX blieben „=1+2“ und „=1+2 und =1+2“ Text, die Zahl 7 numerisch und die Formel mit Ergebnis 14 aktiv. |
+| [Writer-Kommentare](office-writer-review.py) | Vier Writer-PDFs enthielten nur „Bergland geprüft“. Beim Wechsel von DOCX über Desktop-ODT zurück zu DOCX blieben die Markierung von „Hochgebirge“ mit teilweise fetter Schrift, die Position im Wort „Bergland“ und der separate Hinweis zu „See am See“ erhalten. |
 | [Formatierung der Auswahl](office-writer-format.py) | PyMuPDF bestätigte nach der Konvertierung in Desktop-Writer Fett und Kursiv auf „Grüße“ und die Lage der Unterstreichung unter diesem Wort. In DOCX blieben die kursiven Zeichen „be“ und der umgebende Text fett. |
 | [Native Writer-Eingabe](office-writer-input.py) | Alle sieben Ausgaben mit Auswahlersatz, Auswahllöschung, Wortlöschung, wiederhergestelltem Text und mehrzeiliger Eingabe lieferten den erwarteten sichtbaren Text. Die letzte Rücknahme stellte das ursprüngliche ODT bytegenau wieder her. |
 | [Writer mit 600 Absätzen](office-writer-volume.py) | Alle Wörter in der richtigen Reihenfolge einschließlich der letzten Änderung, ohne Vergleich des Leerraums. LibreOffice stellte in den drei Office-Dateien jeweils sechs Bilder dar. |
@@ -212,6 +220,7 @@ python3 qa/office-replacement.py
 python3 qa/office-move.py
 python3 qa/office-shapes.py
 python3 qa/office-writer-input.py
+python3 qa/office-writer-review.py
 python3 qa/office-writer-format.py
 python3 qa/office-writer-volume.py --strict-layout
 ```
@@ -226,7 +235,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für c4fcc9b und die GitHub-Probe für c4fcc9b erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 21d2116 und die GitHub-Probe für 21d2116 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
