@@ -55,3 +55,9 @@ test('calendar functions preserve date components, quoted literals and reference
  assert.equal(formula(ods,false),calc);
  assert.equal(formula('="DATUM(2024;1;1)"',true),'of:="DATUM(2024;1;1)"');
 });
+test('clock components and nested time formulas survive both translations',()=>{
+ const calc='=ZEIT(STUNDE($A1);MINUTE(B$2);SEKUNDE(C3))';
+ const ods='of:=TIME(HOUR([.$A1]);MINUTE([.B$2]);SECOND([.C3]))';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+});

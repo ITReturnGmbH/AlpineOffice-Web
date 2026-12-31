@@ -178,12 +178,31 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
 // Excel's 1900 system and the ODS default epoch agree from 1900-03-01.
 // Use UTC calendar arithmetic, including overflow into adjacent months.
 export function calendar030(name,args){
- if(args.length!==(name==='DATUM'?3:1))throw Error('#FORMEL!');
+ if(args.length!==((name==='DATUM'||name==='ZEIT')?3:1))throw Error('#FORMEL!');
  const numbers=args.map(value=>{
   if(typeof value!=='number')throw Error('#WERT!');
   if(!Number.isFinite(value))throw Error('#ZAHL!');
   return Math.trunc(value);
  });
+ // TIME is a clock, not a duration. Restrict its inputs to the integer
+ // domain shared by Excel and Calc (fractional arguments differ).
+ if(name==='ZEIT'){
+  if(args.some(n=>!Number.isInteger(n)||n<0||n>32767))throw Error('#ZAHL!');
+  const [hours,minutes,seconds]=numbers;
+  return (hours*3600+minutes*60+seconds)%86400/86400;
+ }
+ if(['STUNDE','MINUTE','SEKUNDE'].includes(name)){
+  const value=args[0],day=numbers[0];
+  if(value<0||day>2958465)throw Error('#ZAHL!');
+  const seconds=Math.round((value-day)*86400);
+  const canonical=day+seconds/86400;
+  // Accept Excel's 15 significant digits and tiny floating point drift
+  // from addition, but do not round a fractional second into the next day.
+  if(seconds>=86400||Math.abs(canonical-value)>Number.EPSILON*Math.max(1,value)&&
+     Number(canonical.toPrecision(15))!==value)throw Error('#ZAHL!');
+  if(name==='STUNDE')return Math.floor(seconds/3600);
+  return name==='MINUTE'?Math.floor(seconds/60)%60:seconds%60;
+ }
  const epoch=Date.UTC(1899,11,30),dayMs=86400000;
  let serial=numbers[0];
  if(name==='DATUM'){

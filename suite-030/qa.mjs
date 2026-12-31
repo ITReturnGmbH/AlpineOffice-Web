@@ -495,6 +495,23 @@ try{
   await page.getByText(/A3 – Formel konnte nicht berechnet werden/).waitFor();
   console.log('PASS text formula results, leading zeros and error detection in XLSX and ODS');
  }
+ phase='Calc clock components';
+ {
+  const values=async hour=>{
+   const clock=hour+':59:59',overflow=hour==='23';
+   for(const [key,value] of Object.entries({B1:clock,C1:'2024-02-29 '+clock,D1:Number(hour),E1:59,F1:59,
+      B2:overflow?'00:02:02':'10:02:02',C2:overflow?0:10,D2:2,E2:2}))
+    assert.equal(await label(key).inputValue(),String(value),key);
+  };
+  await open('time-functions.xlsx');await values('23');
+  await click('Datei');await save(/OpenDocument-Tabelle/,'time-functions.ods');
+  await open('time-functions.ods');await values('23');
+  await label('A1').fill('9');await label('A1').press('Tab');
+  await label('A2').click();await values('09');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'time-functions-copy.xlsx');
+  await open('time-functions-copy.xlsx');await values('09');
+  console.log('PASS clock values, date-time formulas and midnight rollover in XLSX and ODS');
+ }
  phase='Calc calendar';
  {
   const values=async(year,day)=>{

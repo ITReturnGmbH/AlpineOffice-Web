@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Uhrzeiten berechnen und auslesen
+
+ZEIT, STUNDE, MINUTE und SEKUNDE arbeiten mit numerischen Tagesbruchteilen ohne lokale Zeitzone. ZEIT verwendet ganze Argumente zwischen 0 und 32767. Stunden über 23 sowie Minuten und Sekunden über 59 werden weitergezählt. Nach Mitternacht beginnt die Uhr wieder bei null. Sekundenbruchteile und lokalisierte Zeittexte bleiben ausgenommen.
+
+Die [Rechentests](references.test.mjs) prüfen alle 86.400 Sekunden des Tages als Uhrzeit sowie mit zwei Datumswerten. Die [Browserprobe](qa.mjs) öffnet eine XLSX-Datei, speichert ODS, ändert nach erneutem Öffnen eine Stunde und liest die exportierte XLSX-Kopie zurück. Die [Dateiprüfung](formats.py) vergleicht neun Formeln mit ihren Ergebnissen und Datentypen einschließlich eines Zeitstempels am 29. Februar 2024.
+
 ### Writer – Zeilen und Spalten verschieben
 
 Unter **Einfügen → Tabellenwerkzeuge** tauscht der Haupteditor die aktuelle Zeile oder Spalte mit ihrem Nachbarn. Der Verlauf behält die tatsächlichen Zellen. Dadurch bleibt eine nach dem Verschieben vorgenommene Texteingabe auch beim Zurücknehmen und Wiederholen des Tauschs erhalten. Die Aktion setzt eine regelmäßige Tabelle ohne verbundene Zellen voraus. Zeilen dürfen nicht zwischen verschiedenen Kopf-, Haupt- oder Fußabschnitten verschoben werden.

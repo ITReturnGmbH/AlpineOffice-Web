@@ -410,6 +410,13 @@ if argv[1]=='generate':
     calendar.active.append([2024,'=DATE(A1,3,0)','=YEAR(B1)','=MONTH(B1)','=DAY(B1+0.75)','=DATE(C1,D1,E1)-DATE(C1,1,1)'])
     calendar.active['B1'].number_format='yyyy-mm-dd'
     calendar.save(root/'calendar.xlsx')
+    times=Workbook()
+    times.active.append([23,'=TIME(A1,59,59)','=DATE(2024,2,29)+B1','=HOUR(C1)','=MINUTE(C1)','=SECOND(C1)'])
+    times.active.append([0,'=TIME(A1,61,62)','=HOUR(B2)','=MINUTE(B2)','=SECOND(B2)'])
+    for key in ['B1','B2']:
+        times.active[key].number_format='hh:mm:ss'
+    times.active['C1'].number_format='yyyy-mm-dd hh:mm:ss'
+    times.save(root/'time-functions.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
     arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
@@ -681,6 +688,26 @@ elif argv[1]=='verify':
             assert saved_formulas[key].value==text_source[key].value,(filename,key)
             assert saved_values[key].value==result,(filename,key,saved_values[key].value)
     print('PASS text formula results, leading zeros and switch to formatted number')
+    clock_cells=load(str(root/'time-functions.ods')).spreadsheet.getElementsByType(TableCell)
+    assert [c.getAttribute('formula') for c in clock_cells if c.getAttribute('formula')]==[
+        'of:=TIME([.A1];59;59)','of:=DATE(2024;2;29)+[.B1]','of:=HOUR([.C1])',
+        'of:=MINUTE([.C1])','of:=SECOND([.C1])','of:=TIME([.A1];61;62)',
+        'of:=HOUR([.B2])','of:=MINUTE([.B2])','of:=SECOND([.B2])']
+    assert [clock_cells[i].getAttribute('timevalue') for i in [1,7]]==['PT23H59M59S','PT00H02M02S']
+    assert clock_cells[2].getAttribute('datevalue')=='2024-02-29T23:59:59'
+    assert [int(clock_cells[i].getAttribute('value')) for i in [3,4,5,8,9,10]]==[23,59,59,0,2,2]
+    source_time=load_workbook(root/'time-functions.xlsx').active
+    time_copy=load_workbook(root/'time-functions-copy.xlsx').active
+    time_values=load_workbook(root/'time-functions-copy.xlsx',data_only=True).active
+    for row in source_time:
+        for cell in row:
+            if cell.data_type=='f':
+                assert time_copy[cell.coordinate].value==cell.value
+    assert time_values['B1'].value.isoformat()=='09:59:59'
+    assert time_values['C1'].value.isoformat()=='2024-02-29T09:59:59'
+    assert time_values['B2'].value.isoformat()=='10:02:02'
+    assert [time_values[k].value for k in ['D1','E1','F1','C2','D2','E2']]==[9,59,59,10,2,2]
+    print('PASS ODS and XLSX clock formulas, edited caches, clock types and timestamp')
     calendar=load(str(root/'calendar.ods')).spreadsheet.getElementsByType(TableCell)
     assert [c.getAttribute('formula') for c in calendar[1:]]==[
         'of:=DATE([.A1];3;0)','of:=YEAR([.B1])','of:=MONTH([.B1])','of:=DAY([.B1]+0.75)',

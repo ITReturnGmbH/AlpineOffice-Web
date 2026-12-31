@@ -484,3 +484,34 @@ test('calendar formulas reject ambiguous early dates and invalid arguments',()=>
  assert.equal(read('=MONAT("2024-01-01")'),'#WERT!');
  assert.equal(read('=JAHR(D1)'),'#KREIS!');
 });
+
+test('clock functions recalculate referenced values and wrap time at midnight',()=>{
+ const {read,sheets}=sample();
+ assert.equal(read('=ZEIT(Büro!A1;0;0)'),7/24);
+ assert.equal(read('=ZEIT(23;61;62)'),122/86400);
+ assert.equal(read('=ZEIT(24;0;0)'),0);
+ assert.equal(read('=ZEIT(0;0;32767)'),32767/86400);
+ sheets[2].cells.A1='23';
+ assert.equal(read('=STUNDE(DATUM(2024;2;29)+ZEIT(Büro!A1;59;59))'),23);
+ assert.equal(read('=MINUTE(ZEIT(0;121;0))'),1);
+ assert.equal(read('=SEKUNDE(45351,9999884259)'),59);
+ assert.equal(read('=STUNDE(2,5)'),12);
+ assert.equal(read('=SEKUNDE(D1)'),'#KREIS!');
+ assert.equal(read('=ZEIT(1;0)'),'#FORMEL!');
+ assert.equal(read('=SEKUNDE("12:00")'),'#WERT!');
+ for(const expr of ['ZEIT(1;0;-1)','ZEIT(1;0;32768)','ZEIT(1,5;0;0)','STUNDE(-1)','MINUTE(2958466)','SEKUNDE(0,5/86400)'])
+  assert.equal(read('='+expr),'#ZAHL!',expr);
+});
+
+test('each second of the day round-trips alone and in a timestamp',()=>{
+ for(let tick=0;tick<86400;tick++){
+  const h=Math.floor(tick/3600),m=Math.floor(tick/60)%60,s=tick%60;
+  const time=calendar030('ZEIT',[h,m,s]);
+  assert.equal(time,tick/86400);
+  for(const serial of [time,45351+time,2958465+time]){
+   assert.equal(calendar030('STUNDE',[serial]),h);
+   assert.equal(calendar030('MINUTE',[serial]),m);
+   assert.equal(calendar030('SEKUNDE',[serial]),s);
+  }
+ }
+});
