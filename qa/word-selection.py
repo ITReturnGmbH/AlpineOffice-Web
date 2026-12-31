@@ -42,8 +42,8 @@ try{
   await (await download).saveAs(folder+'/'+name+'.'+ext);
   await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
  }
- const wrapped=process.argv[3]==='wrapped',word='Donaudampfschifffahrt';
- await field.fill(wrapped?' '+word+' '+word:'Probe');
+ const wrapped=process.argv[3]==='wrapped',count=Number(process.argv[5]||2),word='Donaudampfschifffahrt';
+ await field.fill(wrapped?(' '+word).repeat(count):'Probe');
  await press('Control+Enter',/^Native Cursor/);
  await save('before');
  async function formatTest(){
@@ -101,15 +101,21 @@ try{
  }
  async function replaceTest(){
  if(wrapped){
-  await press('Control+Shift+ArrowLeft',/^Textauswahl/);
-  await press('Control+Shift+ArrowLeft',/^Textauswahl/);
-  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+word+' '+word+'“');
+  for(let i=0;i<count;i++)await press('Control+Shift+ArrowLeft',/^Textauswahl/);
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+Array(count).fill(word).join(' ')+'“');
   const boxes=await page.locator('#selection-boxes span').evaluateAll(nodes=>nodes.map(node=>{
    const {x,y,width,height}=node.getBoundingClientRect();
    return {x,y,width,height};
   }).sort((a,b)=>a.y-b.y));
-  assert.equal(boxes.length,2);
-  assert.ok(boxes[1].y>=boxes[0].y+boxes[0].height-1);
+  // LibreOfficeKit combines the two full-width middle lines into one
+  // rectangle between the two partial lines of the four-word case.
+  assert.equal(boxes.length,count===4?3:2);
+  if(count===4){
+   assert.ok(Math.abs(boxes[1].height-2*boxes[2].height)<1);
+   assert.ok(boxes[1].width>boxes[0].width&&boxes[1].width>boxes[2].width);
+   assert.ok(Math.abs(boxes[1].x-boxes[2].x)<1);
+  }
+  for(let i=1;i<boxes.length;i++)assert.ok(boxes[i].y>=boxes[i-1].y+boxes[i-1].height-1);
   assert.ok(boxes[0].x>boxes[1].x&&boxes.every(box=>box.width>10&&box.height>5));
   // Simulate an export moving the second paragraph into the first
   // cell while leaving all text, rows, cells and object counts intact.
@@ -236,7 +242,7 @@ def check_odt(target, direction):
     print('PASS editing inside', direction, 'ODT merge with exact undo/redo')
 
 
-def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False):
+def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False, count=2):
     with TemporaryDirectory(prefix='writer-selection-') as name:
         target = Path(name)
         doc = Document()
@@ -271,9 +277,9 @@ def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False):
         doc.save(target/'original.docx')
         if odt:
             return check_odt(target, target_merge)
-        subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single'], input=test, text=True,
+        subprocess.run(['node', '--input-type=module', '-', target, 'wrapped' if wrapped else 'single', 'docx', str(count)], input=test, text=True,
                        cwd=repo/'libreoffice-lab', timeout=480, check=True)
-        expected = (' Donaudampfschifffahrt Donaudampfschifffahrt', ' Schiff') if wrapped else ('Probe', 'Proben')
+        expected = (' Donaudampfschifffahrt' * count, ' Schiff') if wrapped else ('Probe', 'Proben')
         for key, word in zip(('before', 'after'), expected):
             copy = Document(target/(key+'.docx'))
             assert len(copy.tables) == 1
@@ -313,6 +319,7 @@ def check(in_table, wrapped=False, merged=False, target_merge=None, odt=False):
 if __name__ == '__main__':
     check_format()
     check(True, wrapped=True)
+    check(True, wrapped=True, count=4)
     check(True)
     check(False)
     check(True, merged=True)

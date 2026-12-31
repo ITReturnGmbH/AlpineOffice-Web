@@ -69,6 +69,14 @@ try{
  // The optional isolated Writer laboratory uses a separate input control.
  const lab=process.env.WRITER_URL||'http://127.0.0.1:4173/';
  assert.ok(['localhost','127.0.0.1','[::1]'].includes(new URL(lab).hostname));
+ await p.addInitScript(()=>{
+  window.Worker=class extends Worker{
+   constructor(...args){
+    super(...args);
+    if(String(args[0]).endsWith('/browser.worker.js'))window.writerWorker=this;
+   }
+  };
+ });
  await p.goto(lab);
  p.setDefaultTimeout(180000);
  await p.locator('#init').click();
@@ -88,9 +96,11 @@ try{
  await key('Control+Enter');
  await p.waitForFunction(()=>/^(Native (Tastatureingabe|Cursor-Einfügung) verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
  assert.match(await p.locator('#status').innerText(),/^Native (Tastatureingabe|Cursor-Einfügung) verifiziert/);
- for(const format of ['DOCX','ODT']){
-  const [file]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:format,exact:true}).click()]);
-  const output=execFileSync('python3',['-c',`
+ let lastOdt;
+ async function checkExports(expected){
+  for(const format of ['DOCX','ODT']){
+   const [file]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:format,exact:true}).click()]);
+   const output=execFileSync('python3',['-c',`
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 import sys
@@ -98,8 +108,78 @@ with ZipFile(sys.argv[1]) as archive:
     xml=ET.fromstring(archive.read('content.xml' if sys.argv[2]=='ODT' else 'word/document.xml'))
     print(''.join(''.join(p.itertext()) for p in xml.findall('.//{*}p')),end='')
 `,await file.path(),format],{encoding:'utf8'});
-  assert.equal(output,text);
-  console.log('PASS native Writer IME export',format);
+   assert.equal(output,expected);
+   if(format==='ODT')lastOdt=await readFile(await file.path());
+   console.log('PASS native Writer IME export',format);
+  }
  }
+ await checkExports(text);
+ // Type before the native selection completes. The field must retain the
+ // draft until the selected text is confirmed and the user submits it.
+ const field=p.locator('#caret-text');
+ await p.evaluate(()=>{
+  const worker=window.writerWorker;
+  const post=worker.postMessage.bind(worker);
+  worker.postMessage=(...args)=>{
+   worker.postMessage=post;
+   window.resumeSelection=()=>post(...args);
+  };
+ });
+ await field.press('Control+Shift+ArrowUp');
+ await p.waitForFunction(()=>!!window.resumeSelection);
+ assert.ok(await p.locator('#caret-cancel').isDisabled());
+ await compose('ゆき');
+ await commit('雪 in Tirol');
+ await p.evaluate(()=>window.resumeSelection());
+ await p.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.match(await p.locator('#status').innerText(),/^Textauswahl geprüft/);
+ assert.equal(await p.locator('#caret-selection').innerText(),'Auswahl „'+text+'“');
+ assert.equal(await field.inputValue(),'雪 in Tirol');
+ await field.press('Control+Enter');
+ await p.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.match(await p.locator('#status').innerText(),/^Auswahl ersetzt/);
+ await checkExports('雪 in Tirol');
+ console.log('PASS native Writer retains IME draft during paragraph selection');
+ // Interrupt the next native replacement before any file can be committed.
+ await field.press('Control+Shift+ArrowUp');
+ await p.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.equal(await p.locator('#caret-selection').innerText(),'Auswahl „雪 in Tirol“');
+ await compose('ゆき');
+ await commit('Schnee · 雪');
+ await p.evaluate(()=>{
+  const worker=window.writerWorker;
+  const post=worker.postMessage.bind(worker);
+  worker.postMessage=(...args)=>{
+   worker.postMessage=post;
+   post(...args);
+   queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
+  };
+ });
+ await field.press('Control+Enter');
+ const rescue=p.locator('#rescue-draft');
+ await rescue.waitFor({state:'visible',timeout:45000});
+ assert.equal(await field.inputValue(),'Schnee · 雪');
+ const [archive]=await Promise.all([p.waitForEvent('download'),rescue.click()]);
+ const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
+ const zip=await JSZip.loadAsync(await readFile(await archive.path()),{checkCRC32:true});
+ assert.deepEqual(await zip.file('Arbeitskopie.odt').async('nodebuffer'),lastOdt);
+ assert.equal(await zip.file('Entwurf.txt').async('string'),'Schnee · 雪');
+ assert.match(await zip.file('Hinweise.txt').async('string'),/Auswahl ersetzen · 雪 in Tirol/);
+ console.log('PASS interrupted native replacement preserves file, selected text and IME draft');
+ await p.locator('#init').click();
+ await p.waitForFunction(()=>!document.querySelector('#file').disabled);
+ assert.equal(await field.inputValue(),'Schnee · 雪');
+ assert.equal(await p.locator('#caret-selection').innerText(),'Auswahl „雪 in Tirol“');
+ const beforeRestart=lastOdt;
+ await field.press('Control+Enter');
+ await p.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.match(await p.locator('#status').innerText(),/^Auswahl ersetzt/);
+ await checkExports('Schnee · 雪');
+ await field.press('Control+z');
+ await p.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.match(await p.locator('#status').innerText(),/^Dokumentstand/);
+ await checkExports('雪 in Tirol');
+ assert.deepEqual(lastOdt,beforeRestart);
+ console.log('PASS explicit retry after worker restart and byte-exact ODT undo');
  assert.deepEqual(errors,[]);
 }finally{await b.close();}

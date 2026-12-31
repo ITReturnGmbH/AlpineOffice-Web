@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand a779267 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 5640805 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -19,9 +19,21 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 
 ## 3. Experimentelle Funktionen
 
-Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Tastaturauswahl ist auf 64 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
+Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Tastaturauswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Integration für 5640805](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52866577212) bestand die Prüfung aller sechs Module in Chromium, Firefox und WebKit unter Linux, unabhängige Dateikontrollen, PDF-Signaturtests, Rückkehr und Inventarvergleich. Die native Engine wurde in Chromium geprüft.
+
+- Die erweiterte [Eingabeprüfung](writer-ime.mjs) für 5640805 hielt eine Auswahl kurz im Worker an und bestätigte den Erhalt eines währenddessen eingegebenen Entwurfs. Bei einer anschließenden Ersetzung wurde ein Worker-Ausfall simuliert. Die Notfall-ZIP enthielt die unveränderte ODT-Datei, den ausgewählten Text im Hinweis und den Entwurf separat. Nach Neustart und erneuter Bestätigung stand „Schnee · 雪“ genau einmal in DOCX und ODT. Einmaliges Rückgängigmachen stellte das alte ODT bytegenau wieder her.
+
+- Die lokale Serverprobe mit `node isolation.mjs` im Ordner `suite-030` bestätigte für 5640805, dass der Haupteditor keine WASM-Dateien vorab lädt. Ohne Isolationsheader des Servers öffnete der Service Worker das Labor in einem eigenen isolierten Fenster. Das Labor erstellte ein ODT. Der ursprüngliche Entwurf blieb im Hauptfenster erhalten. Eine ausdrücklich abweichende Serverrichtlinie wurde respektiert.
+
+- Das [Writer-Labor für 5640805](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52866577161) bestand den neuen Auswahltest, die unabhängige Prüfung der Dokumente und Tabellen, drei frische Starts ohne Wiederherstellung und die Bearbeitung des 1200. Absatzes.
+
+- Der [DOCX-Test](word-selection.py) markierte zwei und vier lange Wörter in einer Tabellenzelle. Bei vier Zeilen meldete die Engine drei Flächen. Das mittlere Rechteck bedeckte beide vollständig markierten Zeilen. Die Prüfung kontrolliert Lage, Höhe und Breite. Ein simulierter Absatzwechsel zwischen Zellen wurde vor dem Speichern erkannt. Entwurf und Datei blieben erhalten.
+
+- Für 5640805 bestanden lokal 86 Einzeltests. Der [ODT-Test](../libreoffice-lab/long-selection.mjs) markierte 500 UTF-16-Codeeinheiten vorwärts und rückwärts und prüfte den Inhalt der exportierten Datei vor und nach dem Ersetzen. Rücknahme und Wiederholung ergaben jeweils identische Dateien. Nach Verlängerung des Absatzes auf 510 Einheiten wurde die Auswahl bis zum Absatzanfang ohne Dateiänderung abgewiesen.
 
 - Die [Web-Integration für a779267](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52865112419) bestand die Prüfungen in Chromium, Firefox und WebKit unter Linux einschließlich PDF-Text zu PPTX, der Dateiprüfung mit unabhängigen Lesern und des Abbruchs beim Tabellenimport. Auch Signaturprüfung, Rückkehr und Inventarvergleich bestanden. Damit ist der WebKit-Fehler aus afcb0fb für diesen Testfall behoben.
 
@@ -64,7 +76,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-a779267.sha256) enthält 467 Dateien. Zwei lokale Builds von a779267 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `b03aa5c6e695a18be280d1b3893e5ddb75a2b0b355ad5c9824b656b1f4e43a2c`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-a779267.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-5640805.sha256) enthält 467 Dateien. Zwei lokale Builds von 5640805 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `731cae0bf78637ddaa2de6e06f29fd011ff92fb00509d9c9626ea415d7d16957`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-5640805.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -119,7 +131,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für a779267 und die GitHub-Probe für a779267 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 5640805 und die GitHub-Probe für 5640805 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
