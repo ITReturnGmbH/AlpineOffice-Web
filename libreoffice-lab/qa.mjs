@@ -356,6 +356,20 @@ try{
  await page.locator('#zoom').selectOption('100');
  await page.keyboard.press('Control+s');await page.waitForFunction(()=>document.querySelector('#status').textContent==='ODT exportiert.');
  console.log('PASS zoom and keyboard save');
+ await page.locator('#file').setInputFiles(out+'/tabstop.docx');
+ await waitForInspection(['#filename','tabstop.docx']);
+ assert.match(await page.locator('#status').innerText(),/^Dokument geöffnet/);
+ await page.locator('#replacement').fill('Neuer Titel');
+ await page.getByRole('button',{name:'Ersten Absatz nativ ersetzen (Test)',exact:true}).click();
+ await page.waitForFunction(()=>/^(Native Absatzänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/^Native Absatzänderung verifiziert/);
+ await page.locator('#find').fill('Ziel');
+ await page.locator('#replacement').fill('Ergebnis');
+ await page.getByRole('button',{name:'Nativ ersetzen (Vorschau)',exact:true}).click();
+ await page.waitForFunction(()=>/^(Native Textänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/^Native Textänderung verifiziert/);
+ await download('DOCX','tabstop-edited.docx');
+ console.log('PASS DOCX paragraph tab stops and typed tab during native replacements');
  }
  if(suite==='all'||suite==='long'){
  if(suite==='all')await page.reload();

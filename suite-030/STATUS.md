@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – native Textpositionen bei DOCX-Tabstopps
+
+Die Positionsberechnung zählte früher auch Tabstopps aus den Absatzeinstellungen als Text. In der Probe verweigerte Writer die Titeländerung und markierte vom Suchwort „Ziel“ nur „el“. Die Auswahlprüfung verhinderte das Speichern. Der native Editor zählt jetzt nur einen Tabulator im Textlauf. Die [Browserprobe](../libreoffice-lab/qa.mjs) ersetzt den Titel und ein Wort nach einem echten Tabulator. Die [XML-Prüfung](../libreoffice-lab/verify.py) kontrolliert den Text, den eingegebenen Tabulator und beide Tabstopps bei 1440 und 2880 Twips. Diese Probe deckt keine neuen Tabstopps über das Lineal ab.
+
 ### Writer – ausgeblendete ODT-Absätze
 
 Vor der Korrektur erschien in der Browserkopie hinter „Talblick“ der ausgeblendete Absatz „InternAbsatzInternDanach“. Desktop-LibreOffice zeigte nur „Talblick“. Der Haupteditor berücksichtigt jetzt den gespeicherten Zustand von `text:hidden-paragraph` im nächsten umgebenden Absatz oder in der Überschrift. Die Position des Felds innerhalb des Absatzes spielt dabei keine Rolle. Writer wertet den Bedingungsausdruck nicht neu aus.

@@ -320,3 +320,16 @@ assert (p/'portable-restored.odt').read_bytes()==working
 assert (p/'portable-original-restored.odt').read_bytes()==original
 assert (p/'portable-after-rejected.odt').read_bytes()==working
 print('PASS independent portable backup lengths SHA-256 integrity and exact two-document restoration')
+
+# Verify DOCX tab positions separately from the text stream.
+with ZipFile(p/'tabstop-edited.docx') as archive:
+ w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+ paragraphs=ET.fromstring(archive.read('word/document.xml')).find(w+'body').findall(w+'p')
+ assert len(paragraphs)==2
+ for paragraph,position,expected in zip(paragraphs,['1440','2880'],['Neuer Titel','Ort\tErgebnis']):
+  stops=paragraph.findall(f'{w}pPr/{w}tabs/{w}tab')
+  assert any(stop.get(w+'pos')==position and stop.get(w+'val')=='left' for stop in stops)
+  actual=''.join('\t' if node.tag==w+'tab' else node.text or ''
+                 for run in paragraph.iter(w+'r') for node in run if node.tag in (w+'tab',w+'t'))
+  assert actual==expected,actual
+print('PASS DOCX tab positions, typed tab and edited text')

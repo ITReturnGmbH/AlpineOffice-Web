@@ -1388,7 +1388,11 @@ async function readPackage(data,format){
 }
 function flatten(node,format){
  if(node.nodeType===3)return format==='odt'||(node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='t')?node.nodeValue:'';
- if(node.namespaceURI===WORD){if(node.localName==='tab')return '\t';if(['br','cr'].includes(node.localName))return '\n';}
+ if(node.namespaceURI===WORD){
+  // w:tabs/w:tab sets a paragraph stop. Only w:r/w:tab consumes a cursor position.
+  if(node.localName==='tab')return node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='r'?'\t':'';
+  if(['br','cr'].includes(node.localName))return '\n';
+ }
  if(node.namespaceURI===ODF){if(node.localName==='s')return ' '.repeat(Math.min(10000,Number(node.getAttributeNS(ODF,'c'))||1));if(node.localName==='tab')return '\t';if(node.localName==='line-break')return '\n';}
  return [...node.childNodes].map(n=>flatten(n,format)).join('');
 }
