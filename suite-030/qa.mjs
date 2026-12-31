@@ -2028,6 +2028,75 @@ try{
   assert.ok(md.includes(']('+(await image.getAttribute('src'))+')'));
   console.log('PASS Notes normalized picture, remove, undo, reload, preview and Markdown image');
  }
+ phase='Notes tasks and bulk input';
+ {
+  await start('Notes');
+  const body=label('Inhalt');
+  const source='## Tour 🏔️\n| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+  const lines='**Öl** holen\n\n- [X] 東京\n<img src=x> prüfen';
+  const list='- [ ] **Öl** holen\n\n- [X] 東京\n- [ ] <img src=x> prüfen';
+  await body.fill(source+lines);
+  await body.evaluate((el,start)=>el.setSelectionRange(start,el.value.length),source.length);
+  await click('Format');await click('Aufgabenliste');
+  assert.equal(await body.inputValue(),source+list);
+  await click('Markdown-Vorschau');
+  const preview=page.locator('.note-preview');
+  const tasks=preview.getByRole('checkbox');
+  assert.equal(await tasks.count(),3);
+  assert.equal(await preview.locator('img').count(),0);
+  assert.equal(await preview.locator('strong').innerText(),'Öl');
+  assert.ok(await tasks.nth(1).isChecked());
+  await tasks.first().check();
+  await tasks.nth(1).press('Space');
+  await click('Dialog schließen');
+  const first=source+list.replace('[ ]','[x]');
+  const final=first.replace('[X]','[ ]');
+  assert.equal(await body.inputValue(),final);
+  await click('Start');await click('Rückgängig');
+  assert.equal(await body.inputValue(),first);
+  await click('Wiederholen');
+  assert.equal(await body.inputValue(),final);
+  await click('Seite hinzufügen');
+  const text=Array.from({length:2500},(_,i)=>'Zeile '+i+' – Grüße 🏔️ 東京').join('\n');
+  await body.fill('vor alt nach');
+  const untouched=await body.evaluate((el,data)=>{
+   const send=options=>el.dispatchEvent(new InputEvent('beforeinput',
+    {inputType:'insertText',data,bubbles:true,cancelable:true,...options}));
+   return send({isComposing:true})&&send({inputType:'insertReplacementText'})&&
+    send({cancelable:false})&&send({data:'kurz'})&&el.value==='vor alt nach';
+  },text);
+  assert.ok(untouched);
+  await body.evaluate(el=>{el.focus();el.setSelectionRange(4,7);});
+  if(engine==='chromium'){
+   await page.keyboard.insertText(text);
+  }else{
+   await body.evaluate((el,data)=>{
+    const event=new InputEvent('beforeinput',{data,inputType:'insertText',bubbles:true,cancelable:true});
+    if(el.dispatchEvent(event))throw Error('Bulk input not handled');
+   },text);
+  }
+  const large='vor '+text+' nach';
+  assert.equal(await body.inputValue(),large);
+  assert.equal(await body.evaluate(el=>el.selectionStart),4+text.length);
+  await click('Rückgängig');
+  assert.equal(await body.inputValue(),'vor alt nach');
+  await click('Wiederholen');
+  assert.equal(await body.inputValue(),large);
+  await body.evaluate(el=>{el.focus();el.setSelectionRange(el.value.length,el.value.length);});
+  await page.keyboard.insertText('!');
+  const pages=page.locator('.page-list button');
+  await pages.first().click();
+  assert.equal(await body.inputValue(),final);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await body.inputValue(),final);
+  await pages.nth(1).click();
+  assert.equal(await body.inputValue(),large+'!');
+  await click('Datei');await save(/Notizen \(.md/,'tasks.md');
+  const markdown=await readFile(root+'tasks.md','utf8');
+  assert.ok(markdown.includes(final)&&markdown.includes(large+'!'));
+  console.log('PASS Notes tasks, Unicode bulk edit, page switch, history, reload and Markdown');
+ }
  phase='Notes Markdown';
  {
   await start('Notes');

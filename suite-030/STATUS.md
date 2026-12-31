@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Notes – große Eingaben und Aufgabenlisten
+
+Die mehrzeilige Ersetzung greift jetzt auch für abbrechbare direkte Texteingaben ab 8.192 Zeichen. Kürzere Eingaben, laufende Zeichenumwandlung, Autokorrektur und nicht abbrechbare Ereignisse bleiben beim Browser. Die Chromium-Probe fügte 2.500 Zeilen über die Tastaturschnittstelle ein und prüfte Rücknahme, Wiederholen, anschließende Eingabe, Seitenwechsel, Neuladen und Markdown. Für Firefox und WebKit nutzt der Test ein synthetisches Eingabeereignis. Echte Mobilgeräte und große Eingaben über andere Eingabemethoden bleiben offen.
+
+Der gemeinsame Verlauf für Notes und Slides sowie der Calc-Verlauf verweigern eine Rücknahme, wenn der aktuelle Stand nicht mehr in den Gegenverlauf passt. Die [Chromium-Grenzprobe](../qa/notes-volume.mjs) bestätigte den Schutz und das exakte Neuladen einer Notiz mit 4.089.300 UTF-16-Codeeinheiten. Die Eingabe mit Inhaltsvergleich dauerte im lokalen Probelauf rund 20 Sekunden. Das ist keine Leistungszusage.
+
+Aufgabenlisten und Kontrollkästchen verwenden das bestehende Markdown-Textfeld. Die Vorschau ändert jeweils nur das Statuszeichen. Die Probe prüft mehrere Zustände, eine vorangestellte Tabelle, wörtliche HTML-Zeichen, Rücknahme und getrennte Seiten. Das bisherige Datenformat bleibt erhalten.
+
 ### Slides – direkte Zielposition in PPTX
 
 „An Position verschieben“ setzt die ausgewählte Folie in einem rücknehmbaren Schritt an die gewählte Stelle. Die dazwischenliegenden Folien behalten ihre relative Reihenfolge. Der Dialog unterstützt weiter bis zu 200 Folien. Bei Abschnitten oder erweiterten Folienlisten bleibt die Reihenfolge geschützt. Der Import weist doppelte Foliennummern, doppelte Verknüpfungs-IDs in der Präsentation und Verweise mit falschem Beziehungstyp zurück.

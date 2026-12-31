@@ -65,6 +65,10 @@ try{
  await page.getByRole('button',{name:/^AlpineNotes/}).first().click();
  await page.getByLabel('Seitentitel',{exact:true}).fill('Offline-Test');
  await page.getByLabel('Inhalt',{exact:true}).fill('Änderung ohne Netz');
+ const noteTool=title=>page.getByRole('button',{name:title,exact:true}).first().click();
+ await noteTool('Format');await noteTool('Aufgabenliste');await noteTool('Markdown-Vorschau');
+ await page.locator('.note-preview').getByRole('checkbox').check();
+ await noteTool('Dialog schließen');
  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
  await page.reload();
  await page.getByText('Vorschau 0.3.0-alpha.1',{exact:true}).waitFor();
@@ -78,7 +82,7 @@ try{
    req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
   });
   db.close();
-  return result.some(doc=>doc.kind==='notes'&&doc.data.pages.some(p=>p.title==='Offline-Test'&&p.text==='Änderung ohne Netz'));
+  return result.some(doc=>doc.kind==='notes'&&doc.data.pages.some(p=>p.title==='Offline-Test'&&p.text==='- [x] Änderung ohne Netz'));
  });
  assert.ok(found);
  await page.getByRole('button',{name:/^AlpineSlides/}).first().click();

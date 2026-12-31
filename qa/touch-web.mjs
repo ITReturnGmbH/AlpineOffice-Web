@@ -37,7 +37,16 @@ try{
   assert.equal(await page.locator('.note-preview h2').innerText(),'Äpfel und Öl');
   await tap('Dialog schließen');await stored();
   assert.equal(await field('Inhalt').inputValue(),'## Äpfel und Öl');
-  console.log('PASS',viewport.width,'Notes tap, heading, preview and reload');
+  await tap('Seite hinzufügen');
+  await type('Inhalt','Äpfel holen');
+  await tap('Format');await tap('Aufgabenliste');await tap('Markdown-Vorschau');
+  await page.locator('.note-preview .note-task span').tap();
+  assert.ok(await page.locator('.note-preview input[type=checkbox]').isChecked());
+  await tap('Dialog schließen');await stored();
+  assert.equal(await field('Inhalt').inputValue(),'## Äpfel und Öl');
+  await page.locator('.page-list button').nth(1).tap();
+  assert.equal(await field('Inhalt').inputValue(),'- [x] Äpfel holen');
+  console.log('PASS',viewport.width,'Notes tap, heading, task checkbox, page switch and reload');
   await open('Slides');
   await type('Folientitel','Berg und Tal');await tap('Folie hinzufügen');
   await type('Folientitel','Alpensee');

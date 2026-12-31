@@ -274,6 +274,8 @@ function pageHistory(ctx,view,tool){
  };
  function travel(from,to){
   if(!from.length)return;
+  // Do not discard the current state when the reverse step cannot retain it.
+  if(prior.length>historyLimit)return ctx.notice('Aktueller Stand zu groß für den Verlauf. Inhalt bleibt erhalten.');
   pushHistory(to,{data:prior,index});
   const entry=from.pop();
   // Keep the array shared with the existing editor and presentation view.
@@ -515,6 +517,8 @@ function workbookHistory(ctx,view,tool){
  });
  function travel(from,to){
   if(!from.length)return ctx.notice('Kein weiterer Stand verfügbar.');
+  // Do not discard the current state when the reverse step cannot retain it.
+  if(prior.length>historyLimit)return ctx.notice('Aktueller Stand zu groß für den Verlauf. Inhalt bleibt erhalten.');
   pushHistory(to,{data:prior,index:view.sheetIndex()});
   const entry=from.pop();
   cut=null;prior=entry.data;

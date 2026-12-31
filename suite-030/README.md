@@ -120,6 +120,12 @@ Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fün
 
 **Format** ergänzt ausgewählten Text mit Markdown-Zeichen für Fett oder Kursiv. **Überschrift** schaltet die aktuelle Zeile um. **Tabelle** setzt ein Beispiel ein oder wandelt eine Auswahl mit Tabulatoren in eine Tabelle um. Dafür die Kopfzeile und mindestens eine Datenzeile markieren. Unterstützt sind zwei bis zwölf Spalten, höchstens 100 Zeilen und keine senkrechten Striche im Zelltext.
 
+**Format → Aufgabenliste** setzt vor die aktuelle Zeile oder die markierten Zeilen `- [ ] `. Leerzeilen in einer Auswahl und vorhandene Häkchen bleiben stehen. Sind alle ausgewählten Einträge bereits Aufgaben, entfernt der Befehl die Markierungen. Eine leere Zeile ohne Auswahl beginnt eine neue Aufgabe. Der Befehl verarbeitet bis zu 200.000 Zeichen.
+
+**Markdown-Vorschau** zeigt Aufgaben mit anklickbaren Kontrollkästchen. Mit Tab und Leertaste lassen sich Aufgaben per Tastatur abhaken. Änderungen landen sofort als `- [x] ` oder `- [ ] ` im Text. Schließen verwirft sie nicht. Für die Rücknahme **Start → Rückgängig** verwenden.
+
+Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüge- oder direkten Texteingabeereignissen als einen Schritt. Übersteigt der aktuelle Stand die Speichergrenze des Verlaufs, bleibt er bei einer versuchten Rücknahme erhalten. Vor größeren Änderungen eine Datei oder Sicherung anlegen.
+
 **Markdown-Vorschau** zeigt einfache Überschriften, Hervorhebungen und Tabellen auf der aktuellen Seite. Sie lädt keine externen Inhalte und zeigt HTML als Text. Die Vorschau ist auf 200.000 Zeichen und 5.000 Zeilen begrenzt. Das Projekt und die Markdown-Datei behalten den Quelltext. Externe Markdown-Programme können HTML und Verweise anders behandeln. Über **Start** lassen sich Änderungen innerhalb der laufenden Sitzung zurücknehmen und wiederholen. Der Verlauf ist auf 40 Schritte und vier Millionen serialisierte Zeichen pro Richtung begrenzt.
 
 ## Office-Import und Grenzen

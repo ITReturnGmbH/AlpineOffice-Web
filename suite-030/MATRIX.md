@@ -264,14 +264,14 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |Notes|Notizbücher|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
-|Notes|Einzelne Notizen|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Einzelne Notizen|2.500 Zeilen mit Unicode, Seitenwechsel, Rücknahme, Wiederholen, Neuladen und Export geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Ordner|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kategorien|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Textformatierung|Markdown für Überschrift, Fett und Kursiv, Vorschau und Verlauf|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Bilder|Ein lokales Bild je Seite, Vorschau, Rücknahme, Markdown-Daten-URL|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Tabellen|Tabulatorauswahl in Markdown umwandeln, Vorschau und Export|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
-|Notes|Aufgabenlisten|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
-|Notes|Kontrollkästchen|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Aufgabenlisten|Markdown für markierte Zeilen, bestehende Zustände und Export geprüft|0.3.0|P2|H|M|Seitenmodell, lokale Notizbücher|
+|Notes|Kontrollkästchen|Interaktive Vorschau mit Tastatur, Verlauf und Speicherung im Markdown-Text|0.3.0|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Suchfunktion|Suche im Inhalt geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Schlagwörter|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Notizen sortieren|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|

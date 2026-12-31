@@ -21,3 +21,19 @@ test('note tables preserve rectangular fields and reject unsupported input befor
  for(const bad of ['A\tB\nC','A|\tB\nC\tD','A\tB\n'.repeat(101)])
   assert.throws(()=>editNote(bad,0,bad.length,'table'));
 });
+
+test('task list changes whole lines, skips blank lines and excludes an unselected next line',()=>{
+ const source='Vorher\nÄpfel\n\nÖl 🏔️\nDanach';
+ const edit=editNote(source,9,source.indexOf('Danach'),'tasks');
+ assert.equal(edit.value,'- [ ] Äpfel\n\n- [ ] Öl 🏔️');
+ assert.equal(source.slice(0,edit.start)+edit.value+source.slice(edit.end),'Vorher\n- [ ] Äpfel\n\n- [ ] Öl 🏔️\nDanach');
+ assert.equal(editNote(edit.value,0,edit.value.length,'tasks').value,'Äpfel\n\nÖl 🏔️');
+});
+
+test('tasks preserve existing state and literal markers inside text',()=>{
+ const source='- [X] Wien\nGraz [x]\n- [ ] Linz';
+ assert.equal(editNote(source,0,source.length,'tasks').value,'- [X] Wien\n- [ ] Graz [x]\n- [ ] Linz');
+ assert.equal(editNote('A\n',2,2,'tasks').value,'- [ ] ');
+ assert.equal(editNote(source,5,5,'tasks').value,'Wien');
+ assert.throws(()=>editNote('x'.repeat(200001),0,1,'tasks'),/Aufgabenliste/);
+});
