@@ -1,4 +1,5 @@
 // Use a disposable, headless browser profile and synthetic text only.
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -172,7 +173,14 @@ with ZipFile(sys.argv[1]) as archive:
  const zip=await JSZip.loadAsync(await readFile(await archive.path()),{checkCRC32:true});
  assert.deepEqual(await zip.file('Arbeitskopie.odt').async('nodebuffer'),lastOdt);
  assert.equal(await zip.file('Entwurf.txt').async('string'),'Schnee · 雪');
- assert.match(await zip.file('Hinweise.txt').async('string'),/Auswahl ersetzen · 雪 in Tirol/);
+ const notes=(await zip.file('Hinweise.txt').async('string')).split('\n');
+ const digest=data=>createHash('sha256').update(data).digest('hex');
+ assert.deepEqual(notes.slice(-4),[
+  'Seite 1 – Auswahl ersetzen (UTF-16, 0 bis vor 10)',
+  'Auswahl: 雪 in Tirol',
+  'SHA-256 Entwurf.txt '+digest('Schnee · 雪'),
+  'SHA-256 Arbeitskopie.odt '+digest(lastOdt)
+ ]);
  console.log('PASS interrupted native replacement preserves file, selected text and IME draft');
  await p.locator('#init').click();
  await p.waitForFunction(()=>!document.querySelector('#file').disabled);
