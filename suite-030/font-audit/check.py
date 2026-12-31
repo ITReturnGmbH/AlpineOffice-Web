@@ -10,6 +10,9 @@ import tempfile
 import zipfile
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / 'suite-030'))
+from engine_resources import file_ranges
+
 lab = root / 'libreoffice-lab'
 data = lab / 'node_modules/@matbee/libreoffice-converter/wasm'
 manifest = json.loads((lab / 'engine-sources.json').read_text())
@@ -31,14 +34,14 @@ def embedded():
         with (data/name).open('rb') as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != manifest['inputSha256'][name]:
                 raise ValueError('Unreviewed Writer engine')
-    files = re.findall(r'filename:"([^"]+)",start:(\d+),end:(\d+)', (data/'soffice.js').read_text())
+    files = file_ranges((data/'soffice.js').read_text(), (data/'soffice.data').stat().st_size)
     fonts = {}
     with (data/'soffice.data').open('rb') as stream:
         for path, start, end in files:
             if not path.lower().endswith(('.ttf','.otf','.ttc')):
                 continue
-            stream.seek(int(start))
-            fonts[path] = digest(stream.read(int(end)-int(start)))
+            stream.seek(start)
+            fonts[path] = digest(stream.read(end-start))
     if len(fonts) != 137:
         raise ValueError('Review embedded font count')
     return fonts

@@ -32,6 +32,7 @@ jobs:
           fi
           node --check suite-030/qa.mjs
           bash suite-030/base.sh
+          python -m unittest discover -s suite-030 -p test_engine_resources.py
           python suite-030/engine_inventory.py
           node --test suite-030/*.test.mjs
       - name: Check pinned PDF toolchain for high severity advisories

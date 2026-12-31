@@ -9,6 +9,7 @@ import re
 import subprocess
 
 from fontTools.ttLib import TTFont
+from engine_resources import file_ranges, metadata, icons
 
 here=Path(__file__).resolve().parent
 engine=here/'dist'/'writer'
@@ -106,14 +107,26 @@ missing={'lok_abortOperation','lok_setOperationTimeout','lok_getOperationState',
 if wrappers!=expected-missing:
     raise ValueError('Review LibreOfficeKit JavaScript wrappers')
 print('PASS 56 LibreOfficeKit exports, 52 JS wrappers, 4 known omissions')
-script=(engine/'wasm'/'soffice.js').read_text()
 # Check the archived notices against the two upstream Git blob IDs.
 for filename,blob in [('LibreOffice-NOTICE.txt','15a5e5ad4101b933fa5ba9a697dac29e7fb12561'),
                       ('LibreOffice-license.xml.txt','8fd7da94aa24f11f823637d185a21f7cae30b1a7')]:
     raw=(engine/filename).read_bytes()
     if hashlib.sha1(f'blob {len(raw)}\0'.encode()+raw).hexdigest()!=blob:
         raise ValueError(f'Unexpected LibreOffice notice: {filename}')
-entries=re.findall(r'filename:"([^"]+)",start:(\d+),end:(\d+)',script)
+# Restore the single build-time pool-size change before trusting the index.
+launcher=(engine/'wasm/soffice.js').read_bytes()
+pool=b'var pthreadPoolSize=8;'
+if launcher.count(pool)!=1 or hashlib.sha256(launcher.replace(pool,b'var pthreadPoolSize=4;')).hexdigest()!=manifest['inputSha256']['soffice.js']:
+    raise ValueError('Unreviewed Writer data index')
+if hashlib.sha256((engine/'wasm/soffice.worker.js').read_bytes()).hexdigest()!=manifest['inputSha256']['soffice.worker.js']:
+    raise ValueError('Unreviewed Writer thread worker')
+entries=file_ranges(launcher.decode(),(engine/'wasm/soffice.data').stat().st_size)
+index=(here/'core-resources.txt').read_bytes()
+if hashlib.sha256(index).hexdigest()!='2fb9f65f7f508c9dccee3f0ed0bac54f6cc4ddd762a75c6a93631a0057c5d7d3':
+    raise ValueError('Review Core resource references')
+paths=dict(line.split(' ',1) for line in index.decode().splitlines())
+resources=[]
+colibre=[]
 fonts=[]
 builds=[]
 with (engine/'wasm'/'soffice.data').open('rb') as data:
@@ -121,15 +134,19 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
         raise ValueError('Unreviewed Writer data file')
     for path,start,end in entries:
         version=path=='/instdir/program/versionrc'
+        data.seek(start)
+        raw=data.read(end-start)
+        if len(raw)!=end-start:
+            raise ValueError('Truncated '+path)
+        item=metadata(path,raw)
+        item['start']=start
+        resources.append(item)
+        if item['gitBlob'] in paths:
+            item['corePath']=paths[item['gitBlob']]
+        if path=='/instdir/share/config/images_colibre.zip':
+            colibre=icons(raw)
         if not version and not path.lower().endswith(('.ttf','.otf','.ttc')):
             continue
-        length=int(end)-int(start)
-        if length<=0:
-            raise ValueError(path)
-        data.seek(int(start))
-        raw=data.read(length)
-        if len(raw)!=length:
-            raise ValueError('Truncated '+path)
         if version:
             builds.extend(re.findall(r'^buildid=([0-9a-f]{40})$',raw.decode(),re.MULTILINE))
             continue
@@ -137,6 +154,13 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
             name=font['name'].getDebugName
             fonts.append(dict(file=path,sha256=hashlib.sha256(raw).hexdigest(),
                               family=name(1),copyright=name(0),licenseText=name(13),licenseUrl=name(14)))
+direct=[r for r in resources if 'corePath' in r]
+if len(resources)!=1904 or len(direct)!=1677 or {r['gitBlob'] for r in direct}!=set(paths):
+    raise ValueError('Review embedded Core data matches')
+icon_index=''.join(sorted(r['gitBlob']+' '+r['corePath']+'\n' for r in colibre if 'corePath' in r))
+if hashlib.sha256(icon_index.encode()).hexdigest()!='593cb230c26afdd6a4e4ba40a8b245f05df1ea648060bb788d212b1ba645ffcc':
+    raise ValueError('Review Colibre sources')
+print('PASS 1904 contiguous resources, 1677 Core matches and 4526 Colibre matches')
 if builds!=[manifest['coreBuildId']] or len(fonts)!=137 or len({f['file'] for f in fonts})!=137:
     raise ValueError('Review Core build ID and embedded font inventory')
 missing=[f['file'] for f in fonts if not f['licenseText']]
@@ -182,7 +206,7 @@ for font in fonts:
 if remaining or copies!=2 or len(fonts)-copies-matched!=38:
     raise ValueError('Review supplemental Core font matches')
 print(f'{matched} archive matches, 38 additional CI matches and {copies} OpenSymbol digest matches')
-report=dict(review='open',wasmMarkers=markers,runtimeNotices=manifest['runtimeNotices'],coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
+report=dict(review='open',resources=resources,colibre=colibre,wasmMarkers=markers,runtimeNotices=manifest['runtimeNotices'],coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
             archiveMatches=matched,fontSources=sources,coreFontSources=core,coreArchiveMatches=38,coreDigestMatches=copies)
 out=here/'results'
 out.mkdir(exist_ok=True)

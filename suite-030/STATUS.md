@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – vollständige Bereichsprüfung des Datenpakets
+
+Die [Lizenzprüfung](LICENSE-REVIEW.md#eingebettete-libreoffice-daten) erfasst jetzt alle 1.904 Dateibereiche einschließlich einer in Exponentialschreibweise angegebenen Grenze. Der Abgleich mit den Git-Daten der LibreOffice-Build-ID bestätigte 1.677 Dateien und zusätzlich 4.526 Dateien innerhalb des Symbolarchivs. Die 137 Schriften werden gesondert geprüft. Der Prüfstand ändert keine ausgelieferten Programmdateien. Die Lizenzfreigabe bleibt offen.
+
 ### Slides – Weiterschaltung und Geschwindigkeit in PPTX
 
 Der PPTX-Dialog trennt visuellen Effekt, Geschwindigkeit und Folienwechsel. Die Auswahl unterstützt Klick, Zeitsteuerung und beide zusammen. Bei Änderung der Geschwindigkeit allein bleiben die importierten 4,5 Sekunden und die Klicksperre der Testfolie erhalten. Der Wechsel zurück zu „Nur per Klick“ löscht die Zeitangabe. Rücknahme, Wiederholen und Verschieben sind in den Verlauf eingebunden.

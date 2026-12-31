@@ -94,6 +94,19 @@ Der Fußbereich von Writer verlinkt unter „Quellen und Lizenzhinweise“ den d
 
 ## Eingebettete LibreOffice-Daten
 
+Die [Bereichsprüfung](engine_resources.py) liest die Dateiliste ohne Ausführung des JavaScript-Codes. Sie berücksichtigt die wissenschaftliche Schreibweise `14924e3` an der Grenze zwischen `tabcolordialog.ui` und `textimportcsv.ui`. Die frühere Suche erfasste nur 1.903 Einträge, kürzte das Ende des ersten Dialogs und übersprang den zweiten. Die Schriftdateien und die Engine selbst waren davon unberührt. Die neue Prüfung erwartet lückenlose Bereiche ab Byte 0 bis zur deklarierten und tatsächlichen Dateigröße. Sie prüft auch den JavaScript-Startcode nach Rücknahme der dokumentierten Thread-Anpassung im Speicher und den unveränderten Thread-Worker gegen die Prüfsummen der Originaldateien.
+
+Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größe, Startposition, SHA-256 und Git-Blob-ID aller 1.904 Einträge aus 99.735.918 Bytes nach `suite-030/results/engine-inventory.json`. GitHub Actions archiviert den Bericht. Bei einer Übereinstimmung nennt `corePath` einen Pfad mit gleichem Inhalt. Mehrere Pfade können identischen Inhalt haben. Der Abgleich belegt keine eindeutige Herkunft oder Nutzung im Programm.
+
+| Bereich | Ergebnis |
+|---|---|
+| Direkte Treffer in Core | 1.677 Dateien entsprechen 1.358 unterschiedlichen [Git-Blobs](core-resources.txt), darunter beide Beispieldokumente, 1.055 UI-Dateien und sieben Bilder. |
+| Schriftdateien | 137 Dateien werden gesondert gegen Archive und Prüfsummen geprüft. |
+| Übrige Einträge | 90 Dateien ohne direkten Core-Treffer in dieser Prüfung, darunter Fontconfig, Sprachdaten, Registrierungsdateien und das Symbolarchiv. |
+| Innerhalb von `images_colibre.zip` | 4.526 von 4.527 Einträgen entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Für `links.txt` fehlt dieser Nachweis. Die Einträge sind in `colibre` separat aufgeführt. |
+
+Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
+
 Die interne Datei `/instdir/program/versionrc` in `soffice.data` nennt die Build-ID [d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1](https://github.com/LibreOffice/core/commit/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1). Der Commit existiert im offiziellen Core-Repository. Das ist ein belastbarerer Hinweis als die Standardwerte des Buildskripts. Die Build-ID allein belegt weder die exakte Herkunft der ausführbaren WASM-Datei noch alle nachträglichen Patches.
 
 Der Build enthält [NOTICE und den vollständigen Lizenzkatalog dieses Commits](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/readlicense_oo/license) bytegleich als Textdateien. Der Katalog enthält auch bedingt eingesetzte Komponenten. Seine Aufnahme ersetzt die Zuordnung zu den tatsächlich verwendeten Dateien nicht. Der MPL-Text wurde zusätzlich mit COPYING.MPL desselben Commits verglichen und stimmt bis auf Leerraum überein.
