@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Weiterschaltung und Geschwindigkeit in PPTX
+
+Der PPTX-Dialog trennt visuellen Effekt, Geschwindigkeit und Folienwechsel. Die Auswahl unterstützt Klick, Zeitsteuerung und beide zusammen. Bei Änderung der Geschwindigkeit allein bleiben die importierten 4,5 Sekunden und die Klicksperre der Testfolie erhalten. Der Wechsel zurück zu „Nur per Klick“ löscht die Zeitangabe. Rücknahme, Wiederholen und Verschieben sind in den Verlauf eingebunden.
+
+Die Browserprobe prüft die drei Menüs auch bei 390 Pixel Breite. Der Paketvergleich prüft die Reihenfolge der Elemente und die Attribute für jede geänderte Folie. Ton, Erweiterungen, unbekannte Effekte und ungültige Attribute sperren die drei Menüs. Die sechs geschützten Folien bleiben bytegleich. Geprüft ist die gespeicherte Kopie. Wiedergabe im Browser und tatsächliche Laufzeit in PowerPoint bleiben offen.
+
 ### Calc – Rangwerte in Zellbereichen
 
 KGRÖSSTE und KKLEINSTE zählen wiederholte Zahlen einzeln. Die Berechnung sortiert eine eigene Liste der Zahlen, damit die Reihenfolge im Quellbereich erhalten bleibt. Der Parser und die Konvertierung unterstützen auch die Eingabe „kgrößte“. Der Rang kann aus einer Zelle stammen. Bruchzahlen als Rang sind ausgeschlossen.

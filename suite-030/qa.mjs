@@ -1276,7 +1276,7 @@ try{
   await slide.selectOption({index:1});
   assert.equal(await effect.inputValue(),'fade');
   await effect.selectOption('wipe-u');
-  for(const index of [2,3,4]){
+  for(const index of [2,3,4,5,6,7]){
    await slide.selectOption({index});
    assert.ok(await effect.isDisabled());
   }
@@ -1303,6 +1303,57 @@ try{
   await slide.selectOption({index:1});
   assert.equal(await effect.inputValue(),'none');
   console.log('PASS PPTX transition change, timing, protected effects, clear, history and reorder');
+ }
+ phase='PPTX automatic slide advance';
+ {
+  const speed=label('Übergangsgeschwindigkeit'),advance=label('Folienwechsel'),slide=label('Folie');
+  await open('effects.pptx');
+  assert.equal(await advance.inputValue(),'click');
+  assert.equal(await speed.inputValue(),'default');
+  const previousSize=page.viewportSize();
+  await page.setViewportSize({width:390,height:844});
+  const fits=()=>advance.evaluate(el=>{
+   const dialog=el.closest('dialog').getBoundingClientRect();
+   return [...el.closest('dialog').querySelectorAll('.pptx-transition select')].every(menu=>{
+    const rect=menu.getBoundingClientRect();
+    return rect.left>=dialog.left&&rect.right<=Math.min(innerWidth,dialog.right)+1&&rect.height>=44;
+   });
+  });
+  assert.ok(await fits());
+  await advance.selectOption('both:10000');
+  await slide.selectOption({index:1});
+  assert.equal(await speed.inputValue(),'med');
+  assert.equal(await advance.inputValue(),'auto:4500');
+  await speed.selectOption('slow');
+  await save('PPTX-Kopie herunterladen','advance-speed.pptx');
+  await advance.selectOption('auto:5000');
+  for(const index of [2,3,4,5,6,7]){
+   await slide.selectOption({index});
+   assert.ok(await speed.isDisabled());
+   assert.ok(await advance.isDisabled());
+   assert.ok(await fits());
+  }
+  await page.setViewportSize(previousSize);
+  await click('Rückgängig');assert.equal(await advance.inputValue(),'auto:4500');
+  await click('Rückgängig');assert.equal(await speed.inputValue(),'med');
+  await click('Rückgängig');assert.equal(await advance.inputValue(),'click');
+  await save('PPTX-Kopie herunterladen','advance-undo.pptx');
+  for(let i=0;i<3;i++)await click('Wiederholen');
+  await click('Folie nach vorne');
+  await save('PPTX-Kopie herunterladen','advance-move.pptx');
+  await open('advance-move.pptx');
+  assert.equal(await advance.inputValue(),'auto:5000');
+  assert.equal(await speed.inputValue(),'slow');
+  assert.equal(await label('Folienübergang').inputValue(),'fade');
+  await advance.selectOption('click');
+  await speed.selectOption('default');
+  await slide.selectOption({index:1});
+  assert.equal(await advance.inputValue(),'both:10000');
+  await save('PPTX-Kopie herunterladen','advance-click.pptx');
+  await open('advance-click.pptx');
+  assert.equal(await advance.inputValue(),'click');
+  assert.equal(await speed.inputValue(),'default');
+  console.log('PASS PPTX speed, independent advance settings, protected effects, history and reorder');
  }
  phase='PPTX background';
  {

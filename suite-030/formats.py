@@ -235,7 +235,7 @@ if argv[1]=='generate':
     colors.slides[1].background.fill.gradient()
     colors.save(root/'colors.pptx')
     effects=Presentation(root/'input.pptx')
-    for title in ['Ton','Erweiterung','Anderer Effekt']:
+    for title in ['Ton','Erweiterung','Anderer Effekt','Zeit außerhalb des Bereichs','Unbekannte Geschwindigkeit','Unbekannter Klickmodus']:
         effects.slides.add_slide(effects.slide_layouts[0]).shapes.title.text=title
     from pptx.oxml import parse_xml
     for page,markup in zip(effects.slides,[
@@ -243,7 +243,10 @@ if argv[1]=='generate':
         '<p:transition advClick="0" advTm="4500" spd="med"><p:fade/></p:transition>',
         '<p:transition><p:fade/><p:sndAc><p:endSnd/></p:sndAc></p:transition>',
         '<p:transition xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="800"><p:fade/></p:transition>',
-        '<p:transition><p:wheel spokes="4"/></p:transition>']):
+        '<p:transition><p:wheel spokes="4"/></p:transition>',
+        '<p:transition advTm="4294967296"><p:fade/></p:transition>',
+        '<p:transition spd="custom"/>',
+        '<p:transition advClick="sometimes"/>'],strict=True):
         wrapper=parse_xml('<root xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+markup+'</root>')
         page._element.append(wrapper[0])
     effects.save(root/'effects.pptx')
@@ -899,7 +902,7 @@ elif argv[1]=='verify':
     for mode in ('undo','copy','clear','moved'):
         path=root/('effects-'+mode+'.pptx')
         restored=Presentation(path)
-        assert len(restored.slides)==5
+        assert len(restored.slides)==8
         if mode=='moved':
             assert restored.slides[0].shapes.title.text=='Nächster Halt'
             assert restored.slides[1].shapes.title.text=='Alpen & Täler'
@@ -928,6 +931,32 @@ elif argv[1]=='verify':
                 actual=ElementTree.fromstring(output.read(name))
                 assert ElementTree.tostring(expected)==ElementTree.tostring(actual),(mode,name)
     print('PASS PPTX transition order, timing, protected slides, clear, move and exact undo')
+    for mode in ('speed','undo','move','click'):
+        path=root/('advance-'+mode+'.pptx')
+        moved=mode in ('move','click')
+        assert Presentation(path).slides[int(moved)].shapes.title.text=='Alpen & Täler'
+        with ZipFile(root/'effects.pptx') as source,ZipFile(path) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for name in source.namelist():
+                if moved and name=='ppt/presentation.xml':
+                    continue
+                if mode=='undo' or name not in ('ppt/slides/slide1.xml','ppt/slides/slide2.xml'):
+                    assert source.read(name)==output.read(name),(mode,name)
+                    continue
+                expected=ElementTree.fromstring(source.read(name))
+                if name.endswith('slide1.xml'):
+                    expected.insert(2,ElementTree.Element(slide_ns+'transition',advTm='10000',advClick='1'))
+                else:
+                    transition=expected.find(slide_ns+'transition')
+                    transition.set('spd','slow')
+                    if mode=='move':
+                        transition.set('advTm','5000')
+                    if mode=='click':
+                        transition.attrib.clear()
+                        transition.set('advClick','1')
+                actual=ElementTree.fromstring(output.read(name))
+                assert ElementTree.tostring(expected)==ElementTree.tostring(actual),(mode,name)
+    print('PASS PPTX advance delay and click flags, speed, protected parts and exact undo')
     for name,color,index in [('reset','AB3490',0),('edited','CCE6D5',0),
                              ('layout',None,0),('reordered','FCE6C8',1)]:
         path=root/('colors-'+name+'.pptx')

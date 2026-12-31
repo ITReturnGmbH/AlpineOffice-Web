@@ -453,8 +453,32 @@ function applyBackground(xml,color){
  body.insertBefore(bg,first(body,presentation,'spTree'));
 }
 
-// Only edit the visual effect. Keep click, advance timing and speed on
-// the parent, and leave transitions with audio or extensions untouched.
+// Preserve unsupported transitions as a whole, including audio and extensions.
+const speeds=new Map([['default','Vorgabe'],['slow','Langsam'],['med','Mittel'],['fast','Schnell']]);
+function advanceOptions(original){
+ const choices=new Map([['click','Nur per Klick']]);
+ const times=new Set([3000,5000,10000,15000,30000,60000]);
+ if(original==='locked')choices.set('locked','Ohne Klick und Zeit (Original)');
+ if(original.includes(':'))times.add(Number(original.split(':')[1]));
+ for(const ms of [...times].sort((a,b)=>a-b)){
+  const seconds=(ms/1000).toLocaleString('de-AT',{useGrouping:false});
+  choices.set('auto:'+ms,'Nur nach '+seconds+' s');
+  choices.set('both:'+ms,'Nach '+seconds+' s oder per Klick');
+ }
+ return choices;
+}
+function transitionSettings(xml){
+ const node=first(xml.documentElement,presentation,'transition');
+ const speed=node?.getAttribute('spd')??'default';
+ const time=node?.getAttribute('advTm')??null;
+ const click=node?.getAttribute('advClick')??'1';
+ if(node?.hasAttribute('spd')&&(!speeds.has(speed)||speed==='default')||
+    !['0','1','false','true'].includes(click)||
+    time!==null&&(!/^\d+$/.test(time)||Number(time)>4294967295))return null;
+ const manual=click==='1'||click==='true';
+ const advance=time===null?(manual?'click':'locked'):(manual?'both:':'auto:')+Number(time);
+ return {advance,speed};
+}
 const effects=new Map([['none','Kein Effekt'],['fade','Überblenden']]);
 for(const [dir,label] of [['l','links'],['r','rechts'],['u','oben'],['d','unten']]){
  effects.set('push-'+dir,'Schieben nach '+label);
@@ -475,7 +499,7 @@ function transitionEffect(xml){
  if(!transition)return 'none';
  const plain=(node,names)=>Array.from(node.attributes).every(attr=>
   attr.namespaceURI==='http://www.w3.org/2000/xmlns/'||(!attr.namespaceURI&&names.includes(attr.name)));
- if(!plain(transition,['spd','advClick','advTm'])||transition.childElementCount>1)return null;
+ if(!transitionSettings(xml)||!plain(transition,['spd','advClick','advTm'])||transition.childElementCount>1)return null;
  const effect=transition.firstElementChild;
  if(!effect)return 'none';
  if(effect.namespaceURI!==presentation||effect.childElementCount||effect.textContent.trim())return null;
@@ -484,7 +508,8 @@ function transitionEffect(xml){
  const key=effect.localName+'-'+(effect.getAttribute('dir')??'l');
  return effects.has(key)?key:null;
 }
-function applyTransition(xml,key){
+function applyTransition(xml,slide){
+ const {effect:key,advance,speed}=slide;
  if(!effects.has(key)||transitionEffect(xml)===null)throw Error('Folienübergang kann nicht sicher geändert werden.');
  const root=xml.documentElement;
  let transition=first(root,presentation,'transition');
@@ -492,6 +517,19 @@ function applyTransition(xml,key){
   transition=xml.createElementNS(presentation,'p:transition');
   root.insertBefore(transition,first(root,presentation,'timing')??first(root,presentation,'extLst')??null);
  }
+ // Change only the requested attributes. A speed-only edit must not
+ // normalize existing boolean spellings, delay values or effect defaults.
+ if(speed!==slide.initialSpeed){
+  if(speed==='default')transition.removeAttribute('spd');
+  else transition.setAttribute('spd',speed);
+ }
+ if(advance!==slide.initialAdvance){
+  const [mode,time]=advance.split(':');
+  if(mode==='click')transition.removeAttribute('advTm');
+  else transition.setAttribute('advTm',time);
+  transition.setAttribute('advClick',mode==='auto'?'0':'1');
+ }
+ if(key===slide.initialEffect&&key!=='none')return;
  transition.firstElementChild?.remove();
  if(key==='none'){
   if(!['advClick','advTm','spd'].some(name=>transition.hasAttribute(name)))transition.remove();
@@ -549,11 +587,14 @@ export async function editPresentation030(file){
   if(show!==undefined&&!['1','true','0','false'].includes(show))throw Error('Unbekannte Sichtbarkeit der Folie.');
   const hidden=show==='0'||show==='false';
   const background=backgroundColor(xml),effect=transitionEffect(xml);
-  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,effect,initialEffect:effect});
+  const {advance,speed}=transitionSettings(xml)??{};
+  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,
+   effect,initialEffect:effect,advance,initialAdvance:advance,speed,initialSpeed:speed});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
  const visibilityChanged=slide=>slide.hidden!==slide.initialHidden;
- const effectChanged=slide=>slide.effect!==slide.initialEffect;
+ const effectChanged=slide=>slide.effect!==slide.initialEffect||
+  slide.advance!==slide.initialAdvance||slide.speed!==slide.initialSpeed;
  const backgroundChanged=slide=>slide.background!==slide.initialBackground;
  const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide)||backgroundChanged(slide)||effectChanged(slide));
  // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
@@ -649,8 +690,9 @@ export async function editPresentation030(file){
     tuple[2]=node.getAttribute(key);
     node.setAttribute(key,value);
    }
-  }else if(entry.effect){
-   [slide.effect,entry.effect]=[entry.effect,slide.effect];
+  }else if(entry.transition){
+   const key=entry.transition;
+   [slide[key],entry.value]=[entry.value,slide[key]];
   }else if(entry.background){
    [slide.background,entry.background]=[entry.background,slide.background];
   }else if(entry.visibility){
@@ -756,24 +798,30 @@ export async function editPresentation030(file){
     status.textContent='Folienhintergrund geändert. Textfarben bleiben erhalten. Bitte Kontrast prüfen.';
    };
   }
-  const transition=document.createElement('label'),choice=document.createElement('select');
-  transition.className='pptx-transition';
-  transition.append('Folienübergang ',choice);
-  choice.setAttribute('aria-label','Folienübergang');
-  if(slide.effect===null){
-   choice.add(new Option('Komplexer Übergang bleibt erhalten'));
-   choice.disabled=true;
-  }else{
-   for(const [key,name] of effects)choice.add(new Option(name,key));
-   choice.value=slide.effect;
-   choice.onchange=()=>{
-    if(!effects.has(choice.value)||choice.value===slide.effect)return;
-    record(slide,{effect:slide.effect},null);
-    slide.effect=choice.value;
-    status.textContent='Übergang geändert. Wiedergabe in der heruntergeladenen PPTX-Kopie.';
-   };
+  fields.append(background);
+  function transitionMenu(title,key,options){
+   const label=document.createElement('label'),choice=document.createElement('select');
+   label.className='pptx-transition';
+   label.append(title+' ',choice);
+   choice.setAttribute('aria-label',title);
+   if(slide.effect===null){
+    choice.add(new Option('Komplexer Übergang bleibt erhalten'));
+    choice.disabled=true;
+   }else{
+    for(const [value,name] of options)choice.add(new Option(name,value));
+    choice.value=slide[key];
+    choice.onchange=()=>{
+     if(!options.has(choice.value)||choice.value===slide[key])return;
+     record(slide,{transition:key,value:slide[key]},null);
+     slide[key]=choice.value;
+     status.textContent='Übergang geändert. Wiedergabe in der heruntergeladenen PPTX-Kopie.';
+    };
+   }
+   fields.append(label);
   }
-  fields.append(background,transition);
+  transitionMenu('Folienübergang','effect',effects);
+  transitionMenu('Übergangsgeschwindigkeit','speed',speeds);
+  transitionMenu('Folienwechsel','advance',advanceOptions(slide.initialAdvance??'click'));
   const shapes=shapeTools(manifest,slide,(message,newText,change)=>{
    record(slide,change);
    updateRuns(slide);
@@ -862,7 +910,7 @@ export async function editPresentation030(file){
     let xml=exportPart(part,budget);
     if(effectChanged(part)){
      if(xml===part.xml)xml=xml.cloneNode(true);
-     applyTransition(xml,part.effect);
+     applyTransition(xml,part);
     }
     if(backgroundChanged(part)){
      if(xml===part.xml)xml=xml.cloneNode(true);
