@@ -157,3 +157,14 @@ test('clock times round-trip every whole second without wrapping durations',asyn
   if(Number.isFinite(invalid))assert.equal(show(clockFormat,invalid),'########');
  }
 });
+
+test('desktop XLSX precision is restored only for whole-second clock values',async()=>{
+ const {clockFormat,excelNumber}=await import('./number-format.mjs');
+ for(let i=0;i<86400;i++){
+  const value=i/86400,stored=Number(value.toPrecision(15));
+  assert.equal(excelNumber(stored,clockFormat),value);
+  assert.equal(excelNumber(stored,'0.000'),stored);
+ }
+ for(const v of [0.524259259259258,1.5,0.5/86400,-0.01,1-Number.EPSILON])
+  assert.equal(excelNumber(v,clockFormat),v);
+});

@@ -70,6 +70,10 @@ if argv[1]=='generate':
     tab.addElement(row)
     calendar.spreadsheet.addElement(tab)
     calendar.save(str(root/'calendar.ods'))
+    clock_book=Workbook()
+    clock_book.active['A1']=0.524259259259259
+    clock_book.active['A1'].number_format='hh:mm:ss'
+    clock_book.save(root/'desktop-clock.xlsx')
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')

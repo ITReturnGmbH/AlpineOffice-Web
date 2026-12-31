@@ -23,6 +23,14 @@ export function clockSerial(duration){
  throw Error('ODS-Uhrzeit außerhalb eines Tages oder nicht sekundengenau.');
 }
 
+// Desktop Calc serializes Excel doubles to 15 significant decimal digits.
+// Restore only that exact representation of a whole second in a clock cell.
+export function excelNumber(value,code){
+ if(code!==clockFormat||!Number.isFinite(value)||value<0||value>=1)return value;
+ const canonical=Math.round(value*86400)/86400;
+ return canonical<1&&Number(canonical.toPrecision(15))===value?canonical:value;
+}
+
 export function clockText(value,ods=false){
  const seconds=Math.round(value*86400);
  if(!Number.isFinite(value)||seconds<0||seconds>=86400||seconds/86400!==value)

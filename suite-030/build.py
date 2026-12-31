@@ -347,7 +347,7 @@ sheet = calc.read_text()
 assert sheet.count('cellFormula:!0') == 1
 sheet = sheet.replace('cellFormula:!0','cellFormula:!0,sheetStubs:!0,cellNF:!0')
 assert sheet.count('function u(e,t){')==1 and sheet.count('let i=a(s,r,c);')==1
-sheet='import {excelFormat} from "./number-format.js";\nimport {translate030} from "./references.js";\n'+sheet.replace(
+sheet='import {excelFormat,excelNumber} from "./number-format.js";\nimport {translate030} from "./references.js";\n'+sheet.replace(
     'function u(e,t){','function u(e,t,names){return translate030(e,part=>translatePart(part,t),names)}function translatePart(e,t){')
 sheet=sheet.replace('let i=a(s,r,c);','let i=a(s,r,c,eSheets);')
 assert sheet.count('function p(e){let r=t.book_new()')==1
@@ -357,6 +357,7 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 for anchor, replacement in [
     ('XLOOKUP:`XVERWEIS`','INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
     ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
+    ('n.t===`n`?t[e]=String(n.v)', 'n.t===`n`?t[e]=String(excelNumber(n.v,n.z))'),
     ('n.f?t[e]=', 'if(excelFormat(n.z))formats[e]=n.z;n.f?t[e]='),
     ('return{name:e,cells:t,textCells:i}', 'return{name:e,cells:t,textCells:i,formats}'),
     ('return{sheets:n.SheetNames.map', 'if(n.Workbook?.WBProps?.date1904)throw Error("Das Datumssystem 1904 wird noch nicht unterstützt.");return{sheets:n.SheetNames.map'),

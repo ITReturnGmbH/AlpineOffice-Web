@@ -325,6 +325,13 @@ try{
  assert.match(await label('C1').inputValue(),/^(?:€\s*9,00|9,00\s*€)$/);
  await click('Datei');await save(/Excel-Arbeitsmappe/,'formatted-via-ods.xlsx');
  console.log('PASS ODS masks, calendar day and currency formula recalculation');
+ phase='Desktop Calc clock precision';
+ await open('desktop-clock.xlsx');
+ assert.equal(await label('A1').inputValue(),'12:34:56');
+ await click('Datei');await save(/OpenDocument-Tabelle/,'desktop-clock.ods');
+ await open('desktop-clock.ods');
+ assert.equal(await label('A1').inputValue(),'12:34:56');
+ console.log('PASS 15-digit Excel clock value exported as whole ODS seconds');
  phase='Independent ODS calendar and column styles';
  await open('calendar.ods');
  assert.equal(await label('A1').evaluate(el=>el.style.borderTopStyle),'solid');
