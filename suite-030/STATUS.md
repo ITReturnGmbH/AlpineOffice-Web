@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Tastaturauswahl zwischen einfachen Absätzen
+
+Der [Browsertest](../libreoffice-lab/mouse-selection.mjs) verbindet in ODT und DOCX zwei Absätze per Rücktaste und nimmt die Änderung zurück. Anschließend ersetzt er den letzten Buchstaben des ersten Absatzes, den Umbruch und den ersten Buchstaben des zweiten Absatzes gemeinsam durch „X“. Rücknahme und Wiederholen stellen die jeweiligen Dateien bytegenau wieder her. Desktop-LibreOffice hat beide Ergebnisse als PDF mit der erwarteten Zeile „ÖWieXrazsterreich – Grüße“ ausgegeben.
+
+Writer lässt den Wechsel nur zwischen direkt benachbarten einfachen Absätzen im Dokumentkörper zu. Er prüft die Position in einer temporären Kopie. Absatzübergreifende Mausauswahl und Zeichenformatierung, komplexe Vorlagen und Seitenwechsel bleiben offen.
+
 ### Sichtbarkeit von Folien
 
 Native Projekte und der separate PPTX-Dialog kennzeichnen ausgeblendete Folien in der Auswahl. Die Sichtbarkeit lässt sich umschalten und im nativen Projekt auch über den Verlauf zurücknehmen. Vortrag und Publikumsformate überspringen diese Folien. PPTX speichert den Zustand in der Folie und aktualisiert den Zähler in den vorhandenen Dokumenteigenschaften. Ein erneuter Download nach Rückkehr zur ursprünglichen Sichtbarkeit übernimmt die ursprünglichen XML-Teile, sofern sie sonst unverändert blieben.

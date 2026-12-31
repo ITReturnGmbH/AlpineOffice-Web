@@ -154,6 +154,46 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    line=await bounds();
   }
   console.log('PASS first cursor key after click, undo and margin protection',ext);
+  const step=async(key,pattern)=>{
+   await field.press(key);await ready();
+   const message=await status.innerText();
+   if(pattern)assert.match(message,pattern);
+  };
+  await page.mouse.click(line.x,line.y);
+  await step('ArrowRight',/^Einfügemarke/);
+  await field.fill('Wien\nGraz');
+  await step('Control+Enter',/^Native/);
+  const split=await save();
+  assert.equal(exportedText(split),'ÖWien\nGrazsterreich – Grüße');
+  await step('Backspace',/^Zeichen am Cursor/);
+  assert.equal(exportedText(await save()),'ÖWien\nGrasterreich – Grüße');
+  await step('Control+z');
+  assert.ok((await save()).equals(split));
+  await step('Control+ArrowUp',/^Einfügemarke/);
+  await step('Backspace',/^Absätze verbunden/);
+  assert.equal(exportedText(await save()),'ÖWienGrazsterreich – Grüße');
+  await step('Control+z');
+  assert.ok((await save()).equals(split));
+  await step('ArrowLeft',/^Einfügemarke im/);
+  await step('ArrowLeft',/^Einfügemarke/);
+  for(let i=0;i<3;i++)await step('Shift+ArrowRight',/^Textauswahl/);
+  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „n\nG“');
+  assert.ok(await page.locator('#caret-selection').isVisible());
+  await field.fill('X');
+  await step('Control+Enter',/^Auswahl ersetzt/);
+  const replaced=await save();
+  assert.equal(exportedText(replaced),'ÖWieXrazsterreich – Grüße');
+  await writeFile('qa-output/paragraph-replaced.'+ext,replaced);
+  await step('Control+z');
+  assert.ok((await save()).equals(split));
+  await step('Control+y');
+  assert.ok((await save()).equals(replaced));
+  console.log('PASS native paragraph join, selection, replacement and undo/redo',ext);
+  await step('Control+z');
+  await step('Control+z');
+  assert.ok((await save()).equals(baseline));
+  await field.press('Escape');
+  await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
   for(const [a,b] of [[line.x,line.end],[line.end,line.x]]){
    await drag(a,b);
    assert.equal(await status.innerText(),'Textauswahl geprüft.');

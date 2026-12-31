@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {bodyBreaks,clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -362,5 +362,47 @@ test('first cursor key requires a matching native selection next to the click',(
  }
  for(const cursor of [null,box(20),box(31),{...box(30),selection:'20, 50, 10, 20;40, 50, 10, 20'}]){
   assert.equal(clickOrigin([0,.02,.06],cursor,1),null);
+ }
+});
+
+test('only consecutive plain body paragraphs allow crossing in both directions',()=>{
+ const ns='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+ const body={ownerDocument:{getElementsByTagNameNS:()=>[]}};
+ const para=()=>({parentElement:body,localName:'p',namespaceURI:ns,children:[],getAttributeNS:()=>null});
+ const a=para(),b=para(),c=para();
+ a.nextElementSibling=b;b.nextElementSibling=c;
+ const lines=['Ö','', 'Graz'],text=lines.join('\n');
+ const allowed=()=>bodyBreaks(body,[a,b,c],lines);
+ assert.deepEqual([...allowed()],[1,2]);
+ assert.equal(adjacentText(text,1,1,allowed()).offset,2);
+ assert.equal(adjacentText(text,3,-1,allowed()).offset,2);
+ assert.equal(selectionRange(text,4,0,allowed()).value,'Ö\n\nG');
+ assert.equal(selectionRange(text,0,4,new Set([1])),null);
+ assert.equal(selectionRange(text,0,4),null);
+ for(const value of ['soft\nbreak','a\tb']){
+  assert.equal(bodyBreaks(body,[a,b,c],['Ö',value,'Graz']).size,0);
+ }
+ b.parentElement={};
+ assert.equal(allowed().size,0);
+ b.parentElement=body;
+ b.getAttributeNS=()=>'Heading';
+ assert.equal(allowed().size,0);
+ b.getAttributeNS=()=>null;
+ a.nextElementSibling={};
+ assert.deepEqual([...allowed()],[2]);
+ b.children=[{namespaceURI:ns,localName:'line-break'}];
+ assert.equal(allowed().size,0);
+});
+
+test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children});
+ const a=node('p',node('r',node('t'))),b=node('p');
+ a.nextElementSibling=b;
+ const allowed=()=>bodyBreaks(body,[a,b],['Wien','Graz']);
+ assert.deepEqual([...allowed()],[4]);
+ for(const child of [node('pPr',node('numPr')),node('r',node('br')),node('r',node('rPr',node('b'))),node('fldSimple')]){
+  b.children=[child];
+  assert.equal(allowed().size,0);
  }
 });

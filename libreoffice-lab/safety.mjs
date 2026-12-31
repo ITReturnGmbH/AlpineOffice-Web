@@ -139,14 +139,70 @@ export function cursorPosition(cursor,page){
  return {point:[page,(x-left)/w,(y-top+height/2)/h],height:height/h};
 }
 
+// A flattened LF can also be a line break or cell separator. Only accept
+// boundaries between adjacent simple body paragraphs. Do not join lists,
+// fields, nonstandard paragraph styles, tables or manual page breaks.
+export function bodyBreaks(body,paragraphs,lines){
+ const breaks=new Set();
+ if(!body||lines.length!==paragraphs.length)return breaks;
+ // Writer can wrap Standard in an automatic style containing only
+ // a revision identifier after a save. Reject actual style overrides.
+ const standard=new Set([null,'Standard']);
+ const style='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+ if(paragraphs[0]?.namespaceURI===textNS){
+  const seen=new Set();
+  for(const node of body.ownerDocument.getElementsByTagNameNS(style,'style')){
+   if(node.getAttributeNS(style,'family')!=='paragraph')continue;
+   const name=node.getAttributeNS(style,'name');
+   if(!name||name==='Standard'||seen.has(name)){standard.delete(name);continue;}
+   seen.add(name);
+   if(node.getAttributeNS(style,'parent-style-name')==='Standard'&&node.attributes.length===3&&
+      Array.from(node.children).every(prop=>prop.namespaceURI===style&&prop.localName==='text-properties'&&
+       !prop.children.length&&Array.from(prop.attributes).every(a=>a.namespaceURI==='http://openoffice.org/2009/office'&&a.localName==='paragraph-rsid')))
+    standard.add(name);
+  }
+ }
+ function simple(p){
+  if(p.parentElement!==body||p.localName!=='p')return false;
+  if(p.namespaceURI===textNS){
+   if(!standard.has(p.getAttributeNS(textNS,'style-name')))return false;
+   return Array.from(p.children).every(n=>n.namespaceURI===textNS&&n.localName==='s');
+  }
+  if(p.namespaceURI!==wordNS)return false;
+  for(const node of p.children){
+   if(node.namespaceURI!==wordNS||!['r','pPr'].includes(node.localName))return false;
+   for(const prop of node.children){
+    if(prop.namespaceURI!==wordNS)return false;
+    if(prop.localName==='rPr'&&!prop.children.length)continue;
+    if(node.localName==='r'&&prop.localName==='t')continue;
+    if(node.localName==='pPr'&&(
+       prop.localName==='pStyle'&&prop.getAttributeNS(wordNS,'val')==='Normal'||
+       prop.localName==='bidi'&&['0','false'].includes(prop.getAttributeNS(wordNS,'val'))||
+       prop.localName==='jc'&&prop.getAttributeNS(wordNS,'val')==='left'))continue;
+    return false;
+   }
+  }
+  return true;
+ }
+ let at=0,previous=false;
+ for(const [index,p] of paragraphs.entries()){
+  const eligible=!/[\r\n\t]/.test(lines[index])&&simple(p);
+  if(previous&&eligible&&paragraphs[index-1].nextElementSibling===p)breaks.add(at-1);
+  at+=lines[index].length+1;
+  previous=eligible;
+ }
+ return breaks;
+}
+
 // Arrow keys operate on complete graphemes, never part of a surrogate pair
 // or a combining sequence. A paragraph boundary needs separate layout logic.
-export function adjacentText(text,offset,direction){
+export function adjacentText(text,offset,direction,breaks){
  if(!Number.isInteger(offset)||offset<0||offset>text.length||![-1,1].includes(direction)||
     typeof Intl.Segmenter!=='function')return null;
  const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text);
  const hit=segments.containing(offset+(direction<0?-1:0));
- if(!hit||hit.segment.length>32||/[\r\n\t]/.test(hit.segment))return null;
+ if(!hit||hit.segment.length>32)return null;
+ if(/[\r\n\t]/.test(hit.segment)&&!(hit.segment==='\n'&&breaks?.has(hit.index)))return null;
  if(direction<0?hit.index+hit.segment.length!==offset:hit.index!==offset)return null;
  return {value:hit.segment,offset:offset+direction*hit.segment.length};
 }
@@ -194,13 +250,14 @@ function movement(text,offset,target,limit=selectionLimit){
 }
 
 // Validate both endpoints, including selections that reverse across the anchor.
-export function selectionRange(text,anchor,offset){
+export function selectionRange(text,anchor,offset,breaks){
  if(!Number.isInteger(anchor)||!Number.isInteger(offset)||anchor===offset||
     Math.abs(offset-anchor)>selectionLimit||typeof Intl.Segmenter!=='function')return null;
  const start=Math.min(anchor,offset),end=Math.max(anchor,offset);
- if(start<0||end>text.length||!adjacentText(text,start,1)||!adjacentText(text,end,-1))return null;
+ if(start<0||end>text.length||!adjacentText(text,start,1,breaks)||!adjacentText(text,end,-1,breaks))return null;
  const value=text.slice(start,end);
- if(/[\r\n\t]/.test(value))return null;
+ if(/[\r\t]/.test(value))return null;
+ for(let i=0;i<value.length;i++)if(value[i]==='\n'&&!breaks?.has(start+i))return null;
  return {...movement(text,anchor,offset),direction:Math.sign(offset-anchor),start};
 }
 
