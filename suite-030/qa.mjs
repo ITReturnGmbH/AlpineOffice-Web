@@ -1714,6 +1714,13 @@ try{
  await open('input.pptx');
  const showStyle=()=>page.getByText('Schrift für Text 1',{exact:true}).click();
  await showStyle();
+ const sizeField=label('Schriftgröße für Text 1');
+ assert.equal(await sizeField.inputValue(),'');
+ await sizeField.selectOption('3200');
+ await click('Rückgängig');await showStyle();
+ assert.equal(await sizeField.inputValue(),'');
+ await click('Wiederholen');await showStyle();
+ assert.equal(await sizeField.inputValue(),'3200');
  const styles=['Fett','Kursiv','Unterstrichen'].map(name=>label(name+' für Text 1'));
  for(const field of styles)assert.equal(await field.inputValue(),'');
  for(const [i,field] of styles.entries())await field.selectOption(i===2?'sng':'1');
@@ -1722,6 +1729,8 @@ try{
  await save('PPTX-Kopie herunterladen','styled.pptx');
  await click('Schließen');
  await open('styled.pptx');await showStyle();
+ assert.equal(await sizeField.inputValue(),'3200');
+ await sizeField.selectOption('');
  assert.deepEqual(await Promise.all(styles.map(field=>field.inputValue())),['1','1','sng']);
  await styles[0].selectOption('0');
  await styles[1].selectOption('');
@@ -1794,6 +1803,12 @@ try{
  }
  phase='PPTX adjacent runs';
  await open('adjacent-runs.pptx');
+ await page.getByText('Schrift für Text 2',{exact:true}).click();
+ const suffixSize=label('Schriftgröße für Text 2');
+ assert.equal(await suffixSize.inputValue(),'1750');
+ await suffixSize.selectOption('3600');
+ await suffixSize.selectOption('1750');
+ await showStyle();await sizeField.selectOption('2400');
  await label('Text 1').fill('Neu\nFolge');
  await label('Folie').selectOption('1');
  await label('Notiz 1').fill('Neu\nFolge');

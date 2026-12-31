@@ -11,7 +11,7 @@ from PIL import Image
 from openpyxl.chart import BarChart,Reference
 from openpyxl import Workbook,load_workbook
 from pptx import Presentation
-from pptx.util import Inches
+from pptx.util import Inches, Pt
 
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
@@ -303,6 +303,7 @@ if argv[1]=='generate':
         suffix=frame.paragraphs[0].add_run()
         suffix.text=' · Ende'
         suffix.font.italic=True
+        suffix.font.size=Pt(17.5)
     partial.save(root/'adjacent-runs.pptx')
     notes=deck.slides[0].notes_slide.notes_text_frame
     notes.text='Erster Vortrag\nNur intern'
@@ -1029,6 +1030,7 @@ elif argv[1]=='verify':
         assert title.text=='Alpen & Täler' and geometry(styled.slides[0])==geometry(a)
         font=title.text_frame.paragraphs[0].runs[0].font
         assert (font.bold,font.italic,font.underline)==flags
+        assert font.size==(Pt(32) if file=='styled.pptx' else None)
         with ZipFile(root/'input.pptx') as source, ZipFile(root/file) as output:
             assert set(source.namelist())==set(output.namelist())
             for entry in source.namelist():
@@ -1118,10 +1120,12 @@ elif argv[1]=='verify':
             assert source.read(entry)==restored.read(entry),entry
     print('PASS slide reordering, geometry, untouched media and exact part restoration')
     adjacent=Presentation(root/'adjacent-copy.pptx').slides
-    for frame in [adjacent[0].shapes.title.text_frame,adjacent[1].notes_slide.notes_text_frame]:
+    for frame,size in [(adjacent[0].shapes.title.text_frame,Pt(24)),(adjacent[1].notes_slide.notes_text_frame,None)]:
         assert frame.text=='Neu\vFolge · Ende',repr(frame.text)
         assert [run.text for run in frame.paragraphs[0].runs]==['Neu','Folge',' · Ende']
         assert frame.paragraphs[0].runs[-1].font.italic is True
+        sizes=[run.font.size for run in frame.paragraphs[0].runs]
+        assert sizes==[size,size,Pt(17.5)],sizes
     with ZipFile(root/'adjacent-runs.pptx') as source, ZipFile(root/'adjacent-copy.pptx') as saved:
         assert sorted(source.namelist())==sorted(saved.namelist())
         assert {name for name in source.namelist() if source.read(name)!=saved.read(name)}=={

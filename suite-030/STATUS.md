@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Schriftgröße einzelner PowerPoint-Textabschnitte
+
+Die [Browserprobe](qa.mjs) stellt eine Titelgröße von 32 Punkt ein, nimmt sie zurück, wiederholt sie und lädt die Präsentation neu. „Geerbt“ entfernt die Größenangabe wieder. Beim Einfügen eines Zeilenumbruchs bleiben beide Zeilen in 24 Punkt und der benachbarte kursive Text in 17,5 Punkt erhalten. Die [Dateiprüfung](formats.py) vergleicht auch die Notizen und die unveränderten Paketbestandteile. Lokal bestätigte [Impress](impress_check.py) die Größe von 32 Punkt im PDF. Die Bearbeitung ändert weder die Rahmenabmessungen noch die Schriftgröße des Eingabefelds. Ein automatischer Ausgleich bei Überlauf fehlt.
+
 ### Writer – Pfeiltasten zwischen Absätzen mit formatierten Zeichen
 
 Das Writer-Labor erlaubt den Wechsel über eine Absatzgrenze bei einfachen ODT-Textspannen und direkten DOCX-Auszeichnungen für Fett, Kursiv und Unterstreichung. Die Engine prüft die Zielposition an einer Kopie. Absatzübergreifendes Markieren und Verbinden bleibt in diesem Fall gesperrt. Die [Chromium-Probe](../libreoffice-lab/page-cursor.mjs) navigiert in beide Richtungen, ergänzt „Neu “ vor „Graz“ und prüft nach Rücknahme die vollständige Eingabedatei. Nach dem Wiederöffnen der bearbeiteten Kopie bestätigt die [XML-Prüfung](../libreoffice-lab/verify.py) in beiden Formaten die erhaltene Fettschrift auf „en“ in „Wien“.

@@ -30,6 +30,7 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
                      for line in block.get('lines',[]) for s in line['spans']]
             assert ''.join(s['text'] for s in spans) == 'Alpen & Täler'
             for span in spans:
+                if styled: assert abs(span['size']-32)<0.1,span['size']
                 assert bool(span['flags'] & pymupdf.TEXT_FONT_BOLD) == styled
                 assert bool(span['flags'] & pymupdf.TEXT_FONT_ITALIC) == styled
             baseline = spans[0]['origin'][1]

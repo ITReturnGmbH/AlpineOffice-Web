@@ -359,17 +359,30 @@ function formatRun(node,input,index,changed){
  details.ontoggle=()=>{
   if(!details.open||details.childElementCount>1)return;
   const panel=document.createElement('div');
-  for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen']]){
+  for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen'],['sz','Schriftgröße']]){
    const label=document.createElement('label'),select=document.createElement('select');
    label.textContent=name;label.append(select);panel.append(label);
    select.setAttribute('aria-label',name+' für Text '+index);
    const current=props?.getAttribute(key);
-   const on=key==='u'?'sng':'1',off=key==='u'?'none':'0';
    select.add(new Option('Geerbt',''));
-   select.add(new Option('Ein',on));select.add(new Option('Aus',off));
-   const value=key==='u'?current:current==='true'?'1':current==='false'?'0':current;
-   if(value&&value!==on&&value!==off)select.add(new Option('Originalstil',value));
-   select.value=value??'';
+   if(key==='sz'){
+    // DrawingML stores hundredths of a point. Preserve imported sizes
+    // outside the preset list without rounding them to a nearby option.
+    const sizes=[8,9,10,11,12,14,16,18,20,22,24,28,32,36,40,44,48,54,60,66,72,80,88,96];
+    for(const size of sizes)select.add(new Option(size+' pt',String(size*100)));
+    if(current&&!sizes.some(size=>String(size*100)===current)){
+     const caption=/^\d+$/.test(current)&&Number(current)>=100&&Number(current)<=400000?
+      (Number(current)/100).toLocaleString('de-AT')+' pt':'Originalgröße';
+     select.add(new Option(caption,current));
+    }
+    select.value=current??'';
+   }else{
+    const on=key==='u'?'sng':'1',off=key==='u'?'none':'0';
+    select.add(new Option('Ein',on));select.add(new Option('Aus',off));
+    const value=key==='u'?current:current==='true'?'1':current==='false'?'0':current;
+    if(value&&value!==on&&value!==off)select.add(new Option('Originalstil',value));
+    select.value=value??'';
+   }
    select.onchange=()=>{
     const previous=props?.cloneNode(true);
     if(!props){
@@ -633,7 +646,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Die Schriftgröße gilt für die Präsentation. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
