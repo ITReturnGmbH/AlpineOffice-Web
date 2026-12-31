@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis} from './references.mjs';
+import {rectangle} from './delimited.mjs';
+import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -154,5 +155,39 @@ test('inserting and removing an empty axis restores every range boundary',()=>{
    shiftAxis(sheets,1,active,axis,-1);
    assert.deepEqual(sheets,before,axis+' '+active);
   }
+ }
+});
+
+test('cut moves literals, formulas, flags and styles and retargets absolute and sheet references',()=>{
+ const original=[{name:"Graz' Süd",cells:{A1:'7',B1:'=A1+$F$7',A2:'=A1',B2:'012',C1:'=SUMME($A1 : B$2)',C2:'="A1"'},
+  formats:{A1:'0.00'},typography:{A1:{weight:'bold'}},textCells:{A2:true,B2:true}},
+  {name:'Andere',cells:{A1:"='Graz'' Süd'!$A$1+C7",A2:'=SUMME(A1:B2)'}}];
+ const before=structuredClone(original);
+ const next=movedCells(original,0,rectangle('B2:A1'),rectangle('C4'));
+ assert.deepEqual(original,before);
+ assert.deepEqual(next[0].cells,{C4:'7',D4:'=C4+$F$7',C5:'=A1',D5:'012',C1:'=SUMME($C4 : D$5)',C2:'="A1"'});
+ assert.deepEqual(next[0].formats,{C4:'0.00'});
+ assert.deepEqual(next[0].typography,{C4:{weight:'bold'}});
+ assert.deepEqual(next[0].textCells,{C5:true,D5:true});
+ assert.deepEqual(next[1].cells,{A1:"='Graz'' Süd'!$C$4+C7",A2:'=SUMME(A1:B2)'});
+ assert.deepEqual(movedCells(next,0,rectangle('C4:D5'),rectangle('A1')),before);
+});
+
+test('overlapping move reads the whole source before relocating any cell',()=>{
+ const sheets=[{name:'Tabelle',cells:{A1:'1',B1:'2',C1:'=A1+B1',F1:'=SUMME(C1:A1)'}}];
+ const next=movedCells(sheets,0,rectangle('A1:C1'),rectangle('B1'));
+ assert.deepEqual(next[0].cells,{B1:'1',C1:'2',D1:'=B1+C1',F1:'=SUMME(D1:B1)'});
+});
+
+test('cut rejects collisions, partial dependencies, dynamic references and out-of-grid targets atomically',()=>{
+ for(const extra of [{cells:{A1:'1',D2:'x'}},{formats:{D2:'0.00'}},{typography:{D2:{weight:'bold'}}},
+  ...['=SUMME(A1:C3)','=SUMME(A2:B3)','=SUMME(C2:E2)','=INDIREKT("A1")','=Unbekannt!A1','=A201'].map(f=>({cells:{A1:'1',H1:f}}))]){
+  const sheets=[{name:'Start',cells:{A1:'1'},...extra}];
+  const before=structuredClone(sheets);
+  assert.throws(()=>movedCells(sheets,0,rectangle('A1:B2'),rectangle('D2')));
+  assert.deepEqual(sheets,before);
+ }
+ for(const dest of ['A1','Z1','A200']){
+  assert.throws(()=>movedCells([{name:'Start',cells:{A1:'1'}}],0,rectangle('A1:B2'),rectangle(dest)));
  }
 });

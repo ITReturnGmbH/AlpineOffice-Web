@@ -306,6 +306,20 @@ elif argv[1]=='verify':
         cached=load_workbook(root/output,data_only=True)
         assert [c.value for c in cached['Bericht'][1][:6]]==[15,7,42,50,1,30]
     print('PASS row and column changes, mixed references, protected deletion and ODS return')
+    moved=load_workbook(root/'moved.xlsx')
+    sheet=moved['Mengen']
+    assert all(sheet[key].value is None for key in ['A1','B1','C1'])
+    assert (sheet['B3'].value,sheet['B3'].number_format,sheet['C3'].value)==(3,'0.00',7)
+    assert sheet['D3'].value=='=SUM(B3:C3)' and moved['Büro']['B1'].value=="='Mengen'!D3*2"
+    cached=load_workbook(root/'moved.xlsx',data_only=True)
+    assert (cached['Mengen']['D3'].value,cached['Büro']['B1'].value)==(10,20)
+    with ZipFile(root/'moved.ods') as archive:
+        content=ElementTree.fromstring(archive.read('content.xml'))
+    formula='{urn:oasis:names:tc:opendocument:xmlns:table:1.0}formula'
+    number='{urn:oasis:names:tc:opendocument:xmlns:office:1.0}value'
+    assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
+        ('of:=SUM([.B3:.C3])','10'),("of:=[$'Mengen'.D3]*2",'20')]
+    print('PASS moved XLSX and ODS formulas, references and cached results')
     linked=load_workbook(root/'linked-copy.xlsx')
     assert linked.sheetnames==['Bericht',"O'Brien & Co","Büro's Zahlen","History (2)"]
     assert linked['Bericht']['C1'].value=="='History (2)'!A1"

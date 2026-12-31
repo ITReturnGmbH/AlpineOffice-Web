@@ -6,7 +6,7 @@ import {editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
-import {renameReferences,checkRemoval,shiftAxis} from './references.js';
+import {renameReferences,checkRemoval,shiftAxis,movedCells} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readTypography} from './workbook.js';
 import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
@@ -283,7 +283,7 @@ function workbookHistory(ctx,view,tool){
  const sheets=ctx.doc.data.sheets;
  const undo=[],redo=[],persist=ctx.change;
  const snapshot=()=>JSON.stringify(sheets);
- let prior=snapshot();
+ let prior=snapshot(),cut=null;
  // Save each completed input even while the user stays in the cell.
  // Coalesce the session in the workbook history. Native textarea undo
  // remains available while typing. Recalculate once typing has settled.
@@ -296,6 +296,7 @@ function workbookHistory(ctx,view,tool){
  ctx.change=editor=>{
   const data=snapshot();
   if(data!==prior){
+   cut=null;
    if(!editor||editing!==editor)pushHistory(undo,{data:prior,index:view.sheetIndex()});
    editing=editor??null;
    redo.length=0;prior=data;
@@ -362,19 +363,46 @@ function workbookHistory(ctx,view,tool){
  });
  view.body.addEventListener('input',clearSelection);
  view.body.addEventListener('keydown',event=>{
-  if(event.key==='Escape')clearSelection();
+  if(event.key==='Escape'){clearSelection();cut=null;}
  });
  function readBlock(range){
   const sheet=sheets[view.sheetIndex()];
   return valueBlock(range,key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
  }
+ function prepareMove(range,text=null){
+  if(text===null)cellField(view.activeCell())?.focus();
+  block=null;
+  cut={range,index:view.sheetIndex(),before:prior,text};
+  ctx.notice(range+' zum Verschieben vorgemerkt. Ziel auf demselben Blatt wählen und „Hierher verschieben“ anklicken. Esc bricht ab.');
+ }
+ async function finishMove(){
+  const pending=cut,index=view.sheetIndex(),address=view.activeCell();
+  if(!pending)return ctx.notice('Zuerst einen Bereich ausschneiden.');
+  if(index!==pending.index)return ctx.notice('Bitte ein Ziel auf dem Ausgangsblatt wählen.');
+  if(snapshot()!==pending.before)return ctx.notice('Die Tabelle hat sich geändert. Bitte erneut ausschneiden.');
+  if(prior.length>historyLimit)return ctx.notice('Arbeitsmappe zu groß für den Verlauf.');
+  const source=rectangle(pending.range),destination=rectangle(address);
+  const next=movedCells(sheets,index,source,destination);
+  if(JSON.stringify(next).length>historyLimit)return ctx.notice('Arbeitsmappe zu groß für den Verlauf.');
+  const last=String.fromCharCode(destination.left+source.width-1)+(destination.top+source.height-1);
+  const range=address===last?address:address+':'+last;
+  if(!await ctx.confirm(pending.range+' nach '+range+' verschieben? Formeln, Bezüge und Zellformate werden angepasst.'))return;
+  if(!view.body.isConnected||pending!==cut||view.sheetIndex()!==index||snapshot()!==pending.before)
+   return ctx.notice('Die Tabelle hat sich geändert. Bitte erneut ausschneiden.');
+  cut=null;
+  sheets.splice(0,sheets.length,...next);
+  ctx.change();view.showSheet(index);mark(range);
+  ctx.notice(pending.range+' nach '+range+' verschoben.');
+ }
  for(const type of ['copy','cut'])view.body.addEventListener(type,event=>{
   if(!selected?.first.isConnected||event.target!==selected.first)return;
   event.preventDefault();
-  if(type==='cut')return ctx.notice('Bereiche lassen sich derzeit nur kopieren. Keine Zellen gelöscht.');
+  cut=null;
   try{
    const next=readBlock(selected.range);
-   event.clipboardData.setData('text/plain',clipboardText(next));
+   const text=clipboardText(next);
+   event.clipboardData.setData('text/plain',text);
+   if(type==='cut')return prepareMove(selected.range,text);
    block=next;
    ctx.notice(selected.range+' kopiert. Für exakte Zelltypen „Werte einfügen“ verwenden.');
   }catch(error){ctx.notice(error.message);}
@@ -402,6 +430,12 @@ function workbookHistory(ctx,view,tool){
   const field=event.target;
   if(!field.matches('.sheet textarea')||event.defaultPrevented)return;
   const text=event.clipboardData?.getData('text/plain');
+  if(text&&cut?.text&&text.replace(/\r\n?/g,'\n')===cut.text.replace(/\r\n?/g,'\n')){
+   event.preventDefault();
+   try{await finishMove();}catch(error){ctx.notice(error.message);}
+   return;
+  }
+  cut=null;
   if(!text?.includes('\t'))return;
   event.preventDefault();
   if(text.length>historyLimit)return ctx.notice('Zu viele Daten für den Verlauf.');
@@ -413,7 +447,7 @@ function workbookHistory(ctx,view,tool){
   if(!from.length)return ctx.notice('Kein weiterer Stand verfügbar.');
   pushHistory(to,{data:prior,index:view.sheetIndex()});
   const entry=from.pop();
-  prior=entry.data;
+  cut=null;prior=entry.data;
   sheets.length=0;
   for(const sheet of JSON.parse(prior))sheets.push(sheet);
   view.showSheet(Math.min(entry.index,sheets.length-1));
@@ -424,7 +458,9 @@ function workbookHistory(ctx,view,tool){
  tools.push(tool('Bereich markieren',async()=>{
   const range=await ctx.ask('Bereich markieren (z. B. A1:C5)',activeRange());
   if(range)mark(range);
- }),tool('Werte kopieren',()=>{
+ }),tool('Bereich ausschneiden',()=>prepareMove(activeRange())),
+ tool('Hierher verschieben',finishMove),tool('Werte kopieren',()=>{
+  cut=null;
   const range=activeRange();
   block=readBlock(range);
   ctx.notice(range+' als Werte kopiert. Zielzelle auswählen und „Werte einfügen“ wählen.');

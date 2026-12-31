@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Zellbereiche in Calc verschieben
+
+Auf demselben Blatt lassen sich Zellen einschließlich Zahlenformat, Schrift und Textkennzeichnung verschieben. Die Quelle bleibt bis zur Bestätigung erhalten. Calc prüft vorab alle Blätter und passt direkte Bezüge einschließlich absoluter Adressen an. Die Änderung ist in einem Schritt rückgängig zu machen. Ein belegtes Ziel außerhalb der Quelle, ein nur teilweise umziehender Formelbereich oder ein dynamischer Bezug führt zum Abbruch. Zwischen verschiedenen Blättern lassen sich weiterhin Werte kopieren.
+
+Die Probe verschiebt A1 bis C1 nach B3 bis D3 und ändert danach C3. Die Summe in D3 steigt von 8 auf 10 und die abhängige Formel auf dem Blatt Büro von 16 auf 20. XLSX und ODS werden erneut geöffnet und unabhängig auf Formel und Ergebnis geprüft.
+
 ### Ausschneiden und Einfügen im Writer-Labor
 
 Bei leerem Eingabefeld schneidet Strg+X markierten Text aus. Vor der Löschung muss der Browser den Schreibvorgang in die Zwischenablage bestätigen. Danach prüft Writer die native Änderung. Scheitert diese Prüfung, bleibt die Arbeitskopie erhalten, die Zwischenablage kann bereits den Text enthalten. Strg+V fügt unformatierten Text als Entwurf ein. Strg+Enter übernimmt den Entwurf.
