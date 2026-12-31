@@ -15,6 +15,24 @@ function placeCaret(paper,cell){
  cell.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
+export function tableKey(event,paper){
+ if(event.key==='Tab')return tableTab(event,paper);
+ if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||
+    !(event.ctrlKey||event.metaKey)||!paper.isContentEditable)return;
+ const key=event.key.toLowerCase();
+ if(key!=='z'&&key!=='y')return;
+ const command=key==='y'||event.shiftKey?'redo':'undo';
+ if(tableShortcut(paper,command)){
+  event.preventDefault();
+  return;
+ }
+ // Linux WebKit may leave Ctrl+Z unbound inside editable table cells.
+ // Use the browser's own text history, just like the Start ribbon.
+ const selection=getSelection();
+ if(selection?.rangeCount&&selectedCell(paper,selection.getRangeAt(0))?.isContentEditable&&
+    document.execCommand(command))event.preventDefault();
+}
+
 export function tableTab(event,paper){
  if(event.key!=='Tab'||event.defaultPrevented||event.isComposing||event.keyCode===229||
     event.altKey||event.ctrlKey||event.metaKey||!paper.isContentEditable)return;
@@ -86,13 +104,6 @@ function remember(ctx,paper,table,step){
  }
  if(!immediate.has(paper)){
   paper.addEventListener('input',()=>immediate.set(paper,null));
-  paper.addEventListener('keydown',event=>{
-   if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||
-      !(event.ctrlKey||event.metaKey))return;
-   const key=event.key.toLowerCase();
-   if(key!=='z'&&key!=='y')return;
-   if(tableShortcut(paper,key==='y'||event.shiftKey?'redo':'undo'))event.preventDefault();
-  });
  }
  publish(ctx,paper,table,step.after.focus);
 }

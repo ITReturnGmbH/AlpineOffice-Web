@@ -329,11 +329,11 @@ end=code.index('var Rt=`modulepreload`',begin)
 code=code[:begin]+code[end:]
 patch('()=>Lt(r,i,n,c)','()=>editTableAxis(r,i,n,V())')
 patch('je(`Spalte rechts einfügen`,`col-add`)','je(`Spalte links einfügen`,`col-before`),je(`Spalte rechts einfügen`,`col-add`)')
-patch('i.addEventListener(`keydown`,e=>{if(e.key==="F7")','i.addEventListener(`keydown`,e=>{if(e.key==="Tab")return tableTab(e,i);if(e.key==="F7")')
+patch('i.addEventListener(`keydown`,e=>{if(e.key==="F7")','i.addEventListener(`keydown`,e=>{tableKey(e,i);if(e.defaultPrevented||e.key==="Tab")return;if(e.key==="F7")')
 patch('"Spalte rechts einfügen":`⊞`','"Spalte links einfügen":`⊞`,"Spalte rechts einfügen":`⊞`')
 patch('je(`Spalte löschen`,`col-remove`)','je(`Spalte löschen`,`col-remove`),je(`Tabellenschritt zurück`,`undo`),je(`Tabellenschritt wiederholen`,`redo`)')
 patch('function p(e,t,n=V()){','function p(e,t,n=V()){if(tableShortcut(i,e))return;')
-code='import {editTableAxis,tableTab,tableShortcut} from "./word-table.js";\n'+code
+code='import {editTableAxis,tableKey,tableShortcut} from "./word-table.js";\n'+code
 code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
