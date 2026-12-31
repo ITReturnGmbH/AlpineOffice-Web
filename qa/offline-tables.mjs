@@ -61,6 +61,25 @@ try{
    await field('D6').click();
    assert.equal(await field('Formelleiste').inputValue(),'=SUMME(B6:C6)');
    console.log('PASS offline formula copy and independent recalculation');
+   await field('B7').fill('Alpen-007');
+   await field('C7').fill('=RECHTS(B7;3)');
+   await field('D7').fill('=WENN(LÄNGE(B7)=9;"#Berg";"Tal")');
+   await field('B8').click();
+   assert.equal(await field('C7').inputValue(),'007');
+   assert.equal(await field('D7').inputValue(),'#Berg');
+   await click('Datei');
+   for(const [button,part] of [[/OpenDocument-Tabelle/,'content.xml'],[/Excel-Arbeitsmappe/,'xl/worksheets/sheet1.xml']]){
+    const pending=page.waitForEvent('download');
+    await click(button);
+    const file=await pending;
+    const zip=await JSZip.loadAsync(await readFile(await file.path()),{checkCRC32:true});
+    const sheet=await zip.file(part).async('text');
+    assert.match(sheet,/RIGHT\(/);
+    assert.match(sheet,/LEN\(/);
+    assert.match(sheet,/>007</);
+    assert.match(sheet,/>#Berg</);
+   }
+   console.log('PASS offline text functions and cached results in ODS and XLSX');
   }else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');

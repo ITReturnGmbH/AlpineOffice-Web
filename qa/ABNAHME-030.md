@@ -1,13 +1,13 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 94ec861 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand c7c856d – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
 | Modul | Nachweis | Einschränkung |
 |---|---|---|
 | Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, im lokalen Vergleich 24 Seiten mit gleichen Absatzanfängen in DOCX, ODT und PDF | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
-| Calc | 5.200 Zellen, Textersatz und Verschieben auf demselben Blatt mit Rücknahme, Blattbezüge und bedingte Summen, 41 Zahlenformate mit Datum, Zeitstempel und Uhrzeit, Schriftgestaltung, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
+| Calc | 5.200 Zellen, Textersatz und Verschieben auf demselben Blatt mit Rücknahme, Blattbezüge, bedingte Summen, vier Textfunktionen und Textergebnisse, 41 Zahlenformate mit Datum, Zeitstempel und Uhrzeit, Schriftgestaltung, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
 | Slides | Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Drei Formtypen und bis zu zwölf einzeilige Textfelder in nativen Projekten, sieben Ausrichtungen, getrennte Maße und RGB-Füllung im PPTX-Dialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro nativer Folie ein Bild, eine Tabelle oder eine Form. Überdeckungen sind möglich. Titel und Grundlayout bleiben fest |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
 | Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
@@ -23,6 +23,10 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Die [Web-Prüfung für c7c856d](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52902698002) bestand in Chromium, Firefox und WebKit unter Linux einschließlich aller sechs Module, der unabhängigen Dateiprüfung und des separaten Rückkehrtests.
+- Bei c7c856d bestanden 112 Einzeltests, die Paketprüfung, die lokale Offline-Probe mit 384 Cache-Einträgen und die Rückkehr zu 0.2.13. Die sechs Bestandsprojekte und sechs Alpha-Projekte ließen sich zusätzlich aus der portablen Sicherung wiederherstellen.
+- Der Test mit „Büro-042“ prüft LINKS, RECHTS, TEIL, LÄNGE, WENN und WENNFEHLER in acht Formeln. Nach dem Wechsel von XLSX zu ODS und der Eingabe „Seil-1270“ blieben „=1+2“ als Text und 7,50 als formatierte Zahl erhalten. Eine echte Division durch null blockierte den ODS-Export. Eine Zeichenfolge mit führendem Doppelkreuz blieb ein gültiges Ergebnis. Unicode-Codepunkte und die sprachabhängige Umwandlung von Zahlen und Wahrheitswerten können in anderen Programmen abweichend behandelt werden.
+- Die [Offline-Prüfung](offline-tables.mjs) bestätigte in beiden Formaten die Formeln und gespeicherten Ergebnisse „007“ und „#Berg“. Auch die vorhandenen Offline-Proben für Formelkopien und Präsentationen bestanden.
 - Die [Web-Prüfung für 94ec861](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52901033165) bestand in Chromium, Firefox und WebKit unter Linux einschließlich aller sechs Module, der unabhängigen Dateiprüfung und des separaten Rückkehrtests.
 - Bei 94ec861 bestanden 109 Einzeltests, der Offline-Neustart mit 384 Cache-Einträgen und die lokale Rückkehr von der Alpha zu 0.2.13. Die sechs Bestandsprojekte und sechs Alpha-Projekte blieben zusammen mit ihren Wiederherstellungsdaten erhalten. Eine neue portable Sicherung lieferte zwölf unabhängige Kopien.
 - Zwei Quelldateien mit ausgeblendeten Texten zeigten in Desktop-LibreOffice nur „Talblick“. Vor 94ec861 zeigte AlpineWriter beide zusätzlichen Testwörter im Dokument und im PDF. Nach der Korrektur fragt Writer vor dem Anlegen der Kopie nach. Die Probe prüft Abbruch und Übernahme, direkte Word-Formatierung, geerbte Zeichenvorlagen und eine ausdrücklich sichtbare Ausnahme. Nach Weiterschreiben und Neuladen enthalten die vier Office-Ausgaben keine der beiden Testmarkierungen in den XML-Dateien. Die zwei PDF-Ausgaben zeigen „Talblick geprüft“.
@@ -180,7 +184,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-94ec861.sha256) enthält 471 Dateien. Zwei lokale Builds von 94ec861 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `1edae8a40af7fc3d80259749b29786ec430f791d4c0ccf241fd9eb0351dd1fe7`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-94ec861.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-c7c856d.sha256) enthält 471 Dateien. Zwei lokale Builds von c7c856d in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `7ad70f37be716c1743bb5b45473c31e580ab2475578eacc553b61c231d6acba8`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-c7c856d.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -198,6 +202,7 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 |---|---|
 | [Calc-Datum und Uhrzeit](../suite-030/office_check.py) | Vier XLSX- und acht ODS-Konvertierungen bestanden die Kontrollen für Formeln, Stile und Werte. Alle 40 ODS-Zahlenformate und der sekundengenaue Zeitwert wurden bestätigt. Bei der XLSX-Konvertierung nach ODS las LibreOffice den Excel-Wert 59 als 27. statt 28. Februar 1900. Calc warnt vor diesem Unterschied. |
 | [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
+| [Calc-Textergebnisse](office-text-results.py) | Desktop-Calc öffnete die ODS-Datei und die beiden XLSX-Dateien vor und nach der Änderung. In der jeweiligen Gegenrichtung blieben alle acht Formeln und ihre erwarteten Ergebnisse erhalten. Im XLSX-Export der ODS-Datei behielt die Zelle mit „offen“ ihr Zahlenformat mit zwei Nachkommastellen. |
 | [Calc-Textersatz](office-replacement.py) | Nach dem Wechsel in beide Richtungen zwischen ODS und XLSX blieben „=1+2“ und „=1+2 und =1+2“ Text, die Zahl 7 numerisch und die Formel mit Ergebnis 14 aktiv. |
 | [Ausgeblendete Texte](office-writer-visibility.mjs) | Desktop-Writer konvertierte DOCX nach ODT und umgekehrt. Chromium importierte beide Dateien offline und ergänzte „ offline“. Beide Projektstände und die automatisch angelegten Sicherungen blieben frei von beiden Testwerten. Auch in vier XML-Archiven fehlten die Testwerte. Desktop-Writer druckte jeweils „Talblick offline“. |
 | [Writer-Kommentare](office-writer-review.py) | Vier Writer-PDFs enthielten nur „Bergland geprüft“. Beim Wechsel von DOCX über Desktop-ODT zurück zu DOCX blieben die Markierung von „Hochgebirge“ mit teilweise fetter Schrift, die Position im Wort „Bergland“ und der separate Hinweis zu „See am See“ erhalten. |
@@ -222,6 +227,7 @@ Die Ausgangsdatei und die Downloads müssen aus demselben Testlauf stammen. Nach
 python3 suite-030/office_check.py
 python3 qa/office-tables.py
 python3 qa/office-replacement.py
+python3 qa/office-text-results.py
 python3 qa/office-move.py
 python3 qa/office-shapes.py
 python3 qa/office-writer-input.py
@@ -240,7 +246,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 94ec861 und die GitHub-Probe für 94ec861 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für c7c856d und die GitHub-Probe für c7c856d erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
