@@ -148,6 +148,21 @@ try{
    assert.equal(await edited.file(otherNotes).async('text'),await archive.file(otherNotes).async('text'));
    assert.match(first,/<a:tbl>/);assert.match(first,/>42</);
    assert.equal(await edited.file('ppt/slides/slide2.xml').async('text'),second);
+   for(const [command,expected] of [['Rückgängig',archive],['Wiederholen',edited]]){
+    const button=edit.getByRole('button',{name:command,exact:true});
+    for(let i=0;i<4;i++)await button.click();
+    assert.ok(await button.isDisabled());
+    const pending=edit.waitForEvent('download');
+    await edit.keyboard.press('Control+s');
+    const actual=await JSZip.loadAsync(await readFile(await (await pending).path()),{checkCRC32:true});
+    assert.deepEqual(Object.keys(actual.files).sort(),Object.keys(expected.files).sort());
+    for(const key of Object.keys(expected.files)){
+     if(expected.files[key].dir)continue;
+     const bytes=await actual.file(key).async('nodebuffer');
+     assert.ok(bytes.equals(await expected.file(key).async('nodebuffer')),command+' '+key);
+    }
+    console.log('PASS offline history restores all PPTX parts',command);
+   }
    await edit.close();
    console.log('PASS offline PPTX text box and private notes, unchanged table and second slide with notes');
   }

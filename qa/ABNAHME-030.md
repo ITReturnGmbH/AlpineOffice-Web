@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 9788999 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 692964a – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, im lokalen Vergleich 24 Seiten mit gleichen Absatzanfängen in DOCX, ODT und PDF | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
 | Calc | 5.200 Zellen, Textersatz und Verschieben auf demselben Blatt mit Rücknahme, Blattbezüge, bedingte Summen, Exponenten, Median, Potenzen, vier Textfunktionen und Textergebnisse, 41 Zahlenformate mit Datum, Zeitstempel und Uhrzeit, Schriftgestaltung, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
-| Slides | Sichtbare und ausgeblendete Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Drei Formtypen und bis zu zwölf einzeilige Textfelder in nativen Projekten, sieben Ausrichtungen, getrennte Maße und RGB-Füllung im PPTX-Dialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro nativer Folie ein Bild, eine Tabelle oder eine Form. Überdeckungen sind möglich. Titel und Grundlayout bleiben fest |
+| Slides | Sichtbare und ausgeblendete Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Drei Formtypen und bis zu zwölf einzeilige Textfelder in nativen Projekten, sieben Ausrichtungen, getrennte Maße, RGB-Füllung und bis zu 30 Schritte im Verlauf des PPTX-Dialogs. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro nativer Folie ein Bild, eine Tabelle oder eine Form. Überdeckungen sind möglich. Titel und Grundlayout bleiben fest |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
 | Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
 | Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Position, Größe und Kontur im Dialog, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Ziehen, Drehung und Mehrfachauswahl offen |
@@ -22,6 +22,11 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Mausauswahl unterstützt auch wiederholte Wörter auf einer Seite. Eine temporäre Textprobe ermittelt die Position. Bei leerem Eingabefeld prüft Writer die erste Pfeil- oder Löschtaste nach einem Klick zusätzlich anhand der Markierungsfläche eines Zeichens. Das erfordert weitere Dokumentöffnungen und kann bei komplexem Layout scheitern. Die Auswahl ist auf 500 UTF-16-Codeeinheiten ohne Tabulator begrenzt. Mit der Tastatur lassen sich auch benachbarte einfache Standardabsätze auf derselben Seite markieren und verbinden. Mausauswahl und Zeichenformatierung bleiben innerhalb eines Absatzes. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Prüfung für 692964a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52909220714) bestand unter Linux in Chromium, Firefox und WebKit einschließlich des PPTX-Verlaufs und der unabhängigen Dateiprüfungen. Auch die PDF-Signaturtests, die Rückkehrprobe und der Inventarvergleich bestanden.
+- Bei 692964a nahm der PPTX-Test nach dem Download acht Schritte zurück und wiederholte sie. Alle entpackten Bestandteile stimmten bytegenau mit dem Original und der geänderten Kopie überein. Das schließt die Zuordnung der Notizen zur verschobenen Folie ein. [Offline](offline-tables.mjs) bestand der gleiche Vergleich für vier Schritte in einer Präsentation mit Tabelle.
+- Die [Verlaufsprüfung](slide-history.mjs) verglich auch die Dateiteile einer neu angelegten Notizenseite. Nach 31 Änderungen und 30 Rücknahmen blieb die erste Änderung samt Warnung vor dem Schließen erhalten. Eine neue Eingabe verwarf die Wiederholungen. Die [Touch-Simulation](touch-web.mjs) prüfte die Rücknahme einer Textfeldlöschung und der Größenänderung mit 390 und 1024 Pixel Breite. Der Verlauf gilt nur im geöffneten Dialog.
+- Lokal bestanden für 692964a 116 Einzeltests, der Vergleich beider Builds, die Paketprüfung, der Offline-Neustart mit 384 Cache-Einträgen und die Rückkehr zu 0.2.13 mit zwölf Projekten.
 
 - Die [Web-Prüfung für 9788999](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52907750318) bestand unter Linux in Chromium, Firefox und WebKit mit allen sechs Modulen, unabhängiger Dateiprüfung, PDF-Signaturtests, Rückkehrprobe und Inventarvergleich.
 - Vor 9788999 erzeugte der ODS-Export bei `=1E3+2` einen falschen Bezug auf E3. Die neue Probe trennt Zahl und Zellbezug innerhalb von `=1E3+E3`. Der Wert steigt nach der Änderung von E3 von 1008 auf 1009. Ergänzt wurden MEDIAN, GANZZAHL, WURZEL und POTENZ in beiden ODS-Richtungen.
@@ -200,7 +205,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-9788999.sha256) enthält 471 Dateien. Zwei lokale Builds von 9788999 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `2dfc89cc5bc646cc19f5ba8319fa4fd5bd2437c72995de9bef1190657433b323`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-9788999.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-692964a.sha256) enthält 471 Dateien. Zwei lokale Builds von 692964a in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `184c24f6ae4113ba53b41d22b02a0aa2264bf4473a4c6cd4337a4be91fe49f77`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-692964a.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -218,6 +223,7 @@ Die Desktop-Prüfungen laufen ausschließlich mit synthetischen Testdateien. Der
 |---|---|
 | [Calc-Datum und Uhrzeit](../suite-030/office_check.py) | Vier XLSX- und acht ODS-Konvertierungen bestanden die Kontrollen für Formeln, Stile und Werte. Alle 40 ODS-Zahlenformate und der sekundengenaue Zeitwert wurden bestätigt. Bei der XLSX-Konvertierung nach ODS las LibreOffice den Excel-Wert 59 als 27. statt 28. Februar 1900. Calc warnt vor diesem Unterschied. |
 | [Calc und Impress](office-tables.py) | Der Filterbereich und die Zahlen blieben in ODS erhalten. Die ODP-Tabelle behielt „012“ als Text. Die Notiz stand nur im Notizbereich. Der Browser und Impress erzeugten PDF-Seiten mit denselben sichtbaren Texten. |
+| [PPTX-Verlauf](office-slide-history.py) | Impress konvertierte drei Versionen in ODP und PDF. Titel, Textfeld und Notizen entsprachen dem jeweiligen Stand. Im PDF fehlten Notizen und ausgeblendete Folien. |
 | [Sichtbarkeit in Impress](office-slide-visibility.py) | Vier PPTX-Dateien wurden jeweils als ODP und PDF ausgegeben. ODP enthielt alle drei Folien mit passender Sichtbarkeit und zugehörigen Notizen. Die PDFs enthielten jeweils zwei, drei, zwei und eine sichtbare Folie ohne Notiztext. |
 | [Calc-Rechenfunktionen](office-arithmetic.py) | Nach dem Entfernen der gespeicherten Ergebnisse berechnete Desktop-Calc die sechs Formeln vor der Änderung in ODS und danach in XLSX korrekt. |
 | [Calc-Textergebnisse](office-text-results.py) | Desktop-Calc öffnete die ODS-Datei und die beiden XLSX-Dateien vor und nach der Änderung. In der jeweiligen Gegenrichtung blieben alle acht Formeln und ihre erwarteten Ergebnisse erhalten. Im XLSX-Export der ODS-Datei behielt die Zelle mit „offen“ ihr Zahlenformat mit zwei Nachkommastellen. |
@@ -251,6 +257,7 @@ python3 qa/office-move.py
 python3 qa/office-shapes.py
 python3 qa/office-speaker-notes.py
 python3 qa/office-slide-visibility.py
+python3 qa/office-slide-history.py
 python3 qa/office-writer-input.py
 python3 qa/office-writer-review.py
 python3 qa/office-writer-format.py
@@ -267,7 +274,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 9788999 und die GitHub-Probe für 9788999 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 692964a und die GitHub-Probe für 692964a erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 **Wichtig für Vorführungen nach der Rückkehr.** 0.2.13 berücksichtigt die neue Kennzeichnung für ausgeblendete Folien nicht. Der alte Präsentations-, Druck- und HTML-Code verarbeitet sämtliche Folien. Vor einer Vorführung oder Weitergabe in 0.2.13 die Inhalte kontrollieren und nicht benötigte Folien in einer separaten Kopie entfernen. Ausblenden ist kein Zugriffsschutz.
 
