@@ -1,4 +1,4 @@
-const functions={LEFT:'LINKS',RIGHT:'RECHTS',MID:'TEIL',LEN:'LÄNGE',TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',IFERROR:'WENNFEHLER',COUNTIF:'ZÄHLENWENN',SUMIF:'SUMMEWENN',AND:'UND',OR:'ODER'};
+const functions={LEFT:'LINKS',RIGHT:'RECHTS',MID:'TEIL',LEN:'LÄNGE',TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',MEDIAN:'MEDIAN',SQRT:'WURZEL',INT:'GANZZAHL',POWER:'POTENZ',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',IFERROR:'WENNFEHLER',COUNTIF:'ZÄHLENWENN',SUMIF:'SUMMEWENN',AND:'UND',OR:'ODER'};
 const english=Object.fromEntries(Object.entries(functions).map(([k,v])=>[v,k]));
 const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und ODS übertragen werden.');
 
@@ -9,7 +9,9 @@ const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-
 // Attribute whitespace is normalised by XML. Reject line breaks and tabs
 // instead of silently changing a criterion when saving to content.xml.
 const literal=/"(?:[^"\x00-\x1f]|"")*"/y;
-const other=/[A-ZÄ]+(?=\s*\()|\d+(?:[.,]\d+)?|[\s()+*/;=<>-]/iy;
+// Consume the entire exponent before checking the next cell reference.
+// Otherwise 1E3 would become 1[.E3] even though Calc evaluated it as 1000.
+const other=/[A-ZÄ]+(?=\s*\()|\d+(?:[.,]\d+)?(?:E[+-]?\d+)?|[\s()+*/;=<>-]/iy;
 
 function reference([,quoted,bare,first,last],writing){
  const name=quoted?.replaceAll("''","'")??bare;

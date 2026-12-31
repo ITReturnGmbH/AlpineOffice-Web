@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Exponenten und Rechenfunktionen in ODS
+
+Der ODS-Export schrieb für die Zahl `1E3` bisher eine 1 mit anschließendem Zellbezug auf E3. Die Übersetzung erkennt jetzt den gesamten Zahlenwert einschließlich Vorzeichen im Exponenten. Im Test liefert `=1E3+E3` zuerst 1008 und nach Änderung von E3 auf 9 den Wert 1009. MEDIAN, GANZZAHL, WURZEL und POTENZ lassen sich zwischen XLSX und ODS übertragen.
+
+Der Browsertest öffnet die ODS-Kopie, ändert zwei Eingabezellen und prüft die Ergebnisse nach einem erneuten XLSX-Export. Die [separate LibreOffice-Probe](../qa/office-arithmetic.py) entfernt zuvor die gespeicherten Formelergebnisse aus temporären Kopien, damit Desktop-Calc die Werte selbst berechnen muss.
+
 ### Writer – Tastaturauswahl zwischen einfachen Absätzen
 
 Der [Browsertest](../libreoffice-lab/mouse-selection.mjs) verbindet in ODT und DOCX zwei Absätze per Rücktaste und nimmt die Änderung zurück. Anschließend ersetzt er den letzten Buchstaben des ersten Absatzes, den Umbruch und den ersten Buchstaben des zweiten Absatzes gemeinsam durch „X“. Rücknahme und Wiederholen stellen die jeweiligen Dateien bytegenau wieder her. Desktop-LibreOffice hat beide Ergebnisse als PDF mit der erwarteten Zeile „ÖWieXrazsterreich – Grüße“ ausgegeben.

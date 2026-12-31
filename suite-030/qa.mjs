@@ -434,6 +434,24 @@ try{
   await page.getByText(/A3 – Formel konnte nicht berechnet werden/).waitFor();
   console.log('PASS text formula results, leading zeros and error detection in XLSX and ODS');
  }
+ phase='Calc arithmetic';
+ {
+  const values=async expected=>{
+   for(const [i,key] of ['B1','C1','B2','C2','B3','B4'].entries())assert.equal(await label(key).inputValue(),String(expected[i]),key);
+  };
+  await open('arithmetic.xlsx');
+  await values([5,1008,-2,160,2,16]);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'arithmetic.ods');
+  await open('arithmetic.ods');
+  await values([5,1008,-2,160,2,16]);
+  await label('A1').fill('16');await label('A1').press('Tab');
+  await label('E3').fill('9');await label('E3').press('Tab');
+  await values([8,1009,-6,190,4,256]);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'arithmetic-copy.xlsx');
+  await open('arithmetic-copy.xlsx');
+  await values([8,1009,-6,190,4,256]);
+  console.log('PASS scientific notation and arithmetic functions in ODS and XLSX');
+ }
  phase='Calc conditions';
  {
   const values=async expected=>{

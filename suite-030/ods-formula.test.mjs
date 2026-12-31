@@ -32,3 +32,19 @@ test('text functions keep one-based arguments and text branches in OpenFormula',
  assert.equal(formula(calc,true),ods);
  assert.equal(formula(ods,false),calc);
 });
+
+test('scientific literals never turn into E-column references',()=>{
+ const calc='=1E3+E3+2,5e-2*$E$3+3E+4+"1E3"';
+ const ods='of:=1E3+[.E3]+2.5e-2*[.$E$3]+3E+4+"1E3"';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc.replace(',','.'));
+ assert.throws(()=>formula('of:=1,25E3',false));
+ for(const invalid of ['=1E','=1E+','=1e-'])assert.throws(()=>formula(invalid,true));
+});
+
+test('nested math functions retain argument order and range anchors',()=>{
+ const calc='=POTENZ(WURZEL(A1);GANZZAHL(MEDIAN($A$1:A4)))';
+ const ods='of:=POWER(SQRT([.A1]);INT(MEDIAN([.$A$1:.A4])))';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+});

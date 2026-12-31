@@ -301,6 +301,12 @@ if argv[1]=='generate':
     strings.active['D2']='=IF(E1=8,"offen",7.5)'
     strings.active['D2'].number_format='0.00'
     strings.save(root/'text-results.xlsx')
+    arithmetic=Workbook()
+    arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
+    arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
+    arithmetic.active.append([2,'=SQRT(A1)',None,None,8])
+    arithmetic.active.append([10,'=POWER(A1,2)'])
+    arithmetic.save(root/'arithmetic.xlsx')
     conditions=Workbook()
     sheet=conditions.active
     sheet.append(['Büro!A1, "Q"; <&>',3,'=IF(A1="Büro!A1, ""Q""; <&>",B1,0)','=IFERROR(12/B2,17)'])
@@ -509,6 +515,20 @@ elif argv[1]=='verify':
             assert saved_formulas[key].value==text_source[key].value,(filename,key)
             assert saved_values[key].value==result,(filename,key,saved_values[key].value)
     print('PASS text formula results, leading zeros and switch to formatted number')
+    arithmetic=load(str(root/'arithmetic.ods')).spreadsheet.getElementsByType(TableCell)
+    expr=[c for c in arithmetic if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in expr]==[
+        'of:=MEDIAN([.A1:.A4])','of:=1E3+[.E3]','of:=INT(-[.A1]/3)',
+        'of:=1.5E+2+25E-1*[.A1]','of:=SQRT([.A1])','of:=POWER([.A1];2)']
+    assert [float(c.getAttribute('value')) for c in expr]==[5,1008,-2,160,2,16]
+    original=load_workbook(root/'arithmetic.xlsx').active
+    edited=load_workbook(root/'arithmetic-copy.xlsx').active
+    results=load_workbook(root/'arithmetic-copy.xlsx',data_only=True).active
+    for key,expected in zip(['B1','C1','B2','C2','B3','B4'],[8,1009,-6,190,4,256],strict=True):
+        assert edited[key].value==original[key].value,(key,edited[key].value)
+        assert results[key].value==expected,(key,results[key].value)
+    print('PASS numeric exponents, E-column reference, integer, root, power and median')
+
     conditions=load(str(root/'conditions.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in conditions if c.getAttribute('formula')]
     assert [c.getAttribute('formula') for c in expr]==[
