@@ -84,15 +84,20 @@ try{
    await (await picker).setFiles({name:'Tabelle.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:await readFile(await saved.path())});
    await edit.getByRole('button',{name:'Textfeld einfügen'}).click();
    await edit.keyboard.insertText('Österreich & Tirol');
+   await edit.getByLabel('Notiz 1',{exact:true}).fill('Intern & vertraulich');
    const copy=edit.waitForEvent('download');
    await edit.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
    const edited=await JSZip.loadAsync(await readFile(await (await copy).path()),{checkCRC32:true});
    const first=await edited.file('ppt/slides/slide1.xml').async('text');
    assert.match(first,/Österreich &amp; Tirol/);
+   assert.doesNotMatch(first,/Intern|vertraulich/);
+   assert.match(await edited.file('ppt/notesSlides/notesSlide1.xml').async('text'),/Intern &amp; vertraulich/);
+   const otherNotes='ppt/notesSlides/notesSlide2.xml';
+   assert.equal(await edited.file(otherNotes).async('text'),await archive.file(otherNotes).async('text'));
    assert.match(first,/<a:tbl>/);assert.match(first,/>42</);
    assert.equal(await edited.file('ppt/slides/slide2.xml').async('text'),second);
    await edit.close();
-   console.log('PASS offline PPTX text box insertion with unchanged table values and second slide');
+   console.log('PASS offline PPTX text box and private notes, unchanged table and second slide with notes');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS offline table export',kind,saved.suggestedFilename());

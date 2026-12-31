@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 74a1dc5 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 6f92ecd – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -22,6 +22,11 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Mausauswahl unterstützt auch wiederholte Wörter auf einer Seite. Eine temporäre Textprobe ermittelt die Position. Bei leerem Eingabefeld prüft Writer die erste Pfeil- oder Löschtaste nach einem Klick zusätzlich anhand der Markierungsfläche eines Zeichens. Das erfordert weitere Dokumentöffnungen und kann bei komplexem Layout scheitern. Die Auswahl per Tastatur oder Maus ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Prüfung für 6f92ecd](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52896129406) bestand unter Linux in Chromium, Firefox und WebKit mit unabhängiger Dateikontrolle. Die integrierte Offline-Probe, PDF-Signaturen, die Rückkehr und der Inventarvergleich bestanden ebenfalls. Lokal blieben nach der Rückkehr alle zwölf Testprojekte und ihre Wiederherstellungsdaten erhalten.
+
+- Bei 6f92ecd bestanden lokal 102 Einzeltests. Der PPTX-Test befüllte einen leeren Absatz und zwei neue Notizenseiten, verschob eine Folie und leerte danach die neuen Notizen. python-pptx bestätigte die Zuordnung aller fünf Folien. Die nicht betroffenen Paketteile einschließlich Bild und gesperrter Notiz blieben bytegleich. Ein falscher Rückverweis blockierte den Import. Bei 5000 vorhandenen Textabschnitten blieb nach der abgelehnten Ergänzung der Entwurf erhalten. Nach dem Leeren stimmten sämtliche Paketteile wieder mit dem Original überein.
+- Die [Impress-Probe](office-speaker-notes.py) verglich nach der ODP-Konvertierung alle Folientitel, Notizen und den Zeilenumbruch beider Kopien. Das Bild blieb erhalten. Zum Wiederholen nach dem Browserlauf im Repository-Stamm `python3 qa/office-speaker-notes.py` ausführen. Die [Offline-Probe](offline-tables.mjs) bestätigte, dass der neue Notiztext nur im Notizenteil der bearbeiteten Folie stand. In der PPTX-Datei sind diese Texte für Empfänger lesbar. Eine neue Notizenseite erfordert eine passende vorhandene Notizenvorlage. Microsoft PowerPoint und komplexe Vorlagen bleiben ungeprüft.
 
 - Die [Web-Prüfung für 74a1dc5](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52894486960) bestand mit allen sechs Modulen, unabhängiger Dateikontrolle in Chromium, Firefox und WebKit, Signaturen, Rückkehr und Abgleich mit dem Build-Inventar. Die Installation des optionalen Laborpakets lief nur in Chromium. Der normale Offline-Neustart nutzte weiterhin 382 Cache-Einträge ohne Vorabladen der Engine.
 
@@ -159,7 +164,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-74a1dc5.sha256) enthält 469 Dateien. Zwei lokale Builds von 74a1dc5 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `580c8d75816629f9828486fcb95f4aff6b852d87db0138425dbb005a4b97fdb1`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-163dcec.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-6f92ecd.sha256) enthält 469 Dateien. Zwei lokale Builds von 6f92ecd in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `145454c41293648b0bf91b0df813a1fd08fed772fa703fb36b3dfe607487fe9d`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-163dcec.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -216,7 +221,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 74a1dc5 und die GitHub-Probe für 74a1dc5 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 6f92ecd und die GitHub-Probe für 6f92ecd erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
