@@ -266,3 +266,15 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .movable-labels g {pointer-events:all;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .movable-labels g.moving {cursor:grabbing}
 .movable-labels g:focus-visible rect,.movable-labels g.moving rect {stroke:white;stroke-width:3;stroke-dasharray:8 4}
+
+.has-free-shape,.shape-preview.free-preview {position:relative;aspect-ratio:16/9}
+.shape-preview.free-preview {display:block;min-height:0}
+.shape-preview.free-preview::before {display:none}
+.shape-coordinates:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.shape-coordinates p {grid-column:1/-1;margin:0}
+.movable-labels g:focus-visible path,.movable-labels g.moving path {stroke:white;stroke-width:4;stroke-dasharray:8 4}
+.present-dialog .presentation:has(.has-free-shape) {aspect-ratio:auto}
+@media (min-width:601px), print {
+ :is(.editor-stage .slide,.slide-content,.print-pages section).has-free-shape:has(> .free-left) {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .has-free-shape:has(> .free-left) > :is(textarea,p) {grid-column:2}
+}

@@ -89,7 +89,7 @@ if __name__ == '__main__':
         native = [
             ('ooxml-rect', '#175aa6', (532, 192, 368, 276)),
             ('ooxml-ellipse', '#127456', (106, 226.5, 276, 207)),
-            ('ooxml-triangle', '#b54708', (624, 261, 184, 138)),
+            ('ooxml-triangle', '#b54708', (766, 10, 184, 138)),
         ]
         verify(target/'native-shapes.odp', 3, [
             (kind, color, tuple(round(pt * 2.54 / 72, 3) for pt in bounds))

@@ -38,7 +38,8 @@ export function updateLabels(element,page,change){
  element.classList.toggle('has-labels',!!page.labels?.length);
  if(page.labels?.length){
   const root=layer(page.labels);
-  if(change)enableMovement(root,page,change);
+  if(change)enableMovement(root,page.labels,change,labelPosition,
+   (item,index)=>'Textfeld '+(index+1)+' · '+item.text);
   element.append(root);
  }
  return element;
@@ -53,16 +54,16 @@ export function labelPosition(item,dx,dy){
 
 // Use the SVG transform so letterboxing and responsive scaling don't
 // change the drag distance. Only the editor gets interactive controls.
-function enableMovement(root,page,change){
+export function enableMovement(root,items,change,move,describe){
  root.setAttribute('role','group');
- root.setAttribute('aria-label','Textfelder verschieben');
+ root.setAttribute('aria-label','Objekte verschieben');
  root.classList.add('movable-labels');
  let drag;
  function paint(node,{x,y}){
   node.setAttribute('transform','translate('+x+' '+y+')');
  }
  function commit(node,item,next){
-  if(!node.isConnected||!page.labels?.includes(item))return;
+  if(!node.isConnected||!items.includes(item))return;
   paint(node,next);
   if(item.x===next.x&&item.y===next.y)return;
   Object.assign(item,next);
@@ -70,7 +71,7 @@ function enableMovement(root,page,change){
  }
  function position(event){
   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(drag.inverse);
-  return labelPosition(drag.item,point.x-drag.start.x,point.y-drag.start.y);
+  return move(drag.item,point.x-drag.start.x,point.y-drag.start.y);
  }
  function finish(event){
   if(!drag||event&&event.pointerId!==drag.id)return;
@@ -90,18 +91,18 @@ function enableMovement(root,page,change){
   if(event.key!=='Escape')return;
   event.preventDefault();event.stopPropagation();cancel();
  }
- page.labels.forEach((item,index)=>{
+ items.forEach((item,index)=>{
   const node=root.children[index];
   node.setAttribute('tabindex','0');
   node.setAttribute('role','group');
-  node.setAttribute('aria-label','Textfeld '+(index+1)+' · '+item.text+' · Mit Pfeiltasten verschieben');
+  node.setAttribute('aria-label',describe(item,index)+' · Mit Pfeiltasten verschieben');
   node.onkeydown=event=>{
    if(drag||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
    if(!delta)return;
    event.preventDefault();
    const step=event.shiftKey?10:1;
-   commit(node,item,labelPosition(item,step*delta[0],step*delta[1]));
+   commit(node,item,move(item,step*delta[0],step*delta[1]));
   };
   node.onpointerdown=event=>{
    if(drag||event.button!==0||!event.isPrimary)return;

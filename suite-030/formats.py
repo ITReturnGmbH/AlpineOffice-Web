@@ -902,7 +902,7 @@ elif argv[1]=='verify':
     for i,(preset,fill,bounds) in enumerate([
         (MSO_SHAPE.RECTANGLE,'175AA6',(532,192,368,276)),
         (MSO_SHAPE.OVAL,'127456',(106,226.5,276,207)),
-        (MSO_SHAPE.ISOSCELES_TRIANGLE,'B54708',(624,261,184,138)),
+        (MSO_SHAPE.ISOSCELES_TRIANGLE,'B54708',(766,10,184,138)),
     ]):
         native_slide=native_shapes.slides[i]
         title,shape,body=native_slide.shapes

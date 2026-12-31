@@ -97,27 +97,35 @@ try{
   assert.ok(Number(await field('Oben (pt)').inputValue())<470);
   await tap('Textfeld übernehmen');
   assert.equal(await page.locator('.editor-stage .slide-labels text').textContent(),'Alpen');
-  const labelNode=page.locator('.editor-stage .movable-labels g');
-  const startPosition=await labelNode.getAttribute('transform');
-  for(const cancel of [true,false]){
-   await labelNode.evaluate(el=>el.scrollIntoView({block:'center'}));
-   const rect=await labelNode.boundingBox();
-   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
-   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-   await page.waitForTimeout(90);
-   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+35,y:y-30}]});
-   await page.waitForTimeout(140);
-   assert.notEqual(await labelNode.getAttribute('transform'),startPosition);
-   await client.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
-   await page.locator('.movable-labels g:not(.moving)').waitFor();
-   assert.equal(await labelNode.getAttribute('transform')===startPosition,cancel);
+  async function dragObject(node){
+   const startPosition=await node.getAttribute('transform');
+   for(const cancel of [true,false]){
+    await node.evaluate(el=>el.scrollIntoView({block:'center'}));
+    const rect=await node.boundingBox();
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await page.waitForTimeout(90);
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+35,y:y-30}]});
+    await page.waitForTimeout(140);
+    assert.notEqual(await node.getAttribute('transform'),startPosition);
+    await client.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+    await page.locator('.movable-labels g:not(.moving)').waitFor();
+    assert.equal(await node.getAttribute('transform')===startPosition,cancel);
+   }
+   await tap('Rückgängig');
+   assert.equal(await node.getAttribute('transform'),startPosition);
   }
-  await client.detach();
-  await tap('Rückgängig');
-  assert.equal(await labelNode.getAttribute('transform'),startPosition);
+  await dragObject(page.locator('.editor-stage .slide-labels g'));
   await tap('Rückgängig');
   assert.equal(await page.locator('.editor-stage .slide-labels').count(),0);
-  console.log('PASS',viewport.width,'Slides insert, table, present, drag text field and undo');
+  await tap('Folienform');
+  await field('Formtyp').selectOption('ellipse');
+  await field('Form frei positionieren').tap();
+  await field('Form links (pt)').fill('250');await field('Form oben (pt)').fill('175');
+  await tap('Form übernehmen');
+  await dragObject(page.locator('.editor-stage .free-shape g'));
+  await client.detach();
+  console.log('PASS',viewport.width,'Slides insert, table, present, drag text field and ellipse, cancel and undo');
   await page.goto(url.href);
   const picker=page.waitForEvent('filechooser');
   await page.getByRole('button',{name:/Öffnen/}).first().tap();

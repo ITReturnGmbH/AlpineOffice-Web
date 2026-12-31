@@ -52,21 +52,41 @@ const palette=new Map([['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],
 export function validShape(page){
  const s=page.shape;
  return s===undefined||!!(s&&!page.picture&&!page.table&&shapes.has(s.kind)&&
-  palette.has(s.color)&&['left','right'].includes(s.side)&&[50,75,100].includes(s.percent));
+  palette.has(s.color)&&['left','right'].includes(s.side)&&[50,75,100].includes(s.percent)&&
+  (s.x===undefined&&s.y===undefined||Number.isInteger(s.x)&&Number.isInteger(s.y)&&
+   s.x>=0&&s.y>=0&&s.x+368*s.percent/100<=960&&s.y+276*s.percent/100<=540));
 }
 
 export function shapeBox(page){
  if(!page.shape||!validShape(page))throw Error('Ungültige Folienform.');
- const {side,percent}=page.shape;
+ const {side,percent,x,y}=page.shape;
  const width=368*percent/100,height=276*percent/100;
- return {x:(side==='left'?244:716)-width/2,y:330-height/2,width,height};
+ return {x:x??((side==='left'?244:716)-width/2),y:y??(330-height/2),width,height};
 }
 
 // Use only fixed paths and palette colors, never external image data.
-function shapeNode(page){
- shapeBox(page);
+function shapeNode(page,enableMovement,change){
+ const box=shapeBox(page);
  const {kind,color,side,percent}=page.shape;
  const paths={rect:'M0 0H368V276H0Z',ellipse:'M0 138A184 138 0 1 0 368 138A184 138 0 1 0 0 138Z',triangle:'M184 0L368 276H0Z'};
+ if(page.shape.x!==undefined){
+  const node=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const root=node('svg'),group=node('g'),path=node('path');
+  const name=shapes.get(kind)+' · '+palette.get(color);
+  root.setAttribute('viewBox','0 0 960 540');
+  root.setAttribute('role','img');root.setAttribute('aria-label',name);
+  root.setAttribute('class','slide-shape free-shape'+(side==='left'?' free-left':''));
+  root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  group.setAttribute('transform','translate('+box.x+' '+box.y+')');
+  path.setAttribute('d',paths[kind]);path.setAttribute('fill','#'+color);
+  path.setAttribute('transform','scale('+(percent/100)+')');
+  group.append(path);root.append(group);
+  if(enableMovement)enableMovement(root,[page.shape],change,(item,dx,dy)=>({
+   x:Math.max(0,Math.min(960-box.width,Math.round(item.x+dx))),
+   y:Math.max(0,Math.min(540-box.height,Math.round(item.y+dy)))
+  }),()=>name);
+  return root;
+ }
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="368" height="276"><path fill="#'+color+'" d="'+paths[kind]+'"/></svg>';
  const image=document.createElement('img');
  image.alt=shapes.get(kind)+' · '+palette.get(color);
@@ -85,7 +105,37 @@ export function editShape(ctx,page,ink,apply){
  preview.className='shape-preview';
  preview.style.backgroundColor=page.color;
  preview.style.color=ink;
- const render=()=>preview.replaceChildren(shapeNode({shape:draft}));
+ const free=document.createElement('input'),toggle=document.createElement('label');
+ free.type='checkbox';free.checked=draft.x!==undefined;
+ toggle.append(free,'Form frei positionieren');
+ const fields=document.createElement('div');
+ fields.className='shape-coordinates';
+ function coordinate(name){
+  const field=document.createElement('input'),label=document.createElement('label');
+  field.type='number';field.min='0';field.required=true;
+  label.append(name,field);fields.append(label);return field;
+ }
+ const x=coordinate('Form links (pt)'),y=coordinate('Form oben (pt)');
+ const hint=document.createElement('p');
+ hint.textContent='Folie mit 960 × 540 pt. Nach dem Übernehmen die Form ziehen oder mit Pfeiltasten bewegen. Sie kann Text verdecken.';
+ fields.append(hint);
+ function defaults(){
+  const {x:left,y:top}=shapeBox({shape:draft});
+  x.value=Math.round(left);y.value=Math.round(top);
+ }
+ function render(){
+  const {width,height}=shapeBox({shape:{...draft,x:undefined,y:undefined}});
+  fields.hidden=x.disabled=y.disabled=!free.checked;
+  x.max=960-width;y.max=540-height;
+  if(free.checked){draft.x=x.valueAsNumber;draft.y=y.valueAsNumber;}
+  else{delete draft.x;delete draft.y;}
+  preview.classList.toggle('free-preview',free.checked);
+  if(validShape({shape:draft}))preview.replaceChildren(shapeNode({shape:draft}));
+  else preview.replaceChildren();
+ }
+ defaults();
+ free.onchange=()=>{if(free.checked)defaults();render();};
+ x.oninput=y.oninput=render;
  for(const [key,title,values] of [
   ['kind','Formtyp',shapes],['color','Füllfarbe',palette],
   ['side','Formposition',[['right','Rechts vom Text'],['left','Links vom Text']]],
@@ -100,7 +150,7 @@ export function editShape(ctx,page,ink,apply){
  render();
  const submit=document.createElement('button');
  submit.className='primary';submit.type='submit';submit.textContent='Form übernehmen';
- form.append(preview,submit);
+ form.append(toggle,fields,preview,submit);
  if(page.shape){
   const remove=document.createElement('button');
   remove.type='button';remove.textContent='Form entfernen';
@@ -118,10 +168,11 @@ function pictureNode(pic){
  image.style.width=(pic.percent??100)+'%';
  return image;
 }
-export function updatePicture(element,page){
- element.querySelector('.slide-image')?.remove();
+export function updatePicture(element,page,enableMovement,change){
+ element.querySelector('.slide-image,.free-shape')?.remove();
+ element.classList.toggle('has-free-shape',page.shape?.x!==undefined);
  element.classList.toggle('has-picture',!!(page.picture||page.shape));
- if(page.shape)element.append(shapeNode(page));
+ if(page.shape)element.append(shapeNode(page,enableMovement,change));
  if(page.picture)element.append(pictureNode(page.picture));
  return element;
 }

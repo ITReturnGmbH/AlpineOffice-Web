@@ -41,3 +41,12 @@ test('slide shapes use a single validated slot and bounded geometry',async()=>{
   assert.throws(()=>shapeBox(page));
  }
 });
+
+test('free shape coordinates must fit both dimensions at the chosen size',async()=>{
+ const {validShape,shapeBox}=await import('./slide-image.mjs');
+ const shape={kind:'triangle',color:'B54708',side:'right',percent:50,x:776,y:402};
+ assert.deepEqual(shapeBox({shape}),{x:776,y:402,width:184,height:138});
+ for(const change of [{x:777},{y:403},{x:-1},{y:0.1},{y:null},{x:'0'},{x:undefined},{percent:75}]){
+  assert.equal(validShape({shape:{...shape,...change}}),false);
+ }
+});

@@ -85,6 +85,9 @@ try{
      await page.getByRole('button',{name:'Folie hinzufügen',exact:true}).click();
      await page.getByRole('button',{name:'Folienform',exact:true}).click();
      await page.getByLabel('Formtyp',{exact:true}).selectOption('triangle');
+     await page.getByLabel('Form frei positionieren',{exact:true}).check();
+     await page.getByLabel('Form links (pt)',{exact:true}).fill('520');
+     await page.getByLabel('Form oben (pt)',{exact:true}).fill('175');
      await page.getByRole('button',{name:'Form übernehmen',exact:true}).click();
      await page.locator('.editor-stage .slide-shape').waitFor();
      await page.getByRole('button',{name:'Textfelder',exact:true}).click();
@@ -180,7 +183,7 @@ try{
  const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');
  assert.equal(slides.data.pages[1].table,true);
  assert.equal(slides.data.pages[2].labels[0].text,'Wien 030');
- assert.deepEqual(slides.data.pages[2].shape,{kind:'triangle',color:'175AA6',side:'right',percent:75});
+ assert.deepEqual(slides.data.pages[2].shape,{kind:'triangle',color:'175AA6',side:'right',percent:75,x:520,y:175});
  assert.equal(slides.data.pages[1].text,'Ort\tGäste\nGraz\t012');
  assert.ok(both.some(d=>d.kind==='draw'&&d.data.captions?.[0]?.text==='Test Ä'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'&&
   d.data.shapes[1].points[0][0]===320&&d.data.shapes[1].points.at(-1)[0]===580));
