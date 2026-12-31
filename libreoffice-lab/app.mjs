@@ -953,7 +953,7 @@ backupBar.innerHTML='<h2>Lokale Sicherung</h2><p class="note">Eine Arbeitskopie 
 $('reset').after(backupBar);
 const autoBar=document.createElement('div');
 autoBar.className='backup-tools';
-autoBar.innerHTML='<h2>Automatische lokale Sicherung</h2><label><input id="autosave-toggle" type="checkbox"> Nach Änderungen automatisch in diesem Browser sichern</label><p class="note">Freiwillig. Die Sicherung wird nur lokal gespeichert, kann durch Löschen der Browserdaten verloren gehen und ersetzt keinen Dateiexport.</p><p id="autosave-state" class="note" role="status">Automatische Sicherung ausgeschaltet.</p><button id="autosave-retry" hidden>Automatische Sicherung erneut versuchen</button><button id="autosave-restore" disabled>Automatische Sicherung öffnen</button><button id="autosave-delete" disabled>Automatische Sicherung löschen</button>';
+autoBar.innerHTML='<h2>Automatische lokale Sicherung</h2><label><input id="autosave-toggle" type="checkbox"> Nach Änderungen automatisch in diesem Browser sichern</label><p class="note">Freiwillig. Alle Writer-Tabs teilen sich eine automatische Sicherung. Sie wird nur lokal gespeichert, kann durch Löschen der Browserdaten verloren gehen und ersetzt keinen Dateiexport.</p><p id="autosave-state" class="note" role="status">Automatische Sicherung ausgeschaltet.</p><button id="autosave-retry" hidden>Automatische Sicherung erneut versuchen</button><button id="autosave-restore" disabled>Automatische Sicherung öffnen</button><button id="autosave-delete" disabled>Automatische Sicherung löschen</button>';
 backupBar.after(autoBar);
 // Portable file backups survive clearing browser storage and changing devices.
 // This binary container is versioned, bounded, and checksummed. It is not
@@ -986,7 +986,31 @@ $('backup-import').onchange=event=>{
  });
 };
 
-function backupDB(op,value,key='working'){return new Promise((resolve,reject)=>{
+// A tab owns only the last snapshot it saved or explicitly restored. Starting
+// the engine (including recovery after a timeout) never claims an existing slot.
+let savedRevision=null;
+function revisionOf(draft){
+ if(draft===undefined)return null;
+ if(typeof draft?.digest==='string'&&draft.digest)return draft.digest;
+ // Older snapshots have no digest. Retain their bytes only until the first write.
+ return {legacy:draft};
+}
+function matchesRevision(draft,expected){
+ if(expected===null||typeof expected==='string')return revisionOf(draft)===expected;
+ const prior=expected.legacy;
+ const same=(a,b)=>a instanceof Uint8Array&&b instanceof Uint8Array&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+ return !draft?.digest&&draft?.name===prior.name&&draft?.format===prior.format&&
+  same(draft?.bytes,prior.bytes)&&same(draft?.original,prior.original);
+}
+async function confirmRevision(action){
+ const current=await backupDB('get',undefined,'autosave');
+ if(!matchesRevision(current,savedRevision)&&!confirm(current===undefined?
+   'Die automatische Sicherung wurde zwischenzeitlich gelöscht. Trotzdem fortfahren?':
+   'Die automatische Sicherung stammt aus einem anderen Tab oder einer früheren Sitzung. Diese Sicherung wirklich '+action+'?'))
+  throw Error('Vorgang abgebrochen. Die Arbeitskopie bleibt erhalten.');
+ return revisionOf(current);
+}
+function backupDB(op,value,key='working',expected){return new Promise((resolve,reject)=>{
  const request=indexedDB.open('alpineoffice-writer-lab',1);
  let blocked=false;
  request.onupgradeneeded=()=>{
@@ -1005,9 +1029,24 @@ function backupDB(op,value,key='working'){return new Promise((resolve,reject)=>{
   try{
    const tx=db.transaction('drafts',op==='get'?'readonly':'readwrite');
    const store=tx.objectStore('drafts');
-   const req=op==='get'?store.get(key):op==='put'?store.put(value,key):store.delete(key);
+   let req,failure;
    tx.oncomplete=()=>{db.close();resolve(req.result);};
-   tx.onabort=()=>{db.close();reject(tx.error||Error('Lokale Speicherung abgebrochen.'));};
+   tx.onabort=()=>{db.close();reject(failure||tx.error||Error('Lokale Speicherung abgebrochen.'));};
+   const write=()=>op==='put'?store.put(value,key):store.delete(key);
+   if(op==='get')req=store.get(key);
+   else if(key!=='autosave')req=write();
+   else{
+    // Compare and change inside one readwrite transaction, even after confirmation.
+    const read=store.get(key);
+    read.onsuccess=()=>{
+     if(!matchesRevision(read.result,expected)){
+      failure=Error('Andere automatische Sicherung erkannt. Bitte die Arbeitskopie herunterladen oder die Sicherung ausdrücklich ersetzen.');
+      failure.name='AutosaveConflict';
+      tx.abort();return;
+     }
+     try{req=write();}catch(error){failure=error;tx.abort();}
+    };
+   }
   }catch(error){db.close();reject(error);}
  };
 });}
@@ -1026,27 +1065,32 @@ $('backup-restore').onclick=()=>task(async()=>{
 });
 $('backup-delete').onclick=()=>task(async()=>{await backupDB('delete');status('Lokale Sicherung gelöscht.');});
 
-async function automaticBackup(){
+async function automaticBackup(expected=savedRevision){
  const note=$('autosave-state'),retry=$('autosave-retry');
  autosavePending=true;retry.hidden=true;
  note.textContent='Automatische Sicherung läuft …';
  try{
-  await backupDB('put',await sealDraft(state),'autosave');
+  const next=await sealDraft(state);
+  await backupDB('put',next,'autosave',expected);
+  savedRevision=revisionOf(next);
   autosavePending=false;
   note.textContent='Arbeitskopie automatisch lokal gesichert.';
  }catch(error){
   retry.hidden=false;
-  note.textContent='Aktuelle Arbeitskopie nicht automatisch gesichert. Bitte erneut versuchen oder herunterladen.';
+  note.textContent='Aktuelle Arbeitskopie nicht automatisch gesichert. '+(error.name==='AutosaveConflict'?
+   'Sicherungskonflikt. Erneut versuchen, um das Ersetzen zu bestätigen, oder Arbeitskopie herunterladen.':
+   'Bitte erneut versuchen oder herunterladen.');
   throw error;
  }
 }
 $('autosave-retry').onclick=()=>task(async()=>{
- await automaticBackup();
+ await automaticBackup(await confirmRevision('ersetzen'));
  status('Automatische Sicherung aktualisiert.');
 });
 $('autosave-toggle').onchange=()=>{
  const toggle=$('autosave-toggle');
  if(toggle.checked&&keepDraft()){toggle.checked=false;return;}
+ if(!toggle.checked&&autosavePending)return;
  $('autosave-retry').hidden=true;
  $('autosave-state').textContent=toggle.checked?'Automatische Sicherung eingeschaltet.':'Automatische Sicherung ausgeschaltet.';
  if(toggle.checked&&state.bytes)task(async()=>{
@@ -1061,12 +1105,16 @@ $('autosave-restore').onclick=()=>task(async()=>{
  await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
  const next=await inspect(draft.bytes,draft.format);
  replaceDocument(draft.name,draft.format,draft.original,draft.bytes,next);
+ savedRevision=revisionOf(draft);
+ $('autosave-retry').hidden=true;
+ $('autosave-state').textContent='Automatische Sicherung geöffnet.';
  status('Automatische Sicherung geöffnet.');
 });
 $('autosave-delete').onclick=()=>task(async()=>{
- await backupDB('delete',undefined,'autosave');
- $('autosave-retry').hidden=true;
- $('autosave-state').textContent='Automatische Sicherung gelöscht.';
+ await backupDB('delete',undefined,'autosave',await confirmRevision('löschen'));
+ savedRevision=null;
+ $('autosave-retry').hidden=!autosavePending;
+ $('autosave-state').textContent=autosavePending?'Sicherung gelöscht. Arbeitskopie nicht automatisch gesichert.':'Automatische Sicherung gelöscht.';
  status('Automatische Sicherung gelöscht.');
 });
 // Viewing tools do not mutate the document.
@@ -1188,6 +1236,10 @@ function show(next){closeInline();if(!caretBatch)closeCaret();state.count=next.c
 function replaceDocument(name,format,original,bytes,next){
  if(autosavePending&&!confirm('Die aktuelle Arbeitskopie wurde nicht automatisch gesichert. Änderungen verwerfen und das andere Dokument öffnen?'))
   throw Error('Öffnen abgebrochen. Die Arbeitskopie bleibt erhalten.');
+ if(autosavePending&&!$('autosave-toggle').checked){
+  $('autosave-retry').hidden=true;
+  $('autosave-state').textContent='Automatische Sicherung ausgeschaltet.';
+ }
  autosavePending=false;
  undoStack.length=0;redoStack.length=0;
  Object.assign(state,{name,format,original,bytes});

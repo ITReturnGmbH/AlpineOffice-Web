@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – automatische Sicherung in mehreren Tabs
+
+Das LibreOffice-Labor vergleicht beim Schreiben und Löschen den zuletzt selbst gespeicherten oder geöffneten Stand mit der automatischen Sicherung in IndexedDB. Vergleich und Änderung erfolgen in derselben Transaktion. Für Sicherungen mit Prüfsumme dient diese als Kennung. Ältere Stände werden anhand von Dateiname, Format, Original und Arbeitskopie verglichen. Ein Engine-Neustart übernimmt keine fremde Sicherung.
+
+Die [Chromium-Probe](../libreoffice-lab/autosave-conflict.mjs) verwendet zwei echte Writer-Tabs mit verschiedenen ODT-Dateien. Sie prüft Abbruch und Bestätigung, die Warnung beim Verlassen, eine zwischenzeitliche Löschung bei offenem Dialog und ältere Sicherungen mit identischem Namen. Das Labor behält einen einzigen automatischen Platz. Bei einem Konflikt bleibt die eigene Arbeitskopie bis zur Sicherung oder zum Download nur im Speicher. Die getrennte manuelle Sicherung und ältere Programmversionen können Änderungen aus anderen Tabs weiterhin überschreiben.
+
 ### LibreOffice – Quellen und Schnittstellen
 
 Das Quellarchiv im Writer-Labor enthält jetzt auch den Herstellerpatch und vier Builddateien. Der Offline-Test liest die fünf Dateien nach dem Browserneustart bei abgeschaltetem Server und vergleicht sie byteweise. Die [Lizenzprüfung](LICENSE-REVIEW.md) beschreibt den Abgleich mit 29 Core-Dateien und 56 WASM-Funktionen. Vier dieser Funktionen haben keinen JavaScript-Aufruf im Paket. Der Nachweis der vollständigen Übersetzungskette bleibt offen.

@@ -37,6 +37,10 @@ Vor der Übernahme prüft Writer Längen, Kopfzeile, beide Dokumentprüfsummen, 
 
 Bei einer fehlgeschlagenen automatischen Sicherung bleibt die aktuelle Bearbeitung im Arbeitsspeicher. **Automatische Sicherung erneut versuchen** schreibt die aktuelle Arbeitskopie ohne den Bearbeitungsschritt zu wiederholen. Alternativ die Arbeitskopie herunterladen. Nach einem fehlgeschlagenen Schreibversuch warnt Writer vor dem Verwerfen der Arbeitskopie beim Dokumentwechsel. Beim Schließen der Seite kann der Browser eine Warnung anzeigen.
 
+Alle Tabs des Writer-Labors im selben Browserprofil und auf derselben Website teilen sich **eine automatische Sicherung**. Ein neuer Tab darf vorhandene Daten erst nach dem Öffnen dieser Sicherung oder einer Bestätigung ersetzen. Auch die Löschung prüft den zuletzt bekannten Stand. Bei einer Konfliktmeldung zuerst die eigene Arbeitskopie herunterladen. **Automatische Sicherung erneut versuchen** bietet dann die ausdrückliche Übernahme des Sicherungsplatzes an. Mit der Übernahme entfällt die bisherige automatische Sicherung des anderen Tabs. Innerhalb desselben Tabs kann beim Dokumentwechsel weiterhin die nächste Datei den Platz belegen.
+
+Die Prüfung läuft beim Speichern oder Löschen. Bereits geöffnete Tabs erhalten keine sofortige Benachrichtigung über Änderungen in anderen Tabs. Die manuelle lokale Sicherung hat einen eigenen Platz ohne diese Konfliktprüfung.
+
 ## Browser file drag and drop
 The rendered document workspace now accepts DOCX/ODT files through native browser drag-and-drop without uploading content or changing the installed software. It uses the same bounded ZIP validation and native rendering pipeline as the file picker. Invalid drops leave the last valid document intact; the automated browser regression checks an accepted ODT and a rejected corrupt DOCX with byte-for-byte export comparison.
 
