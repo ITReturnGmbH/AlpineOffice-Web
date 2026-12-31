@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand b2f81b2 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 9e53bad – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -11,7 +11,7 @@
 | Slides | Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Drei Formtypen in nativen Projekten, sieben Ausrichtungen, getrennte Maße und RGB-Füllung im PPTX-Dialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro nativer Folie ein Bild, eine Tabelle oder eine Form. Freie Layoutbearbeitung fehlt |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
 | Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
-| Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Bearbeiten bestehender Formen offen |
+| Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Position, Größe und Kontur im Dialog, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Ziehen, Drehung und Mehrfachauswahl offen |
 
 ## 2. Offener Funktionsumfang
 
@@ -23,6 +23,9 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Die [Web-Prüfung für 9e53bad](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52884933062) bestand unter Linux in Chromium, Firefox und WebKit, einschließlich der unabhängigen Dateiprüfung, der PDF-Signaturen und des Inventarvergleichs. In der Rückkehrprobe behielt das Rechteck im Testprojekt die geänderten X-Koordinaten 320 und 580. Lokal bestanden zusätzlich der Offline-Neustart mit 381 Cache-Einträgen und die [Touch-Simulation](touch-web.mjs) für 390 und 1024 Pixel Breite.
+- [Draw ohne Server](offline-draw.mjs) für 9e53bad bestand nach Abschalten des eigenen Testservers und Deaktivierung des HTTP-Caches. Der Service Worker lieferte die Seite bei jedem Öffnen. Die rückwärts gezeichnete Ellipse behielt Position und Größe mit halben Radien im SVG. Entfernen und Rücknahme der Füllung funktionierten nach erneutem Öffnen. Zum Wiederholen nach dem Build im Repository-Stamm `node qa/offline-draw.mjs` ausführen. Standardport 4194 lässt sich mit `DRAW_TEST_PORT` ändern.
+- Für 9e53bad bestanden lokal 100 Einzeltests. Der Chromium-Test bearbeitete ein wieder geöffnetes Rechteck und verwarf unzulässige Koordinaten. Die anschließende Änderung von Größe, Position, Füllung und Kontur war gemeinsam rücknehmbar. Ein unabhängiger Leser bestätigte im SVG das Rechteck von 120 × 90 bei (500, 300) sowie im PNG die Füllfarbe am Mittelpunkt. Geprüft wird die Lage der Form ohne die halbe Strichstärke am Rand.
 - Die [Web-Prüfung für b2f81b2](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52883465152) bestand in Chromium, Firefox und WebKit unter Linux einschließlich unabhängiger Dateikontrolle, Signaturen, Rückkehr und Inventarvergleich. Die zusätzliche lokale Rückprüfung der bearbeiteten Präsentation und Arbeitsmappe in LibreOfficeDev bestätigte das Bild und beide Folientitel sowie beide Tabellenblätter und das aktualisierte Formelergebnis.
 - Bei der [Desktop-Probe](desktop-import.mjs) für b2f81b2 schrieb LibreOfficeDev in G1 den Wert 45351.9999884259 und maskierte Trennzeichen in der ISO-Formatangabe. Vor der Korrektur zeigte AlpineCalc die Zahl. Nach der Korrektur blieben der 29. Februar 2024, der Zeitstempel um 23:59:59 und die drei Uhrzeiten nach XLSX-Import und erneutem Öffnen der ODS-Datei erhalten. Vor diesem ODS-Export leerte der Test D1 mit der historischen Excel-Seriennummer 60. Der fiktive 29. Februar 1900 hat keinen entsprechenden ODS-Kalendertag.
 - Lokal bestanden 98 Einzeltests, darunter alle 86.400 Sekunden für die Tage 1, 45351 und 2958465. Nur die exakte 15-stellige Darstellung einer ganzen Sekunde in einer unterstützten Zeitmaske wird rekonstruiert. Bereits beim Speichern verlorene Nachkommastellen sind nicht unterscheidbar. Ein unabhängiger ODF-Leser bestätigte die beiden Datumswerte aus der synthetischen XLSX-Probe. Der Offline-Neustart mit 381 Cache-Einträgen war erfolgreich.
@@ -126,7 +129,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-b2f81b2.sha256) enthält 467 Dateien. Zwei lokale Builds von b2f81b2 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `80b174a31867363ae6563a7da50ae72d8bcc6ae09fc9cf29862fa3a734cd4c0c`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-b2f81b2.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-9e53bad.sha256) enthält 467 Dateien. Zwei lokale Builds von 9e53bad in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `f1006fa99d103e12cb052b23fd36fbe42744dbd1e31b537ae9d9a173235a9f86`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-9e53bad.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -183,7 +186,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für b2f81b2 und die GitHub-Probe für b2f81b2 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 9e53bad und die GitHub-Probe für 9e53bad erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
