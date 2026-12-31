@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {shapeBox,changeShape,extendStroke,shapeHistory,validCaptions,readObjects,storeObjects} from './draw.mjs';
+import {translatedObject,moveDelta,shapeBox,changeShape,extendStroke,shapeHistory,validCaptions,readObjects,storeObjects} from './draw.mjs';
 
 test('long pen gestures retain the start, original direction, sample order and final tip',()=>{
  const start=[0,0],shape={tool:'pen',points:[start,start]};
@@ -81,4 +81,16 @@ test('zero axes remain fixed, unsafe styles and out-of-bounds edits are rejected
  const rect={...shape,tool:'rect',fill:'#ffffff',dash:'dashed'};
  const clear=changeShape(rect,edit);
  assert.ok(!('fill' in clear)&&!('dash' in clear));
+});
+
+test('moving an object preserves direction, style, all samples and original coordinates',()=>{
+ const shape={tool:'pen',points:[[40,20],[10,50],[100,200]],width:5,color:'#112233'};
+ const box=shapeBox(shape);
+ assert.equal(translatedObject(shape,moveDelta(box,0,0)),shape);
+ const moved=translatedObject(shape,moveDelta(box,-999,900));
+ assert.deepEqual(moved,{...shape,points:[[30,420],[0,450],[90,600]]});
+ assert.deepEqual(shape.points,[[40,20],[10,50],[100,200]]);
+ assert.deepEqual(moveDelta(box,NaN,20),[0,0]);
+ const caption={tool:'text',x:10,y:30,size:25,text:'Grüße'};
+ assert.deepEqual(translatedObject(caption,moveDelta({x:8,y:5,w:90,h:30},999,999)),{...caption,x:812,y:595});
 });

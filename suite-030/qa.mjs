@@ -2002,6 +2002,41 @@ try{
  console.log('PASS Draw object editing, rejected geometry, undo, redo and reload');
  console.log('PASS Draw text, bounds, editing, order and persistence');
  console.log('PASS Draw fill, stroke styles, pen, undo, stacking order and exports');
+ phase='Draw drag and keyboard';
+ {
+  await click('Start');await click('Verschieben');
+  const svg=page.locator('svg.drawing');
+  const coords=()=>shape.evaluate(el=>['x','y','width','height'].map(key=>el.getAttribute(key)));
+  async function drag(cancel){
+   await svg.scrollIntoViewIfNeeded();
+   const rect=await shape.boundingBox(),canvas=await svg.boundingBox();
+   await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+   await page.mouse.down();
+   await page.mouse.move(canvas.x+2,canvas.y+2,{steps:5});
+   assert.ok(await shape.getAttribute('transform'));
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+   assert.equal(await shape.getAttribute('transform'),null);
+  }
+  await drag(true);
+  assert.deepEqual(await coords(),['500','300','120','90']);
+  assert.ok(await shape.evaluate(el=>el.classList.contains('chosen-shape')));
+  await drag(false);
+  assert.deepEqual(await coords(),['0','0','120','90']);
+  await click('Rückgängig');
+  assert.deepEqual(await coords(),['500','300','120','90']);
+  await click('Wiederholen');
+  await svg.press('Shift+ArrowRight');await svg.press('ArrowDown');
+  assert.deepEqual(await coords(),['10','1','120','90']);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();await shape.waitFor();
+  assert.deepEqual(await coords(),['10','1','120','90']);
+  assert.deepEqual(await order(),['text','polyline','rect']);
+  await click('Datei');await save(/Zeichnung \(.svg/,'dragged.svg');
+  await save('Bild (.png)','dragged.png');
+  await click('Datei');await save('Zeichnung als PDF (.pdf)','dragged.pdf');
+  console.log('PASS Draw drag, Escape, history, keyboard, reload and three exports');
+ }
  phase='Notes picture';
  {
   await start('Notes');

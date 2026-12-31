@@ -248,23 +248,25 @@ patch('Object.keys(pn).includes(e.tool)&&',
       (e.fill===undefined||(["rect","ellipse"].includes(e.tool)&&typeof e.fill==="string"&&/^#[\da-f]{6}$/i.test(e.fill)))&&
       [undefined,"dashed","dotted"].includes(e.dash)&&""")
 patch('m=Object.entries(pn).map', """alpFill=e("select",{"aria-label":"Füllung"}),
-      alpDash=e("select",{"aria-label":"Linienart"}),m=Object.entries(pn).map""")
+      alpDash=e("select",{"aria-label":"Linienart"}),m=Object.entries({...pn,move:"Verschieben"}).map""")
 patch('return o.addEventListener(`pointerdown`,e=>{if(e.button!==0||l)return;',
       """for(const [v,label] of [["","Ohne Füllung"],["#dbeafe","Hellblau"],["#dcfce7","Hellgrün"],["#fef3c7","Hellgelb"],["#fce7f3","Rosa"],["#ffffff","Weiß"]])
         alpFill.add(new Option(label,v));
       for(const [v,label] of [["","Durchgezogen"],["dashed","Gestrichelt"],["dotted","Gepunktet"]])
         alpDash.add(new Option(label,v));
-      return o.addEventListener(`pointerdown`,e=>{if(e.button!==0||l)return;""")
+      return o.addEventListener(`pointerdown`,e=>{if(e.button!==0||l)return;if(c==="move")return layers.begin(e);""")
+patch('c=e,m.forEach(e=>e.setAttribute(`aria-pressed`','c=e,layers.mode(c),m.forEach(e=>e.setAttribute(`aria-pressed`')
 patch('l={tool:c,color:f.value,width:', """l={tool:c,color:f.value,
       ...(["rect","ellipse"].includes(c)&&alpFill.value?{fill:alpFill.value}:{}),
       ...(alpDash.value?{dash:alpDash.value}:{}),width:""")
 patch('function _n(e){let t={stroke:e.color','function _n(e){if(e.tool==="text")return captionNode(e);let t={stroke:e.color')
 patch('valid:e=>Array.isArray(e.shapes)&&','valid:e=>validCaptions(e.captions)&&Array.isArray(e.shapes)&&')
 patch('let i=r.doc.data.shapes,o=a(`svg`','let i=readObjects(r.doc.data),o=a(`svg`')
-patch('s=[],c=`pen`,l,u;', 'c=`pen`,l,u;const layers=objectTools(i,o,key=>h(pn[key]),r,d,()=>!!l);')
+patch('s=[],c=`pen`,l,u;', 'c=`pen`,l,u;const layers=objectTools(i,o,key=>h(pn[key]),r,d,()=>!!l,g);')
 patch('toolbar:[...m,f,p,t(h(`Rückgängig`),()=>{i.length&&(s.push(i.pop()),r.change(),d())}),t(h(`Wiederholen`),()=>{s.length&&(i.push(s.pop()),r.change(),d())})]',
       'toolbar:[...m,f,p,alpFill,alpDash,...layers.controls,t(h(`Rückgängig`),layers.undo),t(h(`Wiederholen`),layers.redo)]')
-patch('l=void 0,d()}),d(),{toolbar:[...m', 'l=void 0,d(),layers.highlight()}),d(),{toolbar:[...m')
+patch('o.addEventListener(`pointercancel`,()=>{l=void 0,d()}),d(),{toolbar:[...m',
+      'o.addEventListener(`pointercancel`,e=>{if(!l||e.pointerId!==u)return;l=void 0,d(),layers.highlight()}),d(),{toolbar:[...m')
 # At the sample limit, avoid corrupting the beginning of a pen stroke.
 patch('l.tool===`pen`&&l.points.length<5e3?l.points.push(t):l.points[1]=t',
       'extendStroke(l,t)')

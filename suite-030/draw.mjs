@@ -45,31 +45,100 @@ export function shapeHistory(shapes,changed){
  };
 }
 
-export function objectTools(shapes,svg,name,ctx,redraw,busy){
+function captionBounds(item){
+ const canvas=document.createElement('canvas').getContext('2d');
+ canvas.font=item.size+'px sans-serif';
+ const bounds=canvas.measureText(item.text);
+ const left=Math.max(0,Math.ceil(bounds.actualBoundingBoxLeft));
+ const top=Math.max(item.size,Math.ceil(bounds.actualBoundingBoxAscent));
+ return {x:item.x-left,y:item.y-top,
+  w:left+Math.ceil(Math.max(bounds.width,bounds.actualBoundingBoxRight)),
+  h:top+Math.max(0,Math.ceil(bounds.actualBoundingBoxDescent))};
+}
+const moveBox=item=>item.tool==='text'?captionBounds(item):shapeBox(item);
+export function moveDelta({x,y,w,h},dx,dy){
+ if(![x,y,w,h,dx,dy].every(Number.isFinite)||w>900||h>600)return [0,0];
+ return [Math.max(-x,Math.min(900-w-x,dx)),Math.max(-y,Math.min(600-h-y,dy))];
+}
+export function translatedObject(item,[dx,dy]){
+ if(!dx&&!dy)return item;
+ if(item.tool==='text')return {...item,x:item.x+dx,y:item.y+dy};
+ return {...item,points:item.points.map(([a,b])=>[a+dx,b+dy])};
+}
+
+export function objectTools(shapes,svg,name,ctx,redraw,busy,point){
+ let drag;
+ const locked=()=>busy()||!!drag;
+ function finish(event){
+  if(!drag||event&&event.pointerId!==drag.id)return;
+  const {node,index,item,id}=drag;
+  const next=event?.type==='pointerup'?translatedObject(item,position(event)):item;
+  drag=null;
+  node.removeAttribute('transform');
+  if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
+  if(next!==item&&shapes[index]===item)history.replace(index,next);
+ }
+ function position(event){
+  const [x,y]=point(event);
+  return moveDelta(drag.box,x-drag.x,y-drag.y);
+ }
+ function begin(event){
+  if(locked())return;
+  const index=Array.prototype.indexOf.call(svg.children,event.target);
+  select.selectedIndex=index+1;highlight();
+  svg.focus({preventScroll:true});
+  if(index<0)return;
+  const [x,y]=point(event);
+  svg.setPointerCapture(event.pointerId);
+  drag={id:event.pointerId,index,item:shapes[index],node:event.target,box:moveBox(shapes[index]),x,y};
+ }
+ svg.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const [dx,dy]=position(event);
+  drag.node.setAttribute('transform','translate('+dx+' '+dy+')');
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,finish);
+ svg.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){finish();return;}
+  if(locked()||event.ctrlKey||event.metaKey||event.altKey||!svg.classList.contains('moving'))return;
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  const index=select.selectedIndex-1,item=shapes[index];
+  if(!delta||!item)return;
+  event.preventDefault();
+  const step=event.shiftKey?10:1;
+  const next=translatedObject(item,moveDelta(moveBox(item),step*delta[0],step*delta[1]));
+  if(next!==item)history.replace(index,next);
+ });
+ function mode(tool){
+  finish();
+  svg.classList.toggle('moving',tool==='move');
+  if(tool==='move')svg.setAttribute('tabindex','0');
+  else svg.removeAttribute('tabindex');
+ }
  const select=document.createElement('select');
  select.setAttribute('aria-label','Zeichenobjekt');
  function action(label,position){
   const button=document.createElement('button');
   button.type='button';
   button.textContent=label;
-  button.onclick=()=>{if(!busy())history.move(select.selectedIndex-1,position());};
+  button.onclick=()=>{if(!locked())history.move(select.selectedIndex-1,position());};
   return button;
  }
  const insert=document.createElement('button'),edit=document.createElement('button');
  insert.type=edit.type='button';
  insert.textContent='Text einfügen';edit.textContent='Text bearbeiten';
  insert.onclick=()=>{
-  if(busy())return;
+  if(locked())return;
   if(ctx.doc.data.captions?.length>=500)return ctx.notice('Höchstens 500 Beschriftungen pro Zeichnung.');
   captionDialog(ctx,null,history.add);
  };
  edit.onclick=()=>{
   const index=select.selectedIndex-1;
   const current=shapes[index];
-  if(busy()||!current)return;
+  if(locked()||!current)return;
   const dialog=current.tool==='text'?captionDialog:shapeDialog;
   dialog(ctx,current,item=>{
-   if(!busy()&&shapes[index]===current&&item!==current)history.replace(index,item);
+   if(!locked()&&shapes[index]===current&&item!==current)history.replace(index,item);
   });
  };
  const front=action('In den Vordergrund',()=>shapes.length-1);
@@ -94,10 +163,10 @@ export function objectTools(shapes,svg,name,ctx,redraw,busy){
  const history=shapeHistory(shapes,index=>{
   storeObjects(ctx.doc.data,shapes);ctx.change();redraw();update(index);
  });
- select.onchange=highlight;
+ select.onchange=()=>{finish();highlight();};
  update(-1);
- return {controls:[insert,select,edit,front,back],highlight,add:history.add,
-  undo:()=>{if(!busy())history.undo();},redo:()=>{if(!busy())history.redo();}};
+ return {mode,begin,controls:[insert,select,edit,front,back],highlight,add:history.add,
+  undo:()=>{if(!locked())history.undo();},redo:()=>{if(!locked())history.redo();}};
 }
 
 // Older readers validate every shape tool. Keep captions separate in
@@ -160,11 +229,8 @@ function captionDialog(ctx,prior,apply){
  form.onsubmit=event=>{
   event.preventDefault();
   const item={tool:'text',x:x.valueAsNumber,y:y.valueAsNumber,size:size.valueAsNumber,text:text.value,color:color.value};
-  const canvas=document.createElement('canvas').getContext('2d');
-  canvas.font=item.size+'px sans-serif';
-  const bounds=canvas.measureText(item.text);
-  if(!validCaptions([{...item,index:0}])||item.x+Math.max(bounds.width,bounds.actualBoundingBoxRight)>900||
-     item.x<bounds.actualBoundingBoxLeft||item.y<bounds.actualBoundingBoxAscent||item.y+bounds.actualBoundingBoxDescent>600){
+  const box=captionBounds(item);
+  if(!validCaptions([{...item,index:0}])||box.x<0||box.y<0||box.x+box.w>900||box.y+box.h>600){
    status.textContent='Text und Position prüfen. Die Beschriftung muss in die Zeichenfläche passen.';return;
   }
   ctx.close();apply(item);

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Draw – Objekte direkt verschieben
+
+Das Werkzeug „Verschieben“ wählt ein Objekt auf der Zeichenfläche aus. Die Bewegung bleibt bis zum Loslassen eine Vorschau. Escape und ein abgebrochenes Zeigerereignis verwerfen die Vorschau. Formen und Stiftpfade bleiben mit ihren Koordinaten innerhalb der Zeichenfläche. Wie beim Objektdialog kann die halbe Konturstärke überstehen. Beschriftungen berücksichtigen die lokal gemessenen Schriftmaße. Die Objektliste bleibt für überdeckte Objekte verfügbar.
+
+Die Browserprobe verschiebt ein Rechteck bis zum Rand, nimmt die Bewegung zurück, wiederholt sie und korrigiert die Position mit Pfeiltasten. Nach Neuladen vergleicht die Dateiprüfung die SVG-Geometrie und die Füllung an alter und neuer Position in PNG und PDF. Der Test für Stiftpfade prüft die Verschiebung aller Punkte ohne Änderung des Originals. Mehrfachauswahl ist nicht enthalten.
+
 ### Notes – große Eingaben und Aufgabenlisten
 
 Die mehrzeilige Ersetzung greift jetzt auch für abbrechbare direkte Texteingaben ab 8.192 Zeichen. Kürzere Eingaben, laufende Zeichenumwandlung, Autokorrektur und nicht abbrechbare Ereignisse bleiben beim Browser. Die Chromium-Probe fügte 2.500 Zeilen über die Tastaturschnittstelle ein und prüfte Rücknahme, Wiederholen, anschließende Eingabe, Seitenwechsel, Neuladen und Markdown. Für Firefox und WebKit nutzt der Test ein synthetisches Eingabeereignis. Echte Mobilgeräte und große Eingaben über andere Eingabemethoden bleiben offen.

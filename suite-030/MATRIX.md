@@ -289,8 +289,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Farbverläufe|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Füllungen|Fünf Vorgaben für neue Rechtecke und Ellipsen, freie Farbe und Entfernen im Objektdialog|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Linienarten|Durchgezogen, gestrichelt und gepunktet|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
-|Draw|Objekte auswählen|Einzelauswahl per Liste mit Markierung|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
-|Draw|Objekte verschieben|Einzelobjekt über X und Y, freies Ziehen offen|0.3.0|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Objekte auswählen|Einzelauswahl per Liste oder direkt im Verschiebemodus mit Markierung|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Objekte verschieben|Ziehen, Escape, Pfeiltasten, X und Y, Rücknahme und drei Exportformate geprüft|0.3.0|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Objekte skalieren|Breite und Höhe für Formen und Stiftpfade, Schriftgröße für Text|0.3.0|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Objekte drehen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Gruppieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|

@@ -1116,6 +1116,18 @@ elif argv[1]=='verify':
     with Image.open(root/'edited-draw.png') as raster:
         assert raster.convert('RGBA').getpixel((1120,690))==(22,163,74,255)
     print('PASS Draw edited object geometry, contour and rendered fill')
+    dragged=ElementTree.parse(root/'dragged.svg').getroot()
+    assert [item.tag for item in dragged]==[item.tag for item in edited]
+    assert all(item.get('transform') is None and item.get('class') is None for item in dragged)
+    assert dragged[2].attrib==dict(edited[2].attrib,x='10',y='1')
+    with Image.open(root/'dragged.png') as raster:
+        rgba=raster.convert('RGBA')
+        assert rgba.getpixel((140,92))==(22,163,74,255)
+        assert rgba.getpixel((1120,690))[3]==0
+    moved_pdf=render('dragged.pdf')
+    assert moved_pdf.getpixel((70,46))==(22,163,74)
+    assert moved_pdf.getpixel((560,345))==(255,255,255)
+    print('PASS Draw drag SVG geometry, committed position in PDF and PNG and clean former position')
     layers=ElementTree.parse(root/'layers.svg').getroot()
     assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']
     assert all(item.get('class') is None for item in layers)

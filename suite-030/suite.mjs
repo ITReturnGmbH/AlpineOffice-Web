@@ -141,6 +141,8 @@ function sheetTools(ctx,view,tool){
 
 async function drawingImage(view){
  const svg=view.body.querySelector('svg.drawing').cloneNode(true);
+ // Drag feedback is transient. Export only committed drawing coordinates.
+ svg.querySelector('.chosen-shape[transform]')?.removeAttribute('transform');
  svg.setAttribute('width','1800');svg.setAttribute('height','1200');
  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
  try{
