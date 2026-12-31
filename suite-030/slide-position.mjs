@@ -21,7 +21,7 @@ function isTextBox(node){
  return ['1','true'].includes(props?.getAttribute('txBox'))&&!!child(node,p,'txBody');
 }
 
-export function positionPanel(manifest,slide,changed){
+export function positionPanel(manifest,slide,changed,selected){
  const size=child(manifest.documentElement,p,'sldSz');
  const width=integer(size,'cx'),height=integer(size,'cy');
  const tree=child(child(slide.xml.documentElement,p,'cSld'),p,'spTree');
@@ -110,10 +110,11 @@ export function positionPanel(manifest,slide,changed){
  tools.append(fillSelect,restoreFill);
  function recolor(value){
   if(!active.fill||value===active.fill.getAttribute('val'))return;
+  const previous=active.fill.getAttribute('val');
   active.fill.setAttribute('val',value);
   active.box.style.backgroundColor='#'+value;
   active.box.style.color=slideInk('#'+value);
-  syncFill();changed('Ungesicherte Füllfarbe');
+  syncFill();changed('Ungesicherte Füllfarbe',{object:active.node,attributes:[[active.fill,'val',previous]]});
  }
  fillSelect.onchange=()=>{if(colors.some(([key])=>key===fillSelect.value))recolor(fillSelect.value);};
  restoreFill.onclick=()=>{if(active.fill)recolor(slide.originalFills.get(active.fill));};
@@ -135,7 +136,7 @@ export function positionPanel(manifest,slide,changed){
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);
- let active=objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
+ let active=objects.find(obj=>obj.node===selected)??objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
  function paint(obj,x,y){
   obj.box.style.width=100*obj.w/width+'%';obj.box.style.height=100*obj.h/height+'%';
   obj.box.style.left=100*x/width+'%';obj.box.style.top=100*y/height+'%';
@@ -178,15 +179,19 @@ export function positionPanel(manifest,slide,changed){
   }
  }
  function move(obj,x,y,w=obj.w,h=obj.h){
+  const attributes=[];
   if(obj.resize&&(w!==obj.w||h!==obj.h)){
+   for(const key of ['cx','cy'])attributes.push([obj.ext,key,obj.ext.getAttribute(key)]);
    obj.ext.setAttribute('cx',w);obj.ext.setAttribute('cy',h);
-   obj.w=w;obj.h=h;changed();
+   obj.w=w;obj.h=h;
   }
   const nextX=clamp(x,width-obj.w),nextY=clamp(y,height-obj.h);
   if(obj.x!==nextX||obj.y!==nextY){
+   for(const key of ['x','y'])attributes.push([obj.off,key,obj.off.getAttribute(key)]);
    obj.off.setAttribute('x',nextX);obj.off.setAttribute('y',nextY);
-   obj.x=nextX;obj.y=nextY;changed();
+   obj.x=nextX;obj.y=nextY;
   }
+  if(attributes.length)changed(undefined,{object:obj.node,attributes});
   paint(obj,obj.x,obj.y);sync();
  }
  // pointerdown precedes change on the focused number field. Commit the
@@ -330,7 +335,7 @@ export function shapeTools(manifest,slide,refresh,remaining=5000){
   slide.shapeChoice={kind:kind.value,color:color.value};
   inserted.push(shape);
   refresh(textBox?'Textfeld eingefügt. Text unten bearbeiten, Position und Größe unter „Objektposition“ anpassen.':
-   'Form eingefügt. Position und Größe unter „Objektposition“ anpassen.',text);
+   'Form eingefügt. Position und Größe unter „Objektposition“ anpassen.',text,{shape,tree});
  }
  remove.onclick=()=>{
   if(!inserted.length||!tools.isConnected)return;
@@ -338,7 +343,7 @@ export function shapeTools(manifest,slide,refresh,remaining=5000){
   if(textBox&&!confirm('Neues Textfeld samt Inhalt entfernen?'))return;
   for(const run of last.getElementsByTagNameNS(a,'t'))slide.multiline?.delete(run);
   inserted.pop().remove();
-  refresh(textBox?'Neues Textfeld entfernt.':'Zuletzt eingefügte Form entfernt.');
+  refresh(textBox?'Neues Textfeld entfernt.':'Zuletzt eingefügte Form entfernt.',undefined,{shape:last,tree});
  };
  tools.append(kind,color,add,addText,remove);
  return tools;

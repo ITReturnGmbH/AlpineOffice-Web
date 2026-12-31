@@ -299,6 +299,7 @@ function formatRun(node,input,index,changed){
    if(value&&value!==on&&value!==off)select.add(new Option('Originalstil',value));
    select.value=value??'';
    select.onchange=()=>{
+    const previous=props?.cloneNode(true);
     if(!props){
      props=node.ownerDocument.createElementNS(drawing,'a:rPr');
      run.insertBefore(props,node);
@@ -306,7 +307,7 @@ function formatRun(node,input,index,changed){
     if(select.value)props.setAttribute(key,select.value);
     else props.removeAttribute(key);
     if(!props.attributes.length&&!props.childNodes.length){props.remove();props=null;}
-    preview();changed();
+    preview();changed({run,props:previous});
    };
   }
   details.append(panel);
@@ -399,10 +400,100 @@ export async function editPresentation030(file){
  back.textContent='Folie nach vorne';forward.textContent='Folie nach hinten';
  const visibility=document.createElement('button');
  nav.append(select,back,forward,visibility);
+ // Each entry keeps just the previous values and the original XML nodes.
+ // Swapping the values in place gives the reverse operation for redo.
+ const past=[],future=[];
+ const undo=document.createElement('button'),redo=document.createElement('button');
+ undo.textContent='Rückgängig';redo.textContent='Wiederholen';
+ undo.title='Strg+Z';redo.title='Strg+Y oder Strg+Umschalt+Z';
+ nav.append(undo,redo);
+ let typing;
+ function syncHistory(){
+  undo.disabled=!past.length;
+  redo.disabled=!future.length;
+ }
+ function record(slide,change,part=slide){
+  future.length=0;
+  if(!change.text||typing!==change.text){
+   past.push({slide,part,dirty:part?.dirty,...change});
+   if(past.length>30)past.shift();
+  }
+  typing=change.text;
+  if(part)part.dirty=true;
+  syncHistory();
+ }
+ function updateRuns(slide){
+  const previous=slide.runs.length;
+  slide.runs=editableRuns030(slide.xml);
+  total+=slide.runs.length-previous;
+ }
+ function setText(part,node,value){
+  node.textContent=value;
+  part.multiline??=new Set();
+  if(value.includes('\n'))part.multiline.add(node);
+  else part.multiline.delete(node);
+ }
+ function travel(from,to){
+  if(save.disabled||!from.length)return;
+  typing=undefined;
+  const entry=from.pop();
+  const {slide,part,text,shape,tree,run,attributes}=entry;
+  if(part)[part.dirty,entry.dirty]=[entry.dirty,part.dirty];
+  if(text){
+   const current=text.textContent;
+   setText(part,text,entry.value);
+   entry.value=current;
+  }else if(shape){
+   if(shape.parentElement){
+    for(const node of shape.getElementsByTagNameNS(drawing,'t'))slide.multiline?.delete(node);
+    slide.inserted.pop();
+    shape.remove();
+   }else{
+    tree.insertBefore(shape,first(tree,presentation,'extLst')??null);
+    slide.inserted.push(shape);
+    for(const node of shape.getElementsByTagNameNS(drawing,'t')){
+     if(node.textContent.includes('\n'))(slide.multiline??=new Set()).add(node);
+    }
+   }
+   updateRuns(slide);
+  }else if(run){
+   const current=first(run,drawing,'rPr');
+   current?.remove();
+   if(entry.props)run.insertBefore(entry.props,first(run,drawing,'t'));
+   entry.props=current;
+  }else if(attributes){
+   for(const tuple of attributes){
+    const [node,key,value]=tuple;
+    tuple[2]=node.getAttribute(key);
+    node.setAttribute(key,value);
+   }
+  }else if(entry.visibility){
+   slide.hidden=!slide.hidden;
+  }else{
+   const i=slides.indexOf(slide),j=entry.index;
+   [slides[i],slides[j]]=[slides[j],slides[i]];
+   entry.index=i;
+  }
+  to.push(entry);
+  syncHistory();
+  refresh(slides.indexOf(slide),entry.object);
+  status.textContent=to===future?'Änderung zurückgenommen.':'Änderung wiederholt.';
+  if(text){
+   const offset=part===slide?0:slide.runs.length;
+   fields.querySelectorAll('textarea')[offset+part.runs.indexOf(text)]?.focus();
+  }else if(entry.object||shape){
+   fields.querySelector('[aria-pressed="true"]')?.focus();
+  }else select.focus();
+ }
+ undo.onclick=()=>travel(past,future);
+ redo.onclick=()=>travel(future,past);
+ syncHistory();
+
  help.textContent+=' Ausgeblendete Folien und Notizen bleiben in der PPTX-Datei enthalten.';
  visibility.onclick=()=>{
   const index=select.selectedIndex,slide=slides[index];
   if(save.disabled||visibility.disabled)return;
+  record(slide,{visibility:true},null);
   slide.hidden=!slide.hidden;
   select.selectedOptions[0].textContent=title(slide,index);
   syncVisibility(slide);
@@ -418,14 +509,15 @@ export async function editPresentation030(file){
   const first=slide.runs.find(run=>run.textContent.trim());
   return 'Folie '+(index+1)+(slide.hidden?' · Ausgeblendet':'')+' · '+(first?.textContent.trim().slice(0,55)||'Ohne Text');
  }
- function refresh(index){
+ function refresh(index,selected){
   select.replaceChildren();
   slides.forEach((slide,i)=>select.add(new Option(title(slide,i),i)));
-  select.selectedIndex=index;render();
+  select.selectedIndex=index;render(selected);
  }
  function move(delta){
   const index=select.selectedIndex,next=index+delta;
   if(!allowMove||save.disabled||!slides[next])return;
+  record(slides[index],{index},null);
   [slides[index],slides[next]]=[slides[next],slides[index]];
   refresh(next);
   status.textContent='Folie auf Position '+(next+1)+' von '+slides.length+'.';
@@ -436,45 +528,45 @@ export async function editPresentation030(file){
  const fields=document.createElement('section'),footer=document.createElement('footer');
  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
- function render(){
+ function render(selected){
+  typing=undefined;
   const slide=slides[select.selectedIndex];
   syncVisibility(slide);
   back.disabled=!allowMove||select.selectedIndex===0;
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
-  const shapes=shapeTools(manifest,slide,(message,newText)=>{
-   const previous=slide.runs.length;
-   slide.runs=editableRuns030(slide.xml);
-   total+=slide.runs.length-previous;
+  const shapes=shapeTools(manifest,slide,(message,newText,change)=>{
+   record(slide,change);
+   updateRuns(slide);
    select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
-   slide.dirty=true;render();status.textContent=message;
+   render();status.textContent=message;
    if(newText){
     const field=fields.querySelectorAll('textarea')[slide.runs.indexOf(newText)];
     field.focus();field.select();
    }else fields.querySelector('[aria-pressed="true"]')?.focus();
   },5000-total);
   if(shapes)fields.append(shapes);
-  const positions=positionPanel(manifest,slide,(message='Ungesicherte Position')=>{
-   slide.dirty=true;status.textContent=message;
-  });
+  const positions=positionPanel(manifest,slide,(message='Ungesicherte Position',change)=>{
+   record(slide,change);status.textContent=message;
+  },selected);
   if(positions)fields.append(positions);
   function editRuns(part,caption){
    part.runs.forEach((node,i)=>{
     const label=document.createElement('label'),input=document.createElement('textarea');input.rows=2;
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
+    input.onblur=()=>{typing=undefined;};
     input.oninput=()=>{
-     node.textContent=input.value;part.dirty=true;
+     if(node.textContent===input.value)return;
+     record(slide,{text:node,value:node.textContent},part);
+     setText(part,node,input.value);
      part.previews?.get(node)?.();
-     part.multiline??=new Set();
-     if(input.value.includes('\n'))part.multiline.add(node);
-     else part.multiline.delete(node);
      if(part===slide)select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
      status.textContent='Ungesicherte Änderung';
     };
     label.append(input);fields.append(label);
-    if(part===slide)fields.append(formatRun(node,input,i+1,()=>{
-     slide.dirty=true;status.textContent='Ungesicherte Schriftänderung';
+    if(part===slide)fields.append(formatRun(node,input,i+1,change=>{
+     record(slide,change);status.textContent='Ungesicherte Schriftänderung';
     }));
    });
   }
@@ -486,11 +578,12 @@ export async function editPresentation030(file){
    editRuns(slide.notes,'Notiz');
   }
  }
- select.onchange=render;
+ select.onchange=()=>render();
  save.onclick=async()=>{
   // Ctrl+S does not move focus like a click on the download button.
   const input=document.activeElement;
   if(fields.contains(input)&&input.type==='number')input.blur();
+  typing=undefined;
   save.disabled=true;nav.inert=true;fields.inert=true;
   try{
    // Rebuild each download from the verified original so clearing a new
@@ -545,7 +638,14 @@ export async function editPresentation030(file){
   finally{save.disabled=false;nav.inert=false;fields.inert=false;}
  };
  dialog.onkeydown=event=>{
-  if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='s'){
+  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing)return;
+  const key=event.key.toLowerCase();
+  if(key==='z'||key==='y'){
+   // An unsaved number field still has a browser-local editing history.
+   if(event.target.type==='number')return;
+   event.preventDefault();event.stopPropagation();
+   if(!event.repeat)(key==='y'||event.shiftKey?redo:undo).click();
+  }else if(key==='s'){
    event.preventDefault();event.stopPropagation();
    if(!event.repeat&&!save.disabled)save.click();
   }

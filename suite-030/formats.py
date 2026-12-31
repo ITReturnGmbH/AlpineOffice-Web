@@ -589,6 +589,21 @@ elif argv[1]=='verify':
     assert book['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert book['Mengen']['A1'].value==7 and book['Büro']['A1'].value=='Graz'
     assert load_workbook(root/'copy.xlsx',data_only=True)['Mengen']['C1'].value==12
+    # ZIP containers can differ in timestamps. Check every unpacked part.
+    for before,after in [('notes','history-original'),('history','history-redone')]:
+        with ZipFile(root/(before+'.pptx')) as source, ZipFile(root/(after+'.pptx')) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for entry in source.namelist():
+                assert source.read(entry)==output.read(entry),entry
+    history=Presentation(root/'history-redone.pptx')
+    assert [s.shapes.title.text for s in history.slides]==['Übersicht','Neu 2026']
+    restored=history.slides[1]
+    assert restored._element.get('show')=='0'
+    assert restored.shapes.title.text_frame.paragraphs[0].runs[0].font.bold
+    assert restored.shapes[-1].text=='Projekt\vAlpen'
+    assert restored.shapes[2].left==950400
+    assert restored.notes_slide.notes_text_frame.text=='Intern\vWien\nNur intern'
+    print('PASS all unpacked PPTX parts after undo and redo, notes and restored text box')
     deck=Presentation(root/'copy.pptx')
     assert len(deck.slides)==2 and deck.slides[0].shapes.title.text=='Änderung <2026>'
     assert deck.slides[1].shapes.title.text=='Übersicht'

@@ -134,7 +134,16 @@ try{
   page.once('dialog',d=>d.accept());
   await tap('Letztes neues Textfeld entfernen');
   assert.equal(await field('Text 2').count(),0);
-  console.log('PASS',viewport.width,'PPTX alignment, shape, text box, cancel and removal');
+  await tap('Rückgängig');
+  assert.equal(await field('Text 2').inputValue(),'Schnee & Eis');
+  assert.equal(await field('Formbreite (cm)').inputValue(),'8');
+  await tap('Rückgängig');
+  assert.notEqual(await field('Formbreite (cm)').inputValue(),'8');
+  await tap('Wiederholen');
+  assert.equal(await field('Formbreite (cm)').inputValue(),'8');
+  await tap('Wiederholen');
+  assert.equal(await field('Text 2').count(),0);
+  console.log('PASS',viewport.width,'PPTX alignment, shape, text box, cancel, removal and history');
   await open('Calc');
   await type('A1','=1+2');await field('B1').tap();
   assert.equal(await field('A1').inputValue(),'3');

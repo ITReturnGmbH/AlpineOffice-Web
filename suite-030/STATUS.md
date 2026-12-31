@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Rücknahme im PPTX-Dialog
+
+Ein gemeinsamer Verlauf hält bis zu 30 Änderungen im geöffneten Dialog. Er speichert die vorherigen Werte und die betroffenen XML-Elemente. So lässt sich auch ein entferntes neues Textfeld samt Zeilenumbrüchen wiederherstellen. Der Verlauf endet beim Schließen und ersetzt keine gespeicherte Kopie.
+
+Die Browserprobe nahm acht Änderungen nach einem Download zurück und wiederholte sie. Sämtliche entpackten Bestandteile stimmten jeweils bytegenau mit dem Ausgangspaket und der geänderten Kopie überein. [Desktop-Impress](../qa/office-slide-history.py) übernahm Titel, Textfeld, Reihenfolge und zugehörige Notizen. Seine PDF-Ausgabe ließ die ausgeblendete Folie und die Notizen weg. Die Touch-Simulation mit 390 und 1024 Pixel Breite stellte Text und Breite nach dem Entfernen wieder her. Echte Geräte bleiben offen.
+
 ### Calc – Exponenten und Rechenfunktionen in ODS
 
 Der ODS-Export schrieb für die Zahl `1E3` bisher eine 1 mit anschließendem Zellbezug auf E3. Die Übersetzung erkennt jetzt den gesamten Zahlenwert einschließlich Vorzeichen im Exponenten. Im Test liefert `=1E3+E3` zuerst 1008 und nach Änderung von E3 auf 9 den Wert 1009. MEDIAN, GANZZAHL, WURZEL und POTENZ lassen sich zwischen XLSX und ODS übertragen.
