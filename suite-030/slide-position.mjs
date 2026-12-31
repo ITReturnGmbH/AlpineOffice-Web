@@ -16,6 +16,11 @@ const element=(tag,text='')=>{
  const el=document.createElement(tag);el.textContent=text;return el;
 };
 
+function isTextBox(node){
+ const props=child(child(node,p,'nvSpPr'),p,'cNvSpPr');
+ return ['1','true'].includes(props?.getAttribute('txBox'))&&!!child(node,p,'txBody');
+}
+
 export function positionPanel(manifest,slide,changed){
  const size=child(manifest.documentElement,p,'sldSz');
  const width=integer(size,'cx'),height=integer(size,'cy');
@@ -33,19 +38,22 @@ export function positionPanel(manifest,slide,changed){
   const x=integer(off,'x'),y=integer(off,'y'),w=integer(ext,'cx'),h=integer(ext,'cy');
   if(!w||!h||!(x+w<=width&&y+h<=height))continue;
   const name=node.getElementsByTagNameNS(p,'cNvPr')[0]?.getAttribute('name');
-  const caption=(node.localName==='pic'?'Bild':'Form')+' '+(objects.length+1);
+  const textBox=isTextBox(node);
+  const caption=(node.localName==='pic'?'Bild':textBox?'Textfeld':'Form')+' '+(objects.length+1);
   const props=child(node,p,'spPr'),kind=child(props,a,'prstGeom')?.getAttribute('prst');
-  const simple=node.localName==='sp'&&['rect','triangle','ellipse'].includes(kind)&&
-   !node.getElementsByTagNameNS(p,'ph').length&&!child(props,a,'custGeom')&&
-   !node.getElementsByTagNameNS(a,'t').length;
+  const basic=node.localName==='sp'&&['rect','triangle','ellipse'].includes(kind)&&
+   !node.getElementsByTagNameNS(p,'ph').length&&!child(props,a,'custGeom');
+  const simple=basic&&!textBox&&!node.getElementsByTagNameNS(a,'t').length;
+  const adjustable=simple||(basic&&kind==='rect'&&textBox);
   const resize=!locked('noResize');
   const solid=child(props,a,'solidFill'),rgb=child(solid,a,'srgbClr');
   const fill=simple&&solid?.childElementCount===1&&rgb&&!rgb.childElementCount&&
    /^[a-f0-9]{6}$/i.test(rgb.getAttribute('val'))?rgb:null;
-  objects.push({node,off,ext,w,h,x,y,resize,kind,fill,stretch:simple&&resize&&!locked('noChangeAspect'),
+  objects.push({node,off,ext,w,h,x,y,resize,kind,fill,stretch:adjustable&&resize&&!locked('noChangeAspect'),
    caption,name:name?.slice(0,80)||caption});
  }
  if(!objects.length||objects.length>100)return;
+ slide.previews=new WeakMap();
  slide.positions??=new WeakMap();
  slide.originalFills??=new WeakMap();
  const panel=element('section'),board=element('div'),tools=element('div');
@@ -192,6 +200,22 @@ export function positionPanel(manifest,slide,changed){
   if(!slide.positions.has(obj.off))slide.positions.set(obj.off,[obj.x,obj.y,obj.w,obj.h]);
   select.add(new Option(obj.caption+' · '+obj.name));
   const box=element('button',obj.caption);obj.box=box;
+  if(isTextBox(obj.node)){
+   const body=child(obj.node,p,'txBody');
+   const parts=Array.from(body.getElementsByTagNameNS(a,'*')).filter(n=>['p','br','t'].includes(n.localName));
+   const preview=()=>{
+    let text='';
+    for(const part of parts){
+     if(text.length>=100)break;
+     if(part.localName==='t')text+=part.textContent.slice(0,100-text.length);
+     else if(text)text+=' ';
+    }
+    box.textContent=text.trim()||obj.caption;
+   };
+   box.setAttribute('aria-label',obj.caption);
+   preview();
+   for(const part of parts)if(part.localName==='t')slide.previews.set(part,preview);
+  }
   box.title=obj.name;
   const props=child(obj.node,p,'spPr'),kind=obj.kind;
   if(obj.fill&&!slide.originalFills.has(obj.fill))slide.originalFills.set(obj.fill,obj.fill.getAttribute('val'));
@@ -233,13 +257,13 @@ export function positionPanel(manifest,slide,changed){
   box.onlostpointercapture=box.onpointercancel=()=>{drag=null;paint(obj,obj.x,obj.y);};
  }
  sync();
- panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen ohne Text lassen sich Breite und Höhe getrennt ändern.'),board,tools);
+ panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich.'),board,tools);
  return panel;
 }
 
 // Append simple DrawingML shapes without making new relationships. Only
 // objects inserted in this session may be removed by this control.
-export function shapeTools(manifest,slide,refresh){
+export function shapeTools(manifest,slide,refresh,remaining=5000){
  const size=child(manifest.documentElement,p,'sldSz');
  const width=integer(size,'cx'),height=integer(size,'cy');
  const xml=slide.xml,tree=child(child(xml.documentElement,p,'cSld'),p,'spTree');
@@ -266,9 +290,14 @@ export function shapeTools(manifest,slide,refresh){
  const add=element('button','Form einfügen'),remove=element('button','Letzte neue Form entfernen');
  const inserted=slide.inserted??=[];
  add.disabled=count>=100||inserted.length>=20||ids.size>=5000||ids.has(4294967295);
+ const addText=element('button','Textfeld einfügen');
+ addText.disabled=add.disabled||remaining<1||xml.getElementsByTagNameNS(a,'t').length>=5000;
  remove.disabled=!inserted.length;
- add.onclick=()=>{
-  if(add.disabled||!tools.isConnected)return;
+ if(inserted.length&&isTextBox(inserted.at(-1)))remove.textContent='Letztes neues Textfeld entfernen';
+ add.onclick=()=>insert(false);
+ addText.onclick=()=>insert(true);
+ function insert(textBox){
+  if((textBox?addText:add).disabled||!tools.isConnected)return;
   const id=Math.max(...ids)+1;
   const shape=xml.createElementNS(p,'p:sp');
   function append(parent,tag,attrs={}){
@@ -277,26 +306,40 @@ export function shapeTools(manifest,slide,refresh){
    parent.append(el);return el;
   }
   const meta=append(shape,'p:nvSpPr');
-  append(meta,'p:cNvPr',{id,name:kind.selectedOptions[0].text+' '+id});
-  append(meta,'p:cNvSpPr');append(meta,'p:nvPr');
+  append(meta,'p:cNvPr',{id,name:(textBox?'Textfeld':kind.selectedOptions[0].text)+' '+id});
+  append(meta,'p:cNvSpPr',textBox?{txBox:1}:{});append(meta,'p:nvPr');
   const props=append(shape,'p:spPr'),transform=append(props,'a:xfrm');
-  const cx=Math.round(width/5),cy=Math.round(height/5);
-  const pos=0.35+inserted.length%5*0.075;
+  const cx=Math.round(width/(textBox?2:5)),cy=Math.round(height/5);
+  const pos=(textBox?0.15:0.35)+inserted.length%5*0.075;
   append(transform,'a:off',{x:Math.round(width*pos),y:Math.round(height*pos)});
   append(transform,'a:ext',{cx,cy});
-  append(append(props,'a:prstGeom',{prst:kind.value}),'a:avLst');
-  append(append(props,'a:solidFill'),'a:srgbClr',{val:color.value});
+  append(append(props,'a:prstGeom',{prst:textBox?'rect':kind.value}),'a:avLst');
+  if(textBox)append(props,'a:noFill');
+  else append(append(props,'a:solidFill'),'a:srgbClr',{val:color.value});
   append(append(props,'a:ln'),'a:noFill');
+  let text;
+  if(textBox){
+   const body=append(shape,'p:txBody');
+   append(append(body,'a:bodyPr',{wrap:'square'}),'a:noAutofit');
+   append(body,'a:lstStyle');
+   const run=append(append(body,'a:p'),'a:r');
+   append(run,'a:rPr',{sz:1800});
+   text=append(run,'a:t');text.textContent='Text';
+  }
   tree.insertBefore(shape,child(tree,p,'extLst')??null);
   slide.shapeChoice={kind:kind.value,color:color.value};
   inserted.push(shape);
-  refresh('Form eingefügt. Position und Größe unter „Objektposition“ anpassen.');
- };
+  refresh(textBox?'Textfeld eingefügt. Text unten bearbeiten, Position und Größe unter „Objektposition“ anpassen.':
+   'Form eingefügt. Position und Größe unter „Objektposition“ anpassen.',text);
+ }
  remove.onclick=()=>{
   if(!inserted.length||!tools.isConnected)return;
+  const last=inserted.at(-1),textBox=isTextBox(last);
+  if(textBox&&!confirm('Neues Textfeld samt Inhalt entfernen?'))return;
+  for(const run of last.getElementsByTagNameNS(a,'t'))slide.multiline?.delete(run);
   inserted.pop().remove();
-  refresh('Zuletzt eingefügte Form entfernt.');
+  refresh(textBox?'Neues Textfeld entfernt.':'Zuletzt eingefügte Form entfernt.');
  };
- tools.append(kind,color,add,remove);
+ tools.append(kind,color,add,addText,remove);
  return tools;
 }

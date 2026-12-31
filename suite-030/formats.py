@@ -469,6 +469,23 @@ elif argv[1]=='verify':
             if entry!='ppt/slides/slide1.xml':
                 assert source.read(entry)==output.read(entry),entry
     print('PASS centered PPTX picture, unchanged size and unrelated package parts')
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    for filename,x,last in [('textbox.pptx',2,'Grüße'),('textbox-edited.pptx',3,'Grüße aus Wien'),('textbox-removed.pptx',None,None)]:
+        page=Presentation(root/filename).slides[0]
+        assert geometry(page)[:len(original)]==original and page.shapes.title.text==a.shapes.title.text
+        assert len(page.shapes)==len(original)+int(x is not None)
+        if x is not None:
+            box=page.shapes[-1]
+            assert box.shape_type==MSO_SHAPE_TYPE.TEXT_BOX and box.text=='Berg <A> & Tal\v'+last
+            assert geometry(page)[-1]==(x*360000,1080000,3600000,1440000)
+            runs=box.text_frame.paragraphs[0].runs
+            assert len(runs)==2 and all(r.font.bold and r.font.size.pt==18 for r in runs)
+        with ZipFile(root/'input.pptx') as source, ZipFile(root/filename) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for entry in source.namelist():
+                if entry!='ppt/slides/slide1.xml':
+                    assert source.read(entry)==output.read(entry),entry
+    print('PASS PPTX native text boxes, geometry, breaks, style, removal and unchanged related parts')
     from pptx.enum.shapes import MSO_SHAPE
     for filename,count in [('shapes.pptx',3),('shapes-removed.pptx',2)]:
         shaped=Presentation(root/filename).slides[0]

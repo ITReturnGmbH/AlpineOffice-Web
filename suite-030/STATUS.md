@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Frei positionierbare Textfelder in geöffneten PPTX-Dateien
+
+Der Dialog erzeugt bearbeitbare DrawingML-Textfelder mit expliziter Position und Größe. Die Positionsansicht zeigt die ersten 100 Zeichen als Orientierung. Der separate Texteditor unterstützt Zeilenumbrüche und Schriftgestaltung. Das zuletzt eingefügte Objekt der aktuellen Folie kann bis zum Schließen wieder entfernt werden. Gesperrte Seitenverhältnisse und Bewegungen bleiben geschützt. Textfelder zählen zu den bestehenden Grenzen von 20 neuen Objekten pro Folie und 5000 Textabschnitten insgesamt.
+
+Der Browserlauf prüft Einfügen, Positionieren, Speichern, Entfernen, erneutes Öffnen und Ändern. Ein unabhängiger PPTX-Leser prüft die Maße, beide fett gesetzten Zeilen und die unveränderten Paketbestandteile außerhalb der bearbeiteten Folie. Impress übernahm beide Zeilen, Position und Größe. Das native Slides-Projekt hat weiterhin feste Layouts. Die schematische Ansicht prüft weder Textüberlauf noch Kontrast zum Folienhintergrund.
+
 ### Schnelle Pfeiltasten im Writer-Labor
 
 Vor „Österreich“ erreichte ein bestätigtes X nach drei schnellen Rechtspfeilen nur die Position nach dem Ö. Wartende Pfeiltasten wirkten auf das leere Eingabefeld. Jetzt prüft das Labor bis zu acht wartende Bewegungen nacheinander an den von LibreOffice bestätigten Positionen. ODT und DOCX ergaben im Chromium-Test „ÖstXerreich“. Ein fehlgeschlagener Schritt stoppt die automatische Textübernahme. Abbrechen mit Esc betrifft nur ausstehende Aktionen. Löschbefehle werden während einer laufenden Prüfung bei leerem Eingabefeld verworfen. Jeder Schritt benötigt eine eigene Sitzung. Reaktionszeiten in großen Dokumenten bleiben offen.

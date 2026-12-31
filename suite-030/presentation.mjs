@@ -282,10 +282,17 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
-  const shapes=shapeTools(manifest,slide,message=>{
+  const shapes=shapeTools(manifest,slide,(message,newText)=>{
+   const previous=slide.runs.length;
+   slide.runs=editableRuns030(slide.xml);
+   total+=slide.runs.length-previous;
+   select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
    slide.dirty=true;render();status.textContent=message;
-   fields.querySelector('[aria-pressed="true"]')?.focus();
-  });
+   if(newText){
+    const field=fields.querySelectorAll('textarea')[slide.runs.indexOf(newText)];
+    field.focus();field.select();
+   }else fields.querySelector('[aria-pressed="true"]')?.focus();
+  },5000-total);
   if(shapes)fields.append(shapes);
   const positions=positionPanel(manifest,slide,(message='Ungesicherte Position')=>{
    slide.dirty=true;status.textContent=message;
@@ -297,6 +304,7 @@ export async function editPresentation030(file){
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
     input.oninput=()=>{
      node.textContent=input.value;part.dirty=true;
+     part.previews?.get(node)?.();
      part.multiline??=new Set();
      if(input.value.includes('\n'))part.multiline.add(node);
      else part.multiline.delete(node);

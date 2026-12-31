@@ -35,14 +35,33 @@ def verify(path, count, shapes_expected=expected):
     print('PASS desktop Impress shape type, color and geometry', path.name)
 
 
+def verify_textbox(path, left, last):
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    boxes = [node for node in root.iter() if node.get(draw+'name', '').startswith('Textfeld ')]
+    assert len(boxes) == int(left is not None)
+    if boxes:
+        box = boxes[0]
+        assert ''.join(box.itertext()) == 'Berg <A> & Tal' + last
+        assert len(box.findall('.//{*}line-break')) == 1
+        for key, value in zip(('x', 'y', 'width', 'height'), (left, 3, 10, 4)):
+            actual = box.get(svg+key)
+            assert actual.endswith('cm') and abs(float(actual[:-2])-value) <= 0.00101, (key, actual, value)
+    print('PASS desktop Impress text box contents and geometry', path.name)
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='slides-shapes-') as name:
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                         '--headless', '--convert-to', 'odp', '--outdir', target,
-                        source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx'],
+                        source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx',
+                        source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx'],
                        check=True, env=env, timeout=330)
+        verify_textbox(target/'textbox.odp', 2, 'Grüße')
+        verify_textbox(target/'textbox-edited.odp', 3, 'Grüße aus Wien')
+        verify_textbox(target/'textbox-removed.odp', None, None)
         verify(target/'shapes.odp', 3)
         verify(target/'shapes-removed.odp', 2)
         verify(target/'shapes-edited.odp', 3, [('ooxml-rect', '#b54708', (2, 3, 6, 2.5)), *expected[1:]])

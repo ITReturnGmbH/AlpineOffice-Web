@@ -991,6 +991,51 @@ try{
  assert.equal(await button('Füllfarbe zurücksetzen').isEnabled(),false);
  console.log('PASS PPTX independent shape dimensions, fill, reset and reopen');
  await click('Schließen');
+ phase='PPTX text boxes';
+ await open('input.pptx');
+ await click('Textfeld einfügen');
+ assert.ok(await label('Text 2').evaluate(el=>el===document.activeElement&&el.selectionEnd===el.value.length));
+ await page.keyboard.insertText('Berg <A> & Tal\nGrüße');
+ assert.match(await button('Textfeld 2').textContent(),/Berg <A> & Tal/);
+ await page.getByText('Schrift für Text 2',{exact:true}).click();
+ await label('Fett für Text 2').selectOption('1');
+ for(const [name,value] of [['Links (cm)','2'],['Oben (cm)','3'],['Formbreite (cm)','10'],['Formhöhe (cm)','4']]){
+  await label(name).fill(value);await label(name).press('Tab');
+ }
+ await save('PPTX-Kopie herunterladen','textbox.pptx');
+ await click('Letztes neues Textfeld entfernen');
+ assert.equal(await label('Text 2').count(),0);
+ await save('PPTX-Kopie herunterladen','textbox-removed.pptx');
+ await click('Schließen');await open('textbox.pptx');
+ assert.equal(await label('Text 2').inputValue(),'Berg <A> & Tal');
+ assert.equal(await label('Text 3').inputValue(),'Grüße');
+ assert.ok(await button('Letzte neue Form entfernen').isDisabled());
+ await button('Textfeld 2').press('Shift+ArrowRight');
+ assert.equal(await label('Links (cm)').inputValue(),'3');
+ assert.equal(await label('Formbreite (cm)').inputValue(),'10');
+ assert.equal(await label('Formhöhe (cm)').inputValue(),'4');
+ await label('Text 3').fill('Grüße aus Wien');
+ await save('PPTX-Kopie herunterladen','textbox-edited.pptx');
+ await click('Schließen');
+ console.log('PASS PPTX text box insertion, placement, formatting, removal and editing after reopen');
+ const boxGuards=await page.evaluate(async()=>{
+  const {shapeTools,positionPanel}=await import('./assets/slide-position.js');
+  const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+  const ns='xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+  const manifest=xml('<p:presentation '+ns+'><p:sldSz cx="9000000" cy="5000000"/></p:presentation>');
+  const slide={xml:xml('<p:sld '+ns+'><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1"/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sld>')};
+  const add=remaining=>shapeTools(manifest,slide,()=>{},remaining).querySelectorAll('button')[1];
+  const exhausted=add(0).disabled,button=add(1);
+  document.body.append(button.parentElement);button.click();button.parentElement.remove();
+  const box=slide.inserted[0],lock=slide.xml.createElementNS('http://schemas.openxmlformats.org/drawingml/2006/main','a:spLocks');
+  box.getElementsByTagNameNS('*','cNvSpPr')[0].append(lock);
+  const panel=()=>positionPanel(manifest,slide,()=>{});
+  lock.setAttribute('noChangeAspect','1');
+  const ratio=panel().querySelectorAll('input')[3].disabled;
+  lock.setAttribute('noMove','true');
+  return [exhausted,ratio,!!panel()];
+ });
+ assert.deepEqual(boxGuards,[true,true,false]);
  const shapeGuards=await page.evaluate(async()=>{
   const {shapeTools,positionPanel}=await import('./assets/slide-position.js');
   const xml=s=>new DOMParser().parseFromString(s,'application/xml');
