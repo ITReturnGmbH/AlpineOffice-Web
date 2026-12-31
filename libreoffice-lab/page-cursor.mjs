@@ -46,6 +46,16 @@ try{
   const name='Seiten.'+ext;
   await page.locator('#file').setInputFiles({name,buffer:source,mimeType:'application/octet-stream'});
   await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
+  async function checkText(expected){
+   const edited=await save();
+   const copy=await Zip.loadAsync(edited);
+   const paragraphs=await page.evaluate(({xml,word})=>{
+    const doc=new DOMParser().parseFromString(xml,'application/xml');
+    return Array.from(doc.getElementsByTagNameNS('*','p'),p=>word?
+     Array.from(p.getElementsByTagNameNS('*','t'),t=>t.textContent).join(''):p.textContent);
+   },{xml:await copy.file(path).async('string'),word});
+   assert.deepEqual(paragraphs,expected);
+  }
   const canvas=page.locator('#canvas');
   const {x,y,count}=await canvas.evaluate(c=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
@@ -66,7 +76,7 @@ try{
   await canvas.click({position:{x,y}});
   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
   await step('Shift+ArrowRight',/^Textauswahl/,2);
-  assert.equal(await selection.textContent(),'Nur kopieren – Auswahl „\n“');
+  assert.equal(await selection.textContent(),'Auswahl „\n“');
   await step('Shift+ArrowRight',/^Textauswahl/,2);
   await field.press('Control+c');
   await page.waitForFunction(()=>document.querySelector('#status').innerText==='Auswahl als Text kopiert.');
@@ -74,8 +84,18 @@ try{
   await step('Shift+ArrowLeft',/^Textauswahl/,2);
   await step('Shift+ArrowLeft',/^Auswahl aufgehoben/,1);
   await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
-  assert.equal(await selection.textContent(),'Nur kopieren – Auswahl „\n'+lines[count]+'“');
-  await step('Backspace',/^Fehler: Seitenübergreifende/,2);
+  assert.equal(await selection.textContent(),'Auswahl „\n'+lines[count]+'“');
+  await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
+  assert.ok(await page.locator('#caret-edit button[type=submit]').isHidden());
+  await step('Delete',/^Fehler: Seitenübergreifende/,2);
+  assert.ok(source.equals(await save()));
+  await step('ArrowLeft',/^Auswahl aufgehoben/,1);
+  await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
+  await step('Backspace',/^Auswahl gelöscht/,1);
+  await checkText(lines.filter((_,i)=>i!==count));
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(source.equals(await save()));
+  await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
   await step('Control+x',/^Fehler: Seitenübergreifende/,2);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'\nZ');
   await step('ArrowLeft',/^Auswahl aufgehoben/,1);
@@ -87,14 +107,30 @@ try{
    return rect.top>=0&&rect.bottom<=innerHeight;
   }));
   await step('Control+Shift+ArrowUp',/^Textauswahl/,1);
-  assert.equal(await selection.textContent(),'Nur kopieren – Auswahl „'+lines[count-1]+'\n“');
+  assert.equal(await selection.textContent(),'Auswahl „'+lines[count-1]+'\n“');
   await page.locator('#caret-copy').click();
   await page.waitForFunction(()=>document.querySelector('#status').innerText==='Auswahl als Text kopiert.');
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),lines[count-1]+'\n');
-  await field.fill('Entwurf');
+  await field.fill('Entwurf\nTest');
   await step('Control+Enter',/^Fehler: Seitenübergreifende/,1);
-  assert.equal(await field.inputValue(),'Entwurf');
-  await field.fill('');
+  assert.equal(await field.inputValue(),'Entwurf\nTest');
+  await field.fill('Überarbeitet ');
+  await step('Control+Enter',/^Auswahl ersetzt/,1);
+  const merged=lines.slice();
+  merged.splice(count-1,2,'Überarbeitet '+lines[count]);
+  await checkText(merged);
+  await step('Control+z',/^Dokumentstand/,2);
+  assert.ok(source.equals(await save()));
+  await step('Control+y',/^Dokumentstand/,1);
+  await checkText(merged);
+  await field.fill('✓');
+  await step('Control+Enter',/^Native/,1);
+  merged[count-1]='Überarbeitet ✓'+lines[count];
+  await checkText(merged);
+  await step('Control+z',/^Dokumentstand/,1);
+  await step('Control+z',/^Dokumentstand/,2);
+  assert.ok(source.equals(await save()));
+  await step('Control+Shift+ArrowUp',/^Textauswahl/,1);
   await step('ArrowRight',/^Auswahl aufgehoben/,2);
   assert.ok(await page.locator('#caret-copy').isHidden());
   await step('ArrowLeft',/^Einfügemarke auf Seite /,1);
@@ -102,20 +138,13 @@ try{
   assert.ok(source.equals(await save()));
   await field.fill(' geprüft');
   await step('Control+Enter',/^Native/,2);
-  const edited=await save();
-  const copy=await Zip.loadAsync(edited);
-  const paragraphs=await page.evaluate(({xml,word})=>{
-   const doc=new DOMParser().parseFromString(xml,'application/xml');
-   return Array.from(doc.getElementsByTagNameNS('*','p'),p=>word?
-    Array.from(p.getElementsByTagNameNS('*','t'),t=>t.textContent).join(''):p.textContent);
-  },{xml:await copy.file(path).async('string'),word});
   const expected=lines.slice();
   expected[count]+=' geprüft';
-  assert.deepEqual(paragraphs,expected);
+  await checkText(expected);
   await step('Control+z',/^Dokumentstand/,2);
   assert.ok(source.equals(await save()));
   await field.press('Escape');
-  console.log('PASS page navigation, exact insertion and undo',ext);
+  console.log('PASS page navigation, copy, delete, replace, redo, exact insertion and undo',ext);
  }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}

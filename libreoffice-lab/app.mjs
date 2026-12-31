@@ -27,8 +27,12 @@ function remember(){undoStack.push(checkpoint());if(undoStack.length>10)undoStac
 async function travel(from,to){
  if(!state.engine||!from.length)return;
  const target=from.at(-1),next=await inspect(target.bytes,state.format,target.page);
+ const pageChanged=next.index!==state.page;
  to.push(checkpoint());from.pop();state.bytes=target.bytes;show(next);
- if(target.caret)beginCaret(target.caret);
+ if(target.caret){
+  beginCaret(target.caret);
+  if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
+ }
  status('Dokumentstand wiederhergestellt.');
 }
 async function historyShortcut(redo){
@@ -157,7 +161,7 @@ inline.addEventListener('keydown',event=>{
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Über einen automatischen Seitenwechsel hinweg ist nur Kopieren möglich. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Über einen automatischen Seitenwechsel mit einem einfachen Absatzwechsel kannst du die Auswahl einzeilig ersetzen oder löschen. Ausschneiden ist dort gesperrt. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -354,17 +358,24 @@ caretSubmit.before(copyButton);
 function spansPages(position){
  return !!position.selection&&position.selection.anchor.point[0]!==position.point[0];
 }
-function checkSelectionEdit(position){
- if(spansPages(position))throw Error('Seitenübergreifende Auswahl kann nur kopiert werden.');
+function singlePageBreak(position){
+ return spansPages(position)&&Math.abs(position.selection.anchor.point[0]-position.point[0])===1&&
+  position.selection.value.split('\n').length===2;
+}
+function checkSelectionEdit(position,unit,replacement=''){
+ if(!spansPages(position))return;
+ if(!singlePageBreak(position)||!['character','word','selection'].includes(unit)||replacement.includes('\n'))
+  throw Error('Seitenübergreifende Auswahl nur bei einem einfachen Absatzwechsel einzeilig ersetzen oder löschen.');
 }
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
- selectionTools.hidden=spansPages(position)||!position.selection||position.selection.value.includes('\n');
+ const across=spansPages(position),copyOnly=across&&!singlePageBreak(position);
+ selectionTools.hidden=across||!position.selection||position.selection.value.includes('\n');
  selectedText.hidden=!position.selection;
- selectedText.textContent=position.selection?(spansPages(position)?'Nur kopieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
+ selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
  selectedText.scrollTop=0;
- caretSubmit.hidden=spansPages(position);
- copyButton.hidden=!caretSubmit.hidden;
+ caretSubmit.hidden=copyOnly;
+ copyButton.hidden=!across;
  caretSubmit.textContent=position.selection?'Auswahl ersetzen':'Einfügen';
  for(const id of ['caret-backspace','caret-delete'])$(id).hidden=!!position.selection;
  if(!caretBatch){$('caret-text').value='';draftEdited=false;}
@@ -602,7 +613,8 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
 }
 async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replacement=''){
   if(state.bytes!==snapshot.source)throw Error('Bitte die Einfügestelle erneut wählen.');
-  if(erase)checkSelectionEdit(snapshot);
+  if(erase)checkSelectionEdit(snapshot,unit,replacement);
+  const pageEdit=erase&&spansPages(snapshot);
   if(unit==='cut'){
    // Request the clipboard while the key gesture is still active. An
    // unavailable or rejected write must never reach the native delete.
@@ -648,8 +660,10 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const expected=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
   if(erase&&!expected)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
   const multiline=replacement.includes('\n');
-  if(multiline&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
+  if((multiline||pageEdit)&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
    throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
+  if(pageEdit&&await probeOffset(state.bytes,pkg,snapshot.point,{text})!==snapshot.offset)
+   throw Error('Auswahlende unklar. Arbeitskopie bleibt unverändert.');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   const origin=extend||editing?anchor:snapshot;
   let result,modified;
@@ -658,7 +672,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
     [...origin.point,direction,target.value,erase,target.steps??1,replacement]);
   }finally{modified=await editor.close();}
   const cursor=result?.data?.cursor;
-  const position=erase?cursorPosition(cursor,state.page):stepPosition(cursor,origin.point[0],state.count,direction);
+  const position=erase&&!pageEdit?cursorPosition(cursor,state.page):stepPosition(cursor,origin.point[0],state.count,direction);
   if(!result?.success||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   const pageChanged=position.point[0]!==state.page;
   const across=position.point[0]!==origin.point[0];
@@ -678,9 +692,11 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
     throw Error('Änderung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
    if((crossed||multiline)&&await probeOffset(modified,after,position.point)!==start+replacement.length)
     throw Error('Position nach Absatzänderung unklar. Arbeitskopie bleibt unverändert.');
-   const next=await inspect(modified,state.format,state.page);
+   const next=await inspect(modified,state.format,position.point[0]);
+   if(pageEdit&&next.index!==position.point[0])throw Error('Zielseite unklar. Arbeitskopie bleibt unverändert.');
    remember();state.bytes=copy(modified);show(next);
    beginCaret({...position,offset:start+replacement.length});
+   if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
    if(unit==='cut')status('Auswahl als Text ausgeschnitten und geprüft.');
    else if(editing)status(replacement?'Auswahl ersetzt und geprüft.':'Auswahl gelöscht und geprüft.');
    else status(crossed?'Absätze verbunden und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
@@ -958,7 +974,7 @@ function formatSelection(kind){
   if(!snapshot?.selection||snapshot.source!==state.bytes)
    throw Error('Bitte Text erneut markieren.');
   const pkg=await readPackage(state.bytes,state.format);
-  checkSelectionEdit(snapshot);
+  checkSelectionEdit(snapshot,'format');
   const flagsFor=state.format==='odt'?odtFlags:directFlags;
   const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=paragraphs.join('\n');
