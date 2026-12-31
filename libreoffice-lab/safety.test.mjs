@@ -407,6 +407,20 @@ test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=
  }
 });
 
+test('zero spacing permits DOCX navigation while protected boundaries stay read-only',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children});
+ const spacing=node('spacing');
+ spacing.attributes=['before','after'].map(localName=>({namespaceURI,localName,value:'0'}));
+ const a=node('p'),b=node('p',node('pPr',spacing));
+ a.nextElementSibling=b;
+ const breaks=navigationOnly=>bodyBreaks(body,[a,b],['Wien','Graz'],{navigationOnly});
+ assert.deepEqual([...breaks(true)],[4]);
+ assert.equal(breaks(false).size,0);
+ spacing.attributes[0].value='100';
+ assert.equal(breaks(true).size,0);
+});
+
 test('insertions shift only subsequent manual page starts at verified paragraph offsets',()=>{
  const prior=['A\nB','Wien','Graz','Ende'];
  const actual=['A\nB','Wi','Neu','en','Graz','Ende'];

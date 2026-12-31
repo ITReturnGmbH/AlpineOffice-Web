@@ -321,6 +321,9 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
     if(node.localName==='r'&&(prop.localName==='t'||terminalPageBreak(prop)))continue;
     if(node.localName==='pPr'&&(
        navigationOnly&&pageBefore(prop)||
+       // Writer may emit explicit zero spacing after reflowing a page.
+       navigationOnly&&prop.localName==='spacing'&&!prop.children.length&&
+        Array.from(prop.attributes).every(a=>a.namespaceURI===wordNS&&['before','after'].includes(a.localName)&&a.value==='0')||
        prop.localName==='pStyle'&&prop.getAttributeNS(wordNS,'val')==='Normal'||
        prop.localName==='bidi'&&['0','false'].includes(prop.getAttributeNS(wordNS,'val'))||
        prop.localName==='jc'&&prop.getAttributeNS(wordNS,'val')==='left'))continue;
