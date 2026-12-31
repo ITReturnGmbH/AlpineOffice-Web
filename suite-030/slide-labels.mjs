@@ -3,6 +3,9 @@ export const labelHeight=size=>size*2;
 const palette=new Map([['175AA6','Blau'],['127456','Grün'],['872E65','Violett'],['222222','Anthrazit']]);
 const limit=12;
 const alignments=new Map([['center','Zentriert'],['left','Linksbündig'],['right','Rechtsbündig']]);
+// Match the embedded PDF face where the system provides it.
+export const labelFont='DejaVu Sans';
+const fontFamily=labelFont+', sans-serif';
 export const labelInset=10;
 export function labelOffset(width,advance,align){
  if(align==='left')return labelInset;
@@ -34,7 +37,7 @@ function layer(items){
   const group=svg('g',{transform:'translate('+x+' '+y+')'});
   const anchor=align==='left'?'start':align==='right'?'end':'middle';
   const label=svg('text',{x:labelOffset(width,0,align),y:size*1.35,'text-anchor':anchor,
-   fill:'white','font-size':size,'font-family':'sans-serif'});
+   fill:'white','font-size':size,'font-family':fontFamily});
   if(underline)label.setAttribute('text-decoration','underline');
   label.textContent=text;label.style.whiteSpace='pre';
   group.append(svg('rect',{width,height,fill:'#'+color}),label);
@@ -176,7 +179,7 @@ export function editLabels(ctx,page,apply){
  const measure=document.createElement('canvas').getContext('2d');
  function preview(){
   const draft=read(),next=items.slice();
-  measure.font=draft.size+'px sans-serif';
+  measure.font=draft.size+'px '+fontFamily;
   const geometry=validLabels([{...draft,text:'A'}]);
   const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
   if(geometry)next[list.selectedIndex]={...draft,text:fits&&validLabels([draft])?draft.text:'…'};

@@ -1034,6 +1034,7 @@ elif argv[1]=='verify':
             para=frame.paragraphs[0]
             right=box.text=='Zweite Zeile'
             assert para.alignment==(PP_ALIGN.RIGHT if right else PP_ALIGN.LEFT)
+            assert para.runs[0].font.name=='DejaVu Sans'
             assert bool(para.runs[0].font.underline)==(not right)
     assert Presentation(root/'labels-edited.pptx').slides[0].shapes[-1].text=='Nachtrag'
     label_text=check_output(['pdftotext','-enc','UTF-8',root/'labels.pdf','-']).decode()
