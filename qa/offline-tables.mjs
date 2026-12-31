@@ -35,7 +35,11 @@ try{
   }else{
    await click('Folientabelle');
    await field('Tabellendaten').fill('Stadt\tGäste\nWien\t42');
-   await click('Tabelle übernehmen');await click('Datei');
+   await click('Tabelle übernehmen');await click('Folie hinzufügen');
+   await click('Folienform');await field('Formtyp').selectOption('triangle');
+   await field('Füllfarbe').selectOption('872E65');await click('Form übernehmen');
+   await page.locator('.editor-stage .slide-shape').evaluate(img=>img.decode());
+   await click('Datei');
   }
   const download=page.waitForEvent('download');
   await click(kind==='Calc'?'Auswahl als Excel-Tabelle':/PowerPoint/);
@@ -45,7 +49,23 @@ try{
   const xml=await archive.file(kind==='Calc'?'xl/worksheets/sheet1.xml':'ppt/slides/slide1.xml').async('text');
   assert.match(xml,/Wien/);assert.match(xml,/>42</);
   if(kind==='Calc')assert.match(await archive.file('xl/tables/table1.xml').async('text'),/autoFilter ref="A1:B2"/);
-  else assert.match(xml,/<a:tbl>/);
+  else{
+   assert.match(xml,/<a:tbl>/);
+   const second=await archive.file('ppt/slides/slide2.xml').async('text');
+   assert.match(second,/<a:prstGeom prst="triangle"/);
+   assert.match(second,/<a:srgbClr val="872E65"/);
+   await click('Datei');
+   const html=page.waitForEvent('download');
+   await click('Folien (.html)');
+   const output=await ctx.newPage();
+   await output.setContent(await readFile(await (await html).path(),'utf8'));
+   const shape=output.locator('section img.slide-shape');
+   await shape.evaluate(img=>img.decode());
+   assert.equal(await shape.getAttribute('alt'),'Dreieck · Violett');
+   assert.equal(await output.locator('table td').last().innerText(),'42');
+   await output.close();
+   console.log('PASS offline native triangle in editable PPTX and standalone HTML');
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS offline table export',kind,saved.suggestedFilename());
   await page.close();

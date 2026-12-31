@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 2a2f43c – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand fac269b – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Writer | Direkte Eingabe, Tabellenzelle und Absatz, 600 Absätze mit Bildern und Tabellen, im lokalen Vergleich 24 Seiten mit gleichen Absatzanfängen in DOCX, ODT und PDF | Komplexe Seitenlayouts und mehrdeutige Einfügepositionen |
 | Calc | 5.200 Zellen, Textersatz und Verschieben auf demselben Blatt mit Rücknahme, Blattbezüge, 41 Zahlenformate mit Datum, Zeitstempel und Uhrzeit, Schriftgestaltung, Umbruch und Diagrammexport. Ausgewählte Werte als XLSX-Tabelle mit Filtern | Einfache Datenkopie und eingeschränkte Layoutkopie haben unterschiedliche Grenzen |
-| Slides | Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Sieben Ausrichtungen und drei neue Formen im Importdialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro Folie ein Bild oder eine Tabelle. Freie Layoutbearbeitung fehlt |
+| Slides | Folien, Notizen, Bild und bearbeitete Tabelle mit sechs Zellen in PPTX. Drei Formtypen in nativen Projekten, sieben Ausrichtungen, getrennte Maße und RGB-Füllung im PPTX-Dialog. Präsentation und Ausgaben ohne sichtbare Notizen in PDF und HTML | Pro nativer Folie ein Bild, eine Tabelle oder eine Form. Freie Layoutbearbeitung fehlt |
 | PDF | Lokale Texterkennung in fünf Sprachen, Schwärzungsprobe, Signaturprüfung einschließlich mehrerer Revisionen | Synthetische Fälle decken nicht jede PDF-Struktur ab |
 | Notes | Markdown, Tabelle, Bild, Verlauf, Wiederherstellung und Offline-Speichern | Ein Bild je Seite. Darstellung von Daten-URLs in externen Programmen und native Eingabe großer Textmengen offen |
 | Draw | Formen, Füllungen und Stift, Beschriftungen und Auswahl per Liste, Vorder- und Hintergrund mit Rücknahme. Prüfung von SVG, PNG und PDF | Einzeiliger Text. Freies Bearbeiten bestehender Formen offen |
@@ -22,6 +22,14 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Mausauswahl unterstützt auch wiederholte Wörter auf einer Seite. Eine temporäre Textprobe ermittelt die Position. Bei leerem Eingabefeld prüft Writer die erste Pfeil- oder Löschtaste nach einem Klick zusätzlich anhand der Markierungsfläche eines Zeichens. Das erfordert weitere Dokumentöffnungen und kann bei komplexem Layout scheitern. Die Auswahl per Tastatur oder Maus ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Prüfung für fac269b](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52880907448) bestand unter Linux in Chromium, Firefox und WebKit, einschließlich des korrigierten Bildverschiebetests, der Formbearbeitung und der unabhängigen Dateiprüfung. Auch Signaturen, Rückkehr und Inventarvergleich waren erfolgreich.
+
+- Die [Offline-Probe](offline-tables.mjs) exportierte bei deaktiviertem HTTP-Cache eine Calc-Tabelle und eine Präsentation mit Tabelle und Dreieck. Das Dreieck war als violette Form in der zweiten PPTX-Folie enthalten. In einer neuen Offline-Seite ließen sich die SVG-Daten aus der HTML-Ausgabe dekodieren. Die lokale Rückkehrprobe verglich alle zwölf Projekte und die wiederhergestellten Kopien einschließlich der Formdaten.
+
+- Der [erste Lauf für 5e2fa40](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52880179729) scheiterte beim Ziehen eines Bildes. Die feste Fußleiste verdeckte bei 700 Pixel Fensterhöhe nach der Tastaturbewegung den Mittelpunkt des Bildes. Nach der Korrektur prüft der Test zuerst das Ziel unter dem Zeiger und dann die Positionsänderung.
+- Die [Impress-Probe](office-shapes.py) öffnete vier PPTX-Kopien und bestätigte Formtyp, Füllfarbe und Maße nach der Konvertierung in ODP. Das bearbeitete Rechteck maß 6 × 2,5 cm. Aus dem nativen Slides-Projekt kamen drei einzeln bearbeitbare Formen mit den erwarteten Farben und Positionen an. Python prüfte zusätzlich die XML-Daten, die drei gerenderten PDF-Seiten und die Trennung der Notizen von der sichtbaren Ausgabe.
+- Im ersten Touchversuch ging beim Farbwechsel die zuletzt eingegebene Höhe verloren. Farbe und Maße werden nun unabhängig aktualisiert. Die [Touchsimulation](touch-web.mjs) bestand bei 390 und 1024 Pixel Breite. In Chromium wurde außerdem die Speicherung per Strg+S direkt aus dem Maßfeld geprüft. Lokal bestanden 97 Einzeltests.
 
 - Beim ersten Desktop-Lauf überschrieb die letzte erwartete Uhrzeit die Liste der erwarteten Summen im Prüfskript. Die unabhängig ausgelesenen Formelergebnisse waren korrekt. Nach der Trennung der beiden Sollwerte in [d9d8195](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52878612022) bestanden der Web-Lauf und lokal alle zwölf Konvertierungen mit `python3 suite-030/office_check.py` und LibreOfficeDev 26.8.0.0.alpha0. Der Test umfasst 40 bisherige Zahlenformate sowie die neue Uhrzeitmaske. Die ersten sechs Werte im Blatt Bericht lauteten 19, 11, 42, 50, 1 und 30. Die Korrektur betrifft nur den Test, der Web-Build bleibt auf dem Stand 2a2f43c.
 
@@ -111,7 +119,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-2a2f43c.sha256) enthält 467 Dateien. Zwei lokale Builds von 2a2f43c in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `1bb52ce36499e8cb602f9ff5d3b4edfe20eb47c21fcde02b42209aa3889c5d76`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-2a2f43c.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-fac269b.sha256) enthält 467 Dateien. Zwei lokale Builds von fac269b in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `e4db628cfa19e5dfcf63d0fcaf149785587a9ccba88290ee73ca54a8041c88c8`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-fac269b.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -168,7 +176,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 2a2f43c und die GitHub-Probe für 2a2f43c erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für fac269b und die GitHub-Probe für fac269b erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 ## 10. Entscheidung und Roadmap
 
