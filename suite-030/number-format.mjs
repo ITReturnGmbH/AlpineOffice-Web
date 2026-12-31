@@ -9,6 +9,28 @@ for(let digits=0;digits<=6;digits++){
 }
 for(const code of ['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy'])formats.set(code,{kind:'date'});
 
+export const clockFormat='hh:mm:ss';
+formats.set(clockFormat,{kind:'clock'});
+
+// Only civil times in a single day. ODF durations can span days or
+// include fractions of a second. Never silently wrap or round those.
+export function clockSerial(duration){
+ const parts=/^PT(?:(\d{1,2})H)?(?:(\d{1,2})M)?(?:(\d{1,2})(?:\.0+)?S)?$/.exec(duration);
+ if(parts&&duration!=='PT'){
+  const [,h=0,m=0,s=0]=parts;
+  if(h<24&&m<60&&s<60)return (h*3600+m*60+Number(s))/86400;
+ }
+ throw Error('ODS-Uhrzeit außerhalb eines Tages oder nicht sekundengenau.');
+}
+
+export function clockText(value,ods=false){
+ const seconds=Math.round(value*86400);
+ if(!Number.isFinite(value)||seconds<0||seconds>=86400||seconds/86400!==value)
+  throw Error('Bitte eine Uhrzeit von 00:00:00 bis 23:59:59 in ganzen Sekunden verwenden.');
+ const [h,m,s]=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0'));
+ return ods?'PT'+h+'H'+m+'M'+s+'S':[h,m,s].join(':');
+}
+
 export const timestampFormat='yyyy-mm-dd hh:mm:ss';
 formats.set(timestampFormat,{kind:'date',time:true});
 
@@ -91,6 +113,7 @@ export function showNumber(sheet,key,value,plain){
  const code=sheet.formats?.[key],spec=formats.get(code);
  if(!spec||typeof value!=='number'||!Number.isFinite(value))return plain(value);
  const {kind,digits}=spec;
+ if(kind==='clock'){try{return clockText(value);}catch{return '########';}}
  if(spec.time){
   try{return odsDateTime(value).replace('T',' ');}catch{return '########';}
  }
@@ -143,13 +166,13 @@ export function formatTools(ctx,sheet,active,refresh){
  }
  const kind=select('Zahlenformat',[['','Standard'],...Object.entries(labels),
   ['dd.mm.yyyy','Datum TT.MM.JJJJ'],['yyyy-mm-dd','Datum JJJJ-MM-TT'],
-  ['m/d/yy','Datum M/T/JJ'],['mm-dd-yy','Datum MM-TT-JJ'],[timestampFormat,'Datum mit Uhrzeit (Sekunden)']]);
+  ['m/d/yy','Datum M/T/JJ'],['mm-dd-yy','Datum MM-TT-JJ'],[timestampFormat,'Datum mit Uhrzeit (Sekunden)'],[clockFormat,'Uhrzeit HH:MM:SS']]);
  const digits=select('Dezimalstellen',Array.from({length:7},(_,i)=>[String(i),String(i)]));
  function sync(){
   const code=sheet().formats?.[active()],spec=formats.get(code);
-  kind.value=spec?.kind==='date'?code:spec?.kind??'';
+  kind.value=spec?.kind==='date'||spec?.kind==='clock'?code:spec?.kind??'';
   digits.value=String(spec?.digits??2);
-  digits.disabled=!spec||spec.kind==='date';
+  digits.disabled=!spec||spec.digits===undefined;
  }
  function apply(){
   const target=sheet(),address=active();

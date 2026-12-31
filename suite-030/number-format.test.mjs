@@ -140,3 +140,20 @@ test('historical Excel date warning checks typed dates and formulas across sheet
  sheet.cells.C1='59.5';
  assert.equal(earlyExcelDate(sheets,evaluate),'Kalender · C1');
 });
+
+test('clock times round-trip every whole second without wrapping durations',async()=>{
+ const {clockSerial,clockText,clockFormat}=await import('./number-format.mjs');
+ for(let i=0;i<86400;i++){
+  const value=i/86400;
+  assert.equal(clockSerial(clockText(value,true)),value);
+ }
+ for(const [duration,expected] of [['PT0S','00:00:00'],['PT5H','05:00:00'],['PT7M','00:07:00'],
+   ['PT1H2M3.000S','01:02:03'],['PT23H59M59S','23:59:59']])
+  assert.equal(show(clockFormat,clockSerial(duration)),expected);
+ for(const invalid of ['PT','PT24H','PT60M','PT60S','P1D','-PT1H','PT1.1S','12:00:00',null])
+  assert.throws(()=>clockSerial(invalid));
+ for(const invalid of [NaN,Infinity,-1/86400,1,1.5,0.5/86400]){
+  assert.throws(()=>clockText(invalid));
+  if(Number.isFinite(invalid))assert.equal(show(clockFormat,invalid),'########');
+ }
+});

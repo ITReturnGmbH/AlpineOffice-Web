@@ -1,4 +1,4 @@
-import {validTypography,excelFormat,formatCode,formatSpec,odsDate,odsDateTime,showNumber} from './number-format.js';
+import {clockFormat,clockText,validTypography,excelFormat,formatCode,formatSpec,odsDate,odsDateTime,showNumber} from './number-format.js';
 
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 export const number=ns+'datastyle:1.0',style=ns+'style:1.0';
@@ -7,12 +7,13 @@ const symbols={euro:'€',dollar:'$'};
 const currencies={euro:'EUR',dollar:'USD'};
 const dateParts={y:'year',m:'month',d:'day'};
 function dataStyle(code,spec){
+ if(spec.time||spec.kind==='clock'){
+  const time=['hours','minutes','seconds'].map(tag=>'<number:'+tag+' number:style="long"/>').join(literal(':'));
+  if(spec.kind==='clock')return ['time',time];
+  const date=dataStyle('yyyy-mm-dd',{kind:'date'})[1];
+  return ['date',date+literal(' ')+time];
+ }
  if(spec.kind==='date'){
-  if(spec.time){
-   const date=dataStyle('yyyy-mm-dd',{kind:'date'})[1];
-   const time=['hours','minutes','seconds'].map(tag=>'<number:'+tag+' number:style="long"/>').join(literal(':'));
-   return ['date',date+literal(' ')+time];
-  }
   const parts=code.match(/y+|m+|d+|[-./]/g);
   return ['date',parts.map(part=>{
    const name=dateParts[part[0]];
@@ -119,6 +120,7 @@ export function odsFormats(){
    if(!spec)return {attributes:prefix+plain,label:String(value)};
    const money=currencies[spec.kind];
    let attributes=plain;
+   if(spec.kind==='clock')attributes='office:value-type="time" office:time-value="'+clockText(value,true)+'"';
    if(spec.kind==='date')attributes='office:value-type="date" office:date-value="'+(spec.time?odsDateTime(value):odsDate(value))+'"';
    if(spec.kind==='percent')attributes='office:value-type="percentage" office:value="'+value+'"';
    if(money)attributes='office:value-type="currency" office:currency="'+money+'" office:value="'+value+'"';
@@ -131,7 +133,7 @@ export function odsFormats(){
 function readStyle(node){
  if(node.childElementCount>12)return;
  const parts=Array.from(node.children).filter(n=>n.namespaceURI===number);
- if(node.localName==='date-style'){
+ if(node.localName==='date-style'||node.localName==='time-style'){
   let mask='';
   for(const part of parts){
    if(part.localName==='text'){mask+=part.textContent;continue;}
@@ -183,6 +185,7 @@ export function readFormats(...documents){
  }
  return {texts,mask(name,type,currency){
   const mask=data.get(cells.get(name)),spec=formatSpec(mask);
+  if(type==='time')return clockFormat;
   if(type==='date')return spec?.kind==='date'?mask:'yyyy-mm-dd';
   if(type==='percentage')return spec?.kind==='percent'?mask:'0.00%';
   if(type==='currency'){

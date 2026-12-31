@@ -79,7 +79,14 @@ def verify(folder):
     assert stamp.value.isoformat() == '2024-02-29T23:59:59', stamp.value
     stamp_ods = report_row(folder / 'timestamp.ods')[6]
     assert stamp_ods.get(office+'date-value') == '2024-02-29T23:59:59', stamp_ods.attrib
-    print('PASS LibreOffice civil timestamps from ODS and XLSX')
+    workbook = stamp.parent
+    cells = report_row(folder / 'timestamp.ods')
+    for index, expected in enumerate(['00:00:00','12:34:56','23:59:59'], start=7):
+        assert workbook.cell(1,index+1).value.isoformat() == expected
+        raw = cells[index].get(office+'time-value')
+        match = re.fullmatch(r'PT(\d+)H(\d+)M(\d+)(?:\.0+)?S',raw or '')
+        assert match and ':'.join(v.zfill(2) for v in match.groups()) == expected, raw
+    print('PASS LibreOffice civil timestamps and clock times from ODS and XLSX')
     for i, row in enumerate(masks, start=1):
         cell = row[0]
         if i < 5:

@@ -337,9 +337,15 @@ try{
   assert.equal(await label(key).inputValue(),value);
  }
  const timestamp='2024-02-29 23:59:59';
+ const checkClock=async()=>{
+  for(const [key,clock] of [['H1','00:00:00'],['I1','12:34:56'],['J1','23:59:59']])
+   assert.equal(await label(key).inputValue(),clock);
+ };
+ await checkClock();
  assert.equal(await label('G1').inputValue(),timestamp);
  await click('Datei');await save(/OpenDocument-Tabelle/,'timestamp.ods');
  await open('timestamp.ods');
+ await checkClock();
  assert.equal(await label('G1').inputValue(),timestamp);
  await click('Datei');
  cancelDate=true;
@@ -355,6 +361,20 @@ try{
  page.off('download',countDownload);
  assert.equal(downloads,1);
  await open('timestamp.xlsx');
+ await checkClock();
+ await click('Format');await label('H1').click();
+ const formatClock=label('Zahlenformat');
+ await formatClock.focus();
+ assert.equal(await formatClock.inputValue(),'hh:mm:ss');
+ await formatClock.selectOption('');
+ await label('H1').fill('0.5');await formatClock.focus();
+ await formatClock.selectOption('hh:mm:ss');
+ assert.equal(await label('H1').inputValue(),'12:00:00');
+ await label('H1').fill('1');await label('H1').press('Tab');
+ assert.equal(await label('H1').inputValue(),'########');
+ await click('Datei');await click(/OpenDocument-Tabelle/);
+ await page.getByText(/Bitte eine Uhrzeit von/).waitFor();
+ console.log('PASS clock time import, reformatting, XLSX and ODS export and invalid duration');
  assert.equal(await label('G1').inputValue(),timestamp);
  await open('calendar.ods');
  await label('F1').fill('60');await label('F1').press('Tab');
@@ -362,7 +382,7 @@ try{
  await page.getByText(/nicht darstellbar/).waitFor();
  assert.equal(await label('F1').inputValue(),'1900-02-29');
  console.log('PASS ODS column defaults, date boundaries and rejection of fictitious date');
- phase='All supported ODS formats';
+ phase='ODS dates, numbers and currencies';
  const masksDownload=page.waitForEvent('download');
  await page.evaluate(async()=>{
   const {writeOds}=await import('./assets/ods.js');

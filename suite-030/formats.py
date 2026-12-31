@@ -65,6 +65,8 @@ if argv[1]=='generate':
     row.addElement(TableCell(valuetype='percentage',value='0.125'))
     for day in ['1900-02-28','1900-03-01','2024-02-29T00:00:00','2024-02-29T23:59:59']:
         row.addElement(TableCell(valuetype='date',datevalue=day))
+    for duration in ['PT0S','PT12H34M56S','PT23H59M59S']:
+        row.addElement(TableCell(valuetype='time',timevalue=duration))
     tab.addElement(row)
     calendar.spreadsheet.addElement(tab)
     calendar.save(str(root/'calendar.ods'))
@@ -353,7 +355,13 @@ elif argv[1]=='verify':
     assert stamp.number_format=='yyyy-mm-dd hh:mm:ss' and stamp.value.isoformat()=='2024-02-29T23:59:59',stamp.value
     stamp_ods=load(str(root/'timestamp.ods')).spreadsheet.getElementsByType(TableCell)[6]
     assert stamp_ods.getAttribute('valuetype')=='date' and stamp_ods.getAttribute('datevalue')=='2024-02-29T23:59:59'
-    print('PASS ODS and XLSX civil date and time with seconds')
+    times=load(str(root/'timestamp.ods')).spreadsheet.getElementsByType(TableCell)[7:10]
+    assert len(times)==3
+    for cell,key,clock in zip(times,['H1','I1','J1'],['00:00:00','12:34:56','23:59:59']):
+        h,m,s=clock.split(':')
+        assert cell.getAttribute('valuetype')=='time' and cell.getAttribute('timevalue')==f'PT{h}H{m}M{s}S'
+        assert calendar[key].number_format=='hh:mm:ss' and calendar[key].value.isoformat()==clock
+    print('PASS ODS and XLSX dates, timestamps and clock times with seconds')
     masks=load(str(root/'masks.ods')).spreadsheet.getElementsByType(TableCell)
     assert len(masks)==40 and len({c.getAttribute('stylename') for c in masks})==40
     assert [c.getAttribute('valuetype') for c in masks]==['date']*5+['float']*14+['percentage']*7+['currency']*14

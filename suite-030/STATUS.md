@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Uhrzeiten ohne Datum in Calc
+
+Calc führt Uhrzeiten als Tagesanteil und bietet die Maske `hh:mm:ss` an. Der ODS-Export verwendet den Zelltyp `time`. Der Einzeltest prüft alle 86.400 ganzen Sekunden, die Dateiprobe Mitternacht, 12:34:56 und 23:59:59. Bruchteile einer Sekunde und Zeitspannen außerhalb eines Tages werden beim ODS-Austausch mit dieser Maske abgewiesen. Im Eingabefeld ist ein numerischer Tagesanteil erforderlich.
+
 ### Erste Taste nach einem Klick im Writer-Labor
 
 Bei leerem Eingabefeld kann Writer die Einfügestelle schon für die erste Pfeil- oder Löschtaste bestimmen. Eine temporäre Textprobe liefert den Offset. LibreOffice muss daneben ein vollständiges Zeichen markieren und eine zur Klickposition passende Fläche melden. Die Prüfung benötigt zusätzliche Dokumentöffnungen. Sie kann bei komplexem Layout scheitern. Die Chromium-Probe prüft Löschen an beiden Zeilenenden, Markieren, Bewegung und einen Klick rechts außerhalb der Textzeile.

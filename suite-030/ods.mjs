@@ -1,4 +1,4 @@
-import {odsTimestamp,timestampFormat} from './number-format.js';
+import {clockSerial,odsTimestamp,timestampFormat} from './number-format.js';
 import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
 import {officeArchive,parseXml,download} from './presentation.js';
@@ -84,6 +84,8 @@ export async function readOds(file){
      const raw=cell.getAttributeNS(office,'boolean-value');
      if(!['true','false','1','0'].includes(raw))throw unsupported();
      value=raw==='true'||raw==='1'?'=WAHR()':'=FALSCH()';
+    }else if(type==='time'){
+     value=String(clockSerial(cell.getAttributeNS(office,'time-value')));
     }else if(type==='date'){
      value=String(odsTimestamp(cell.getAttributeNS(office,'date-value')));
     }else if(type==='float'||type==='percentage'||type==='currency'){
