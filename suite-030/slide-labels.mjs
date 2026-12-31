@@ -2,10 +2,19 @@
 export const labelHeight=size=>size*2;
 const palette=new Map([['175AA6','Blau'],['127456','Grün'],['872E65','Violett'],['222222','Anthrazit']]);
 const limit=12;
+const alignments=new Map([['center','Zentriert'],['left','Linksbündig'],['right','Rechtsbündig']]);
+export const labelInset=10;
+export function labelOffset(width,advance,align){
+ if(align==='left')return labelInset;
+ if(align==='right')return width-labelInset-advance;
+ return (width-advance)/2;
+}
 export function validLabels(items){
  return items===undefined||Array.isArray(items)&&items.length<=limit&&items.every(item=>
   !!item&&typeof item.text==='string'&&item.text.length<=80&&!!item.text.trim()&&
   !/[\x00-\x1f\x7f\u2028\u2029]/.test(item.text)&&palette.has(item.color)&&
+  (item.align===undefined||alignments.has(item.align))&&
+  (item.underline===undefined||typeof item.underline==='boolean')&&
   [16,20,24,32].includes(item.size)&&[item.x,item.y,item.width].every(Number.isInteger)&&
   item.x>=0&&item.y>=0&&item.width>=60&&item.x+item.width<=960&&item.y+labelHeight(item.size)<=540);
 }
@@ -20,10 +29,13 @@ function layer(items){
  const root=svg('svg',{viewBox:'0 0 960 540',preserveAspectRatio:'xMidYMid meet',class:'slide-labels',role:'img',
   'aria-label':items.map(item=>item.text).join(' · ')});
  root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
- for(const {text,x,y,width,size,color} of items){
+ for(const {text,x,y,width,size,color,align,underline} of items){
   const height=labelHeight(size);
   const group=svg('g',{transform:'translate('+x+' '+y+')'});
-  const label=svg('text',{x:width/2,y:size*1.35,'text-anchor':'middle',fill:'white','font-size':size,'font-family':'sans-serif'});
+  const anchor=align==='left'?'start':align==='right'?'end':'middle';
+  const label=svg('text',{x:labelOffset(width,0,align),y:size*1.35,'text-anchor':anchor,
+   fill:'white','font-size':size,'font-family':'sans-serif'});
+  if(underline)label.setAttribute('text-decoration','underline');
   label.textContent=text;label.style.whiteSpace='pre';
   group.append(svg('rect',{width,height,fill:'#'+color}),label);
   root.append(group);
@@ -153,17 +165,20 @@ export function editLabels(ctx,page,apply){
  const x=number('Links (pt)',0,900),y=number('Oben (pt)',0,508),width=number('Breite (pt)',60,960);
  const size=select('Schriftgröße (pt)',[16,20,24,32].map(n=>[n,n]));
  const color=select('Feldfarbe',palette);
+ const align=select('Textausrichtung',alignments);
+ const underline=select('Unterstreichung',[['none','Keine'],['single','Einfach']]);
  const status=document.createElement('p');status.role='alert';
  const save=document.createElement('button'),remove=document.createElement('button');
  save.textContent='Textfeld übernehmen';remove.type='button';remove.textContent='Textfeld entfernen';
  form.append(status,save,remove);
- const read=()=>({text:text.value,x:x.valueAsNumber,y:y.valueAsNumber,width:width.valueAsNumber,size:Number(size.value),color:color.value});
+ const read=()=>({text:text.value,x:x.valueAsNumber,y:y.valueAsNumber,width:width.valueAsNumber,size:Number(size.value),color:color.value,
+  ...(align.value==='center'?{}:{align:align.value}),...(underline.value==='single'?{underline:true}:{})});
  const measure=document.createElement('canvas').getContext('2d');
  function preview(){
   const draft=read(),next=items.slice();
   measure.font=draft.size+'px sans-serif';
   const geometry=validLabels([{...draft,text:'A'}]);
-  const fits=measure.measureText(draft.text).width<=draft.width-20;
+  const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
   if(geometry)next[list.selectedIndex]={...draft,text:fits&&validLabels([draft])?draft.text:'…'};
   board.replaceChildren(layer(next));
   board.querySelectorAll('rect')[list.selectedIndex]?.classList.add('current-label');
@@ -177,6 +192,7 @@ export function editLabels(ctx,page,apply){
   selected=list.selectedIndex;
   const item=items[list.selectedIndex]??{text:'',x:60,y:470-items.length*38,width:360,size:20,color:'175AA6'};
   text.value=item.text;x.value=item.x;y.value=item.y;width.value=item.width;size.value=item.size;color.value=item.color;
+  align.value=item.align??'center';underline.value=item.underline?'single':'none';
   initial=JSON.stringify(read());
   remove.disabled=list.value==='new';preview();
  }

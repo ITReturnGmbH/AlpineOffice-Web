@@ -54,6 +54,9 @@ def verify_native_labels(path):
     with ZipFile(path) as archive:
         root = ET.fromstring(archive.read('content.xml'))
     pages = list(root.iter(draw+'page'))
+    styles = {el.get(style+'name'):el for el in root.iter(style+'style')}
+    txt = '{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+    fo = '{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}'
     assert len(pages) == 3
     for i, page in enumerate(pages):
         expected_labels = [('Zweite Zeile', 60, 470)]
@@ -61,6 +64,11 @@ def verify_native_labels(path):
             expected_labels.insert(0, ('Grüße <Tirol> & Wien', 590, 10))
         for text, x, y in expected_labels:
             box, = [node for node in page if ''.join(node.itertext()) == text]
+            paragraph = styles[next(box.iter(txt+'p')).get(txt+'style-name')]
+            run = styles[next(box.iter(txt+'span')).get(txt+'style-name')]
+            right = text=='Zweite Zeile'
+            assert paragraph.find(style+'paragraph-properties').get(fo+'text-align') == ('right' if right else 'left')
+            assert run.find(style+'text-properties').get(style+'text-underline-style') == ('none' if right else 'solid')
             for key, pt in zip(('x', 'y', 'width', 'height'), (x, y, 360, 40)):
                 actual = box.get(svg+key)
                 assert actual.endswith('cm') and abs(float(actual[:-2])-pt*2.54/72) < 0.002, (key, actual, pt)

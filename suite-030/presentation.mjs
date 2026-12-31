@@ -1,4 +1,4 @@
-import {labelHeight} from './slide-labels.js';
+import {labelHeight,labelInset} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk,slidePalette} from './slide-color.js';
@@ -58,9 +58,12 @@ export async function writePresentation(name,pages){
     color:options.color,fill:{color:page.color.slice(1)},border:{type:'solid',pt:1,color:options.color}
    });
   }else slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
-  for(const {text,x,y,width,size,color} of page.labels??[]){
+  for(const {text,x,y,width,size,color,align,underline} of page.labels??[]){
    slide.addText(text,{isTextBox:true,x:x/72,y:y/72,w:width/72,h:labelHeight(size)/72,
-    margin:0,fontSize:size,align:'center',valign:'middle',fit:'shrink',color:'FFFFFF',fill:{color}});
+    // The pinned PPTX writer takes left, right, bottom and top in points.
+    margin:align&&align!=='center'?[labelInset,labelInset,0,0]:0,
+    fontSize:size,align:align??'center',underline:underline?{style:'sng'}:undefined,
+    valign:'middle',fit:'shrink',color:'FFFFFF',fill:{color}});
   }
   if(page.notes)slide.addNotes(page.notes);
  }

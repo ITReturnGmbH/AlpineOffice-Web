@@ -1014,6 +1014,7 @@ elif argv[1]=='verify':
     changed=ImageChops.difference(ink,dark_pixels(rotated))
     assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
     print('PASS PDF page order, rotation and extraction with Poppler')
+    from pptx.enum.text import PP_ALIGN
     labels=Presentation(root/'labels.pptx')
     assert len(labels.slides)==3
     for i,slide in enumerate(labels.slides):
@@ -1027,11 +1028,24 @@ elif argv[1]=='verify':
             x,y,color=(60,470,'127456') if box.text=='Zweite Zeile' else (590,10,'175AA6')
             assert (box.left,box.top,box.width,box.height)==tuple(n*12700 for n in (x,y,360,40))
             assert str(box.fill.fore_color.rgb)==color
+            frame=box.text_frame
+            assert frame.margin_left==frame.margin_right==10*12700
+            assert frame.margin_top==frame.margin_bottom==0
+            para=frame.paragraphs[0]
+            right=box.text=='Zweite Zeile'
+            assert para.alignment==(PP_ALIGN.RIGHT if right else PP_ALIGN.LEFT)
+            assert bool(para.runs[0].font.underline)==(not right)
     assert Presentation(root/'labels-edited.pptx').slides[0].shapes[-1].text=='Nachtrag'
     label_text=check_output(['pdftotext','-enc','UTF-8',root/'labels.pdf','-']).decode()
     assert label_text.count('Zweite Zeile')==3 and label_text.count('Grüße <Tirol> & Wien')==1
     assert 'Internes Textfeld' not in label_text
-    assert render('labels.pdf').getpixel((594,14))==(23,90,166)
+    label_page=render('labels.pdf')
+    assert label_page.getpixel((594,14))==(23,90,166)
+    # The underline starts at 590+10 pt. The other label ends at 60+360-10.
+    assert all(min(label_page.getpixel((x,39)))>200 for x in range(601,821))
+    ink=[x for x in range(60,420) for y in range(478,498) if min(label_page.getpixel((x,y)))>200]
+    assert 280<=min(ink)<=295 and 405<=max(ink)<=410
+    assert all(label_page.getpixel((x,499))==(18,116,86) for x in range(62,418))
     print('PASS native text box geometry, editable PPTX, tables, PDF ink and private notes')
     native_shapes=Presentation(root/'native-shapes.pptx')
     assert len(native_shapes.slides)==3

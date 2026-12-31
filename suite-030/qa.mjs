@@ -1858,6 +1858,20 @@ try{
   assert.equal(await page.locator('.editor-stage .slide-labels g').getAttribute('transform'),'translate(110 400)');
   await click('Rückgängig');assert.equal(await overlay.count(),0);
   await click('Wiederholen');assert.equal(await overlay.count(),1);
+  const layout=async(node,anchor,x,underline)=>{
+   assert.equal(await node.getAttribute('text-anchor'),anchor);
+   assert.equal(await node.getAttribute('x'),String(x));
+   assert.equal(await node.getAttribute('text-decoration'),underline?'underline':null);
+  };
+  await layout(overlay,'middle',180,false);
+  await click('Textfelder');
+  await label('Textausrichtung').selectOption('left');
+  await label('Unterstreichung').selectOption('single');
+  await layout(page.locator('.label-board text'),'start',10,true);
+  await click('Textfeld übernehmen');
+  await layout(overlay,'start',10,true);
+  await click('Rückgängig');await layout(overlay,'middle',180,false);
+  await click('Wiederholen');await layout(overlay,'start',10,true);
   const box=page.locator('.editor-stage .movable-labels g').first();
   const position=()=>box.getAttribute('transform');
   const dragLabel=async cancel=>{
@@ -1885,6 +1899,9 @@ try{
   await box.press('Shift+ArrowLeft');await box.press('Shift+ArrowDown');
   assert.equal(await position(),'translate(590 10)');
   await click('Textfelder');await label('Textfeld auswählen').selectOption('new');
+  assert.equal(await label('Textausrichtung').inputValue(),'center');
+  assert.equal(await label('Unterstreichung').inputValue(),'none');
+  await label('Textausrichtung').selectOption('right');
   await label('Text im Feld').fill('Zweite Zeile');await label('Oben (pt)').fill('470');
   await label('Feldfarbe').selectOption('127456');await click('Textfeld übernehmen');
   assert.equal(await overlay.count(),2);
@@ -1897,7 +1914,10 @@ try{
   await page.reload();await page.locator('.file-open').first().click();
   assert.equal(await overlay.count(),2);
   assert.equal(await position(),'translate(590 10)');
+  await layout(overlay.first(),'start',10,true);
+  await layout(overlay.last(),'end',350,false);
   await click('Präsentieren');
+  await layout(page.locator('.slide-content .slide-labels text').first(),'start',10,true);
   assert.equal(await page.locator('.slide-content .movable-labels').count(),0);
   assert.equal(await page.locator('.slide-content .slide-labels text').count(),2);
   await click('Weiter');assert.equal(await page.locator('.slide-content .slide-labels text').count(),1);
@@ -1906,6 +1926,7 @@ try{
   await click('Datei');await save('Folien als PDF (.pdf)','labels.pdf');
   await click('Datei');await save('Folien (.html)','labels.html');
   const html=await readFile(root+'labels.html','utf8');
+  assert.ok(html.includes('text-anchor="start"')&&html.includes('text-anchor="end"')&&html.includes('text-decoration="underline"'));
   assert.ok(html.includes('translate(590 10)')&&!html.includes('movable-labels'));
   assert.ok(html.includes('Grüße &lt;Tirol&gt; &amp; Wien')&&!html.includes('Internes Textfeld'));
   await open('labels.pptx');await button('Textfeld 3').first().waitFor();

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Ausrichtung und Unterstreichung für native Textfelder
+
+Jedes Feld hat eine eigene Ausrichtung und optional eine einfache Unterstreichung. Fehlen diese Angaben, bleibt der Text zentriert und ohne Linie. Die Vorschau, die Folie, der Präsentationsmodus und HTML verwenden dieselbe SVG-Darstellung. Die PDF-Ausgabe verwendet die gemessene Schriftbreite. PPTX speichert Ausrichtung, Rand und Unterstreichung als bearbeitbare Eigenschaften.
+
+Die Browserprobe prüft zwei unterschiedlich formatierte Felder, Rücknahme, Wiederholung, Duplizieren, Verschieben und Neuladen. Die Dateiprüfung liest die PPTX-Eigenschaften und misst die Textposition und Linie im gerenderten PDF. Die Impress-Probe prüft nach Umwandlung in ODP Absatz- und Zeichenformatierung. Der native Editor formatiert jeweils das gesamte einzeilige Feld. Unterschiedliche Schriftmetriken können das Erscheinungsbild verändern.
+
 ### Calc – lange Formelketten über mehrere Blätter
 
 Zuvor brach eine Folge ab A101 mit `#LIMIT!` ab. Dasselbe geschah bei einem Kreis über 200 Zellen. Calc verfolgt nun angeforderte Bezüge in Abschnitten von 32 Formeln. Die Zelladressen der unterbrochenen Schritte bleiben bei der Kreisprüfung aktiv. Die Berechnung verwendet das Ergebnis oder den Fehler der angeforderten Zelle beim Fortsetzen erneut. WENN überspringt unbenutzte Zweige. WENNFEHLER kann Rechenfehler abfangen, während Zirkelbezüge und Grenzen sichtbar bleiben.

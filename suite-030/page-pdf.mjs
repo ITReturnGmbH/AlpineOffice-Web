@@ -1,4 +1,4 @@
-import {labelHeight} from './slide-labels.js';
+import {labelHeight,labelInset,labelOffset} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
@@ -86,11 +86,13 @@ export async function slidesPdf(title,slides){
     const image=await pdf.embedPng(slide.picture.data);
     page.drawImage(image,{x,y:540-y-height,width,height});
    }
-   for(const {text,x,y,width,size,color} of slide.labels??[]){
+   for(const {text,x,y,width,size,color,align,underline} of slide.labels??[]){
     const advance=font.widthOfTextAtSize(text,size),height=labelHeight(size);
-    if(advance>width-8)throw Error('Textfeld zu schmal. Bitte das Feld verbreitern oder den Text kürzen.');
+    if(advance>width-(align&&align!=='center'?2*labelInset:8))throw Error('Textfeld zu schmal. Bitte das Feld verbreitern oder den Text kürzen.');
     page.drawRectangle({x,y:540-y-height,width,height,color:rgb(...color.match(/../g).map(pair=>parseInt(pair,16)/255))});
-    page.drawText(text,{font,size,x:x+(width-advance)/2,y:540-y-size*1.35,color:rgb(1,1,1)});
+    const left=x+labelOffset(width,advance,align),baseline=540-y-size*1.35;
+    page.drawText(text,{font,size,x:left,y:baseline,color:rgb(1,1,1)});
+    if(underline)page.drawRectangle({x:left,y:baseline-size*.15,width:advance,height:size*.06,color:rgb(1,1,1)});
    }
   }catch(error){throw Error('Folie '+(index+1)+' – '+error.message);}
  }
