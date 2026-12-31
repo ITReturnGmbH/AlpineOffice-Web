@@ -50,8 +50,18 @@ try{
   const archive=await JSZip.loadAsync(await readFile(await saved.path()),{checkCRC32:true});
   const xml=await archive.file(kind==='Calc'?'xl/worksheets/sheet1.xml':'ppt/slides/slide1.xml').async('text');
   assert.match(xml,/Wien/);assert.match(xml,/>42</);
-  if(kind==='Calc')assert.match(await archive.file('xl/tables/table1.xml').async('text'),/autoFilter ref="A1:B2"/);
-  else{
+  if(kind==='Calc'){
+   assert.match(await archive.file('xl/tables/table1.xml').async('text'),/autoFilter ref="A1:B2"/);
+   await field('B4').fill('3');await field('C4').fill('4');await field('D4').fill('=SUMME(B4:C4)');
+   await field('B4').click({modifiers:['Shift']});
+   await click('Bereich kopieren');await field('B6').click();await click('Mit Formeln einfügen');
+   await field('B6').fill('8');await field('B6').press('Tab');
+   assert.equal(await field('D4').inputValue(),'7');
+   assert.equal(await field('D6').inputValue(),'12');
+   await field('D6').click();
+   assert.equal(await field('Formelleiste').inputValue(),'=SUMME(B6:C6)');
+   console.log('PASS offline formula copy and independent recalculation');
+  }else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');
    assert.match(second,/>Alpen offline</);

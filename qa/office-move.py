@@ -1,4 +1,4 @@
-"""Reopen the synthetic moved ranges with desktop Calc in both directions."""
+"""Reopen the synthetic moved and copied ranges with desktop Calc in both directions."""
 import os
 from pathlib import Path
 import subprocess
@@ -34,6 +34,32 @@ def check_ods(path):
     assert formulas[1][1] == 20
 
 
+def check_copies(path):
+    if path.suffix == '.xlsx':
+        book = load_workbook(path)
+        cached = load_workbook(path, data_only=True)
+        for sheet, key, formula, expected in [
+            ('Mengen', 'D2', '=$A$1+B$1+$A2+B2', 26),
+            ('Mengen', 'E2', '=SUM(Mengen!A1:B1)', 8),
+            ('Büro', 'F4', '=$A$1+D$1+$A4+D4', 34),
+            ('Büro', 'G4', '=SUM(Mengen!C3:D3)', 34),
+        ]:
+            assert book[sheet][key].value.replace("'Mengen'", 'Mengen') == formula
+            assert cached[sheet][key].value == expected
+        return
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    formulas = [(cell.get(table+'formula').replace("'Mengen'", 'Mengen'), float(cell.get(office+'value')))
+                for cell in root.iter(table+'table-cell') if table+'formula' in cell.attrib]
+    assert formulas == [
+        ('of:=SUM([.A1:.B1])', 8),
+        ('of:=[.$A$1]+[.B$1]+[.$A2]+[.B2]', 26),
+        ('of:=SUM([$Mengen.A1:.B1])', 8),
+        ('of:=[.$A$1]+[.D$1]+[.$A4]+[.D4]', 34),
+        ('of:=SUM([$Mengen.C3:.D3])', 34),
+    ], formulas
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='alpine-move-') as name:
         target = Path(name)
@@ -41,6 +67,7 @@ if __name__ == '__main__':
         for source, dest, check in [('ods', 'xlsx', check_xlsx), ('xlsx', 'ods', check_ods)]:
             subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                             '--headless', '--convert-to', dest, '--outdir', target,
-                            results / f'moved.{source}'], check=True, env=env, timeout=240)
+                            results / f'moved.{source}', results / f'formula-copy.{source}'], check=True, env=env, timeout=240)
             check(target / f'moved.{dest}')
-            print(f'PASS moved range and dependent formula from {source} to {dest}')
+            check_copies(target / f'formula-copy.{dest}')
+            print(f'PASS moved range, copied formulas and dependent references from {source} to {dest}')
