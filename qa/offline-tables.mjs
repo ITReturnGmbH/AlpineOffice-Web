@@ -117,6 +117,11 @@ try{
    assert.equal(await field('C9').inputValue(),'1036');
    await field('C9').click();
    assert.equal(await field('Formelleiste').inputValue(),'=1E3+POTENZ(E4;2)');
+   await field('E7').fill('=MITTELWERTWENN(D4:D6;">0")');
+   await field('E8').fill('=MITTELWERTWENNS(B4:B6;D4:D6;">0";C4:C6;4)');
+   await field('B9').click();
+   assert.equal(await field('E7').inputValue(),'9,5');
+   assert.equal(await field('E8').inputValue(),'5,5');
    await click('Datei');
    for(const [button,part] of [[/OpenDocument-Tabelle/,'content.xml'],[/Excel-Arbeitsmappe/,'xl/worksheets/sheet1.xml']]){
     const pending=page.waitForEvent('download');
@@ -130,8 +135,12 @@ try{
     assert.match(sheet,/>#Berg</);
     assert.ok(sheet.includes(part==='content.xml'?'of:=1E3+POWER([.E4];2)':'1E3+POWER(E4,2)'));
     assert.match(sheet,/>1036</);
+    assert.match(sheet,/AVERAGEIF\(/);
+    assert.match(sheet,/AVERAGEIFS\(/);
+    assert.match(sheet,/>9\.5</);
+    assert.match(sheet,/>5\.5</);
    }
-   console.log('PASS offline scientific literals, shifted references, text functions and cached results in ODS and XLSX');
+   console.log('PASS offline conditional averages, scientific literals, shifted references, text functions and cached results in ODS and XLSX');
   }else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');
