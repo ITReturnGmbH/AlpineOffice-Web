@@ -4,7 +4,7 @@
 
 ## Umfang und Aussagekraft
 
-Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 465 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 92 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
+Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 467 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 92 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
 
 `identicalWebFiles` weist bytegleiche Hinweistexte nach. Leere Listen erfordern eine inhaltliche Zuordnung, etwa bei kombinierten Lizenzdateien. Für zwölf Paketversionen fehlt im Probelauf eine separate Datei mit erkanntem Namen im Paketstamm. Das allein sagt nichts über eine mögliche Pflichtverletzung aus.
 
@@ -53,7 +53,7 @@ Das lokale Inventar erfasst 458 Dateien und 91 Hinweispfade. Offline konnte Chro
 
 Für den historischen lokalen PDF-Abhängigkeitsbaum meldete npm vier hoch eingestufte Pakete. Die direkten Hinweise betrafen node-forge 1.3.3 und image-size 1.2.1, die abhängigen Pakete waren @signpdf/signer-p12 und pptxgenjs. Der Befund gilt für diesen installierten Baum, nicht automatisch für jede Browserfunktion.
 
-Der Web-Build verwendet jetzt `pdf-deps/package-lock.json`. node-forge 1.7.0 wird für alle vier Signatur-Worker verwendet. Der Build kontrolliert die aufgelösten Modulpfade. Die Node-Abhängigkeit image-size wird auf 2.4.0 gesetzt. Die lokale Web-App verwendet aus PptxGenJS nur das vorgefertigte Browserbündel. Die geänderte Node-API ist für einen zukünftigen serverseitigen Einsatz nicht geprüft. Das Browserbündel und seine eingebetteten Komponenten benötigen weiterhin eine eigenständige Prüfung.
+Der Web-Build verwendet jetzt `pdf-deps/package-lock.json`. node-forge 1.7.0 wird für alle vier Signatur-Worker verwendet. Der Build kontrolliert die aufgelösten Modulpfade. Die Node-Abhängigkeit image-size wird auf 2.4.0 gesetzt. Der Web-Build kombiniert die separate Browserdatei von PptxGenJS mit JSZip 3.10.2. Die geänderte Node-API ist für einen zukünftigen serverseitigen Einsatz nicht geprüft. Das Browserbündel und seine eingebetteten Komponenten benötigen weiterhin eine eigenständige Prüfung.
 
 Nach frischem npm ci meldete npm audit für diesen gesperrten Paketstand keine bekannten Treffer. Dies ist eine Momentaufnahme. Die fortlaufende CI-Prüfung schlägt ab Schweregrad high fehl. Die Lizenz- und Sicherheitsabnahme der gesamten Suite steht aus.
 

@@ -22,6 +22,32 @@ def patch(anchor, replacement):
     code = code.replace(anchor, replacement)
 
 patch('yn=`0.2.13`',f'yn=`{version}`')
+# Keep the PWA launch queue and service worker. Drop only the two known
+# desktop bridge fragments from the archived input, never from main.
+for start, stop, digest in [
+    ('if(window.alpineDesktop)return',' const notes=', '60ced18b35d1dbb9140967e81b48b6fb344cc1ef4c88c73cd113cb48fe70de1f'),
+    ('if(window.alpineDesktop){','if("launchQueue"', 'e44c7f9014d28861ff066b072a3a54f6a9b7e94fce512bd10847929ad17a8248'),
+]:
+    index = code.index(start)
+    fragment = code[index:code.index(stop,index)]
+    if hashlib.sha256(fragment.encode()).hexdigest() != digest:
+        raise ValueError('Review desktop-only baseline branch')
+    patch(fragment,'')
+patch('!window.alpineDesktop&&`serviceWorker`in navigator','`serviceWorker`in navigator')
+if 'alpineDesktop' in code or 'Windows-Installer' in code:
+    raise ValueError('Unexpected desktop bridge in web preview')
+patch('https://github.com/mariostelzhamer7-code/AlpineOffice-Web','https://github.com/ITReturnGmbH/AlpineOffice-Web')
+patch('h(`DOCX unterstützt grundlegende Dokumente. PPTX, OCR und digitale Signaturen sind geplant.`)',
+      '`AlpineWriter · DOCX / ODT · AlpineCalc · XLSX / ODS · AlpineSlides · PPTX · AlpinePDF · OCR / `+h(`Digitale Signaturen`)')
+# Alpha versions are deliberately not comparable to the stable channel.
+# Keep the stable update path available when a release build is authorized.
+patch('const release=await response.json();', '''const release=await response.json();
+  if(yn.includes("-")){
+   if(typeof release?.version!=="string"||!/^\\d+\\.\\d+\\.\\d+(?:-alpha\\.\\d+)?$/.test(release.version))throw Error("Ungültige Versionsinformation");
+   latest.textContent="Serverversion: "+release.version;
+   status.textContent=release.version===yn?"Die Versionsnummer entspricht dieser Entwicklungsversion.":"Andere Serverversion. Kein automatischer Wechsel aus der Entwicklungsversion.";
+   return;
+  }''')
 patch('d=a.render({doc:n,','d=enhance030(a,{doc:n,')
 patch('f=[t(h(`Speichern`),$(()=>or(n)))','f=[t(h(`Speichern`),$(()=>or(n))),...recovery030(n,alpQueueRecovery,alpRecoveryDialog,Z)')
 # Keep the separate lab out of the positional list of file exports.

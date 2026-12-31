@@ -39,6 +39,29 @@ try{
   const download=page.waitForEvent('download');
   await click(name);await (await download).saveAs(root+path);
  }
+ phase='Web help and development updates';
+ await home();
+ await click('Hilfe');
+ const help=page.locator('.subpage');
+ assert.equal(await help.getByRole('link',{name:'Projekt auf GitHub'}).getAttribute('href'),'https://github.com/ITReturnGmbH/AlpineOffice-Web');
+ assert.match(await help.innerText(),/AlpineSlides · PPTX/);
+ assert.doesNotMatch(await help.innerText(),/Signaturen sind geplant/);
+ await click('Updates');
+ const statusUpdate=page.locator('.alp-update-status');
+ const checkVersion=async expected=>{
+  await click('Nach Updates suchen');
+  await statusUpdate.filter({hasText:expected}).waitFor();
+  assert.equal(await button('Update installieren').count(),0);
+ };
+ await checkVersion(/Versionsnummer entspricht/);
+ for(const version of ['0.2.13','0.3.0','0.3.0-alpha.2','not a version']){
+  const path='**/version.json?check=*';
+  await page.route(path,route=>route.fulfill({json:{version}}));
+  await checkVersion(version.startsWith('0.')?/Andere Serverversion/:/Updateprüfung nicht möglich/);
+  if(version.startsWith('0.'))assert.ok((await help.innerText()).includes('Serverversion: '+version));
+  await page.unroute(path);
+ }
+ console.log('PASS web help and development updates stay on the preview channel');
  phase='Hidden sheet privacy warning';
  for(const ext of ['xlsx','ods']){
   cancelSheet=true;

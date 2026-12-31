@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Hilfe und Updateprüfung im Web-Build
+
+Die Hilfe verweist auf das Firmen-Repository und nennt die unterstützten Formate. Der Entwicklungsbuild entfernt den alten Desktop-Dateiempfang und den Windows-Download aus der archivierten Eingabe. Die Startwarteschlange der Web-App und ihr Service Worker bleiben erhalten. Bei einer geänderten Basis stoppt der Build, bis die beiden entfernten Abschnitte erneut geprüft wurden.
+
+Die Vorschau akzeptiert die eigene Alpha-Versionsnummer. Eine andere Versionsnummer auf dem Server führt zu einem Hinweis. Ein Wechsel zu einer stabilen oder anderen Alpha-Version ist über diese Prüfung gesperrt. Die Probe prüft die lokale Versionsdatei und simuliert 0.2.13, 0.3.0, eine weitere Alpha-Version und ungültige Daten. Ein erfolgreicher Vergleich der Versionsnummern sagt nichts über die Prüfsummen einzelner Dateien aus.
+
 ### Formen in geöffneten PPTX-Dateien
 
 Slides fügt auf einer importierten Folie Rechtecke, Ellipsen und Dreiecke mit vier Füllfarben ein. Es sind bis zu 20 neue Formen pro Folie und Sitzung möglich. Auf Folien mit mindestens 100 direkten Bild- oder Formobjekten ist das Einfügen gesperrt. Die zuletzt eingefügte Form kann wieder entfernt werden. Vorhandene Formen, Bilddateien und Beziehungen bleiben erhalten. Die Funktion ist auf den PPTX-Dialog beschränkt.
