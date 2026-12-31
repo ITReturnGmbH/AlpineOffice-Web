@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – bedingte Mittelwerte
+
+MITTELWERTWENN und MITTELWERTWENNS verwenden dieselben Kriterien und Bereichsgrenzen wie die bedingten Summen. Der Divisor zählt nur passende Zahlen. Der Rechentest umfasst Null, negative Zahlen, Leerzellen, als Text erfasste Zahlen, fehlende Treffer, einzelne Zellbezüge, falsche Bereichsformen und WENNFEHLER.
+
+Die Browserprobe dupliziert ein Blatt mit beiden Formeln, ändert eine Zahl und benennt die Kopie um. Nach dem Wechsel über XLSX und ODS prüft sie die Originalwerte und die Neuberechnung der Kopie. `formats.py` liest die Formeln und Ergebnisse separat. Die Desktop-Probe in `qa/office-sheet-copy.py` entfernt vor der Neuberechnung gespeicherte Ergebnisse in temporären Kopien.
+
 ### Writer – Zeilen, Spalten und Zellwechsel im Haupteditor
 
 `word-table.mjs` prüft die Auswahl und setzt den Cursor nach einer Änderung in die neue oder benachbarte Zelle. Das Löschen erfordert eine Bestätigung. Bei einer Auswahl über mehrere Zellen und bei verbundenen Zellen bleibt die Tabelle unverändert. Tab und Umschalt+Tab wechseln innerhalb derselben Tabelle. An den äußeren Grenzen übernimmt der Browser.

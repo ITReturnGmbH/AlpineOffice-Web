@@ -19,7 +19,7 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
     # Keep the exported OpenFormula strings and XML namespace prefixes intact.
     load_workbook(fixtures / 'cross-move.xlsx').save(root / 'moved.xlsx')
     assert load_workbook(root / 'moved.xlsx', data_only=True)['Mengen']['B2'].value is None
-    for source_name,output_name,expected in [('duplicated.ods','open.ods',14),('cross-move.ods','moved-ods.ods',4)]:
+    for source_name,output_name,expected in [('duplicated.ods','open.ods',18),('cross-move.ods','moved-ods.ods',4)]:
         with ZipFile(fixtures / source_name) as source, ZipFile(root / output_name, 'w') as target:
             for info in source.infolist():
                 data = source.read(info)
@@ -44,7 +44,9 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
         for sheet,total,count in [('Büro',16,1),('Tabelle 6',31 if file=='excel.xlsx' else 36,2)]:
             actual = (values[sheet]['D1'].value, values[sheet]['E1'].value)
             assert actual == (total,count), (file,sheet,actual)
-            print('PASS desktop Calc SUMIFS and COUNTIFS', file, sheet, actual)
+            means = tuple(values[sheet][key].value for key in ('H1','I1'))
+            assert means == ((11.5,16) if count==1 else (total/2,total/2)), (file,sheet,means)
+            print('PASS desktop Calc SUMIFS, COUNTIFS, AVERAGEIF and AVERAGEIFS', file, sheet, actual, means)
         print('PASS desktop Calc recalculated', file, 'original 49, copy', result)
     for file in ['moved.xlsx','moved-ods.xlsx']:
         values = load_workbook(out / file, data_only=True)

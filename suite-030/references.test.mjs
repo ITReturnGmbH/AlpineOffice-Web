@@ -340,3 +340,20 @@ test('cross-sheet moves refuse occupied or referenced targets and partial or amb
   assert.deepEqual(sheets,before);
  }
 });
+
+test('conditional averages count numeric matches only, including zero and negative values',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'Graz',A2:'Wien',A3:'Graz',A4:'Graz',A5:'Graz',A6:'Graz',
+  B1:'0',B2:'4',B3:'-7',B4:'n/a',B6:'50'});
+ sheets[0].textCells={B6:true};
+ assert.equal(read('=MITTELWERTWENN(A1:A6;"Graz";B1:B6)'),-3.5);
+ assert.equal(read('=MITTELWERTWENN(B1:B3;">=0")'),2);
+ assert.equal(read('=MITTELWERTWENNS(B1:B6;A1:A6;"G*";B1:B6;"<0")'),-7);
+ assert.equal(read('=MITTELWERTWENNS(B1;A1;"graz")'),0);
+ assert.equal(read('=MITTELWERTWENN(A1:A6;"Linz";B1:B6)'),'#DIV/0!');
+ assert.equal(read('=MITTELWERTWENNS(B4:B6;A4:A6;"Graz")'),'#DIV/0!');
+ assert.equal(read('=WENNFEHLER(MITTELWERTWENN(A1:A6;"Linz";B1:B6);42)'),42);
+ assert.equal(read('=MITTELWERTWENN(A1:A2;"Graz";A1:B1)'),'#WERT!');
+ assert.equal(read('=MITTELWERTWENNS(A1:A2;B1:B2)'),'#FORMEL!');
+ assert.equal(read('=MITTELWERTWENN(5;">2")'),'#WERT!');
+});

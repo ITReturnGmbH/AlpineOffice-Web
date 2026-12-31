@@ -182,14 +182,15 @@ export function lookup030(name,args,criterion){
  throw Error('#NV');
 }
 
-// SUMIF puts the optional sum range last, SUMIFS puts it first. Compare
+// Single conditions take an optional value range last, multiple conditions take it first. Compare
 // row and column counts before matching coordinates across sheets.
 export function conditional030(name,args,criterion){
- const sum=name.startsWith('SUMME'),multi=name.endsWith('S');
+ const average=name.startsWith('MITTELWERT');
+ const aggregate=average||name.startsWith('SUMME'),multi=name.endsWith('S');
  if(multi){
-  if(args.length<2+Number(sum)||(args.length-Number(sum))%2)throw Error('#FORMEL!');
-  if(args.length>254+Number(sum))throw Error('#LIMIT!');
- }else if(args.length<2||args.length>2+Number(sum))throw Error('#FORMEL!');
+  if(args.length<2+Number(aggregate)||(args.length-Number(aggregate))%2)throw Error('#FORMEL!');
+  if(args.length>254+Number(aggregate))throw Error('#LIMIT!');
+ }else if(args.length<2||args.length>2+Number(aggregate))throw Error('#FORMEL!');
  let width,size;
  function range(arg){
   const value=arg();
@@ -200,21 +201,23 @@ export function conditional030(name,args,criterion){
   if(!width||cells.width!==width||cells.length!==size)throw Error('#WERT!');
   return cells;
  }
- const values=sum?range(multi?args[0]:args[2]??args[0]):null;
+ const values=aggregate?range(multi?args[0]:args[2]??args[0]):null;
  const pairs=[];
- for(let i=multi&&sum?1:0;i<(multi?args.length:2);i+=2){
-  const cells=sum&&!multi&&!args[2]?values:range(args[i]);
+ for(let i=multi&&aggregate?1:0;i<(multi?args.length:2);i+=2){
+  const cells=aggregate&&!multi&&!args[2]?values:range(args[i]);
   const key=args[i+1]();
   if(Array.isArray(key))throw Error('#WERT!');
   pairs.push({cells,match:criterion(key)});
  }
- let total=0;
+ let total=0,count=0;
  for(let i=0;i<size;i++){
   if(!pairs.every(({cells,match})=>match(cells[i])))continue;
-  if(!sum)total++;
-  else if(typeof values[i]==='number')total+=values[i];
+  if(!aggregate)count++;
+  else if(typeof values[i]==='number'){total+=values[i];count++;}
  }
- return total;
+ if(!aggregate)return count;
+ if(average&&!count)throw Error('#DIV/0!');
+ return average?total/count:total;
 }
 
 // AND and OR ignore empty or text cells in references, including ranges.

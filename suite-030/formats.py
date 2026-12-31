@@ -641,6 +641,12 @@ elif argv[1]=='verify':
         assert cells[4].getAttribute('formula')=='of:=COUNTIFS([.F1:.F3];"Wien";[.A1:.A3];">=15")'
         assert float(cells[3].getAttribute('value'))==(16 if index==2 else 36)
         assert float(cells[4].getAttribute('value'))==index-1
+        assert duplicate[name]['H1'].value=='=AVERAGEIF(F1:F3,"Wien",A1:A3)'
+        assert duplicate[name]['I1'].value==f'''=AVERAGEIFS('{name}'!$A$1:A3,F1:F3,"Wien",A1:A3,">=15")'''
+        assert cells[7].getAttribute('formula')=='of:=AVERAGEIF([.F1:.F3];"Wien";[.A1:.A3])'
+        assert cells[8].getAttribute('formula')==f'''of:=AVERAGEIFS([$'{name}'.$A$1:.A3];[.F1:.F3];"Wien";[.A1:.A3];">=15")'''
+        assert [cached[name][k].value for k in ('H1','I1')]==([11.5,16] if index==2 else [15.5,15.5])
+        assert [float(cells[k].getAttribute('value')) for k in (7,8)]==([11.5,16] if index==2 else [18,18])
     print('PASS independent duplicated sheet formulas, cached values, text and sheet order')
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)

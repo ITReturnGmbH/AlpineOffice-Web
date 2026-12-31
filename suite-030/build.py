@@ -164,7 +164,7 @@ patch('function c(e,n){let[r,i]=ee(e)', 'function c(e,n,sheetName){let[r,i]=ee(e
 patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));s.width=Math.abs(r-a)+1;return s')
 begin=code.index('if(e===`ZÄHLENWENN`||e===`SUMMEWENN`)')
 end=code.index('if(Object.hasOwn(E,e))',begin)
-patch(code[begin:end],'if(["ZÄHLENWENN","SUMMEWENN","ZÄHLENWENNS","SUMMEWENNS"].includes(e))return conditional030(e,t,re);')
+patch(code[begin:end],'if(["ZÄHLENWENN","SUMMEWENN","ZÄHLENWENNS","SUMMEWENNS","MITTELWERTWENN","MITTELWERTWENNS"].includes(e))return conditional030(e,t,re);')
 patch('if(e===`XVERWEIS`){n(3,5);','if(["LINKS","RECHTS","TEIL","LÄNGE"].includes(e))return text030(e,t.map(f=>f()));if(["INDEX","SVERWEIS","VERGLEICH"].includes(e))return lookup030(e,t.map(f=>f()),re);if(e===`XVERWEIS`){n(3,5);')
 patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){const ref=qualified030(n,r,t,c);r+=ref.length;return Object.assign(ref.value,{reference:true})}let e=n[r++];if(o(e))return Object.assign(()=>t(s(e)),{reference:true});')
 patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);if(e===`ODER`)return r.some(Boolean);',
@@ -405,7 +405,7 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 # Excel reserves HISTORY. Resolve every exported sheet name before writing
 # formulas so forward references also follow any necessary renaming.
 for anchor, replacement in [
-    ('XLOOKUP:`XVERWEIS`','COUNTIFS:`ZÄHLENWENNS`,SUMIFS:`SUMMEWENNS`,LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
+    ('XLOOKUP:`XVERWEIS`','AVERAGEIF:`MITTELWERTWENN`,AVERAGEIFS:`MITTELWERTWENNS`,COUNTIFS:`ZÄHLENWENNS`,SUMIFS:`SUMMEWENNS`,LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
     ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
     ('n.t===`n`?t[e]=String(n.v)', 'n.t===`n`?t[e]=String(excelNumber(n.v,formats[e]))'),
     ('n.f?t[e]=', 'const mask=importedFormat(n.z);if(mask)formats[e]=mask;n.f?t[e]='),

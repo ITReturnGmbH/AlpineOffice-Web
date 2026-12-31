@@ -543,9 +543,14 @@ try{
   await put('F1','Wien');await put('F2','Wien');await put('F3','Graz');
   await put('D1',`=SUMMEWENNS('Büro'!$A$1:A3;F1:F3;"Wien";A1:A3;">=15")`);
   await put('E1','=ZÄHLENWENNS(F1:F3;"Wien";A1:A3;">=15")');
+  await put('H1','=MITTELWERTWENN(F1:F3;"Wien";A1:A3)');
+  await put('I1',`=MITTELWERTWENNS('Büro'!$A$1:A3;F1:F3;"Wien";A1:A3;">=15")`);
   const totals=async(sum,count)=>{
    assert.equal(await label('D1').inputValue(),String(sum));
    assert.equal(await label('E1').inputValue(),String(count));
+   const decimal=n=>String(n).replace('.',',');
+   assert.equal(await label('H1').inputValue(),decimal(count===1?11.5:sum/2));
+   assert.equal(await label('I1').inputValue(),decimal(sum/count));
   };
   await totals(16,1);
   await click('Blatt duplizieren');

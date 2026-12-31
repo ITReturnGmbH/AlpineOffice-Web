@@ -138,6 +138,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Geänderte Zellwerte in sechs Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SUMME / SUM|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MITTELWERTWENN / AVERAGEIF|Textkriterium mit getrennter Zahlenspalte in XLSX und ODS, optionaler Bereich im Rechentest|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MITTELWERTWENNS / AVERAGEIFS|Zwei Kriterien und Blattverweis nach Duplizieren und Umbenennen in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MITTELWERT / AVERAGE|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
