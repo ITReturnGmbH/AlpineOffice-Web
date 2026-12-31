@@ -478,6 +478,7 @@ if 'assets/'+notice not in sw:
 digest = hashlib.sha256((code+sheet+word+odt_code).encode())
 digest.update(original+patterns)
 digest.update(pdf_module.read_bytes())
+digest.update(pdf_editor.read_bytes())
 digest.update(json.dumps(redundant).encode())
 # The optional Writer download has its own version and never enters the
 # normal precache. Include license texts and sources in the same transaction.

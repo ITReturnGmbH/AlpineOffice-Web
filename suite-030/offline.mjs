@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
@@ -105,7 +106,9 @@ try{
    await fresh.getByRole('button',{name:/Silbentrennung/}).first().click();
    await fresh.getByRole('button',{name:'Automatisch (Dokumentsprache)',exact:true}).click();
   }
-  assert.ok((await response).fromServiceWorker());
+  const cachedModule=await response;
+  assert.ok(cachedModule.fromServiceWorker());
+  assert.ok((await cachedModule.body()).equals(await readFile(new URL("./dist/assets/"+file,import.meta.url))),file);
   await fresh.close();
  }
  console.log('PASS offline Writer and PDF via deferred cached modules');
