@@ -146,6 +146,25 @@ try{
  deferred.on('pageerror',err=>errors.push(err.message));
  try{await checkDeferred(deferred);}finally{await deferred.close();}
  await page.bringToFront();
+ phase='Ambiguous XLSX input';
+ const projectCount=()=> page.evaluate(()=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('alpineoffice');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+    const db=open.result;
+    const count=db.transaction('documents').objectStore('documents').count();
+    count.onsuccess=()=>resolve(count.result);
+    count.onerror=()=>reject(count.error);
+    db.close();
+   };
+  }));
+ for(const fixture of ['duplicate-cell','duplicate-value','duplicate-sheet-id','duplicate-rel','aliased-sheet','wrong-type']){
+  await open(fixture+'.xlsx');
+  await page.getByText(/Uneindeutige .*XLSX-/).first().waitFor();
+  assert.equal(await label('A1').count(),0);
+  assert.equal(await projectCount(),0,'ambiguous input must not persist a project');
+ }
+ console.log('PASS ambiguous XLSX cells, values, sheet IDs, relationships, targets and types');
  phase='Hidden sheet privacy warning';
  for(const ext of ['xlsx','ods']){
   cancelSheet=true;
@@ -157,17 +176,7 @@ try{
   await page.waitForFunction(()=>document.readyState==='complete');
   assert.equal(await page.getByText(/^XLSX als Datenkopie importiert/).count(),0);
   assert.equal(await label('A1').count(),0);
-  const stored=await page.evaluate(()=>new Promise((resolve,reject)=>{
-   const open=indexedDB.open('alpineoffice');
-   open.onerror=()=>reject(open.error);
-   open.onsuccess=()=>{
-    const db=open.result;
-    const count=db.transaction('documents').objectStore('documents').count();
-    count.onsuccess=()=>resolve(count.result);
-    count.onerror=()=>reject(count.error);
-    db.close();
-   };
-  }));
+  const stored=await projectCount();
   assert.equal(stored,0,'cancelled import must not persist a project');
  }
  cancelSheet=false;

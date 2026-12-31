@@ -248,6 +248,30 @@ if argv[1]=='generate':
     sheet.add_chart(chart,'D2')
     book.create_sheet('Büro')['A1']='Graz'
     book.save(root/'input.xlsx')
+    # Different relationships can also resolve to the same physical part.
+    with ZipFile(root/'input.xlsx') as source:
+        for problem in ['duplicate-cell','duplicate-sheet-id','duplicate-rel','aliased-sheet','wrong-type','duplicate-value']:
+            with ZipFile(root/(problem+'.xlsx'),'w',ZIP_DEFLATED) as out:
+                changed=False
+                for path in source.namelist():
+                    raw=value=source.read(path)
+                    if path=='xl/worksheets/sheet1.xml':
+                        if problem=='duplicate-cell':
+                            value=value.replace(b'</row>',b'<c r="A1" t="n"><v>99</v></c></row>')
+                        if problem=='duplicate-value':
+                            value=value.replace(b'<v>3</v>',b'<v>3</v><v>99</v>')
+                    if path=='xl/workbook.xml' and problem=='duplicate-sheet-id':
+                        value=value.replace(b'sheetId="2"',b'sheetId="1"')
+                    if path=='xl/_rels/workbook.xml.rels':
+                        if problem=='duplicate-rel':
+                            value=value.replace(b'Id="rId2"',b'Id="rId1"')
+                        if problem=='aliased-sheet':
+                            value=value.replace(b'/xl/worksheets/sheet2.xml',b'worksheets/sheet1.xml')
+                        if problem=='wrong-type':
+                            value=value.replace(b'/worksheet"',b'/chartsheet"',1)
+                    changed |= value!=raw
+                    out.writestr(path,value)
+                assert changed,problem
     # Hidden values become visible in the flat data copy. Test both import prompts.
     hidden=Workbook()
     hidden.active.title='Übersicht'

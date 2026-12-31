@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – eindeutige XLSX-Zuordnung
+
+Bei zwei Einträgen für A1 las der bisherige Import den letzten Wert 99 und verlor den ersten Wert 3. Zeigten zwei Blattverweise auf dieselbe XML-Datei, stand in beiden Blättern 3, obwohl die zweite Blattdatei „Graz“ enthielt. Calc prüft jetzt die Blattverweise und gleicht die XML-Zellen vor dem Öffnen des Projekts mit der eingelesenen Datenkopie ab. Die Layoutkopie verwendet dieselbe Prüfung der Blattverweise.
+
+Sechs [synthetische Arbeitsmappen](formats.py) prüfen doppelte Zelladressen, doppelte Werte, doppelte Blattnummern, doppelte Verknüpfungskennungen, identische Zielpfade und einen falschen Verknüpfungstyp. Die [Browserprüfung](qa.mjs) erwartet jeweils einen sichtbaren Hinweis und einen unveränderten leeren Projektspeicher. Explizite Zelladressen und der übliche Arbeitsblattordner werden vorausgesetzt. Die Prüfung deckt keine vollständige Excel-Kompatibilität ab.
+
 ### Writer-Labor – Schutz offener Entwürfe
 
 Beim fortlaufenden Schreiben und beim Ersetzen eines Wortes verwerfen Escape und „Abbrechen“ einen geänderten Entwurf nur nach Bestätigung. Nach Ablehnung bleiben der Text, seine Auswahlrichtung und die Zielposition erhalten. Ein geleertes Ersatzwort gilt ebenfalls als Änderung. Ein unverändertes Wort und ein leeres Einfügefeld schließen ohne Rückfrage. Während der Worker eine Eingabe prüft, bleibt die bisherige Funktion von Escape zum Abbrechen vorgemerkter Schritte erhalten.

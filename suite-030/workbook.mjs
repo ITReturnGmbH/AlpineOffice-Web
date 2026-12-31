@@ -58,27 +58,20 @@ export async function layoutCopy(file,original,updated,calculate){
  const write=(path,xml)=>zip.file(path,new XMLSerializer().serializeToString(xml));
  const book=await read('xl/workbook.xml');
  const rels=await read('xl/_rels/workbook.xml.rels');
- const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
-  node=>[node.getAttribute('Id'),node.getAttribute('Target')]));
- const sheets=book.getElementsByTagNameNS(ns,'sheet');
+ const sheets=worksheetPaths(book,rels);
  if(sheets.length!==original.length)throw unsupported();
- const touched=new Set();
  const uses=new Map(),edits=new Map(),pending=[];
 
  for(const [index,before] of original.entries()){
   const after=updated[index],sheet=sheets[index];
-  if(before.name!==after.name||before.name!==sheet.getAttribute('name'))throw unsupported();
+  if(before.name!==after.name||before.name!==sheet.name)throw unsupported();
   if(JSON.stringify(before.typography)!==JSON.stringify(after.typography))throw Error('Zellgestaltung geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
   const keys=new Set([...Object.keys(before.formats??{}),...Object.keys(after.formats??{})]);
   for(const key of keys){
    if(before.formats?.[key]!==after.formats?.[key])
     throw Error('Zahlenformat geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
   }
-  const target=paths.get(sheet.getAttributeNS(rel,'id'));
-  if(!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(target))throw unsupported();
-  const path=target.startsWith('/')?target.slice(1):'xl/'+target;
-  if(touched.has(path))throw unsupported();
-  touched.add(path);
+  const {path}=sheet;
   const xml=await read(path);
   if(xml.getElementsByTagNameNS(ns,'sheetProtection').length)throw unsupported();
   const cells=new Map();
@@ -173,8 +166,33 @@ function rgb(node){
  const color=node?.getAttribute('rgb');
  if(/^(?:ff)?[0-9a-f]{6}$/i.test(color))return '#'+color.slice(-6).toLowerCase();
 }
-export async function readTypography(zip,data){
- if(!zip.file('xl/styles.xml')||!zip.file('xl/_rels/workbook.xml.rels'))return;
+// Resolve sheet identities before the flat reader can merge duplicate names
+// or silently fall back to a sheet with the same ordinal in the archive.
+function worksheetPaths(book,rels){
+ const links=new Map(),ids=new Set(),names=new Set(),paths=new Set();
+ const invalid=()=>Error('Uneindeutige oder nicht unterstützte XLSX-Blattverknüpfung. Bitte die Arbeitsmappe prüfen.');
+ const packageNS='http://schemas.openxmlformats.org/package/2006/relationships';
+ for(const link of rels.getElementsByTagNameNS('*','Relationship')){
+  const id=link.getAttribute('Id');
+  if(!id||links.has(id)||link.namespaceURI!==packageNS||link.parentElement!==rels.documentElement)throw invalid();
+  links.set(id,link);
+ }
+ return Array.from(book.getElementsByTagNameNS(ns,'sheet'),sheet=>{
+  const id=sheet.getAttribute('sheetId'),name=sheet.getAttribute('name');
+  const link=links.get(sheet.getAttributeNS(rel,'id'));
+  if(!/^\d+$/.test(id)||!Number.isSafeInteger(Number(id))||Number(id)<1||ids.has(Number(id))||
+     !name||names.has(name.toUpperCase())||link?.getAttribute('Type')!==rel+'/worksheet')throw invalid();
+  const target=link.getAttribute('Target');
+  if(!/^(?:\/xl\/)?worksheets\/[^/\\?#]+\.xml$/.test(target))throw invalid();
+  const path=target.startsWith('/')?target.slice(1):'xl/'+target;
+  if(paths.has(path.toLowerCase()))throw invalid();
+  ids.add(Number(id));names.add(name.toUpperCase());paths.add(path.toLowerCase());
+  return {name,path};
+ });
+}
+
+async function typographyFormats(zip){
+ if(!zip.file('xl/styles.xml'))return [];
  const styles=await part(zip,'xl/styles.xml');
  const fonts=Array.from(first(styles,'fonts')?.children??[],font=>{
   const result={};
@@ -209,25 +227,42 @@ export async function readTypography(zip,data){
   if(['left','center','right'].includes(align)&&xf.getAttribute('applyAlignment')!=='0')props.align=align;
   if(Object.keys(props).length)return props;
  });
- if(!formats.some(Boolean))return;
- const book=await part(zip,'xl/workbook.xml'),rels=await part(zip,'xl/_rels/workbook.xml.rels');
- const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
-  item=>[item.getAttribute('Id'),item.getAttribute('Target')]));
- const sheets=book.getElementsByTagNameNS(ns,'sheet');
- const seen=new Set();
- for(const [index,sheet] of data.sheets.entries()){
-  const entry=sheets[index];
-  if(!entry||entry.getAttribute('name')!==sheet.name)continue;
-  const path=paths.get(entry.getAttributeNS(rel,'id'));
-  if(!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(path)||seen.has(path))continue;
-  seen.add(path);
-  const xml=await part(zip,path.startsWith('/')?path.slice(1):'xl/'+path);
+ return formats;
+}
+
+// Validate even when no styles are present. SheetJS keeps only one of
+// several cells at the same address, so checking the parsed map alone loses data.
+export async function readWorkbook(zip,bytes,parse){
+ const sheets=worksheetPaths(await part(zip,'xl/workbook.xml'),await part(zip,'xl/_rels/workbook.xml.rels'));
+ const data=parse(bytes);
+ if(!sheets.length||sheets.length!==data.sheets.length)throw Error('Abweichende XLSX-Blattanzahl.');
+ const formats=await typographyFormats(zip);
+ for(const [index,{name,path}] of sheets.entries()){
+  const sheet=data.sheets[index],xml=await part(zip,path);
+  if(sheet.name!==name||xml.documentElement.localName!=='worksheet'||xml.documentElement.namespaceURI!==ns||
+     xml.getElementsByTagNameNS(ns,'sheetData').length!==1)throw Error('Ungültiges XLSX-Arbeitsblatt.');
+  const seen=new Set();
   for(const cell of xml.getElementsByTagNameNS(ns,'c')){
-   const address=cell.getAttribute('r');
+   const address=cell.getAttribute('r'),row=cell.parentElement;
+   const invalid=()=>Error('Uneindeutige XLSX-Zelle in Blatt '+(index+1)+'. Bitte Zelladressen und Werte prüfen.');
+   const match=/^[A-Z]{1,3}([1-9]\d{0,6})$/.exec(address);
+   if(!match||seen.has(address)||row.localName!=='row'||row.parentElement?.localName!=='sheetData'||
+      row.hasAttribute('r')&&row.getAttribute('r')!==match[1])throw invalid();
+   seen.add(address);
+   const fields=new Set();
+   for(const node of cell.children){
+    if(node.namespaceURI!==ns||!['v','f','is'].includes(node.localName))continue;
+    if(fields.has(node.localName))throw invalid();
+    fields.add(node.localName);
+   }
+   if(fields.has('is')&&(fields.has('v')||fields.has('f')))throw invalid();
+   if((fields.has('f')||first(cell,'v')?.textContent||first(cell,'is')?.textContent)&&
+      !Object.hasOwn(sheet.cells,address))throw invalid();
    const props=formats[styleIndex(cell.getAttribute('s'))];
-   if(props&&address&&validTypography({[address]:props}))(sheet.typography??={})[address]={...props};
+   if(props&&validTypography({[address]:props}))(sheet.typography??={})[address]={...props};
   }
  }
+ return data;
 }
 
 // Only modify fresh SheetJS output. Cell values, cached formula results,
