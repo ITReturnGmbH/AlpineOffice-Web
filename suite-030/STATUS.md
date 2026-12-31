@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Schriftkonfiguration und Sprachdaten
+
+Die [Quellenprüfung](LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) bestätigt 55 identische Archivdateien sowie zwei aus Vorlagen reproduzierbare Konfigurationen. 33 Einträge im Datenpaket sind weiterhin nicht vollständig zugeordnet. Drei ergänzende Originaltexte zu Fontconfig und liblangtag sind im Quellarchiv und in den Writer-Lizenzhinweisen auch nach einem Offline-Neustart verfügbar. Die Veröffentlichung bleibt gesperrt.
+
 ### Writer – vollständige Bereichsprüfung des Datenpakets
 
 Die [Lizenzprüfung](LICENSE-REVIEW.md#eingebettete-libreoffice-daten) erfasst jetzt alle 1.904 Dateibereiche einschließlich einer in Exponentialschreibweise angegebenen Grenze. Der Abgleich mit den Git-Daten der LibreOffice-Build-ID bestätigte 1.677 Dateien und zusätzlich 4.526 Dateien innerhalb des Symbolarchivs. Die 137 Schriften werden gesondert geprüft. Der Prüfstand ändert keine ausgelieferten Programmdateien. Die Lizenzfreigabe bleibt offen.

@@ -37,7 +37,8 @@ def git_blob(raw):
 def runtime_notices(archive):
     base='licenses/runtime/'
     runtime=manifest['runtimeNotices']
-    if set(runtime)!={'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
+    if set(runtime)!={'fontconfig-COPYING.txt','liblangtag-README.txt','liblangtag-COPYING.txt',
+                      'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
                       'icu-LICENSE.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
         raise ValueError('Review runtime notice set')
     product=(engine/'ENGINE-NOTICE.txt').read_bytes()
@@ -55,7 +56,8 @@ def runtime_notices(archive):
             downloads!=(original/base/'download.lst').read_bytes()):
         raise ValueError('Unexpected Core dependency list')
     inputs=dict(re.findall(r'^(\w+)_TARBALL := (\S+)$',downloads.decode(),re.M))
-    for key,name in [('LIBJPEG_TURBO','libjpeg-turbo-2.1.5.1.tar.gz'),('LIBPNG','libpng-1.6.47.tar.xz'),
+    for key,name in [('FONTCONFIG','fontconfig-2.15.0.tar.xz'),('LIBLANGTAG','liblangtag-0.6.7.tar.bz2'),
+                     ('LIBJPEG_TURBO','libjpeg-turbo-2.1.5.1.tar.gz'),('LIBPNG','libpng-1.6.47.tar.xz'),
                      ('ICU','icu4c-74_2-src.tgz'),('ICU_DATA','icu4c-74_2-data.zip')]:
         if inputs.get(key)!=name:
             raise ValueError('Unexpected Core reference '+key)
@@ -154,6 +156,20 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
             name=font['name'].getDebugName
             fonts.append(dict(file=path,sha256=hashlib.sha256(raw).hexdigest(),
                               family=name(1),copyright=name(0),licenseText=name(13),licenseUrl=name(14)))
+# These references are checked against the pinned archives by qa/config-resources.py.
+# Generated configurations are never counted as unmodified archive members.
+for row in resources:
+    path=row['path']
+    if path.startswith('/instdir/share/fontconfig/conf.d/'):
+        row['archiveMember']='fontconfig-2.15.0/conf.d/'+path.rsplit('/',1)[1]
+    elif path.startswith('/instdir/share/liblangtag/'):
+        row['archiveMember']='liblangtag-0.6.7/data/'+path.removeprefix('/instdir/share/liblangtag/')
+    elif path=='/instdir/share/fontconfig/fonts.conf':
+        row['derivedFrom']=['fontconfig-2.15.0/fonts.conf.in']
+    elif path=='/instdir/share/fonts/truetype/fc_local.conf':
+        row['derivedFrom']=['extras/source/truetype/symbol/fc_local.snippet','external/more_fonts/fc_local.snippet']
+if sum('archiveMember' in row for row in resources)!=55 or sum('derivedFrom' in row for row in resources)!=2:
+    raise ValueError('Review Fontconfig and liblangtag data paths')
 direct=[r for r in resources if 'corePath' in r]
 if len(resources)!=1904 or len(direct)!=1677 or {r['gitBlob'] for r in direct}!=set(paths):
     raise ValueError('Review embedded Core data matches')

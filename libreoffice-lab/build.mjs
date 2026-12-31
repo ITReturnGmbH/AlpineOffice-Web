@@ -321,6 +321,10 @@ The notices below also cover libpng 1.6.47, ICU 74.2 and Emscripten 3.1.74
 (including musl). These reference versions match Core download.lst or the
 converter build settings and available binary markers. They are not a
 complete or verified list of linked components.
+Fontconfig 2.15.0 and liblangtag 0.6.7 supply configuration and language
+data in soffice.data. The archive links below identify members after #.
+For Unicode CLDR data see also LibreOffice-license.xml.txt and the Unicode
+notices in icu-LICENSE.txt. Data matches do not establish linked code versions.
 Additional patches, build inputs and third-party notices still require review.
 This experimental build is not cleared for distribution.
 

@@ -72,13 +72,13 @@ try{
  ]);
  assert.ok(noticeResponse.fromServiceWorker());
  assert.ok(notices.includes('This software is based in part on the work of the Independent JPEG Group.'));
- assert.equal(Object.keys(manifest.runtimeNotices).length,7);
+ assert.equal(Object.keys(manifest.runtimeNotices).length,10);
  for(const [name,info] of Object.entries(manifest.runtimeNotices)){
   const file=await source.file('licenses/runtime/'+name).async('nodebuffer');
   assert.deepEqual(file,await readFile(new URL('../libreoffice-lab/licenses/runtime/'+name,import.meta.url)));
   assert.ok(notices.includes(info.source)&&notices.includes(file.toString('utf8')),name);
  }
- console.log('PASS offline converter build inputs, Core patch, JPEG attribution and seven runtime notices');
+ console.log('PASS offline converter build inputs, Core patch, JPEG attribution and ten runtime notices');
  await page.locator('#autosave-toggle').check();
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await page.getByText(/^Neues Textdokument erstellt/).waitFor();

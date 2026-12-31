@@ -81,7 +81,7 @@ Mit `python3 qa/engine-patch.py /pfad/zum/core` lässt sich der Abgleich auf ein
 
 ### Laufzeitkomponenten der Writer-Engine
 
-Der Fußbereich von Writer verlinkt unter „Quellen und Lizenzhinweise“ den durchsuchbaren Text `ENGINE-NOTICE.txt`. Er enthält den JPEG-Hinweis und sieben [Originaldateien](../libreoffice-lab/licenses/runtime/) mit Herkunftslinks. Dieselben Dateien und die [Abhängigkeitsliste von Core](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) sind in `converter-sources.zip` enthalten. Die Git-Blob-IDs wurden mit den Dateibäumen der verlinkten Revisionen verglichen. Das [Manifest](../libreoffice-lab/engine-sources.json) hält für die sieben Texte zusätzlich SHA-256 fest. Die Git-Blob-ID von `download.lst` ist `b8220406b0aceda26b1db3d4571d5014332e202d`.
+Der Fußbereich von Writer verlinkt unter „Quellen und Lizenzhinweise“ den durchsuchbaren Text `ENGINE-NOTICE.txt`. Er enthält den JPEG-Hinweis und zehn [Originaldateien](../libreoffice-lab/licenses/runtime/) mit Herkunftslinks. Dieselben Dateien und die [Abhängigkeitsliste von Core](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) sind in `converter-sources.zip` enthalten. Sieben Dateien wurden über die Git-Blob-IDs der verlinkten Revisionen verglichen, drei direkt mit den unten angegebenen Quellarchiven. Das [Manifest](../libreoffice-lab/engine-sources.json) hält für die zehn Texte zusätzlich SHA-256 fest. Die Git-Blob-ID von `download.lst` ist `b8220406b0aceda26b1db3d4571d5014332e202d`.
 
 | Referenz | Befund in soffice.wasm und zugehörigen Quellen | Beiliegende Originaldateien |
 |---|---|---|
@@ -102,10 +102,18 @@ Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größ
 |---|---|
 | Direkte Treffer in Core | 1.677 Dateien entsprechen 1.358 unterschiedlichen [Git-Blobs](core-resources.txt), darunter beide Beispieldokumente, 1.055 UI-Dateien und sieben Bilder. |
 | Schriftdateien | 137 Dateien werden gesondert gegen Archive und Prüfsummen geprüft. |
-| Übrige Einträge | 90 Dateien ohne direkten Core-Treffer in dieser Prüfung, darunter Fontconfig, Sprachdaten, Registrierungsdateien und das Symbolarchiv. |
+| Identische Archivdateien | 41 Schriftkonfigurationen von Fontconfig und 14 XML-Dateien von liblangtag. |
+| Aus Vorlagen reproduziert | Zwei Schriftkonfigurationen stimmen nach Einsetzen von Pfaden bzw. Zusammensetzen zweier Core-Fragmente bytegenau überein. |
+| Übrige Einträge | 33 Dateien ohne vollständige Zuordnung, davon 17 XCD-, fünf RDB- und sieben Start- bzw. Versionsdateien, zwei Filterdaten, eine Autotextdatei und das Symbolarchiv. |
 | Innerhalb von `images_colibre.zip` | 4.526 von 4.527 Einträgen entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Für `links.txt` fehlt dieser Nachweis. Die Einträge sind in `colibre` separat aufgeführt. |
 
 Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
+
+### Schriftkonfiguration und Sprachdaten
+
+Nach dem Inventarlauf vergleicht `python3 qa/config-resources.py` aus dem Repository-Stamm die eingebetteten Dateien mit den Quellarchiven [Fontconfig 2.15.0](https://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig_2.15.0.orig.tar.xz) und [liblangtag 0.6.7](https://deb.debian.org/debian/pool/main/libl/liblangtag/liblangtag_0.6.7.orig.tar.bz2). Beide SHA-256-Werte entsprechen der geprüften Core-Datei `download.lst`. Die [Probe](../qa/config-resources.py) liest die Archive im Speicher. Sie vergleicht die 55 Dateien im Bericht mit `archiveMember` sowie die zwei mit `derivedFrom` markierten Dateien. In `fonts.conf.in` setzt sie vier Pfadeinstellungen ein. Für `fc_local.conf` verbindet sie die Fragmente aus `extras/source/truetype/symbol` und `external/more_fonts` mit einer XML-Hülle. Das reproduziert die konkreten Daten ohne Annahme eines bestimmten Compileraufrufs.
+
+Der Core-Katalog nennt für Fontconfig nur Keith Packard mit dem Jahr 2002. Writer liefert zusätzlich die vollständige Datei COPYING von Fontconfig sowie README und COPYING von liblangtag aus. Letztere beschreiben die Lizenzwahl der Bibliothek. Für die eingebetteten Unicode-CLDR-Daten und das Sprachregister sind die eigenen Bedingungen separat zu prüfen. Aus den Datenübereinstimmungen lässt sich die Version des gelinkten Bibliothekscodes nicht ableiten.
 
 Die interne Datei `/instdir/program/versionrc` in `soffice.data` nennt die Build-ID [d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1](https://github.com/LibreOffice/core/commit/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1). Der Commit existiert im offiziellen Core-Repository. Das ist ein belastbarerer Hinweis als die Standardwerte des Buildskripts. Die Build-ID allein belegt weder die exakte Herkunft der ausführbaren WASM-Datei noch alle nachträglichen Patches.
 

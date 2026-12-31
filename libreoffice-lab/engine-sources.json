@@ -65,6 +65,21 @@
       "source": "https://github.com/emscripten-core/emscripten/blob/1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5/system/lib/libc/musl/COPYRIGHT",
       "gitBlob": "c1628e9ac84f927fe791124ec172fb61c760bb9b",
       "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    "fontconfig-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig_2.15.0.orig.tar.xz#fontconfig-2.15.0/COPYING",
+      "gitBlob": "cd5fca1a03b03a815bfb8c4e8ea40a022b38507d",
+      "sha256": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067"
+    },
+    "liblangtag-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libl/liblangtag/liblangtag_0.6.7.orig.tar.bz2#liblangtag-0.6.7/COPYING",
+      "gitBlob": "65c5ca88a67c30becee01c5a8816d964b03862f9",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    "liblangtag-README.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libl/liblangtag/liblangtag_0.6.7.orig.tar.bz2#liblangtag-0.6.7/README",
+      "gitBlob": "980d6d4b875b2b31509b48322ca1a550d4b43777",
+      "sha256": "cedbabb371d5e7dfc48b7b55714113be118e2d0d2f4f24f2a1aa3df9f46bd4d4"
     }
   },
   "coreDownloadsSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4"
