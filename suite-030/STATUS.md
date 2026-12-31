@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Eindeutige Objektnummern auf der ersten Tabellenfolie
+
+Der Offline-Test mit einer in AlpineSlides erstellten Präsentation deckte eine doppelte ID für Titel und Tabelle auf. PptxGenJS 3.12 vergibt für die erste Tabelle die Foliennummer plus eins. Auf der ersten Folie entsprach das der ID des Titels. Der Export korrigiert diese Kollision ausschließlich in der gerade erzeugten ersten Tabellenfolie und behält die Lesereihenfolge bei. Fremde Dateien werden nicht umnummeriert. Bei doppelten IDs bleibt das Einfügen gesperrt. Die Browserprobe öffnet den eigenen Export und fügt ein Textfeld hinzu. Die unabhängige Prüfung erfasst die IDs, den Zellwert „012“ und die Sprechernotizen.
+
 ### Frei positionierbare Textfelder in geöffneten PPTX-Dateien
 
 Der Dialog erzeugt bearbeitbare DrawingML-Textfelder mit expliziter Position und Größe. Die Positionsansicht zeigt die ersten 100 Zeichen als Orientierung. Der separate Texteditor unterstützt Zeilenumbrüche und Schriftgestaltung. Das zuletzt eingefügte Objekt der aktuellen Folie kann bis zum Schließen wieder entfernt werden. Gesperrte Seitenverhältnisse und Bewegungen bleiben geschützt. Textfelder zählen zu den bestehenden Grenzen von 20 neuen Objekten pro Folie und 5000 Textabschnitten insgesamt.

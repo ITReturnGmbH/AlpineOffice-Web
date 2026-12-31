@@ -65,6 +65,30 @@ try{
    assert.equal(await output.locator('table td').last().innerText(),'42');
    await output.close();
    console.log('PASS offline native triangle in editable PPTX and standalone HTML');
+   // Reopen the generated deck in a fresh offline tab. No PPTX editor
+   // assets should depend on opening a presentation while online.
+   const edit=await ctx.newPage();
+   const editSession=await ctx.newCDPSession(edit);
+   await editSession.send('Network.enable');
+   await editSession.send('Network.setCacheDisabled',{cacheDisabled:true});
+   assert.ok((await edit.goto(url.href)).fromServiceWorker());
+   assert.equal(await edit.evaluate(()=>navigator.onLine),false);
+   edit.on('pageerror',error=>errors.push(error.message));
+   edit.on('dialog',dialog=>dialog.accept());
+   const picker=edit.waitForEvent('filechooser');
+   await edit.getByRole('button',{name:/Öffnen/}).first().click();
+   await (await picker).setFiles({name:'Tabelle.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:await readFile(await saved.path())});
+   await edit.getByRole('button',{name:'Textfeld einfügen'}).click();
+   await edit.keyboard.insertText('Österreich & Tirol');
+   const copy=edit.waitForEvent('download');
+   await edit.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
+   const edited=await JSZip.loadAsync(await readFile(await (await copy).path()),{checkCRC32:true});
+   const first=await edited.file('ppt/slides/slide1.xml').async('text');
+   assert.match(first,/Österreich &amp; Tirol/);
+   assert.match(first,/<a:tbl>/);assert.match(first,/>42</);
+   assert.equal(await edited.file('ppt/slides/slide2.xml').async('text'),second);
+   await edit.close();
+   console.log('PASS offline PPTX text box insertion with unchanged table values and second slide');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS offline table export',kind,saved.suggestedFilename());

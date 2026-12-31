@@ -1437,6 +1437,11 @@ try{
   await click('Datei');await save('Folien (.html)','table.html');
   const html=await readFile(root+'table.html','utf8');
   assert.ok(html.includes('<table')&&html.includes('&lt;A&gt;')&&!html.includes('Interne Tabelle'));
+  await open('table.pptx');
+  await click('Textfeld einfügen');
+  await page.keyboard.insertText('Rückfrage');
+  await save('PPTX-Kopie herunterladen','table-textbox.pptx');
+  await click('Schließen');
   console.log('PASS Slides table grid, input validation, cancel, grouped undo, reload, presentation and three exports');
  }
  phase='PDF text to PPTX with private JSZip';

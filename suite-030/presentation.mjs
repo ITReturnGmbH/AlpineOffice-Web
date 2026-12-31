@@ -58,13 +58,31 @@ export async function writePresentation(name,pages){
   }else slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
   if(page.notes)slide.addNotes(page.notes);
  }
- const bytes=await deck.write({outputType:'uint8array'});
+ let bytes=await deck.write({outputType:'uint8array'});
+ if(pages[0]?.table)bytes=await uniqueTableId(bytes);
  download(name+'.pptx',new Blob([bytes],{type:mime}));
 }
 
 const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
 const children=(node,ns,tag)=>Array.from(node?.children??[]).filter(n=>n.namespaceURI===ns&&n.localName===tag);
 const first=(node,ns,tag)=>children(node,ns,tag)[0];
+
+// PptxGenJS 3.12 assigns the first table slideNumber + 1 and the
+// title 2. Repair only our own freshly generated first slide, preserving
+// title-first reading order. Never renumber objects in imported files.
+async function uniqueTableId(bytes){
+ const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
+ const zip=await JSZip.loadAsync(bytes),path='ppt/slides/slide1.xml';
+ const xml=parseXml(await zip.file(path).async('text'));
+ const ids=Array.from(xml.getElementsByTagNameNS(presentation,'cNvPr'));
+ const table=ids.find(node=>node.parentElement.localName==='nvGraphicFramePr');
+ const used=new Set(ids.filter(node=>node!==table).map(node=>Number(node.getAttribute('id'))));
+ if(!table||used.size!==ids.length-1)throw Error('Objekte der Tabellenfolie nicht eindeutig.');
+ if(!used.has(Number(table.getAttribute('id'))))return bytes;
+ table.setAttribute('id',String(Math.max(...used)+1));
+ zip.file(path,new XMLSerializer().serializeToString(xml),{createFolders:false});
+ return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+}
 
 // Follow each slide's own relationship, independent of file numbering or
 // presentation order. Page numbers, slide thumbnails and headers are fields,

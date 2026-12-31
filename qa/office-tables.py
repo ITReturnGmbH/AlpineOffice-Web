@@ -44,6 +44,12 @@ def check(target):
     assert matrix(slide) == [['Ort', 'Gäste'], ['Graz', '012'], ['<A>', '17']]
     notes, = slide.iter(presentation + 'notes')
     assert 'Interne Tabelle' in ''.join(notes.itertext())
+    edited = content(target / 'table-textbox.odp')
+    assert matrix(edited) == matrix(slide)
+    assert 'Rückfrage' in ''.join(edited.itertext())
+    edited_notes, = edited.iter(presentation + 'notes')
+    assert 'Interne Tabelle' in ''.join(edited_notes.itertext())
+    print('PASS Impress edited text box with original table and notes')
     expected = ['Reiseziele', 'Ort', 'Gäste', 'Graz', '012', '<A>', '17']
     for pdf in [target / 'table.pdf', source / 'table.pdf']:
         text = subprocess.check_output(['pdftotext', '-layout', '-enc', 'UTF-8', pdf, '-'],
@@ -57,7 +63,7 @@ if __name__ == '__main__':
         target = Path(name)
         env = dict(os.environ, XDG_CACHE_HOME=str(target / 'cache'))
         subprocess.run(['soffice', '--version'], env=env, check=True, timeout=60)
-        for file, fmt in [('selection.xlsx', 'ods'), ('table.pptx', 'odp'), ('table.pptx', 'pdf')]:
+        for file, fmt in [('selection.xlsx', 'ods'), ('table.pptx', 'odp'), ('table-textbox.pptx', 'odp'), ('table.pptx', 'pdf')]:
             subprocess.run(['soffice', '-env:UserInstallation=' + (target / 'profile').as_uri(),
                             '--headless', '--convert-to', fmt, '--outdir', target, source / file],
                            env=env, check=True, timeout=180)

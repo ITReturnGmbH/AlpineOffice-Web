@@ -709,6 +709,15 @@ elif argv[1]=='verify':
     assert tab.left>0 and tab.top>0 and tab.left+tab.width<=tables.slide_width and tab.top+tab.height<=tables.slide_height
     assert [[cell.text for cell in row.cells] for row in tab.table.rows]==[['Ort','Gäste'],['Graz','012'],['<A>','17']]
     assert tab_slide.notes_slide.notes_text_frame.text=='Interne Tabelle'
+    for name in ['table.pptx','table-textbox.pptx']:
+        with ZipFile(root/name) as archive:
+            xml=ElementTree.fromstring(archive.read('ppt/slides/slide1.xml'))
+            ids=[n.get('id') for n in xml.findall('.//{*}cNvPr')]
+            assert len(ids)==len(set(ids)),ids
+    reopened=Presentation(root/'table-textbox.pptx').slides[0]
+    assert reopened.shapes[-1].shape_type==MSO_SHAPE_TYPE.TEXT_BOX and reopened.shapes[-1].text=='Rückfrage'
+    assert reopened.notes_slide.notes_text_frame.text=='Interne Tabelle'
+    assert reopened.shapes[1].table.cell(1,1).text=='012'
     visible=check_output(['pdftotext','-layout','-enc','UTF-8',root/'table.pdf','-']).decode().split()
     assert visible==['Reiseziele','Ort','Gäste','Graz','012','<A>','17'],visible
     print('PASS native PPTX table cells, notes, bounds and visible PDF contents')
