@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -122,7 +122,7 @@ document.querySelector('.paper').append(inline);
 let pendingPoint=null;
 function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
 $('inline-cancel').onclick=closeInline;
-$('canvas').ondblclick=e=>{if(state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
+$('canvas').ondblclick=e=>{if(dragged||state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
  const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
  const position=[e.clientX-paper.left,e.clientY-paper.top];
  task(async()=>{
@@ -308,8 +308,55 @@ async function caretTask(snapshot,submitted,action){
  if(follow)caretForm.requestSubmit();
 }
 $('caret-cancel').onclick=closeCaret;
+// Keep taps and double clicks on their original paths. A mouse drag
+// requests a native range, without executing any document change.
+let mouseDown=null,dragged=false;
+$('canvas').addEventListener('pointerdown',event=>{
+ dragged=false;mouseDown=null;
+ if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary||
+    state.busy||!state.engine||!state.bytes)return;
+ const rect=event.currentTarget.getBoundingClientRect();
+ mouseDown={id:event.pointerId,x:event.clientX,y:event.clientY,rect,page:state.page,source:state.bytes};
+ event.currentTarget.setPointerCapture(event.pointerId);
+});
+$('canvas').addEventListener('lostpointercapture',()=>{mouseDown=null;});
+$('canvas').addEventListener('pointerup',event=>{
+ const from=mouseDown;
+ if(!from||event.pointerId!==from.id)return;
+ mouseDown=null;
+ if(Math.hypot(event.clientX-from.x,event.clientY-from.y)<4)return;
+ dragged=true;
+ if(state.busy||!state.engine||from.source!==state.bytes||from.page!==state.page||keepDraft())return;
+ const rect=event.currentTarget.getBoundingClientRect();
+ const args=[(from.x-rect.left)/rect.width,(from.y-rect.top)/rect.height,
+  (event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height];
+ if(['width','height','left','top'].some(k=>rect[k]!==from.rect[k])||
+    !args.every(n=>Number.isFinite(n)&&n>=0&&n<=1))return status('Bitte innerhalb einer Seite markieren.');
+ closeInline();closeCaret();
+ task(async()=>{
+  status('Textauswahl wird geprüft …');
+  const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
+  const text=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+  let verified;
+  try{
+   const send=(name,params)=>state.engine._sendEditorOperation(editor.sessionId,name,params);
+   const hit=await send('alpineDrag',[state.page,...args]);
+   const selected=hit?.success&&dragRange(text,state.page,hit.data);
+   if(!selected)throw Error('Bitte eindeutigen Text in einem Absatz markieren (bis 500 Zeichen).');
+   const {anchor,range,focus,boxes}=selected;
+   const check=await send('alpineCaretStep',[...anchor.point,range.direction,range.value,false,range.steps]);
+   const position=check?.success&&cursorPosition(check.data?.cursor,state.page);
+   if(!position||position.point.some((v,i)=>v!==focus.point[i])||
+      JSON.stringify(selectionBoxes(check.data.cursor))!==JSON.stringify(boxes))
+    throw Error('Auswahl nicht eindeutig. Bitte erneut markieren.');
+   verified={...focus,offset:range.offset,selection:{anchor,value:range.value,boxes}};
+  }finally{await editor.close();}
+  beginCaret(verified);status('Textauswahl geprüft.');
+ }).then(ok=>{if(ok&&pendingCaret)$('caret-text').focus({preventScroll:true});});
+});
 $('canvas').addEventListener('click',event=>{
- if(state.busy||!state.engine||!state.bytes||event.detail!==1||keepDraft())return;
+ if(dragged||state.busy||!state.engine||!state.bytes||event.detail!==1||keepDraft())return;
  const rect=event.currentTarget.getBoundingClientRect();
  if(rect.width<=0||rect.height<=0)return;
  const point=[state.page,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height];
@@ -856,7 +903,7 @@ navigation.className='page-jump';
 navigation.innerHTML='<label for="jump-page">Seite</label><input id="jump-page" type="number" inputmode="numeric" min="1" step="1" required><button type="submit">Gehe zu</button>';
 viewTools.prepend(navigation);
 document.querySelector('.pagebar').after(viewTools);
-const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Doppelklick auf ein eindeutiges Wort auf der Seite, um es direkt zu ändern (Vorschau).';directHint.hidden=true;viewTools.after(directHint);
+const directHint=document.createElement('p');directHint.className='note';directHint.textContent='Mit der Maus über eindeutigen Text in einem Absatz ziehen. Nach der Prüfung lässt sich die Auswahl bearbeiten. Doppelklick ändert ein einzelnes Wort.';directHint.hidden=true;viewTools.after(directHint);
 $('zoom').onchange=()=>{
  if(keepDraft()){$('zoom').value=String(zoom);return;}
  closeInline();zoom=Number($('zoom').value);$('canvas').style.width=(850*zoom/100)+'px';$('canvas').style.maxWidth=zoom<=100?'100%':'none';};

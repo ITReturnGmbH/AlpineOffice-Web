@@ -1,0 +1,120 @@
+// Exercise real rendered glyphs, native range verification and exported files.
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage({acceptDownloads:true});
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.setDefaultTimeout(150000);
+ await page.goto('http://127.0.0.1:4173/');
+ const field=page.locator('#caret-text'),status=page.locator('#status');
+ await page.locator('#init').click();
+ await page.waitForFunction(()=>!document.querySelector('#file').disabled);
+ const ready=()=>page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ async function save(){
+  const [file]=await Promise.all([page.waitForEvent('download'),field.press('Control+s')]);
+  const bytes=await readFile(await file.path());
+  await ready();
+  return bytes;
+ }
+ for(const ext of ['odt','docx']){
+  const path='qa-output/blank-single.'+ext;
+  await page.locator('#file').setInputFiles(path);
+  await page.waitForFunction(name=>document.querySelector('#filename').innerText===name&&
+   !document.querySelector('#reset').disabled,'blank-single.'+ext);
+  const canvas=page.locator('#canvas');
+  const line=await canvas.evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   let left=w,right=0,top=h,bottom=0;
+   for(let i=0;i<data.length;i+=4)if(data[i]<120&&data[i+3]>200){
+    const x=i/4%w,y=Math.floor(i/4/w);
+    left=Math.min(x,left);right=Math.max(x,right);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   }
+   return {x:r.x+(left-2)*r.width/w,y:r.y+(top+bottom)/2*r.height/h,end:r.x+(right+3)*r.width/w};
+  });
+  const drag=async(a,b)=>{
+   await page.mouse.move(a,line.y);await page.mouse.down();
+   await page.mouse.move(b,line.y,{steps:5});await page.mouse.up();
+   await ready();
+  };
+  for(const [a,b] of [[line.x,line.end],[line.end,line.x]]){
+   await drag(a,b);
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Österreich – Grüße“');
+   const mark=await page.locator('#selection-boxes span').boundingBox();
+   assert.ok(mark&&Math.abs(mark.x-line.x)<6&&Math.abs(mark.x+mark.width-line.end)<6);
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
+  }
+  // The reverse drag ends before Ö. Shrink and restore it from that end.
+  await field.press('Shift+ArrowRight');await ready();
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „sterreich – Grüße“');
+  await field.press('Shift+ArrowLeft');await ready();
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Österreich – Grüße“');
+  await field.fill('Grüße aus Wien');
+  await drag(line.x,line.end);
+  assert.match(await status.innerText(),/^Offene Texteingabe/);
+  assert.equal(await field.inputValue(),'Grüße aus Wien');
+  await field.press('Control+Enter');await ready();
+  assert.match(await status.innerText(),/^Auswahl ersetzt/);
+  const edited=await save();
+  const text=execFileSync('python3',['-c',`
+from io import BytesIO
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
+import sys
+with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
+    body=ET.fromstring(archive.read("content.xml" if sys.argv[1]=="odt" else "word/document.xml"))
+    print(chr(10).join("".join(p.itertext()) for p in body.findall(".//{*}p")),end="")
+`,ext],{input:edited,encoding:'utf8'});
+  assert.equal(text,'Grüße aus Wien');
+  await field.press('Control+z');await ready();
+  assert.deepEqual(await save(),await readFile(path));
+  await field.press('Control+y');await ready();
+  assert.deepEqual(await save(),edited);
+  console.log('PASS mouse selection both ways, draft protection, replacement, exact undo and redo',ext);
+ }
+ await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+ await ready();
+ const canvas=page.locator('#canvas');
+ await canvas.click({position:{x:110,y:100}});
+ await field.fill('Wien Wien\nGraz');
+ await field.press('Control+Enter');await ready();
+ assert.match(await status.innerText(),/^Native/);
+ const original=await save();
+ await field.press('Escape');
+ for(const crossParagraph of [false,true]){
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const lines=await canvas.evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const result=[];
+   for(let y=0;y<h;y++){
+    let left=w,right=-1;
+    for(let x=0;x<w;x++){
+     const k=4*(y*w+x);
+     if(data[k]<120&&data[k+3]>200){left=Math.min(left,x);right=x;}
+    }
+    if(right<left)continue;
+    if(!result.length||y>result.at(-1).bottom+2)result.push({top:y,left,right});
+    const line=result.at(-1);
+    line.left=Math.min(left,line.left);line.right=Math.max(right,line.right);line.bottom=y;
+   }
+   return result.map(({top,bottom,left,right})=>({x:r.x+(left-2)*r.width/w,
+    end:r.x+(right+3)*r.width/w,y:r.y+(top+bottom)/2*r.height/h}));
+  });
+  assert.equal(lines.length,2);
+  const end=crossParagraph?{x:lines[1].end,y:lines[1].y}:{x:(lines[0].x+lines[0].end)/2-2,y:lines[0].y};
+  assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,lines[0]),'canvas');
+  await page.mouse.move(lines[0].x,lines[0].y);await page.mouse.down();
+  await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();await ready();
+  assert.match(await status.innerText(),/^Fehler: Bitte eindeutigen Text/);
+  assert.equal(await field.isVisible(),false);
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="odt"]').click()]);
+  assert.deepEqual(await readFile(await file.path()),original);
+  await ready();
+ }
+ console.log('PASS ambiguous text and paragraph crossing leave ODT unchanged');
+ assert.deepEqual(errors,[]);
+}finally{await browser.close();}

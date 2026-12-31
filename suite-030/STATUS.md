@@ -4,9 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Mit der Maus im Writer-Labor markieren
+
+Die linke Maustaste markiert eindeutigen Text in einem Absatz von DOCX oder ODT. Nach dem Loslassen liest LibreOfficeKit den ausgewählten Text in beiden Richtungen. Writer sucht genau eine passende Stelle im Dokument, prüft die Zeichengrenzen und wiederholt die Auswahl vom ermittelten Startpunkt mit nativen Tastaturbefehlen. Text, Endposition und Markierungsflächen müssen übereinstimmen. Erst dann erscheint das Eingabefeld. Ein offener Entwurf verhindert das Wechseln der Auswahl.
+
+Der [Chromium-Test](../libreoffice-lab/mouse-selection.mjs) markierte „Österreich – Grüße“ in DOCX und ODT in beiden Richtungen. Er prüfte das Verkleinern und Erweitern per Tastatur, den Schutz eines offenen Entwurfs und den exportierten Ersatztext. Rückgängig und Wiederholen ergaben bytegenau denselben Stand. Eine mehrdeutige Auswahl und ein Versuch über eine Absatzgrenze hinweg ließen das ODT unverändert.
+
+Die Vorschau markiert erst nach der Prüfung. Die Mausauswahl unterstützt bis zu 500 UTF-16-Codeeinheiten innerhalb einer Seite, ohne Tabulator oder Absatzwechsel. Bei mehreren Vorkommen desselben Textes ist mehr Kontext nötig. Freies Markieren mit Touch, gemischte Schreibrichtungen und komplexe Layouts bleiben offen.
+
 ### Längere Textauswahl im Writer-Labor
 
-Strg+Umschalt+↑ und Strg+Umschalt+↓ markieren bei leerem Eingabefeld bis zum jeweiligen Absatzrand. Absatzsprünge und Auswahlen unterstützen bis zu 500 UTF-16-Codeeinheiten. Die Vorschau lässt sich bei langen Texten mit der Tastatur scrollen. Wortsprünge und die unmittelbare Wortlöschung bleiben auf 64 Einheiten je Schritt begrenzt. Freie Mausauswahl, Absatzwechsel und Markieren über Tabulatoren bleiben offen.
+Strg+Umschalt+↑ und Strg+Umschalt+↓ markieren bei leerem Eingabefeld bis zum jeweiligen Absatzrand. Absatzsprünge und Auswahlen unterstützen bis zu 500 UTF-16-Codeeinheiten. Die Vorschau lässt sich bei langen Texten mit der Tastatur scrollen. Wortsprünge und die unmittelbare Wortlöschung bleiben auf 64 Einheiten je Schritt begrenzt. Mehrdeutige Mausauswahl, Absatzwechsel und Markieren über Tabulatoren bleiben offen.
 
 Der [Chromium-Test](../libreoffice-lab/long-selection.mjs) prüft in einem neuen ODT einen umgebrochenen Absatz mit 500 Einheiten in beiden Richtungen, das Aufheben der Auswahl, eine schmale Ansicht mit 390 Pixeln, Ersetzen und bytegenaue Rücknahme und Wiederholung. Eine zusätzliche Eingabe verlängert den Absatz über die Grenze. Writer weist den Sprung ab und lässt die Datei unverändert. Die exportierten Absatztexte werden unabhängig mit Python geprüft.
 
@@ -43,7 +51,7 @@ Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänder
 
 Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
 
-Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Freie Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Mehrdeutige Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
 
 ### Bilder und Formen an der Folie ausrichten
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -305,4 +305,29 @@ test('long paragraph selection retains grapheme boundaries and only toggles its 
  assert.equal(toggledFlags(flags,1,501,'bold'),null);
  assert.deepEqual(toggledFlags(flags,2,500,'italic'),flags.slice().fill(2,2,502));
  assert.equal(selectionRange(text,3,503),null);
+});
+
+test('mouse selection locates a unique interval in either direction',()=>{
+ const box=x=>({box:x+', 50, 0, 20',pageBox:'0, 0, 1000, 1000',selection:'20, 50, 50, 20'});
+ for(const reverse of [false,true]){
+  const hit={text:'Öl',anchor:box(reverse?70:20),cursor:box(reverse?20:70)};
+  const result=dragRange('X\nÖl und Wasser',2,hit);
+  assert.equal(result.range.start,2);
+  assert.equal(result.anchor.offset,reverse?4:2);
+  assert.equal(result.range.offset,reverse?2:4);
+  assert.equal(result.range.direction,reverse?-1:1);
+  assert.equal(result.boxes.length,1);
+ }
+});
+
+test('mouse selection rejects ambiguous offsets, split graphemes and invalid geometry',()=>{
+ const anchor={box:'20, 50, 0, 20',pageBox:'0, 0, 1000, 1000'};
+ const cursor={...anchor,box:'90, 50, 0, 20',selection:'20, 50, 70, 20'};
+ for(const [text,value] of [['aaaa','aaa'],['Wien Wien','Wien'],['Ort',''],['Öl','Wien'],
+  ['a\nb','a\nb'],['a\tb','a\tb'],['A\u0308','A'],['x'.repeat(501),'x'.repeat(501)]]){
+  assert.equal(dragRange(text,0,{text:value,anchor,cursor}),null);
+ }
+ for(const change of [{selection:''},{box:anchor.box},{pageBox:'0, 0, 500, 500'},{box:'invalid'}]){
+  assert.equal(dragRange('A',0,{text:'A',anchor,cursor:{...cursor,...change}}),null);
+ }
 });

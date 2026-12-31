@@ -67,6 +67,29 @@ const bridge=`alpineSelectAt(page,fx,fy){
   return {success:true,data:{text:selected}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
+alpineDrag(page,fx,fy,tx,ty){
+ try{
+  if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
+     ![fx,fy,tx,ty].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false};
+  const l=this.lok,p=this.docPtr;
+  const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
+  if(!rect||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return {success:false};
+  const place=(type,x,y)=>l.setTextSelection(p,type,Math.round(rect[0]+x*rect[2]),Math.round(rect[1]+y*rect[3]));
+  l.setEditMode(p,1);
+  const select=(a,b,c,d)=>{
+   l.resetSelection(p);place(2,a,b);l.flushCallbacks(p);l.clearCallbackQueue();
+   place(1,c,d);l.flushCallbacks(p);
+   return {text:l.getTextSelection(p,"text/plain;charset=utf-8"),cursor:this.alpineCursor(page)};
+  };
+  const {text,cursor}=select(fx,fy,tx,ty);
+  if(!cursor||!text||text.length>500||/[\\r\\n\\t]/.test(text))return {success:false};
+  // A reset at the initial insertion point may emit no cursor event.
+  // Read the other endpoint as the active cursor of the reverse selection.
+  const reverse=select(tx,ty,fx,fy);
+  if(!reverse.cursor||reverse.text!==text)return {success:false};
+  return {success:true,data:{text,anchor:reverse.cursor,cursor}};
+ }catch(e){return {success:false,error:"Native selection: "+String(e)}}
+}
 alpineCursor(page){
  try{
   const events=this.lok.pollAllCallbacks();
