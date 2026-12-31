@@ -67,6 +67,16 @@ try{
    await field('B8').click();
    assert.equal(await field('C7').inputValue(),'007');
    assert.equal(await field('D7').inputValue(),'#Berg');
+   await field('E3').fill('4');
+   await field('E4').fill('6');
+   await field('C8').fill('=1E3+POTENZ(E3;2)');
+   await field('C8').click();
+   await click('Bereich kopieren');await field('C9').click();await click('Mit Formeln einfügen');
+   await field('B9').click();
+   assert.equal(await field('C8').inputValue(),'1016');
+   assert.equal(await field('C9').inputValue(),'1036');
+   await field('C9').click();
+   assert.equal(await field('Formelleiste').inputValue(),'=1E3+POTENZ(E4;2)');
    await click('Datei');
    for(const [button,part] of [[/OpenDocument-Tabelle/,'content.xml'],[/Excel-Arbeitsmappe/,'xl/worksheets/sheet1.xml']]){
     const pending=page.waitForEvent('download');
@@ -78,8 +88,10 @@ try{
     assert.match(sheet,/LEN\(/);
     assert.match(sheet,/>007</);
     assert.match(sheet,/>#Berg</);
+    assert.ok(sheet.includes(part==='content.xml'?'of:=1E3+POWER([.E4];2)':'1E3+POWER(E4,2)'));
+    assert.match(sheet,/>1036</);
    }
-   console.log('PASS offline text functions and cached results in ODS and XLSX');
+   console.log('PASS offline scientific literals, shifted references, text functions and cached results in ODS and XLSX');
   }else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');

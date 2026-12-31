@@ -18,6 +18,8 @@ const convert=(path,format)=>execFileSync('soffice',[
 ],{timeout:180000,env:{...process.env,XDG_CACHE_HOME:join(root,'cache')},stdio:'inherit'});
 for(const ext of ['pptx','xlsx'])convert(join(fixtures,'input.'+ext),ext);
 convert(join(fixtures,'timestamp.ods'),'xlsx');
+convert(join(fixtures,'arithmetic.ods'),'xlsx');
+convert(join(fixtures,'arithmetic-copy.xlsx'),'ods');
 convert(join(fixtures,'conditions.ods'),'xlsx');
 convert(join(fixtures,'conditions-copy.xlsx'),'ods');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
@@ -66,6 +68,22 @@ try{
   await open('reopened.ods');
   for(const [key,time] of times)assert.equal(await label(key).inputValue(),time);
   console.log('PASS desktop Calc ISO date, timestamp and clocks through XLSX and ODS');
+  for(const [path,before] of [
+   ['arithmetic.xlsx',[5,1008,-2,160,2,16]],
+   ['arithmetic-copy.ods',[8,1009,-6,190,4,256]]
+  ]){
+   await open(path);
+   const values=async expected=>{
+    for(const [i,key] of ['B1','C1','B2','C2','B3','B4'].entries())
+     assert.equal(await label(key).inputValue(),String(expected[i]),path+' '+key);
+   };
+   await values(before);
+   await label('A1').fill('36');
+   await label('E3').fill('1');
+   await label('A3').click();
+   await values([8,1001,-12,240,6,1296]);
+   console.log('PASS desktop arithmetic recalculation',path);
+  }
   for(const [path,before,after] of [
    ['conditions.xlsx',[3,17,2,5],[3,2,3,11]],
    ['conditions-copy.ods',[0,3,3,12],[0,2,3,14]]
