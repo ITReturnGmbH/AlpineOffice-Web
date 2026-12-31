@@ -59,6 +59,11 @@ try{
   assert.equal(await table.count(),0);
   assert.equal(await page.locator('.slide-content h2').innerText(),'Berg und Tal');
   await tap('Dialog schließen');
+  await page.locator('.page-list button').first().tap();
+  await tap('Folienform');
+  await field('Formtyp').selectOption('ellipse');await tap('Form übernehmen');
+  assert.equal(await page.locator('.editor-stage .slide-shape').getAttribute('alt'),'Ellipse · Blau');
+  await tap('Rückgängig');assert.equal(await page.locator('.editor-stage .slide-shape').count(),0);
   console.log('PASS',viewport.width,'Slides insert, table, present and return to text');
   await page.goto(url.href);
   const picker=page.waitForEvent('filechooser');

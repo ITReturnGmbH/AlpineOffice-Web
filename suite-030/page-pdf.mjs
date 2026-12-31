@@ -1,5 +1,5 @@
 import {tableRows} from './slide-table.js';
-import {pictureBox} from './slide-image.js';
+import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {PDFDocument,rgb} from './es-CxuTjUz9.js';
 import {download} from './presentation.js';
@@ -72,7 +72,14 @@ export async function slidesPdf(title,slides){
      page.drawRectangle({x,y:540-top-56,width,height:56,borderColor:ink,borderWidth:1});
      textBlock(page,font,value,top+6,44,i?16:18,ink,width-12,x+6);
     }));
-   }else textBlock(page,font,slide.text,160,346,22,ink,slide.picture?440:840,slide.picture?.side==='left'?460:60);
+   }else textBlock(page,font,slide.text,160,346,22,ink,slide.picture||slide.shape?440:840,(slide.picture??slide.shape)?.side==='left'?460:60);
+   if(slide.shape){
+    const {x,y,width,height}=shapeBox(slide);
+    const color=rgb(...slide.shape.color.match(/../g).map(pair=>parseInt(pair,16)/255));
+    if(slide.shape.kind==='ellipse')page.drawEllipse({x:x+width/2,y:540-y-height/2,xScale:width/2,yScale:height/2,color});
+    else if(slide.shape.kind==='triangle')page.drawSvgPath('M '+width/2+' 0 L '+width+' '+height+' L 0 '+height+' Z',{x,y:540-y,color});
+    else page.drawRectangle({x,y:540-y-height,width,height,color});
+   }
    if(slide.picture){
     const {x,y,width,height}=pictureBox(slide.picture);
     const image=await pdf.embedPng(slide.picture.data);

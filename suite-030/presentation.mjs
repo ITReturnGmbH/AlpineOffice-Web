@@ -1,5 +1,5 @@
 import {tableRows} from './slide-table.js';
-import {pictureBox} from './slide-image.js';
+import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
 import {readOfficePackage,parseXml} from './archive.js';
 
@@ -36,6 +36,13 @@ export async function writePresentation(name,pages){
   slide.background={color:page.color.slice(1)};
   const options={x:0.8,w:11.7,color:slideInk(page.color).slice(1),margin:0,fit:'shrink',valign:'top'};
   slide.addText(page.title,{...options,y:0.6,h:1.4,fontSize:38,bold:true});
+  if(page.shape){
+   const {x,y,width,height}=shapeBox(page);
+   const {color,kind,side}=page.shape;
+   slide.addShape(kind,{x:x/72,y:y/72,w:width/72,h:height/72,fill:{color},line:{transparency:100}});
+   options.w=6.1;
+   if(side==='left')options.x=460/72;
+  }
   if(page.picture){
    const {x,y,width,height}=pictureBox(page.picture);
    slide.addImage({data:page.picture.data,altText:page.picture.alt,x:x/72,y:y/72,w:width/72,h:height/72});

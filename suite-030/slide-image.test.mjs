@@ -29,3 +29,15 @@ test('fit slide image without distortion to the right of text',()=>{
  assert.throws(()=>pictureBox({...pic,width:2}));
  assert.throws(()=>pictureBox({...pic,alt:'x'.repeat(251)}));
 });
+
+test('slide shapes use a single validated slot and bounded geometry',async()=>{
+ const {validShape,shapeBox}=await import('./slide-image.mjs');
+ const shape={kind:'ellipse',side:'left',color:'127456',percent:75};
+ assert.ok(validShape({}));
+ assert.deepEqual(shapeBox({shape}),{x:106,y:226.5,width:276,height:207});
+ for(const page of [{shape:null},{shape,picture:{}},{shape,table:true},
+  ...[{kind:'path'},{side:'center'},{color:'FFFFFF'},{percent:0},{percent:'75'}].map(change=>({shape:{...shape,...change}}))]){
+  assert.equal(validShape(page),false);
+  assert.throws(()=>shapeBox(page));
+ }
+});

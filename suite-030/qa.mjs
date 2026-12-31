@@ -868,6 +868,8 @@ try{
  await click('Folie nach vorne');
  await save('PPTX-Kopie herunterladen','order-restored.pptx');
  phase='PPTX object positioning';
+ const priorViewport=page.viewportSize();
+ await page.setViewportSize({width:1280,height:700});
  const picture=button('Bild 1');
  assert.equal(await label('Links (cm)').inputValue(),'2.54');
  await picture.press('ArrowRight');
@@ -877,9 +879,11 @@ try{
  await picture.scrollIntoViewIfNeeded();
  const rect=await picture.boundingBox();
  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+ assert.ok(await picture.evaluate((box,{x,y})=>document.elementFromPoint(x,y)===box,{x,y}));
  await page.mouse.move(x,y);await page.mouse.down();
  await page.mouse.move(x+55,y+15,{steps:5});await page.mouse.up();
  assert.ok(Number(await label('Links (cm)').inputValue())>2.64);
+ await page.setViewportSize(priorViewport);
  await click('Position und Größe zurücksetzen');
  assert.equal(await label('Links (cm)').inputValue(),'2.54');
  assert.equal(await label('Oben (cm)').inputValue(),'5.08');
@@ -1189,6 +1193,52 @@ try{
  assert.match(pdfErrors[0],/Folie 1 .*passt nicht/);
  assert.match(pdfErrors[1],/Folie 1 .*PDF-Schrift/);
  console.log('PASS Slides edit, copy, new presentation and PDF export limits');
+ phase='Native slide shapes';
+ {
+  await start('Slides');
+  const shape=page.locator('.editor-stage img.slide-shape');
+  await label('Folientitel').fill('Flächen');
+  await label('Inhalt').fill('Text daneben');
+  await label('Sprechernotizen').fill('Private Formnotiz');
+  await click('Folienform');await click('Dialog schließen');
+  assert.equal(await shape.count(),0);
+  for(const [kind,color,side,percent,name] of [
+   ['rect','175AA6','right','100','Rechteck · Blau'],
+   ['ellipse','127456','left','75','Ellipse · Grün'],
+   ['triangle','B54708','right','50','Dreieck · Orange']
+  ]){
+   if(kind!=='rect')await click('Duplizieren');
+   await click('Folienform');
+   await label('Formtyp').selectOption(kind);
+   await label('Füllfarbe').selectOption(color);
+   await label('Formposition').selectOption(side);
+   await label('Formgröße').selectOption(percent);
+   await click('Form übernehmen');
+   await shape.evaluate(img=>img.decode());
+   assert.equal(await shape.getAttribute('alt'),name);
+   assert.equal(await shape.evaluate(img=>img.classList.contains('image-left')),side==='left');
+  }
+  await click('Folientabelle');await page.getByText('Bitte zuerst die Folienform entfernen.',{exact:true}).waitFor();
+  await click('Folienbild');assert.equal(await page.locator('#modal input[type=file]').count(),0);
+  await click('Folienform');await click('Form entfernen');
+  assert.equal(await shape.count(),0);
+  await click('Rückgängig');assert.equal(await shape.getAttribute('alt'),'Dreieck · Orange');
+  await click('Wiederholen');assert.equal(await shape.count(),0);
+  await click('Rückgängig');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await shape.getAttribute('alt'),'Rechteck · Blau');
+  await click('Präsentieren');
+  assert.equal(await page.locator('.present-dialog .slide-shape').getAttribute('alt'),'Rechteck · Blau');
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'native-shapes.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','native-shapes.pdf');
+  await click('Datei');await save('Folien (.html)','native-shapes.html');
+  const markup=await readFile(root+'native-shapes.html','utf8');
+  assert.equal((markup.match(/data:image\/svg\+xml,/g)??[]).length,3);
+  assert.ok(!markup.includes('Private Formnotiz'));
+  console.log('PASS native shapes, independent copies, undo, reload and three exports');
+ }
  phase='Slide pictures';
  {
   await start('Slides');

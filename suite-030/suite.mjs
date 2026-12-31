@@ -2,7 +2,7 @@ import {commonWordPadding,commonOdtPadding} from './word-spacing.js';
 import {editTable,updateTable} from './slide-table.js';
 import {chartDialog,series} from './charts.js';
 import {noteTools} from './notes.js';
-import {editPicture,updatePicture} from './slide-image.js';
+import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
@@ -252,6 +252,7 @@ function pageHistory(ctx,view,tool){
  const notes=ctx.doc.kind==='notes';
  const picture=tool(notes?'Notizbild':'Folienbild',()=>{
   const current=pages[index];
+  if(!notes&&current.shape)return ctx.notice('Bitte zuerst die Folienform entfernen.');
   if(!notes&&current.table)return ctx.notice('Bitte die Tabelle zuerst in Text umwandeln.');
   editPicture(ctx,current,next=>{
    if(current!==pages[index]||!view.body.isConnected)return;
@@ -267,7 +268,16 @@ function pageHistory(ctx,view,tool){
   return ()=>{editing=null;};
  }
  const table=tool('Folientabelle',()=>editTable(ctx,pages[index],()=>view.selectPage(index)));
- view.toolbar.push(picture,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ const shape=tool('Folienform',()=>{
+  const current=pages[index];
+  editShape(ctx,current,slideInk(current.color),next=>{
+   if(current!==pages[index]||!view.body.isConnected)return;
+   if(next)current.shape=next;
+   else delete current.shape;
+   ctx.close();ctx.change();view.selectPage(index);
+  });
+ });
+ view.toolbar.push(picture,shape,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();
 }
 

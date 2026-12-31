@@ -210,6 +210,11 @@ export function positionPanel(manifest,slide,changed){
    e.preventDefault();active=obj;
    const step=e.shiftKey?cm:cm/10;
    move(obj,obj.x+step*vector[0],obj.y+step*vector[1]);
+   // The sticky download bar is not part of the browser's visibility check.
+   const dialog=panel.closest('dialog'),footer=dialog?.querySelector('footer');
+   const rect=box.getBoundingClientRect();
+   if(footer&&(rect.bottom>footer.getBoundingClientRect().top||rect.top<dialog.getBoundingClientRect().top))
+    box.scrollIntoView({block:'center',inline:'nearest'});
   };
   let drag;
   function location(e){

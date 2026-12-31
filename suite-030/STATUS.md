@@ -4,9 +4,15 @@
 
 ## Aktueller Prüfstand
 
+### Formen in nativen Slides-Projekten
+
+Eine Form je Folie ist neben dem Text möglich. Die Form belegt den Bildbereich, mit drei Größen und zwei Positionen. Freie Anordnung und mehrere Objekte bleiben im nativen Editor offen. Die drei exportierten PPTX-Objekte wurden in Impress als Rechteck, Ellipse und Dreieck erkannt. In der PDF-Probe liegen die Farben auf den erwarteten Seiten, die Notizen bleiben ausgeblendet.
+
+Beim ersten GitHub-Lauf für den erweiterten PPTX-Dialog verdeckte die Fußleiste das Bild nach einer Tastaturbewegung. Die Position war lokal bei 700 Pixel Fensterhöhe reproduzierbar. Slides scrollt das Objekt jetzt bei Bedarf über die Fußleiste. Die Prüfung kontrolliert vor dem Ziehen, ob der Zeiger tatsächlich das Bild trifft.
+
 ### Bestehende Formen in PPTX bearbeiten
 
-Einfache Rechtecke, Ellipsen und Dreiecke ohne Text unterstützen unabhängig einstellbare Maße und vier Füllfarben. Die Rücknahme der Farbe lässt die Geometrie unverändert und umgekehrt. Bei der ersten Touchprobe ging eine Höhenänderung beim sofortigen Farbwechsel verloren. Die Farbsteuerung aktualisiert nun nur ihre eigenen Felder. Bei Objektwechsel und Strg+S übernimmt Slides offene Maße vor der Aktion. Der Chromium-Test liest die PPTX-Kopie erneut ein. Python und Desktop-Impress bestätigen die Änderung auf 6 × 2,5 cm mit orangefarbener Füllung. Platzhalter, Text, Gruppen, Drehungen und komplexe Füllungen sind von der neuen Farbbearbeitung ausgenommen. Die Werkzeuge betreffen den PPTX-Dialog. Im nativen Projekt sind freie Formen weiterhin offen.
+Einfache Rechtecke, Ellipsen und Dreiecke ohne Text unterstützen unabhängig einstellbare Maße und vier Füllfarben. Die Rücknahme der Farbe lässt die Geometrie unverändert und umgekehrt. Bei der ersten Touchprobe ging eine Höhenänderung beim sofortigen Farbwechsel verloren. Die Farbsteuerung aktualisiert nun nur ihre eigenen Felder. Bei Objektwechsel und Strg+S übernimmt Slides offene Maße vor der Aktion. Der Chromium-Test liest die PPTX-Kopie erneut ein. Python und Desktop-Impress bestätigen die Änderung auf 6 × 2,5 cm mit orangefarbener Füllung. Platzhalter, Text, Gruppen, Drehungen und komplexe Füllungen sind von der neuen Farbbearbeitung ausgenommen. Diese Werkzeuge betreffen den PPTX-Dialog.
 
 ### Uhrzeiten ohne Datum in Calc
 

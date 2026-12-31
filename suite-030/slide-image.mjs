@@ -46,6 +46,70 @@ export function pictureBox(pic){
  const width=pic.width*scale,height=pic.height*scale;
  return {x:(pic.side==='left'?244:716)-width/2,y:330-height/2,width,height};
 }
+const shapes=new Map([['rect','Rechteck'],['ellipse','Ellipse'],['triangle','Dreieck']]);
+const palette=new Map([['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],['872E65','Violett']]);
+
+export function validShape(page){
+ const s=page.shape;
+ return s===undefined||!!(s&&!page.picture&&!page.table&&shapes.has(s.kind)&&
+  palette.has(s.color)&&['left','right'].includes(s.side)&&[50,75,100].includes(s.percent));
+}
+
+export function shapeBox(page){
+ if(!page.shape||!validShape(page))throw Error('Ungültige Folienform.');
+ const {side,percent}=page.shape;
+ const width=368*percent/100,height=276*percent/100;
+ return {x:(side==='left'?244:716)-width/2,y:330-height/2,width,height};
+}
+
+// Use only fixed paths and palette colors, never external image data.
+function shapeNode(page){
+ shapeBox(page);
+ const {kind,color,side,percent}=page.shape;
+ const paths={rect:'M0 0H368V276H0Z',ellipse:'M0 138A184 138 0 1 0 368 138A184 138 0 1 0 0 138Z',triangle:'M184 0L368 276H0Z'};
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="368" height="276"><path fill="#'+color+'" d="'+paths[kind]+'"/></svg>';
+ const image=document.createElement('img');
+ image.alt=shapes.get(kind)+' · '+palette.get(color);
+ image.className='slide-image slide-shape'+(side==='left'?' image-left':'');
+ image.src='data:image/svg+xml,'+encodeURIComponent(svg);
+ image.style.width=percent+'%';
+ return image;
+}
+
+export function editShape(ctx,page,ink,apply){
+ if(page.picture||page.table)return ctx.notice('Bitte zuerst das Folienbild entfernen oder die Tabelle in Text umwandeln.');
+ const form=document.createElement('form');
+ form.className='slide-picture-form';
+ const draft={kind:'rect',color:'175AA6',side:'right',percent:75,...page.shape};
+ const preview=document.createElement('div');
+ preview.className='shape-preview';
+ preview.style.backgroundColor=page.color;
+ preview.style.color=ink;
+ const render=()=>preview.replaceChildren(shapeNode({shape:draft}));
+ for(const [key,title,values] of [
+  ['kind','Formtyp',shapes],['color','Füllfarbe',palette],
+  ['side','Formposition',[['right','Rechts vom Text'],['left','Links vom Text']]],
+  ['percent','Formgröße',[['100','100 %'],['75','75 %'],['50','50 %']]]
+ ]){
+  const label=document.createElement('label'),select=document.createElement('select');
+  for(const [value,name] of values)select.add(new Option(name,value));
+  select.value=String(draft[key]);select.setAttribute('aria-label',title);
+  select.onchange=()=>{draft[key]=key==='percent'?Number(select.value):select.value;render();};
+  label.append(title,select);form.append(label);
+ }
+ render();
+ const submit=document.createElement('button');
+ submit.className='primary';submit.type='submit';submit.textContent='Form übernehmen';
+ form.append(preview,submit);
+ if(page.shape){
+  const remove=document.createElement('button');
+  remove.type='button';remove.textContent='Form entfernen';
+  remove.onclick=()=>apply(undefined);form.append(remove);
+ }
+ form.onsubmit=event=>{event.preventDefault();if(validShape({shape:draft}))apply(draft);};
+ ctx.show('Folienform',form);
+}
+
 function pictureNode(pic){
  pictureBox(pic);
  const image=document.createElement('img');
@@ -56,12 +120,13 @@ function pictureNode(pic){
 }
 export function updatePicture(element,page){
  element.querySelector('.slide-image')?.remove();
- element.classList.toggle('has-picture',!!page.picture);
+ element.classList.toggle('has-picture',!!(page.picture||page.shape));
+ if(page.shape)element.append(shapeNode(page));
  if(page.picture)element.append(pictureNode(page.picture));
  return element;
 }
 export function pictureMarkup(page){
- return page.picture?pictureNode(page.picture).outerHTML:'';
+ return page.shape?shapeNode(page).outerHTML:page.picture?pictureNode(page.picture).outerHTML:'';
 }
 
 async function normalize(file,alt){

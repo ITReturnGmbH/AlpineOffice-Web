@@ -217,3 +217,7 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .slide-cell-editor input {box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:5px}
 .slide-cell-editor tr:first-child input {font-weight:700}
 .slide-cell-editor input[aria-invalid=true] {outline:2px solid #d97706}
+.shape-preview {display:grid;grid-template-columns:1fr 1fr;place-items:center;width:min(100%,18rem);justify-self:center;min-height:7rem;border:1px solid currentColor}
+.shape-preview img {grid-column:2;grid-row:1}
+.shape-preview img.image-left {grid-column:1}
+.shape-preview::before {content:"";grid-row:1;width:80%;height:2.5rem;background:repeating-linear-gradient(currentColor 0 2px,transparent 2px 10px);opacity:.6}

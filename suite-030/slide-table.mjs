@@ -37,6 +37,7 @@ export function updateTable(element,page){
 }
 
 export function editTable(ctx,page,refresh){
+ if(page.shape)return ctx.notice('Bitte zuerst die Folienform entfernen.');
  if(page.picture)return ctx.notice('Bitte zuerst das Folienbild entfernen.');
  const form=document.createElement('form');
  const info=document.createElement('p'),field=document.createElement('textarea');

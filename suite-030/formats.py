@@ -555,6 +555,29 @@ elif argv[1]=='verify':
     assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
     def render(file,page=1):
         return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-f',str(page),'-singlefile',root/file]))).convert('RGB')
+    native_shapes=Presentation(root/'native-shapes.pptx')
+    assert len(native_shapes.slides)==3
+    shape_text=check_output(['pdftotext','-enc','UTF-8',root/'native-shapes.pdf','-']).decode()
+    assert shape_text.count('Text daneben')==3 and 'Private Formnotiz' not in shape_text
+    for i,(preset,fill,bounds) in enumerate([
+        (MSO_SHAPE.RECTANGLE,'175AA6',(532,192,368,276)),
+        (MSO_SHAPE.OVAL,'127456',(106,226.5,276,207)),
+        (MSO_SHAPE.ISOSCELES_TRIANGLE,'B54708',(624,261,184,138)),
+    ]):
+        native_slide=native_shapes.slides[i]
+        title,shape,body=native_slide.shapes
+        assert title.text=='Flächen' and body.text=='Text daneben'
+        assert shape.auto_shape_type==preset and str(shape.fill.fore_color.rgb)==fill
+        assert geometry(native_slide)[1]==tuple(round(v*12700) for v in bounds)
+        assert 'Private Formnotiz' in native_slide.notes_slide.notes_text_frame.text
+        raster=render('native-shapes.pdf',i+1)
+        x,y,w,h=bounds
+        center=(round(x+w/2),round(y+h/2))
+        rgb=tuple(bytes.fromhex(fill))
+        assert raster.getpixel(center)==rgb
+        assert raster.getpixel((round(x)-4,center[1]))!=rgb
+        assert (raster.getpixel((round(x)+4,round(y)+4))==rgb)==(i==0)
+    print('PASS native PPTX shapes, private notes and PDF geometry and colors')
     from odf import text as odftext,teletype
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']

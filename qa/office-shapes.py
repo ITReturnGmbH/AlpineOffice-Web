@@ -22,7 +22,7 @@ def verify(path, count, shapes_expected=expected):
         root = ET.fromstring(archive.read('content.xml'))
     props = {node.get(style+'name'): node.find(style+'graphic-properties')
              for node in root.iter(style+'style') if node.get(style+'family') == 'graphic'}
-    shapes = list(root.iter(draw+'custom-shape'))
+    shapes = [node for node in root.iter(draw+'custom-shape') if not ''.join(node.itertext()).strip()]
     assert len(shapes) == count
     for shape, (kind, color, bounds) in zip(shapes, shapes_expected[:count]):
         assert shape.find(draw+'enhanced-geometry').get(draw+'type') == kind
@@ -41,8 +41,18 @@ if __name__ == '__main__':
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                         '--headless', '--convert-to', 'odp', '--outdir', target,
-                        source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx'],
+                        source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx'],
                        check=True, env=env, timeout=330)
         verify(target/'shapes.odp', 3)
         verify(target/'shapes-removed.odp', 2)
         verify(target/'shapes-edited.odp', 3, [('ooxml-rect', '#b54708', (2, 3, 6, 2.5)), *expected[1:]])
+
+        native = [
+            ('ooxml-rect', '#175aa6', (532, 192, 368, 276)),
+            ('ooxml-ellipse', '#127456', (106, 226.5, 276, 207)),
+            ('ooxml-triangle', '#b54708', (624, 261, 184, 138)),
+        ]
+        verify(target/'native-shapes.odp', 3, [
+            (kind, color, tuple(round(pt * 2.54 / 72, 3) for pt in bounds))
+            for kind, color, bounds in native
+        ])
