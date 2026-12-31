@@ -21,6 +21,18 @@ try{
   return bytes;
  }
  for(const ext of ['odt','docx']){
+  const exportedText=bytes=>execFileSync('python3',['-c',`
+from io import BytesIO
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
+import sys
+with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
+    body=ET.fromstring(archive.read("content.xml" if sys.argv[1]=="odt" else "word/document.xml"))
+    ns='{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+    for node in body.iter(ns+'s'):
+        node.text=' '*int(node.get(ns+'c','1'))
+    print(chr(10).join("".join(p.itertext()) for p in body.findall(".//{*}p")),end="")
+`,ext],{input:bytes,encoding:'utf8'});
   const path='qa-output/blank-single.'+ext;
   await page.locator('#file').setInputFiles(path);
   await page.waitForFunction(name=>document.querySelector('#filename').innerText===name&&
@@ -53,6 +65,33 @@ try{
   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „sterreich – Grüße“');
   await field.press('Shift+ArrowLeft');await ready();
   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Österreich – Grüße“');
+  await field.press('ArrowRight');await ready();
+  await field.press('Control+Shift+ArrowLeft');await ready();
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Grüße“');
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await page.evaluate(()=>{
+   Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{
+    throw new DOMException('Denied','NotAllowedError');
+   }});
+  });
+  await field.press('Control+x');await ready();
+  assert.match(await status.innerText(),/^Fehler: Ausschneiden nicht möglich/);
+  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Grüße“');
+  assert.deepEqual(await save(),await readFile(path));
+  await page.evaluate(()=>delete navigator.clipboard.writeText);
+  await field.press('Control+x');await ready();
+  assert.match(await status.innerText(),/^Auswahl als Text ausgeschnitten/);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Grüße');
+  assert.equal(exportedText(await save()),'Österreich – ');
+  await field.press('Control+v');
+  await page.waitForFunction(()=>document.querySelector('#caret-text').value==='Grüße',null,{timeout:5000});
+  await field.press('Control+Enter');await ready();
+  assert.equal(exportedText(await save()),'Österreich – Grüße');
+  for(let i=0;i<2;i++){await field.press('Control+z');await ready();}
+  assert.deepEqual(await save(),await readFile(path));
+  console.log('PASS denied clipboard, cut, paste, verified export and two undos',ext);
+  await drag(line.end,line.x);
+  assert.equal(await status.innerText(),'Textauswahl geprüft.');
   await field.fill('Grüße aus Wien');
   await drag(line.x,line.end);
   assert.match(await status.innerText(),/^Offene Texteingabe/);
@@ -60,16 +99,7 @@ try{
   await field.press('Control+Enter');await ready();
   assert.match(await status.innerText(),/^Auswahl ersetzt/);
   const edited=await save();
-  const text=execFileSync('python3',['-c',`
-from io import BytesIO
-from zipfile import ZipFile
-from xml.etree import ElementTree as ET
-import sys
-with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
-    body=ET.fromstring(archive.read("content.xml" if sys.argv[1]=="odt" else "word/document.xml"))
-    print(chr(10).join("".join(p.itertext()) for p in body.findall(".//{*}p")),end="")
-`,ext],{input:edited,encoding:'utf8'});
-  assert.equal(text,'Grüße aus Wien');
+  assert.equal(exportedText(edited),'Grüße aus Wien');
   await field.press('Control+z');await ready();
   assert.deepEqual(await save(),await readFile(path));
   await field.press('Control+y');await ready();

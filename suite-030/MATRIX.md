@@ -59,8 +59,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Rücktaste|Ein Zeichen links der bestätigten Position im DOCX-Labor geprüft, Strg+Rücktaste in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Entfernen|Ein Zeichen rechts der bestätigten Position in DOCX und im Haupteditor geprüft, Strg+Entf und Auswahl löschen in ODT|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kopieren|Im Haupteditor und als unformatierter Text aus der ODT-Auswahl mit Strg+C in Chromium geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Ausschneiden|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Einfügen|Im integrierten Writer mit Chromium geprüft, native Abnahme offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Ausschneiden|Haupteditor und Labor mit DOCX und ODT geprüft, verweigerte Zwischenablage erhält die Auswahl|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Einfügen|Haupteditor und Labor mit DOCX und ODT geprüft, im Labor als Text mit Bestätigung|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rückgängig|Haupteditor und Writer-Labor, Strg+Z mit bestätigter Cursorposition geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Wiederholen|Haupteditor und Writer-Labor, Dokumentverlauf und Textentwurf getrennt geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|

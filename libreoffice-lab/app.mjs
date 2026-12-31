@@ -145,7 +145,7 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -427,6 +427,16 @@ caretForm.onsubmit=async event=>{
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
  await caretTask(snapshot,replacement,async()=>{
   if(state.bytes!==snapshot.source)throw Error('Bitte die Einfügestelle erneut wählen.');
+  if(unit==='cut'){
+   // Request the clipboard while the key gesture is still active. An
+   // unavailable or rejected write must never reach the native delete.
+   if(!erase||!snapshot.selection||replacement||extend)throw Error('Keine gültige Auswahl.');
+   status('Auswahl wird in die Zwischenablage kopiert …');
+   try{await navigator.clipboard.writeText(snapshot.selection.value);}
+   catch{throw Error('Ausschneiden nicht möglich. Die Auswahl bleibt erhalten. Bitte die Browserberechtigung prüfen.');}
+   if(!state.engine||snapshot!==pendingCaret||state.bytes!==snapshot.source)
+    throw Error('Auswahl kopiert. Bitte die Position vor dem Löschen erneut prüfen.');
+  }
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
   const text=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
   const word=unit==='word',paragraph=unit==='paragraph';
@@ -470,7 +480,9 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
    const next=await inspect(modified,state.format,state.page);
    remember();state.bytes=copy(modified);show(next);
    beginCaret({...position,offset:start+replacement.length});
-   status(editing?(replacement?'Auswahl ersetzt und geprüft.':'Auswahl gelöscht und geprüft.'):word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
+   if(unit==='cut')status('Auswahl als Text ausgeschnitten und geprüft.');
+   else if(editing)status(replacement?'Auswahl ersetzt und geprüft.':'Auswahl gelöscht und geprüft.');
+   else status(word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
    beginCaret({...position,offset:target.offset});
    status(paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
@@ -500,10 +512,14 @@ caretForm.addEventListener('keydown',event=>{
  }
  if(event.target===$('caret-text')&&!event.target.value&&pendingCaret?.selection&&
     pendingCaret.source===state.bytes&&(event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&
-    event.key.toLowerCase()==='c'){
+    ['c','x'].includes(event.key.toLowerCase())){
   event.preventDefault();
   if(!event.repeat){
    const snapshot=pendingCaret;
+   if(event.key.toLowerCase()==='x'){
+    stepCaret(snapshot,0,true,'cut');
+    return;
+   }
    const report=message=>{if(snapshot===pendingCaret&&!state.busy)status(message);};
    if(!navigator.clipboard)return report('Zwischenablage nicht verfügbar.');
    navigator.clipboard.writeText(snapshot.selection.value).then(

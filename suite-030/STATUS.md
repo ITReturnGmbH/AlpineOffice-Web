@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Ausschneiden und Einfügen im Writer-Labor
+
+Bei leerem Eingabefeld schneidet Strg+X markierten Text aus. Vor der Löschung muss der Browser den Schreibvorgang in die Zwischenablage bestätigen. Danach prüft Writer die native Änderung. Scheitert diese Prüfung, bleibt die Arbeitskopie erhalten, die Zwischenablage kann bereits den Text enthalten. Strg+V fügt unformatierten Text als Entwurf ein. Strg+Enter übernimmt den Entwurf.
+
+Der Chromium-Test simuliert eine verweigerte Berechtigung und prüft, dass Auswahl und Originaldatei erhalten bleiben. Anschließend verwendet er die Browser-Zwischenablage. In ODT und DOCX blieb nach dem Ausschneiden von „Grüße“ das vorangehende Leerzeichen erhalten. Das Einfügen stellte den ursprünglichen Absatz wieder her. Zwei Rücknahmen führten bytegenau zur Ausgangsdatei.
+
 ### Mit der Maus im Writer-Labor markieren
 
 Die linke Maustaste markiert eindeutigen Text in einem Absatz von DOCX oder ODT. Nach dem Loslassen liest LibreOfficeKit den ausgewählten Text in beiden Richtungen. Writer sucht genau eine passende Stelle im Dokument, prüft die Zeichengrenzen und wiederholt die Auswahl vom ermittelten Startpunkt mit nativen Tastaturbefehlen. Text, Endposition und Markierungsflächen müssen übereinstimmen. Erst dann erscheint das Eingabefeld. Ein offener Entwurf verhindert das Wechseln der Auswahl.
