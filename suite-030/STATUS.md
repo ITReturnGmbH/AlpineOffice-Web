@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Weiterschreiben nach einem automatischen Umbruch
+
+Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Mehrseitige Sprünge, manuelle Umbrüche und komplexer Satz bleiben offen.
+
 ### Writer – erzeugte Dateien und Register
 
 Das [Inventar](LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) ordnet alle 1.904 Einträge einer Prüfart zu. Die separate Probe reproduziert sieben Startdateien und zwei Formattabellen aus den Core-Regeln. Zwei ZIP-Dateien stimmen beim Zusammensetzen mit beobachteten Metadaten überein. Für die 22 Register sind die Struktur und die Build-Regeln geprüft. Die vollständige Regeneration der Register und des WASM-Moduls bleibt offen.

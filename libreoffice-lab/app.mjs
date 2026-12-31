@@ -382,13 +382,16 @@ function beginCaret(position){
  caretForm.hidden=false;caretMarker.hidden=false;
  layoutCaret();
 }
-function commitCaret(modified,next,cursor,offset){
- const position=offset===null?null:cursorPosition(cursor,next.index);
+function commitCaret(modified,next,position,offset){
+ const pageChanged=next.index!==state.page;
  // Keep the entire batch editable if we cannot attach its continuation.
  if(!position&&(composingDraft||$('caret-text').value||pendingMoves.length))
   throw Error('Neue Position nicht eindeutig. Beide Eingaben bleiben gemeinsam im Entwurf.');
  remember();state.bytes=copy(modified);show(next);
- if(position)beginCaret({...position,offset});
+ if(position){
+  beginCaret({...position,offset});
+  if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
+ }
  else closeCaret();
 }
 async function caretTask(snapshot,submitted,action){
@@ -552,17 +555,23 @@ caretForm.onsubmit=async event=>{
   let end=insertionEnd(old,changed,value,snapshot.offset);
   if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
+  // An insertion can create a page beyond the old document bounds.
+  const position=stepPosition(result.data?.cursor,state.page,state.count+1,1);
+  const target=position?.point[0]??state.page;
   // A repeated character can produce identical text at several offsets.
   // Read both insertion boundaries on separate copies before continuing.
-  if(end===null&&!resume&&lines.length===1){
-   const position=cursorPosition(result.data?.cursor,state.page);
+  const repeated=end===null&&!resume&&lines.length===1;
+  if(repeated){
    const start=position?await probeOffset(state.bytes,before,snapshot.point,{anchor:result.data.anchor,text:old}):null;
    end=insertionEnd(old,changed,value,start);
-   if(end===null||await probeOffset(modified,after,position.point)!==end)
+   if(end===null||!position)
     throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
   }
-  const next=await inspect(modified,state.format,state.page);
-  commitCaret(modified,next,result.data?.cursor,end);
+  const next=await inspect(modified,state.format,target);
+  if((repeated||target!==state.page)&&
+     (next.index!==target||end===null||await probeOffset(modified,after,position.point)!==end))
+   throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
+  commitCaret(modified,next,end===null?null:position,end);
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
@@ -847,7 +856,7 @@ async function nativeTransform(method,args,expected,verify,{objects=sameStructur
  if(!paragraphs||paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||
     !objects(pkg,after)||!verify(pkg,{...after,paragraphs}))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);
- if(caretBatch)commitCaret(modified,next,result.data?.cursor,expected.length);
+ if(caretBatch)commitCaret(modified,next,cursorPosition(result.data?.cursor,next.index),expected.length);
  else{remember();state.bytes=copy(modified);show(next);}
 }
 append.onclick=()=>task(async()=>{

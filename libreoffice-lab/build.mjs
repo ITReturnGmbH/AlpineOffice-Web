@@ -174,7 +174,7 @@ alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
      return {success:false,error:"Native keyboard paste rejected"};
   }
   l.flushCallbacks(p);
-  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page)}};
+  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page,1)}};
  }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
 alpineCaretInsert(page,fx,fy,inserted,resume=false){
@@ -198,7 +198,7 @@ alpineCaretInsert(page,fx,fy,inserted,resume=false){
   if(!l.paste(p,"text/plain;charset=utf-8",inserted))
    return {success:false,error:"Native insertion rejected"};
   l.flushCallbacks(p);
-  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page)}};
+  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page,1)}};
  }catch(e){return {success:false,error:"Native caret insertion: "+String(e)}}
 }
 alpineReplaceAt(page,fx,fy,expected,replacement){

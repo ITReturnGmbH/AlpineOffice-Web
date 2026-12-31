@@ -27,6 +27,12 @@ try{
   assert.equal(await current(),index);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
  }
+ async function visibleMarker(){
+  assert.ok(await page.locator('#caret-marker').evaluate(marker=>{
+   const rect=marker.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight;
+  }));
+ }
  async function save(){
   const [file]=await Promise.all([page.waitForEvent('download'),field.press('Control+s')]);
   const bytes=await readFile(await file.path());
@@ -40,9 +46,12 @@ try{
   const tag=word?'w:body':'office:text';
   const first=xml.indexOf('>',xml.indexOf('<'+tag))+1,last=xml.indexOf('</'+tag+'>');
   assert.ok(first>0&&last>first);
-  zip.file(path,xml.slice(0,first)+lines.map(line=>word?
+  async function makeDocument(content){
+   zip.file(path,xml.slice(0,first)+content.map(line=>word?
    '<w:p><w:r><w:t>'+line+'</w:t></w:r></w:p>':'<text:p>'+line+'</text:p>').join('')+xml.slice(last));
-  const source=await zip.generateAsync({type:'nodebuffer'});
+   return zip.generateAsync({type:'nodebuffer'});
+  }
+  const source=await makeDocument(lines);
   const name='Seiten.'+ext;
   await page.locator('#file').setInputFiles({name,buffer:source,mimeType:'application/octet-stream'});
   await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
@@ -75,6 +84,21 @@ try{
   console.log(ext,count,'lines on first page');
   await canvas.click({position:{x,y}});
   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
+  await field.fill('\nFortsetzung');
+  await step('Control+Enter',/^Native/,2);
+  await visibleMarker();
+  const more=lines.slice();
+  more.splice(count,0,'Fortsetzung');
+  await checkText(more);
+  await field.fill(' geprüft');
+  await step('Control+Enter',/^Native/,2);
+  more[count]+=' geprüft';
+  await checkText(more);
+  await step('Control+z',/^Dokumentstand/,2);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(source.equals(await save()));
+  await step('Control+y',/^Dokumentstand/,2);
+  await step('Control+z',/^Dokumentstand/,1);
   await step('Shift+ArrowRight',/^Textauswahl/,2);
   assert.equal(await selection.textContent(),'Auswahl „\n“');
   await step('Shift+ArrowRight',/^Textauswahl/,2);
@@ -102,10 +126,7 @@ try{
   assert.equal(await page.locator('#caret-selection').isVisible(),false);
   assert.ok(source.equals(await save()));
   await step('ArrowRight',/^Einfügemarke auf Seite /,2);
-  assert.ok(await page.locator('#caret-marker').evaluate(marker=>{
-   const rect=marker.getBoundingClientRect();
-   return rect.top>=0&&rect.bottom<=innerHeight;
-  }));
+  await visibleMarker();
   await step('Control+Shift+ArrowUp',/^Textauswahl/,1);
   assert.equal(await selection.textContent(),'Auswahl „'+lines[count-1]+'\n“');
   await page.locator('#caret-copy').click();
@@ -143,6 +164,27 @@ try{
   await checkText(expected);
   await step('Control+z',/^Dokumentstand/,2);
   assert.ok(source.equals(await save()));
+  await field.press('Escape');
+  // Fill just one page, then type past the old end of the document.
+  const short=lines.slice(0,count),original=await makeDocument(short);
+  const shortName='Umbruch.'+ext;
+  await page.locator('#file').setInputFiles({name:shortName,buffer:original,mimeType:'application/octet-stream'});
+  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,shortName);
+  assert.match(await page.locator('#pages').innerText(),/^1 \/ 1$/);
+  await canvas.click({position:{x,y}});
+  await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
+  await field.fill('\nNeue Seite');
+  // Force a probe collision. Neither page nor bytes may change on failure.
+  await page.evaluate(()=>Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>'Zeile'}));
+  await step('Control+Enter',/^Fehler: Einfügeposition nicht bestätigt/,1);
+  await page.evaluate(()=>{delete crypto.randomUUID;});
+  assert.equal(await field.inputValue(),'\nNeue Seite');
+  assert.equal(await page.locator('#undo').isDisabled(),true);
+  await step('Control+Enter',/^Native/,2);
+  await visibleMarker();
+  await checkText([...short,'Neue Seite']);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(original.equals(await save()));
   await field.press('Escape');
   console.log('PASS page navigation, copy, delete, replace, redo, exact insertion and undo',ext);
  }
