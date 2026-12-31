@@ -1,3 +1,4 @@
+import {installRecovery} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
 import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
@@ -237,30 +238,37 @@ function updateRescue(){
  $('rescue-draft').disabled=state.busy;
 }
 for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
-$('rescue-draft').onclick=async()=>{
+function rescueSnapshot(){
  const field=draftField();
- if(state.busy||!field||!state.bytes)return;
- const text=new TextEncoder().encode(field.value);
- await task(async()=>{
+ if(!field||!state.bytes||caretBatch||composingWord||composingDraft)return null;
+ const point=field.id==='caret-text'?pendingCaret:pendingPoint;
+ const action=point.selection?'Auswahl ersetzen · '+point.selection.value:field.id==='caret-text'?'Text einfügen':'Wort ersetzen';
+ const note='Seite '+(point.point[0]+1)+' – '+action+(field.id==='inline-text'?'\nBisheriges Wort: '+point.word:'');
+ return {bytes:state.bytes,format:state.format,text:field.value,note};
+}
+async function downloadRescue({bytes,format,text:value,note}){
+  const text=new TextEncoder().encode(value);
   const zip=new JSZip();
-  const file='Arbeitskopie.'+state.format;
-  const point=field.id==='caret-text'?pendingCaret:pendingPoint;
-  const note=point.selection?'Auswahl ersetzen · '+point.selection.value:field.id==='caret-text'?'Text einfügen':'Wort ersetzen';
-  zip.file(file,state.bytes);
+  const file='Arbeitskopie.'+format;
+  zip.file(file,bytes);
   zip.file('Entwurf.txt',text);
   zip.file('Hinweise.txt',[
    'Die Arbeitskopie enthält die offene Eingabe noch nicht.',
-   'Entwurf.txt bei Bedarf manuell übernehmen.',
-   'Seite '+(point.point[0]+1)+' – '+note,
-   ...(field.id==='inline-text'?['Bisheriges Wort: '+point.word]:[]),
+   'Entwurf.txt bei Bedarf manuell übernehmen.',note,
    'SHA-256 Entwurf.txt '+await sha256Hex(text),
-   'SHA-256 '+file+' '+await sha256Hex(state.bytes)
+   'SHA-256 '+file+' '+await sha256Hex(bytes)
   ].join('\n'));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;link.download='AlpineWriter-Notfallsicherung.zip';
   link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+$('rescue-draft').onclick=async()=>{
+ const field=draftField(),data=rescueSnapshot();
+ if(state.busy||!data)return;
+ await task(async()=>{
+  await downloadRescue(data);
   status('Download angefordert. Die Eingabe bleibt offen.'+(state.engine?'':' LibreOffice zum Übernehmen erneut starten.'));
  },field.form);
  if(field===draftField())field.focus();
@@ -374,7 +382,7 @@ async function caretTask(snapshot,submitted,action){
    draftEdited=true;
   }
   pendingMoves.length=0;movesBlocked=false;
-  caretBatch=false;pendingNote.hidden=true;requestNext(null);controls();
+  caretBatch=false;recovery.changed();pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
  if(follow)caretForm.requestSubmit();
@@ -1030,6 +1038,11 @@ $('backup-import').onchange=event=>{
 // A tab owns only the last snapshot it saved or explicitly restored. Starting
 // the engine (including recovery after a timeout) never claims an existing slot.
 const savedRevision={working:null,autosave:null};
+const recovery=installRecovery({after:autoBar,db:backupDB,snapshot:rescueSnapshot,
+ download:downloadRescue,validate:readPackage,revision:revisionOf});
+for(const id of ['caret-text','inline-text'])
+ for(const type of ['input','compositionstart','compositionend'])
+  $(id).addEventListener(type,recovery.changed);
 function revisionOf(draft){
  if(draft===undefined)return null;
  if(typeof draft?.digest==='string'&&draft.digest)return draft.digest;
@@ -1075,7 +1088,7 @@ function backupDB(op,value,key='working',expected){return new Promise((resolve,r
    tx.oncomplete=()=>{
     db.close();
     // Aborted transactions must never advance either tab-local revision.
-    if(op!=='get')savedRevision[key]=revisionOf(value);
+    if(op!=='get'&&key!=='pending')savedRevision[key]=revisionOf(value);
     resolve(req.result);
    };
    tx.onabort=()=>{db.close();reject(failure||tx.error||Error('Lokale Speicherung abgebrochen.'));};
@@ -1290,6 +1303,7 @@ function replaceDocument(name,format,original,bytes,next){
   $('autosave-retry').hidden=true;
   $('autosave-state').textContent='Automatische Sicherung ausgeschaltet.';
  }
+ recovery.opened();
  autosavePending=false;
  undoStack.length=0;redoStack.length=0;
  Object.assign(state,{name,format,original,bytes});

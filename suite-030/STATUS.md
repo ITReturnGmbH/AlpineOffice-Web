@@ -8,7 +8,9 @@
 
 Beim fortlaufenden Schreiben und beim Ersetzen eines Wortes verwerfen Escape und „Abbrechen“ einen geänderten Entwurf nur nach Bestätigung. Nach Ablehnung bleiben der Text, seine Auswahlrichtung und die Zielposition erhalten. Ein geleertes Ersatzwort gilt ebenfalls als Änderung. Ein unverändertes Wort und ein leeres Einfügefeld schließen ohne Rückfrage. Während der Worker eine Eingabe prüft, bleibt die bisherige Funktion von Escape zum Abbrechen vorgemerkter Schritte erhalten.
 
-Die Tests verwenden eine ODT-Datei mit mehrzeiligem Entwurf und eine DOCX-Datei mit Wortersatz. Sie prüfen auch einen Ausfall der Engine vor dem Herunterladen der Notfallsicherung. Der Schutz verhindert kein Verlieren unbestätigter Eingaben bei einem Absturz des Browserprozesses. Zum Sichern vor der Übernahme Strg+S und anschließend die separate ZIP-Sicherung verwenden.
+Die Tests verwenden eine ODT-Datei mit mehrzeiligem Entwurf und eine DOCX-Datei mit Wortersatz. Sie prüfen auch einen Ausfall der Engine vor dem Herunterladen der Notfallsicherung. Mit Strg+S lässt sich der offene Text separat als ZIP sichern.
+
+Optional speichert Writer den letzten offenen Entwurf nach einer Schreibpause im Browser. Die [Chromium-Probe](../libreoffice-lab/draft-recovery.mjs) prüft den Neustart nach einem Prozessabsturz mit demselben temporären Profil. Vor dem Engine-Start sind Text und Arbeitskopie getrennt als ZIP abrufbar. Die Übernahme erfolgt manuell. Ein noch laufender Schreibvorgang, vorläufige Zeichen einer Eingabemethode und gelöschte Browserdaten bleiben Risiken. Auch bereits verworfene Entwürfe können in dieser freiwilligen Sicherung verbleiben. Hinweise zum Löschen stehen in der [Writer-Anleitung](../libreoffice-lab/README.md).
 
 ### AlpineSlides – freie Bildposition
 

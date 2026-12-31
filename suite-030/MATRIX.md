@@ -15,7 +15,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Kein verpflichtender Cloud-Dienst|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
-|Suite|Wiederherstellung nach Abstürzen|Notes nach Prozessabsturz und Writer nach Worker-Abbruch geprüft|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Wiederherstellung nach Abstürzen|Notes und freiwillige Writer-Entwurfssicherung nach Chromium-Prozessabsturz geprüft, Writer auch nach Worker-Abbruch|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, freiwilliges Writer-Paket mit Offline-Eingabe und ODT in Chromium|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
