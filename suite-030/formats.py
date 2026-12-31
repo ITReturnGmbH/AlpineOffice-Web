@@ -139,6 +139,17 @@ if argv[1]=='generate':
     doc.sections[0].header_distance=Twips(0)
     doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
+    moving=Document(root/'rich-writer.docx')
+    movable=moving.tables[0]
+    new_row=movable.add_row()
+    new_row.cells[0].text='Graz'
+    new_row.cells[1].text='353'
+    movable.cell(1,1).paragraphs[0].runs[0].bold=True
+    for col,inches in zip(movable.columns,[4,2]):
+        col.width=WordInches(inches)
+        for c in col.cells:
+            c.width=col.width
+    moving.save(root/'move-writer.docx')
     with ZipFile(root/'rich-writer.docx') as source:
         for mode in ('broken','missing'):
             with ZipFile(root/(mode+'-picture.docx'),'w') as copy:
@@ -1218,6 +1229,19 @@ elif argv[1]=='verify':
     assert len(changed.text.getElementsByType(OdfImage))==1
     props=changed.automaticstyles.getElementsByType(TableColumnProperties)
     assert [prop.getAttribute('columnwidth') for prop in props]==['5.080cm']*3
+    moved_grid=[['Meter','Ort'],['353','Graz'],['574 m','Innsbruck']]
+    moved_doc=Document(root/'moved-table.docx')
+    moved_table=moved_doc.tables[0]
+    assert [[cell.text.strip() for cell in row.cells] for row in moved_table.rows]==moved_grid
+    assert [col.width.twips for col in moved_table.columns]==[2880,5760]
+    assert moved_table.cell(2,0).paragraphs[0].runs[0].bold
+    moved_odt=load(str(root/'moved-table.odt'))
+    rows=moved_odt.text.getElementsByType(TableRow)
+    assert [[teletype.extractText(c).strip() for c in r.getElementsByType(TableCell)] for r in rows]==moved_grid
+    props=moved_odt.automaticstyles.getElementsByType(TableColumnProperties)
+    assert [prop.getAttribute('columnwidth') for prop in props]==['5.080cm','10.160cm']
+    assert len(moved_doc.inline_shapes)==len(moved_odt.text.getElementsByType(OdfImage))==1
+    print('PASS moved Writer rows and columns retain edited text, width, DOCX emphasis and image')
     redone=[['Ort','','Meter'],['','Land',''],['Innsbruck Altstadt','Tirol','574']]
     history=Document(root/'writer-table-redone.docx')
     assert [[cell.text.strip() for cell in row.cells] for row in history.tables[0].rows]==redone

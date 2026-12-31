@@ -185,6 +185,15 @@ export function tableShortcut(paper,command){
  return true;
 }
 
+// Each pair consists of adjacent siblings. A move keeps the real cells,
+// including edits made between the initial move and undo or redo.
+function swapPairs(pairs,reverse=false){
+ for(const [first,second] of pairs){
+  if(reverse)second.before(first);
+  else first.before(second);
+ }
+}
+
 function travel(ctx,paper,table,redo){
  const history=histories.get(table);
  const from=redo?history?.future:history?.past;
@@ -198,6 +207,7 @@ function travel(ctx,paper,table,redo){
   immediate.set(paper,null);
   return ctx.notice('Tabellenstruktur geändert. Der Schritt kann nicht sicher ausgeführt werden.');
  }
+ if(step.pairs)swapPairs(step.pairs,!redo);
  if(!insert&&step.nodes.some(({node})=>node.textContent||node.querySelector('img,table,hr'))&&
     !confirm(step.name+' mit allen Inhalten entfernen?'))return;
  for(const {node,parent,anchor} of step.nodes){
@@ -224,6 +234,19 @@ export function editTableAxis(ctx,paper,action,range){
   return ctx.notice('Diese Aktion benötigt eine gleichmäßige Tabelle ohne verbundene Zellen.');
  const before=snapshot(table,cell),nodes=[];
  const track=node=>nodes.push({node,parent:node.parentNode,anchor:node.nextSibling});
+ const vertical=action==='row-up'||action==='row-down';
+ if(vertical||action==='col-left'||action==='col-right'){
+  const index=vertical?y:x;
+  const left=index-(action==='row-up'||action==='col-left'?1:0);
+  if(left<0||left+1>=(vertical?rows.length:row.cells.length))
+   return ctx.notice('Der Tabellenrand ist erreicht.');
+  if(vertical&&rows[left].parentElement!==rows[left+1].parentElement)
+   return ctx.notice('Die Zeile kann diesen Tabellenabschnitt nicht verlassen.');
+  const pairs=vertical?[[rows[left],rows[left+1]]]:rows.map(r=>[r.cells[left],r.cells[left+1]]);
+  swapPairs(pairs);
+  remember(ctx,paper,table,{before,after:snapshot(table,cell),nodes,pairs});
+  return;
+ }
  let target;
  if(action==='row-add'||action==='row-before'){
   const added=document.createElement('tr');

@@ -3082,6 +3082,36 @@ try{
   }
   await click('Datei');await save(/^Word-Datei/,'writer-table-via-odt.docx');
   console.log('PASS Writer Tab, Shift+Tab, table axes, delete confirmation, ambiguous selection, reload and DOCX/ODT');
+  phase='Writer moving table rows and columns';
+  await open('move-writer.docx');
+  await cells.nth(3).click();
+  await click('Einfügen');
+  await action('Zeile nach unten');
+  assert.deepEqual(await at(),[2,1]);
+  await action('Spalte nach links');
+  assert.deepEqual(await at(),[2,0]);
+  await key('End');await type(' m');
+  const moved=[['Meter','Ort'],['353','Graz'],['574 m','Innsbruck']];
+  assert.deepEqual(await matrix(),moved);
+  await action('Spalte nach links');
+  await page.getByText('Der Tabellenrand ist erreicht.').first().waitFor();
+  await action('Tabellenschritt zurück');
+  assert.deepEqual(await matrix(),moved.map(row=>[row[1],row[0]]));
+  await key('Control+z');
+  assert.deepEqual(await matrix(),[['Ort','Meter'],['Innsbruck','574 m'],['Graz','353']]);
+  await key('Control+y');await key('Control+y');
+  assert.deepEqual(await matrix(),moved);
+  await action('Zeile nach oben');
+  await action('Spalte nach rechts');
+  assert.deepEqual(await matrix(),[['Ort','Meter'],['Innsbruck','574 m'],['Graz','353']]);
+  await key('Control+z');await key('Control+z');
+  assert.deepEqual(await matrix(),moved);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.deepEqual(await matrix(),moved);
+  await click('Datei');await save(/^Word-Datei/,'moved-table.docx');
+  await save(/^LibreOffice-Datei/,'moved-table.odt');
+  console.log('PASS Writer row and column movement, edits, bounds, history and reload');
   phase='Writer table history';
   await open('rich-writer.docx');
   const checkCells=async(step,expected)=>{
@@ -3173,6 +3203,15 @@ try{
      const range=document.createRange();range.selectNodeContents(table.rows[0].cells[0]);
      editTableAxis({notice:m=>notices.push(m)},editor,action,range);
     };
+    const head=table.createTHead();
+    head.append(table.rows[0]);
+    run('row-down');
+    const section=head.rows[0].cells[0]===first&&notices.at(-1).includes('Tabellenabschnitt');
+    table.tBodies[0].prepend(head.rows[0]);head.remove();
+    first.colSpan=2;
+    run('col-right');
+    const merged=table.rows[0].cells[0]===first&&notices.at(-1).includes('verbundene Zellen');
+    first.colSpan=1;
     run('col-remove');run('undo');
     const restored=table.rows[0].cells[0]===first&&first.innerHTML==='<strong>A</strong>';
     run('row-add');run('redo');
@@ -3186,10 +3225,10 @@ try{
     const reordered=table.rows[1].textContent==='CD'&&table.rows.length===3&&notices.at(-1).includes('nicht sicher');
     for(let i=0;i<21;i++)run('row-add');
     for(let i=0;i<21;i++)run('undo');
-    return [restored,branched,blocked,reordered,table.rows.length,notices.at(-1).includes('Kein weiterer')];
+    return [section,merged,restored,branched,blocked,reordered,table.rows.length,notices.at(-1).includes('Kein weiterer')];
    }finally{editor.remove();}
   });
-  assert.deepEqual(edge,[true,true,true,true,4,true]);
+  assert.deepEqual(edge,[true,true,true,true,true,true,4,true]);
   console.log('PASS table node identity, new branch, merged and reordered guards, 20-step history');
  }
  {

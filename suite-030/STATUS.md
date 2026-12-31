@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Zeilen und Spalten verschieben
+
+Unter **Einfügen → Tabellenwerkzeuge** tauscht der Haupteditor die aktuelle Zeile oder Spalte mit ihrem Nachbarn. Der Verlauf behält die tatsächlichen Zellen. Dadurch bleibt eine nach dem Verschieben vorgenommene Texteingabe auch beim Zurücknehmen und Wiederholen des Tauschs erhalten. Die Aktion setzt eine regelmäßige Tabelle ohne verbundene Zellen voraus. Zeilen dürfen nicht zwischen verschiedenen Kopf-, Haupt- oder Fußabschnitten verschoben werden.
+
+Die [Browserprobe](qa.mjs) prüft vier Richtungen, Cursorposition, Tabellenrand, verbundene Zellen, Abschnittsgrenzen, Texteingabe, Rücknahme, Wiederholung und Neuladen. Die [Dateiprüfung](formats.py) vergleicht Inhalte, Spaltenbreiten von 5,08 und 10,16 cm und Bildanzahl in DOCX und ODT sowie Fettdruck in DOCX.
+
 ### Writer – Start bei langsamer Dateiübertragung
 
 Die erste Initialisierung konnte nach 45 Sekunden trotz laufender Übertragung abbrechen. Die Frist für Stillstand beginnt jetzt bei nachweislich steigender Bytezahl des aktiven Startauftrags erneut. Eine zusätzliche Obergrenze von 140 Sekunden beendet auch eine fortwährend langsame Initialisierung. Die [Zeitprüfungen](../libreoffice-lab/safety.test.mjs) simulieren Fortschritt, veraltete Meldungen, die absolute Obergrenze, eine Bearbeitung und manuellen Abbruch. Das Zeitlimit für Bearbeitungen bleibt bei 40 Sekunden.
