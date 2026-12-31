@@ -242,10 +242,9 @@ export function toggledFlags(before,start,length,kind){
  if(!bit||!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||
     length>selectionLimit||start+length>before.length)return null;
  const result=before.slice();
- for(let i=start;i<start+length;i++){
-  if((before[i]&bit)!==(before[start]&bit))return null;
-  result[i]^=bit;
- }
+ // Clear only if the entire selection already carries the attribute.
+ const clear=before.subarray(start,start+length).every(flags=>flags&bit);
+ for(let i=start;i<start+length;i++)result[i]=clear?before[i]&~bit:before[i]|bit;
  return result;
 }
 

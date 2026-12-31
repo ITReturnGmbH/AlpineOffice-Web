@@ -219,6 +219,21 @@ def run_flags(root):
    flags.extend([(ch,*bits) for ch in node.text or ''])
  return flags
 
+# Apply the same attribute first to the final word and then to the full line.
+for key,kind in zip('biu',('bold','italic','underline')):
+ with ZipFile(p/f'mixed-{key}.docx') as source:
+  xml=ET.fromstring(source.read('word/document.xml'))
+  assert run_flags(xml)==[(ch,key=='b',key=='i',key=='u') for ch in 'Österreich – Grüße'],kind
+ with ZipFile(p/f'mixed-{key}.odt') as source:
+  xml=ET.fromstring(source.read('content.xml'))
+  paragraph,=xml.iter(text_ns+'p')
+  assert paragraph.text=='Österreich – Grüße' and len(paragraph)==0,kind
+  name=paragraph.get(text_ns+'style-name')
+  ref,=[node for node in xml.iter(style_ns+'style') if node.get(style_ns+'name')==name and node.get(style_ns+'family')=='paragraph']
+  props=ref.find(style_ns+'text-properties')
+  assert [flag for flag,(attr,value) in odt_attrs.items() if props.get(attr)==value]==[kind],kind
+print('PASS independent mixed selections in DOCX and ODT for all three direct attributes')
+
 with ZipFile(p/'native-selected-format.docx') as formatted_zip:
  formatted_root=ET.fromstring(formatted_zip.read('word/document.xml'))
  assert paras(formatted_root)==after

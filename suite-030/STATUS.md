@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Gemischte Zeichenformatierung im Writer-Labor
+
+Ist nur ein Teil der Auswahl fett, kursiv oder unterstrichen, setzt der entsprechende Befehl das Attribut für die ganze Auswahl. Bei durchgehender Formatierung entfernt er es. Der Vergleich prüft alle drei direkten Attribute je Zeichen, bevor die Arbeitskopie geändert wird.
+
+Die erste ODT-Probe zeigte, dass LibreOfficeKit die Formatierung einer ganzen Zeile am Absatz statt an einzelnen Textteilen speichern kann. Writer berücksichtigt nun automatische Absatzstile auf Basis von „Standard“ und lokale Abweichungen. Beliebige geerbte Vorlagen und komplexe Stile bleiben offen.
+
+Chromium formatierte in ODT und DOCX zuerst „Grüße“ und danach „Österreich – Grüße“. Alle sechs Kombinationen bestanden einschließlich bytegenauer Rücknahme und Wiederholung. Eine unabhängige XML-Prüfung bestätigte jeweils das gewünschte Attribut ohne die beiden anderen. 92 Einzeltests bestanden lokal.
+
 ### Zellbereiche in Calc verschieben
 
 Auf demselben Blatt lassen sich Zellen einschließlich Zahlenformat, Schrift und Textkennzeichnung verschieben. Die Quelle bleibt bis zur Bestätigung erhalten. Calc prüft vorab alle Blätter und passt direkte Bezüge einschließlich absoluter Adressen an. Die Änderung ist in einem Schritt rückgängig zu machen. Ein belegtes Ziel außerhalb der Quelle, ein nur teilweise umziehender Formelbereich oder ein dynamischer Bezug führt zum Abbruch. Zwischen verschiedenen Blättern lassen sich weiterhin Werte kopieren.
@@ -63,7 +71,7 @@ Chromium bestätigte in ODT die Position an der Einfügemarke, die Breitenänder
 
 Nach verifizierter Eingabe markieren Umschalt+← und Umschalt+→ Zeichen, mit Strg auch Wortbereiche. Die Auswahl erscheint als Textvorschau am Eingabefeld. Vor einer Änderung markiert LibreOfficeKit den Bereich ausgehend vom ursprünglichen Anker erneut und vergleicht den Text. Der Browser überprüft anschließend den gesamten Absatztext des Dokuments, die Anzahl der Absätze und die Objekte. Bei einer Abweichung bleibt die Arbeitskopie unverändert.
 
-Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Mehrdeutige Mausauswahl, Absatzwechsel und gemischte Zeichenformatierung bleiben offen.
+Der erste Chromium-Test zeigte eine falsche Cursorposition nach Rücknahme. Der Verlauf stellt jetzt den Ausgangspunkt der Auswahl wieder her. Chromium bestätigte Verkleinern, Aufheben, Kopieren von „ße“, Ersetzen von „Grüße“ durch „Wien“, Löschen und Rücknahme. Die ODT-Dateiprüfung verglich auch das verbleibende Leerzeichen. 74 Node-Tests bestanden lokal. Die native Auswahl ist auf 500 UTF-16-Codeeinheiten innerhalb eines Absatzes ohne Tabulator beschränkt. Mehrdeutige Mausauswahl und Absatzwechsel bleiben offen. Die direkte Zeichenformatierung ist im aktuellen Prüfstand beschrieben.
 
 ### Bilder und Formen an der Folie ausrichten
 

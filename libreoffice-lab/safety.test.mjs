@@ -287,10 +287,19 @@ test('selection formatting changes only the requested flag and preserves adjacen
  assert.deepEqual(flags,Uint8Array.of(7,0,1,4,0,7));
 });
 
-test('selection formatting rejects mixed target flags, invalid ranges and unknown commands',()=>{
+test('mixed direct formatting applies uniformly before toggling off',()=>{
+ for(const [kind,bit] of [['bold',1],['italic',2],['underline',4]]){
+  const flags=Uint8Array.of(7,bit,0,7,0,bit);
+  const next=toggledFlags(flags,1,4,kind);
+  assert.deepEqual(next,Uint8Array.of(7,bit,bit,7,bit,bit));
+  assert.deepEqual(toggledFlags(next,1,4,kind),Uint8Array.of(7,0,0,7&~bit,0,bit));
+ }
+});
+
+test('selection formatting rejects invalid ranges and unknown commands',()=>{
  const flags=new Uint8Array(66);
  flags[3]=3;
- for(const args of [[0,4,'bold'],[3,2,'italic'],[-1,1,'bold'],[1,0,'bold'],[1,65,'bold'],
+ for(const args of [[-1,1,'bold'],[1,0,'bold'],[2,65,'bold'],
   [66,1,'underline'],[.5,2,'italic'],[1,2.1,'italic'],[0,2,'constructor']])
   assert.equal(toggledFlags(flags,...args),null);
 });

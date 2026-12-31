@@ -71,9 +71,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Zuverlässige Bildschirmtastatur-Unterstützung|In Entwicklung, nativer Cursor offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Schriftgrößen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Fett|Direkte Auswahl in einfachen DOCX- und ODT-Absätzen sowie DOCX-Tabellenzelle im Writer-Labor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Kursiv|Direkte Auswahl in einfachen DOCX- und ODT-Absätzen sowie DOCX-Tabellenzelle im Writer-Labor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Unterstrichen|Direkte Auswahl in einfachen DOCX- und ODT-Absätzen sowie DOCX-Tabellenzelle im Writer-Labor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Fett|Auch bei gemischten direkten Attributen in einfachen DOCX- und ODT-Absätzen geprüft, Einzelprobe in DOCX-Tabellenzelle|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Kursiv|Auch bei gemischten direkten Attributen in einfachen DOCX- und ODT-Absätzen geprüft, Einzelprobe in DOCX-Tabellenzelle|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Unterstrichen|Auch bei gemischten direkten Attributen in einfachen DOCX- und ODT-Absätzen geprüft, Einzelprobe in DOCX-Tabellenzelle|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Schriftfarben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Texthervorhebungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Absatzformatierung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

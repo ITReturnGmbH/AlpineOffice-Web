@@ -665,24 +665,34 @@ function directFlags(pkg,text){
  if(offset!==text.length+1)throw Error('Absatzgrenzen nicht eindeutig.');
  return result;
 }
-// ODT direct formatting is stored on spans in content.xml. Do not guess
-// named styles or inherited values when a span cannot be resolved.
+// Kit stores direct formatting of a whole paragraph on its automatic
+// paragraph style. An explicit normal span must override that attribute.
 function odtFlags(pkg,text){
  const style='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
  const fo='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
  const unsupported=()=>Error('Formatprüfung nur für einfache ODT-Absätze und direkte Zeichenstile.');
- const styles=new Map();
+ const spans=new Map(),paragraphs=new Map();
  for(const node of pkg.xml.getElementsByTagNameNS(style,'style')){
-  if(node.getAttributeNS(style,'family')!=='text')continue;
+  const family=node.getAttributeNS(style,'family');
+  if(family!=='text'&&family!=='paragraph')continue;
+  const styles=family==='text'?spans:paragraphs;
   const name=node.getAttributeNS(style,'name');
   if(!name||styles.has(name))throw unsupported();
   const attrs=node.getElementsByTagNameNS(style,'text-properties')[0];
-  const weight=attrs?.getAttributeNS(fo,'font-weight')??'normal';
-  const slant=attrs?.getAttributeNS(fo,'font-style')??'normal';
-  const line=attrs?.getAttributeNS(style,'text-underline-style')??'none';
-  const simple=!node.hasAttributeNS(style,'parent-style-name')&&['normal','bold'].includes(weight)&&
-   ['normal','italic'].includes(slant)&&['none','solid'].includes(line);
-  styles.set(name,simple?(weight==='bold'?1:0)|(slant==='italic'?2:0)|(line==='solid'?4:0):null);
+  const parent=node.getAttributeNS(style,'parent-style-name');
+  if(parent&&!(family==='paragraph'&&parent==='Standard')){
+   styles.set(name,null);continue;
+  }
+  let bits=0,mask=0;
+  for(const [ns,key,on,off,bit] of [[fo,'font-weight','bold','normal',1],
+      [fo,'font-style','italic','normal',2],[style,'text-underline-style','solid','none',4]]){
+   const value=attrs?.getAttributeNS(ns,key);
+   if(value==null)continue;
+   if(value!==on&&value!==off){bits=null;break;}
+   if(value===on)bits|=bit;
+   mask|=bit;
+  }
+  styles.set(name,bits===null?null:{bits,mask});
  }
  const result=new Uint8Array(text.length);
  let offset=0;
@@ -694,12 +704,15 @@ function odtFlags(pkg,text){
   offset+=value.length;
  }
  for(const p of pkg.paragraphs){
+  const name=p.getAttributeNS(ODF,'style-name');
+  const base=paragraphs.has(name)?paragraphs.get(name)?.bits:0;
+  if(base==null)throw unsupported();
   for(const node of p.childNodes){
    if(node.namespaceURI===ODF&&node.localName==='span'){
-    const bits=styles.get(node.getAttributeNS(ODF,'style-name'));
-    if(bits==null)throw unsupported();
-    for(const child of node.childNodes)add(child,bits);
-   }else add(node,0);
+    const span=spans.get(node.getAttributeNS(ODF,'style-name'));
+    if(!span)throw unsupported();
+    for(const child of node.childNodes)add(child,(base&~span.mask)|span.bits);
+   }else add(node,base);
   }
   offset++;
  }
@@ -719,7 +732,7 @@ function formatSelection(kind){
   const target=selectionRange(text,anchor.offset,snapshot.offset);
   if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
   const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind);
-  if(!expected)throw Error('Gemischte Formatierung im gewählten Bereich.');
+  if(!expected)throw Error('Ungültige Auswahl für diese Formatierung.');
   await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,(_,after)=>{
    if(after.paragraphs.length!==paragraphs.length||
       after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;

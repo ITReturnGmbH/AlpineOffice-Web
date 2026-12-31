@@ -1,7 +1,7 @@
 // Exercise real rendered glyphs, native range verification and exported files.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
@@ -38,7 +38,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   await page.waitForFunction(name=>document.querySelector('#filename').innerText===name&&
    !document.querySelector('#reset').disabled,'blank-single.'+ext);
   const canvas=page.locator('#canvas');
-  const line=await canvas.evaluate(c=>{
+  const bounds=()=>canvas.evaluate(c=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
    let left=w,right=0,top=h,bottom=0;
    for(let i=0;i<data.length;i+=4)if(data[i]<120&&data[i+3]>200){
@@ -47,6 +47,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    }
    return {x:r.x+(left-2)*r.width/w,y:r.y+(top+bottom)/2*r.height/h,end:r.x+(right+3)*r.width/w};
   });
+  let line=await bounds();
   const drag=async(a,b)=>{
    await page.mouse.move(a,line.y);await page.mouse.down();
    await page.mouse.move(b,line.y,{steps:5});await page.mouse.up();
@@ -90,6 +91,43 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   for(let i=0;i<2;i++){await field.press('Control+z');await ready();}
   assert.deepEqual(await save(),await readFile(path));
   console.log('PASS denied clipboard, cut, paste, verified export and two undos',ext);
+  async function download(){
+   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="'+ext+'"]').click()]);
+   const bytes=await readFile(await file.path());
+   await ready();
+   return bytes;
+  }
+  async function history(id){
+   await page.locator('#'+id).click();await ready();
+   assert.equal(await status.innerText(),'Dokumentstand wiederhergestellt.');
+  }
+  for(const key of ['b','i','u']){
+   await drag(line.end,line.x);
+   await field.press('ArrowRight');await ready();
+   await field.press('Control+Shift+ArrowLeft');await ready();
+   assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Grüße“');
+   const format=async()=>{
+    await field.press('Control+'+key);await ready();
+    assert.match(await status.innerText(),/^Auswahl formatiert/);
+    const bytes=await download();
+    assert.equal(exportedText(bytes),'Österreich – Grüße');
+    await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+    return bytes;
+   };
+   const partial=await format();
+   await drag(line.x,line.end);
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   const complete=await format();
+   await writeFile('qa-output/mixed-'+key+'.'+ext,complete);
+   await history('undo');
+   assert.deepEqual(await download(),partial);
+   await history('redo');
+   assert.deepEqual(await download(),complete);
+   for(let i=0;i<2;i++){await history('undo');}
+   assert.deepEqual(await download(),await readFile(path));
+   await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+   console.log('PASS mixed direct formatting, undo and redo',key,ext);
+  }
   await drag(line.end,line.x);
   assert.equal(await status.innerText(),'Textauswahl geprüft.');
   await field.fill('Grüße aus Wien');
