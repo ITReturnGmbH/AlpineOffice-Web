@@ -234,8 +234,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Präsentationsmodus|Folienwechsel mit Tastatur und ausgeblendete Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Chromium-Vollbild und Fensteransicht bei Ablehnung mit 390 px geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|PPTX importieren|Separater Dialog für Text, Sprechernotizen und Reihenfolge geprüft. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX bearbeiten|Mehrzeiliger Text und Notizen, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Separater Dialog für Text, Notizen und Reihenfolge, widersprüchliche Rückverweise abgelehnt. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX bearbeiten|Mehrzeiliger Text, leere Notizenseiten und neue Notizen mit vorhandener Vorlage, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

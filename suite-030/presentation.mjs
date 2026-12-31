@@ -2,7 +2,7 @@ import {labelHeight} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
-import {readOfficePackage,parseXml} from './archive.js';
+import {checkOfficeZipSizes,readOfficePackage,parseXml} from './archive.js';
 
 const drawing='http://schemas.openxmlformats.org/drawingml/2006/main';
 const mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
@@ -95,16 +95,97 @@ async function uniqueTableIds(bytes,tables){
  return changed?zip.generateAsync({type:'uint8array',compression:'DEFLATE'}):bytes;
 }
 
+const packageRels='http://schemas.openxmlformats.org/package/2006/relationships';
+const contentTypes='http://schemas.openxmlformats.org/package/2006/content-types';
+const relPart=path=>path.replace(/([^/]+)$/,'_rels/$1.rels');
+const related=(xml,type)=>children(xml.documentElement,packageRels,'Relationship')
+ .filter(link=>link.getAttribute('Type')===relations+'/'+type);
+const textLocked=shape=>{
+ const props=first(shape,presentation,'nvSpPr');
+ const locks=first(first(props,presentation,'cNvSpPr'),drawing,'spLocks');
+ return ['noTextEdit','noSelect'].some(k=>['1','true'].includes(locks?.getAttribute(k)));
+};
+
+// Only reuse an unambiguous notes master. Never copy another slide's notes,
+// thumbnail references, placeholders with custom text or creation IDs.
+async function noteTemplate(read,rels,manifest){
+ const masters=related(rels,'notesMaster');
+ if(masters.length!==1)return;
+ const ids=Array.from(manifest.getElementsByTagNameNS(presentation,'notesMasterId'));
+ if(ids.length&&(ids.length!==1||ids[0].getAttributeNS(relations,'id')!==masters[0].getAttribute('Id')))return;
+ const match=/^(?:\/ppt\/)?(notesMasters\/notesMaster\d+\.xml)$/.exec(masters[0].getAttribute('Target'));
+ if(!match)return;
+ const root=(await read('ppt/'+match[1])).documentElement;
+ if(root.namespaceURI!==presentation||root.localName!=='notesMaster')return;
+ const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
+ const indices=new Map();
+ for(const shape of children(tree,presentation,'sp')){
+  const props=first(shape,presentation,'nvSpPr');
+  const ph=first(first(props,presentation,'nvPr'),presentation,'ph');
+  const type=ph?.getAttribute('type');
+  if(type!=='body'&&type!=='sldImg')continue;
+  const idx=ph.getAttribute('idx')??'0';
+  if(!/^\d{1,9}$/.test(idx)||indices.has(type)||type==='body'&&textLocked(shape))return;
+  indices.set(type,idx);
+ }
+ if(indices.size!==2||indices.get('body')===indices.get('sldImg'))return;
+ return {master:match[1],indices};
+}
+
+function blankNote(template,slidePath,links){
+ const shape=(type,id,body='')=>`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${type}"/>
+  <p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr>
+  <p:ph type="${type}" idx="${template.indices.get(type)}"/></p:nvPr></p:nvSpPr>
+  <p:spPr/>${body}</p:sp>`;
+ const xml=parseXml(`<p:notes xmlns:p="${presentation}" xmlns:a="${drawing}"><p:cSld><p:spTree>
+  <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+  ${shape('sldImg',2)}${shape('body',3,'<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t/></a:r></a:p></p:txBody>')}
+  </p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`);
+ const backlinks=parseXml(`<Relationships xmlns="${packageRels}">
+  <Relationship Id="rId1" Type="${relations}/notesMaster" Target="../${template.master}"/>
+  <Relationship Id="rId2" Type="${relations}/slide" Target="../${slidePath.slice(4)}"/>
+ </Relationships>`);
+ const runs=[xml.getElementsByTagNameNS(drawing,'t')[0]];
+ return {xml,runs,pending:runs,dirty:false,links,backlinks,slidePath};
+}
+
+function attachNote(part,types,used,write){
+ let n=1,path;
+ do{path='ppt/notesSlides/notesSlide'+(n++)+'.xml';}
+ while(used.has(path.toLowerCase())||used.has(relPart(path).toLowerCase()));
+ used.add(path.toLowerCase());
+ const links=part.links.cloneNode(true);
+ const ids=new Set(Array.from(links.documentElement.children,el=>el.getAttribute('Id')));
+ let id=1;
+ while(ids.has('rId'+id))id++;
+ const link=links.createElementNS(packageRels,'Relationship');
+ link.setAttribute('Id','rId'+id);
+ link.setAttribute('Type',relations+'/notesSlide');
+ link.setAttribute('Target','../'+path.slice(4));
+ links.documentElement.append(link);
+ const override=types.createElementNS(contentTypes,'Override');
+ override.setAttribute('PartName','/'+path);
+ override.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml');
+ types.documentElement.append(override);
+ write(relPart(part.slidePath),links);
+ write(relPart(path),part.backlinks);
+ return path;
+}
+
 // Follow each slide's own relationship, independent of file numbering or
 // presentation order. Page numbers, slide thumbnails and headers are fields,
 // not editable note text.
-async function speakerNotes(zip,read,slidePath,used){
- const linksPath=slidePath.replace('slides/','slides/_rels/')+'.rels';
+async function speakerNotes(zip,read,slidePath,used,template){
+ const linksPath=relPart(slidePath);
  if(!zip.file(linksPath))return;
  const links=await read(linksPath);
  const refs=Array.from(links.getElementsByTagNameNS('*','Relationship'))
   .filter(link=>link.getAttribute('Type')===relations+'/notesSlide');
- if(!refs.length)return;
+ if(!refs.length){
+  if(template&&links.documentElement.namespaceURI===packageRels&&related(links,'slideLayout').length===1)
+   return blankNote(template,slidePath,links);
+  return;
+ }
  const target=refs[0].getAttribute('Target');
  const match=/^(?:\.\.\/|\/ppt\/)(notesSlides\/notesSlide\d+\.xml)$/.exec(target);
  if(refs.length!==1||!match||refs[0].getAttribute('TargetMode')==='External')
@@ -112,17 +193,29 @@ async function speakerNotes(zip,read,slidePath,used){
  const path='ppt/'+match[1];
  if(used.has(path))throw Error('Mehrere Folien verweisen auf dieselben Notizen.');
  used.add(path);
+ const reverse=related(await read(relPart(path)),'slide');
+ const dest=reverse[0]?.getAttribute('Target');
+ if(reverse.length!==1||!['/'+slidePath,'../'+slidePath.slice(4)].includes(dest))
+  throw Error('Notizenseite verweist nicht eindeutig auf ihre Folie.');
  const xml=await read(path),root=xml.documentElement;
  if(root.namespaceURI!==presentation||root.localName!=='notes')throw Error('Ungültige Notizenseite.');
  const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
- const runs=[];
+ const runs=[],pending=[];
  for(const shape of children(tree,presentation,'sp')){
   const props=first(shape,presentation,'nvSpPr');
   const ph=first(first(props,presentation,'nvPr'),presentation,'ph');
   if(ph?.getAttribute('type')!=='body')continue;
-  const locks=first(first(props,presentation,'cNvSpPr'),drawing,'spLocks');
-  if(['noTextEdit','noSelect'].some(k=>['1','true'].includes(locks?.getAttribute(k))))continue;
+  if(textLocked(shape))continue;
   const body=first(shape,presentation,'txBody');
+  // Populate a plain empty placeholder only in memory until text is entered.
+  const paras=children(body,drawing,'p');
+  if(paras.length===1&&Array.from(paras[0].children).every(el=>
+    el.namespaceURI===drawing&&['pPr','endParaRPr'].includes(el.localName))){
+   const run=xml.createElementNS(drawing,'a:r');
+   run.append(xml.createElementNS(drawing,'a:t'));
+   paras[0].insertBefore(run,first(paras[0],drawing,'endParaRPr')??null);
+   pending.push(run.firstElementChild);
+  }
   for(const para of children(body,drawing,'p')){
    for(const run of children(para,drawing,'r')){
     const text=first(run,drawing,'t');
@@ -130,7 +223,7 @@ async function speakerNotes(zip,read,slidePath,used){
    }
   }
  }
- return {path,xml,runs,dirty:false};
+ return {path,xml,runs,pending,dirty:false};
 }
 
 // Protect calculated fields and text in locked shapes or groups. Resolve
@@ -236,7 +329,8 @@ function exportPart(part,budget){
 
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
- const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'ppt/presentation.xml');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const zip=await officeArchive(bytes,'ppt/presentation.xml');
  async function read(name){
   const entry=zip.file(name);
   if(!entry)throw Error('Unvollständige Präsentation.');
@@ -251,8 +345,8 @@ export async function editPresentation030(file){
  const ids=Array.from(list?.children||[]).filter(el=>el.namespaceURI===presentation&&el.localName==='sldId');
  const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
  const allowMove=!sections&&ids.length===list?.children.length;
- const originalOrder=await zip.file('ppt/presentation.xml').async('uint8array');
  if(!ids.length||ids.length>200)throw Error('Unterstützt werden 1 bis 200 Folien.');
+ const template=await noteTemplate(read,rels,manifest);
  const slides=[],usedPaths=new Set();
  let total=0;
  for(const id of ids){
@@ -263,8 +357,8 @@ export async function editPresentation030(file){
   usedPaths.add(path);
   const xml=await read(path);
   const runs=editableRuns030(xml);
-  const notes=await speakerNotes(zip,read,path,usedPaths);
-  if((total+=runs.length+(notes?.runs.length??0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
+  const notes=await speakerNotes(zip,read,path,usedPaths,template);
+  if((total+=runs.length+(notes?notes.runs.length-notes.pending.length:0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
   slides.push({id,path,xml,runs,notes,dirty:false});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
@@ -276,7 +370,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie vorhandene Sprechernotizen bearbeiten. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Neue Notizenseiten brauchen eine passende Notizenvorlage. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -349,7 +443,7 @@ export async function editPresentation030(file){
   editRuns(slide,'Text');
   if(slide.notes?.runs.length){
    const heading=document.createElement('h3');
-   heading.textContent='Sprechernotizen';
+   heading.textContent=slide.notes.backlinks?'Sprechernotizen · neue Seite bei Eingabe':'Sprechernotizen';
    fields.append(heading);
    editRuns(slide.notes,'Notiz');
   }
@@ -361,23 +455,47 @@ export async function editPresentation030(file){
   if(fields.contains(input)&&input.type==='number')input.blur();
   save.disabled=true;nav.inert=true;fields.inert=true;
   try{
+   // Rebuild each download from the verified original so clearing a new
+   // note after saving also removes its relationship and content type.
+   const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
+   const output=await JSZip.loadAsync(bytes);
+   const write=(path,xml)=>{
+    const source=new XMLSerializer().serializeToString(xml);
+    parseXml(source);output.file(path,source,{createFolders:false});
+   };
+   const used=new Set(Object.keys(zip.files).map(name=>name.toLowerCase()));
+   let types;
+   // Empty placeholders are editor controls, not existing text runs.
    const budget={left:5000-total};
    for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
-    const {path,dirty}=part;
-    if(!dirty)continue;
-    const xml=exportPart(part,budget);
-    const source=new XMLSerializer().serializeToString(xml);
-    parseXml(source);zip.file(path,source,{createFolders:false});
+    if(!part.dirty)continue;
+    if(part.pending?.length){
+     if(part.runs.length===part.pending.length&&part.pending.every(node=>!node.textContent))continue;
+     budget.left-=part.pending.length;
+     if(budget.left<0)throw Error('Mehr als 5000 Textabschnitte.');
+    }
+    let path=part.path;
+    if(part.backlinks){
+     if(!types){
+      types=await read('[Content_Types].xml');
+      if(types.documentElement.namespaceURI!==contentTypes)throw Error('Ungültige Inhaltstypen.');
+      for(const node of children(types.documentElement,contentTypes,'Override'))
+       used.add((node.getAttribute('PartName')??'').slice(1).toLowerCase());
+     }
+     path=attachNote(part,types,used,write);
+    }
+    write(path,exportPart(part,budget));
    }
+   if(types)write('[Content_Types].xml',types);
    // Keep slide IDs and relationship targets together. Moving an existing
    // element changes the show order without renaming any media or slide parts.
    if(reordered()){
     for(const slide of slides)list.appendChild(slide.id);
-    const source=new XMLSerializer().serializeToString(manifest);
-    parseXml(source);
-    zip.file('ppt/presentation.xml',source,{createFolders:false});
-   }else zip.file('ppt/presentation.xml',originalOrder,{createFolders:false});
-   download(file.name.replace(/\.pptx$/i,'-Kopie.pptx'),await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'}));
+    write('ppt/presentation.xml',manifest);
+   }
+   const result=await output.generateAsync({type:'uint8array',compression:'DEFLATE'});
+   checkOfficeZipSizes(result,'ppt/presentation.xml');
+   download(file.name.replace(/\.pptx$/i,'-Kopie.pptx'),new Blob([result],{type:mime}));
    status.textContent='Download angefordert. Bitte die Kopie vor dem Schließen prüfen.';
   }catch(error){status.textContent=error.message;}
   finally{save.disabled=false;nav.inert=false;fields.inert=false;}

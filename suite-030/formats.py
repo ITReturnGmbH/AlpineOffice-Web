@@ -139,6 +139,31 @@ if argv[1]=='generate':
     # Assign the second slide's notes first. The part numbers then differ
     # from the slide positions and catch code that guesses the relationship.
     deck.slides[1].notes_slide.notes_text_frame.text='Zweiter Vortrag'
+    partial=Presentation(BytesIO((root/'input.pptx').read_bytes()))
+    partial.slides[1].notes_slide.notes_text_frame.text='Bestehende Notiz'
+    for title in ['Leer','Geschützt','Zusatz']:
+        extra=partial.slides.add_slide(partial.slide_layouts[1])
+        extra.shapes.title.text=title
+        if title!='Zusatz':
+            frame=extra.notes_slide.notes_text_frame
+            if title=='Geschützt':
+                frame.text='Unverändert'
+    raw=BytesIO()
+    partial.save(raw)
+    with ZipFile(raw) as source:
+        for target in ['partial','wrong-note','full-notes']:
+            with ZipFile(root/(target+'.pptx'),'w',ZIP_DEFLATED) as out:
+                for name in source.namelist():
+                    data=source.read(name)
+                    if name=='ppt/notesSlides/notesSlide3.xml':
+                        data=data.replace(b'<a:spLocks ',b'<a:spLocks noTextEdit="1" ')
+                    if target=='wrong-note' and name=='ppt/notesSlides/_rels/notesSlide1.xml.rels':
+                        data=data.replace(b'../slides/slide2.xml',b'../slides/slide1.xml')
+                    if target=='full-notes' and name=='ppt/notesSlides/notesSlide1.xml':
+                        run=b'<a:r><a:t>Bestehende Notiz</a:t></a:r>'
+                        assert data.count(run)==1
+                        data=data.replace(run,run*4995)
+                    out.writestr(name,data)
     notes=deck.slides[0].notes_slide.notes_text_frame
     notes.text='Erster Vortrag\nNur intern'
     notes.paragraphs[0].runs[0].font.bold=True
@@ -551,6 +576,30 @@ elif argv[1]=='verify':
                 assert source.read(entry)==changed.read(entry),entry
             assert source.read(entry)==restored.read(entry),entry
     print('PASS slide reordering, geometry, untouched media and exact part restoration')
+    for name in ['added-notes','cleared-notes']:
+        added=name=='added-notes'
+        restored=Presentation(root/(name+'.pptx'))
+        assert [s.shapes.title.text for s in restored.slides]==['Übersicht','Alpen & Täler','Leer','Geschützt','Zusatz']
+        texts=[s.notes_slide.notes_text_frame.text if s.has_notes_slide else None for s in restored.slides]
+        assert texts==['Bestehende Notiz','Erster Teil <Ä> &\vZweiter Teil' if added else None,
+                       'Vorher leer','Unverändert','Letzte Folie' if added else None],texts
+        with ZipFile(root/'partial.pptx') as source, ZipFile(root/(name+'.pptx')) as output:
+            changed={'ppt/presentation.xml','ppt/notesSlides/notesSlide2.xml'}
+            extra=set()
+            if added:
+                changed.add('[Content_Types].xml')
+                for num in (1,5):
+                    changed.add(f'ppt/slides/_rels/slide{num}.xml.rels')
+                for num in (4,5):
+                    extra.update([f'ppt/notesSlides/notesSlide{num}.xml',f'ppt/notesSlides/_rels/notesSlide{num}.xml.rels'])
+            assert set(output.namelist())==set(source.namelist())|extra
+            for entry in source.namelist():
+                if entry not in changed:
+                    assert source.read(entry)==output.read(entry),entry
+    with ZipFile(root/'full-notes.pptx') as source, ZipFile(root/'full-notes-copy.pptx') as output:
+        assert set(source.namelist())==set(output.namelist())
+        assert all(source.read(entry)==output.read(entry) for entry in source.namelist())
+    print('PASS added notes, locked and cleared pages, full text budget and original slide parts')
     notes_source=Presentation(root/'notes.pptx')
     note_part=str(notes_source.slides[0].notes_slide.part.partname).lstrip('/')
     assert note_part=='ppt/notesSlides/notesSlide2.xml'

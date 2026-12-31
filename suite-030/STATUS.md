@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### PPTX-Sprechernotizen
+
+Im PPTX-Dialog lassen sich leere Notizen befüllen und mit einer eindeutigen vorhandenen Notizenvorlage neue Notizenseiten anlegen. Slides prüft Folienverweis und Rückverweis. Jede Kopie wird aus dem eingelesenen Original aufgebaut. Das Leeren neu angelegter Notizen vor dem zweiten Download entfernt ihre zusätzlichen Verweise aus dieser Kopie. Bestehende Notizenseiten werden dabei nicht gelöscht.
+
+Die Browserprobe verwendet fünf Folien mit gemischten Notizentypen sowie eine zweite Präsentation an der Grenze von 5000 Textabschnitten. Die unabhängige Prüfung vergleicht Inhalte, Dateiliste und unveränderte Paketteile. Das Erstellen eigener Notizenvorlagen, komplexe Platzhalter und die Prüfung in PowerPoint bleiben offen.
+
 ### Offline-Paket für das LibreOffice-Labor
 
 Der normale Start lädt keine WASM-Engine. Im isolierten Labor lässt sich ein eigenes Paket mit 42 Dateien installieren. Der Service Worker prüft die vom Build vorgegebenen SHA-256-Werte beim Download und übernimmt alle Dateien gemeinsam. Beim Aktivieren einer neuen Version werden ältere Laborpakete desselben Projektpfads bereinigt. Der Wechsel löst kein automatisches Neuladen des Labortabs aus.
