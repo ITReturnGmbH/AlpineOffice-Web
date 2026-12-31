@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### AlpineSlides – Textfelder direkt auf der Folie bewegen
+
+Native Textfelder lassen sich mit der Maus oder einem Finger direkt verschieben. Der Editor rechnet die Bildschirmposition in Folienpunkte um und hält das ganze Feld innerhalb der 960 × 540 Punkte. Das Loslassen speichert eine Bewegung als einen Schritt. Escape, abgebrochene Zeigerereignisse und Fokusverlust des Fensters verwerfen die Vorschau. Die Pfeiltasten bewegen das fokussierte Feld um einen Punkt, mit Umschalt um zehn. Für überdeckte Felder bleiben die Auswahlliste und die Koordinateneingabe erhalten.
+
+Die Präsentation und der HTML-Export enthalten keine Bedienelemente für die Bewegung. Die Dateiprüfung vergleicht die Position nach Rücknahme, Wiederholung, Tastatureingabe und Neuladen mit PPTX und PDF. Der Desktop-Test vergleicht zusätzlich die Geometrie in Impress nach ODP-Konvertierung. Die Touch-Prüfung in Chromium ersetzt keinen Test auf einem Mobilgerät. Bilder und Formen in nativen Folien bleiben an die vorhandenen Layouts gebunden.
+
 ### AlpineCalc – mehrere Kriterien und Form der Zellbereiche
 
 SUMMEWENNS und ZÄHLENWENNS prüfen mehrere Bedingungen an derselben Position. SUMMEWENN prüft jetzt auch die Form der beteiligten Bereiche. Eine Zeile und eine Spalte mit gleicher Zellzahl werden nicht mehr stillschweigend paarweise verrechnet. Die Eingabe und das ODS- und XLSX-Dateiformat verwenden dieselben Rechenregeln. Andere Programme können ungleich große Bereiche automatisch erweitern. Diese Variante unterstützt AlpineCalc nicht.

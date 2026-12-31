@@ -93,11 +93,28 @@ try{
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+40,y:y-40}]});
   await page.waitForTimeout(140);
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await client.detach();
   assert.ok(Number(await field('Links (pt)').inputValue())>60);
   assert.ok(Number(await field('Oben (pt)').inputValue())<470);
   await tap('Textfeld übernehmen');
   assert.equal(await page.locator('.editor-stage .slide-labels text').textContent(),'Alpen');
+  const labelNode=page.locator('.editor-stage .movable-labels g');
+  const startPosition=await labelNode.getAttribute('transform');
+  for(const cancel of [true,false]){
+   await labelNode.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const rect=await labelNode.boundingBox();
+   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   await page.waitForTimeout(90);
+   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+35,y:y-30}]});
+   await page.waitForTimeout(140);
+   assert.notEqual(await labelNode.getAttribute('transform'),startPosition);
+   await client.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+   await page.locator('.movable-labels g:not(.moving)').waitFor();
+   assert.equal(await labelNode.getAttribute('transform')===startPosition,cancel);
+  }
+  await client.detach();
+  await tap('Rückgängig');
+  assert.equal(await labelNode.getAttribute('transform'),startPosition);
   await tap('Rückgängig');
   assert.equal(await page.locator('.editor-stage .slide-labels').count(),0);
   console.log('PASS',viewport.width,'Slides insert, table, present, drag text field and undo');

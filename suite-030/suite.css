@@ -261,3 +261,8 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .label-board:focus-visible {outline:3px solid Highlight}
 .present-dialog .presentation:has(.has-labels) {aspect-ratio:auto}
 .label-board .slide-labels .current-label {stroke:white;stroke-width:3;stroke-dasharray:8 4}
+
+.movable-labels,.movable-labels g > * {touch-action:none}
+.movable-labels g {pointer-events:all;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.movable-labels g.moving {cursor:grabbing}
+.movable-labels g:focus-visible rect,.movable-labels g.moving rect {stroke:white;stroke-width:3;stroke-dasharray:8 4}

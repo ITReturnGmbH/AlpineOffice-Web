@@ -58,7 +58,7 @@ def verify_native_labels(path):
     for i, page in enumerate(pages):
         expected_labels = [('Zweite Zeile', 60, 470)]
         if not i:
-            expected_labels.insert(0, ('Grüße <Tirol> & Wien', 110, 400))
+            expected_labels.insert(0, ('Grüße <Tirol> & Wien', 590, 10))
         for text, x, y in expected_labels:
             box, = [node for node in page if ''.join(node.itertext()) == text]
             for key, pt in zip(('x', 'y', 'width', 'height'), (x, y, 360, 40)):

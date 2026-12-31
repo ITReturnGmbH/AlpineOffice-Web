@@ -33,11 +33,95 @@ function layer(items){
 export function labelMarkup(page){
  return page.labels?.length?layer(page.labels).outerHTML:'';
 }
-export function updateLabels(element,page){
+export function updateLabels(element,page,change){
  element.querySelector('.slide-labels')?.remove();
  element.classList.toggle('has-labels',!!page.labels?.length);
- if(page.labels?.length)element.append(layer(page.labels));
+ if(page.labels?.length){
+  const root=layer(page.labels);
+  if(change)enableMovement(root,page,change);
+  element.append(root);
+ }
  return element;
+}
+
+export function labelPosition(item,dx,dy){
+ return {
+  x:Math.max(0,Math.min(960-item.width,Math.round(item.x+dx))),
+  y:Math.max(0,Math.min(540-labelHeight(item.size),Math.round(item.y+dy)))
+ };
+}
+
+// Use the SVG transform so letterboxing and responsive scaling don't
+// change the drag distance. Only the editor gets interactive controls.
+function enableMovement(root,page,change){
+ root.setAttribute('role','group');
+ root.setAttribute('aria-label','Textfelder verschieben');
+ root.classList.add('movable-labels');
+ let drag;
+ function paint(node,{x,y}){
+  node.setAttribute('transform','translate('+x+' '+y+')');
+ }
+ function commit(node,item,next){
+  if(!node.isConnected||!page.labels?.includes(item))return;
+  paint(node,next);
+  if(item.x===next.x&&item.y===next.y)return;
+  Object.assign(item,next);
+  change();
+ }
+ function position(event){
+  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(drag.inverse);
+  return labelPosition(drag.item,point.x-drag.start.x,point.y-drag.start.y);
+ }
+ function finish(event){
+  if(!drag||event&&event.pointerId!==drag.id)return;
+  const {node,item,id}=drag;
+  const next=event?.type==='pointerup'?position(event):item;
+  drag=null;
+  window.removeEventListener('keydown',escape,true);
+  window.removeEventListener('blur',cancel);
+  window.removeEventListener('pointerup',finish,true);
+  window.removeEventListener('pointercancel',finish,true);
+  node.classList.remove('moving');
+  if(node.hasPointerCapture(id))node.releasePointerCapture(id);
+  commit(node,item,next);
+ }
+ function cancel(){finish();}
+ function escape(event){
+  if(event.key!=='Escape')return;
+  event.preventDefault();event.stopPropagation();cancel();
+ }
+ page.labels.forEach((item,index)=>{
+  const node=root.children[index];
+  node.setAttribute('tabindex','0');
+  node.setAttribute('role','group');
+  node.setAttribute('aria-label','Textfeld '+(index+1)+' · '+item.text+' · Mit Pfeiltasten verschieben');
+  node.onkeydown=event=>{
+   if(drag||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+   if(!delta)return;
+   event.preventDefault();
+   const step=event.shiftKey?10:1;
+   commit(node,item,labelPosition(item,step*delta[0],step*delta[1]));
+  };
+  node.onpointerdown=event=>{
+   if(drag||event.button!==0||!event.isPrimary)return;
+   const inverse=root.getScreenCTM()?.inverse();
+   if(!inverse||!Number.isFinite(inverse.a))return;
+   event.preventDefault();
+   node.focus({preventScroll:true});
+   node.setPointerCapture(event.pointerId);
+   drag={node,item,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
+   node.classList.add('moving');
+   window.addEventListener('keydown',escape,true);
+   window.addEventListener('blur',cancel);
+   window.addEventListener('pointerup',finish,true);
+   window.addEventListener('pointercancel',finish,true);
+  };
+  node.onpointermove=event=>{
+   if(drag?.id===event.pointerId&&drag.node===node)paint(node,position(event));
+  };
+  node.onlostpointercapture=finish;
+ });
 }
 
 export function editLabels(ctx,page,apply){

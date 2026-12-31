@@ -1683,6 +1683,32 @@ try{
   assert.equal(await page.locator('.editor-stage .slide-labels g').getAttribute('transform'),'translate(110 400)');
   await click('Rückgängig');assert.equal(await overlay.count(),0);
   await click('Wiederholen');assert.equal(await overlay.count(),1);
+  const box=page.locator('.editor-stage .movable-labels g').first();
+  const position=()=>box.getAttribute('transform');
+  const dragLabel=async cancel=>{
+   const target=await box.evaluate(el=>{
+    const svg=el.ownerSVGElement;
+    svg.scrollIntoView({block:'center'});
+    const {x,y}=new DOMPoint(940,4).matrixTransform(svg.getScreenCTM());
+    return {x,y};
+   });
+   const rect=await box.boundingBox();
+   await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+   await page.mouse.down();
+   await page.mouse.move(target.x,target.y,{steps:5});
+   await page.locator('.movable-labels g.moving').waitFor();
+   assert.equal(await position(),'translate(600 0)');
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+   assert.equal(await box.evaluate(el=>el.classList.contains('moving')),false);
+  };
+  await dragLabel(true);
+  assert.equal(await position(),'translate(110 400)');
+  await dragLabel(false);
+  await click('Rückgängig');assert.equal(await position(),'translate(110 400)');
+  await click('Wiederholen');assert.equal(await position(),'translate(600 0)');
+  await box.press('Shift+ArrowLeft');await box.press('Shift+ArrowDown');
+  assert.equal(await position(),'translate(590 10)');
   await click('Textfelder');await label('Textfeld auswählen').selectOption('new');
   await label('Text im Feld').fill('Zweite Zeile');await label('Oben (pt)').fill('470');
   await label('Feldfarbe').selectOption('127456');await click('Textfeld übernehmen');
@@ -1695,7 +1721,9 @@ try{
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
   await page.reload();await page.locator('.file-open').first().click();
   assert.equal(await overlay.count(),2);
+  assert.equal(await position(),'translate(590 10)');
   await click('Präsentieren');
+  assert.equal(await page.locator('.slide-content .movable-labels').count(),0);
   assert.equal(await page.locator('.slide-content .slide-labels text').count(),2);
   await click('Weiter');assert.equal(await page.locator('.slide-content .slide-labels text').count(),1);
   await click('Dialog schließen');
@@ -1703,6 +1731,7 @@ try{
   await click('Datei');await save('Folien als PDF (.pdf)','labels.pdf');
   await click('Datei');await save('Folien (.html)','labels.html');
   const html=await readFile(root+'labels.html','utf8');
+  assert.ok(html.includes('translate(590 10)')&&!html.includes('movable-labels'));
   assert.ok(html.includes('Grüße &lt;Tirol&gt; &amp; Wien')&&!html.includes('Internes Textfeld'));
   await open('labels.pptx');await button('Textfeld 3').first().waitFor();
   await click('Textfeld einfügen');await page.keyboard.insertText('Nachtrag');
