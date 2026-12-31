@@ -4,9 +4,13 @@
 
 ## Aktueller Prüfstand
 
+### DOCX-Kommentare
+
+Der frühere Export markierte selbst bei einem punktuellen Kommentar den gesamten Absatz. Writer ordnet jetzt einfache, eindeutige Textstellen präzise zu. Eine Probe mit drei Kommentaren prüft Bearbeiten, lokales Neuladen und die Positionen in der Word-Datei. Geprüft sind ein Bereich mit Fettschrift, ein Kommentar mitten im Wort und ein doppeltes Suchwort. Bei mehrdeutigen Zitaten, Zitaten ab 500 UTF-16-Einheiten oder komplexen Zielabsätzen wie Hyperlinks verwendet Writer einen Hinweis ohne Textauswahl. Auch kurze Zitate können bei späteren Änderungen eine andere Bedeutung bekommen. Verschachtelte Diskussionen, mehrere Absätze und Word selbst bleiben offen.
+
 ### Writer und interne Kommentare
 
-In einer ODT-Datei mit einem Kommentar mitten in „Bergland“ erschien der interne Kommentar bislang als eigener Absatz. Der Haupteditor überspringt jetzt die Anmerkung und warnt vor dem Anlegen einer unvollständigen Kopie. Die Browserprobe prüft Abbruch und Übernahme für ODT-Kommentare und DOCX-Revisionen. Nach dem Weiterschreiben prüft formats.py bei beiden Eingaben die XML-Dateien der DOCX- und ODT-Ausgabe und den PDF-Text. Der strukturierte Erhalt von Kommentaren, Revisionen und Noten bleibt offen.
+In einer ODT-Datei mit einem Kommentar mitten in „Bergland“ erschien der interne Kommentar bislang als eigener Absatz. Der Haupteditor überspringt jetzt die Anmerkung und warnt vor dem Anlegen einer unvollständigen Kopie. Die Browserprobe prüft Abbruch und Übernahme für ODT-Kommentare und DOCX-Revisionen. Nach dem Weiterschreiben prüft formats.py bei beiden Eingaben die XML-Dateien der DOCX- und ODT-Ausgabe und den PDF-Text. Der strukturierte Erhalt von ODT-Kommentaren, Revisionen und Noten bleibt offen.
 
 ### Formeln in Calc kopieren
 

@@ -127,6 +127,24 @@ if argv[1]=='generate':
             xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
             <office:body><office:text><text:p>Grüße aus Österreich</text:p></office:text></office:body>
             </office:document-content>''',compress_type=ZIP_DEFLATED)
+    comments=Document()
+    first=comments.add_paragraph('Im ')
+    run=first.add_run('Hoch')
+    bold=first.add_run('gebirge')
+    bold.bold=True
+    first.add_run(' liegt Schnee.')
+    comments.add_comment([run,bold],text='Bereich',author='Anna')
+    second=comments.add_paragraph()
+    point=second.add_run('Berg')
+    second.add_run('land')
+    comments.add_comment(point,text='Punkt',author='Franz')
+    for tag in ('commentRangeStart','commentRangeEnd'):
+        second._p.remove(second._p.xpath('./w:'+tag)[0])
+    third=comments.add_paragraph()
+    repeated=third.add_run('See')
+    third.add_run(' am See')
+    comments.add_comment(repeated,text='Doppelt',author='Maria')
+    comments.save(root/'comment-anchors.docx')
     # Revision boundaries can split a word. Review metadata must never become body text.
     for ext,part,content in [
         ('odt','content.xml','<office:annotation><text:p>InternerKommentar</text:p></office:annotation>'),
@@ -721,6 +739,21 @@ elif argv[1]=='verify':
     from odf import text as odftext,teletype
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
+    annotated=Document(root/'comment-copy.docx')
+    assert [p.text for p in annotated.paragraphs]==['Im Hochgebirge liegt Schnee.','Bergland','See am See geprüft']
+    assert any(r.bold and 'gebirge' in r.text for r in annotated.paragraphs[0].runs)
+    assert [c.text for c in annotated.comments]==['Bereich','Punkt','Ursprüngliche Textstelle: See\nDoppelt']
+    marks=[]
+    for number,p in enumerate(annotated.paragraphs):
+        offset=0
+        for node in p._p.iter():
+            if node.tag.endswith('}t'):
+                offset+=len(node.text or '')
+            elif node.tag.split('}')[-1] in ('commentRangeStart','commentRangeEnd','commentReference'):
+                marks.append((number,offset,node.tag.split('}')[-1],next(iter(node.attrib.values()))))
+    assert marks==[(0,0,'commentReference','2'),(0,3,'commentRangeStart','0'),
+                   (0,14,'commentRangeEnd','0'),(0,14,'commentReference','0'),
+                   (1,4,'commentReference','1')],marks
     for original in ['odt','docx']:
         prefix='review-'+original
         for ext,part in [('docx','word/document.xml'),('odt','content.xml')]:

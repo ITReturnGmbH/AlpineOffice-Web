@@ -332,6 +332,19 @@ for anchor, replacement in [
     if word.count(anchor)!=1:
         raise ValueError('Review Word table margins')
     word=word.replace(anchor,replacement)
+for anchor,replacement in [
+    ('function alpNativeCommentRead(xml,comments){','function alpNativeCommentRead(xml,comments){const points=commentPoints(xml);'),
+    ('id:"word-"+id,quote,anchor:','id:"word-"+id,wordPoint:anchors.has(id)?undefined:points.get(id),quote,anchor:'),
+    ('for(const [index,c] of comments.entries()){const quote=', 'const texts=paragraphs.map(plain);for(const [index,c] of comments.entries()){const quote='),
+    ('matches=quote?paragraphs.filter(p=>plain(p).includes(quote)):[],target=matches.length===1?matches[0]:paragraphs[0],',''),
+    ('const first=[...target.children].find(n=>n.localName!=="pPr");target.insertBefore(start,first||null);target.append(end,reference);',
+     'const attached=attachComment(paragraphs,texts,quote,c.wordPoint,start,end,reference);'),
+    ('...(quote&&matches.length!==1?["Ursprüngliche Textstelle: "+quote]:[])',
+     '...(attached?[]:[quote?"Ursprüngliche Textstelle: "+quote:"Textstelle nicht eindeutig zugeordnet."])')]:
+    if word.count(anchor)!=1:
+        raise ValueError(f'Review DOCX comment handling at {anchor}')
+    word=word.replace(anchor,replacement)
+word='import {commentPoints,attachComment} from "./word-comments.js";\n'+word
 word='import {wordPadding} from "./word-spacing.js";\n'+word
 (assets/writer.name).write_text(word)
 odt=src/'assets/odt-0184.js'
@@ -379,7 +392,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','word-spacing','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','slide-labels','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
+for name in ['suite','word-spacing','word-comments','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','slide-labels','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -399,7 +412,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','word-spacing.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','slide-labels.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','word-spacing.js','word-comments.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','slide-labels.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

@@ -1954,6 +1954,20 @@ try{
   assert.match(text,/Grüße aus Österreich/);
  }
  console.log('PASS Writer DOCX and ODT imports');
+ phase='Writer comment anchors';
+ {
+  const warning=page.waitForEvent('dialog',d=>d.message().includes('Kommentare'));
+  await open('comment-anchors.docx');
+  await warning;
+  const body=page.locator('article.paper[contenteditable]').first();
+  await body.getByText('See am See').first().click();
+  await page.keyboard.press('End');await page.keyboard.insertText(' geprüft');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  await body.getByText('See am See geprüft').first().waitFor();
+  await click('Datei');await save(/^Word-Datei/,'comment-copy.docx');
+  console.log('PASS DOCX comments after edit and local reload');
+ }
  phase='Writer review';
  for(const [ext,risk] of [['odt',/Kommentare/],['docx',/Änderungsverlauf/]]){
   for(const cancel of [true,false]){
