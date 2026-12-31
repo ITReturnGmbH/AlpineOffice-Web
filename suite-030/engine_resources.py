@@ -60,3 +60,48 @@ def icons(raw):
         if row['path'] != 'links.txt':
             row['corePath'] = 'icon-themes/colibre/'+row['path']
     return rows
+
+
+def generated_resource(path, raw):
+    """Describe the Core build rule, independently of any external rebuild."""
+    from xml.etree import ElementTree
+
+    def evidence(rule, method, **details):
+        return {'buildRule': rule, 'comparison': method, **details}
+
+    if path.startswith('/instdir/program/') and path.endswith('rc'):
+        return evidence('instsetoo_native/CustomTarget_setup.mk', 'make')
+    if path in ('/instdir/share/filter/vml-shape-types', '/instdir/share/filter/oox-drawingml-adj-names'):
+        return evidence('oox/CustomTarget_generated.mk', 'perl')
+    if path=='/instdir/presets/autotext/mytexts.bau':
+        return evidence('extras/CustomTarget_autotextuser.mk', 'zip-with-original-timestamps')
+    if path=='/instdir/share/config/images_colibre.zip':
+        return evidence('postprocess/CustomTarget_images.mk', 'zip-with-original-order-and-timestamps')
+    if path.startswith('/instdir/share/registry/') and path.endswith('.xcd'):
+        root=ElementTree.fromstring(raw)
+        if root.tag!='{http://openoffice.org/2001/registry}data':
+            raise ValueError('Unexpected registry structure '+path)
+        return evidence('postprocess/CustomTarget_registry.mk', 'structure-only', children=len(root))
+    services={
+        '/instdir/program/services.rdb': ('ure/Rdb_ure.mk',11),
+        '/instdir/program/services/services.rdb': ('postprocess/Rdb_services.mk',117),
+    }
+    if path in services:
+        rule,count=services[path]
+        ns='{http://openoffice.org/2010/uno-components}'
+        root=ElementTree.fromstring(raw)
+        if root.tag!=ns+'components' or len(root)!=count or any(node.tag!=ns+'component' for node in root):
+            raise ValueError('Unexpected component registry '+path)
+        return evidence(rule,'structure-only',components=count)
+    types={
+        '/instdir/program/types.rdb':'udkapi',
+        '/instdir/program/types/offapi.rdb':'offapi',
+        '/instdir/program/types/oovbaapi.rdb':'oovbaapi',
+    }
+    if path in types:
+        api=types[path]
+        producer='LibreOffice 24.8.8.0 unoidl-write'
+        if not raw.startswith(b'UNOIDL\xff\0') or producer.encode() not in raw[:96]:
+            raise ValueError('Unexpected UNO type registry '+path)
+        return evidence(f'{api}/UnoApi_{api}.mk','structure-only',producer=producer)
+    return None

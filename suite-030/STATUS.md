@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – erzeugte Dateien und Register
+
+Das [Inventar](LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) ordnet alle 1.904 Einträge einer Prüfart zu. Die separate Probe reproduziert sieben Startdateien und zwei Formattabellen aus den Core-Regeln. Zwei ZIP-Dateien stimmen beim Zusammensetzen mit beobachteten Metadaten überein. Für die 22 Register sind die Struktur und die Build-Regeln geprüft. Die vollständige Regeneration der Register und des WASM-Moduls bleibt offen.
+
 ### Writer – Schriftkonfiguration und Sprachdaten
 
 Die [Quellenprüfung](LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) bestätigt 55 identische Archivdateien sowie zwei aus Vorlagen reproduzierbare Konfigurationen. 33 Einträge im Datenpaket sind weiterhin nicht vollständig zugeordnet. Drei ergänzende Originaltexte zu Fontconfig und liblangtag sind im Quellarchiv und in den Writer-Lizenzhinweisen auch nach einem Offline-Neustart verfügbar. Die Veröffentlichung bleibt gesperrt.

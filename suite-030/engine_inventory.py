@@ -9,7 +9,7 @@ import re
 import subprocess
 
 from fontTools.ttLib import TTFont
-from engine_resources import file_ranges, metadata, icons
+from engine_resources import file_ranges, metadata, icons, generated_resource
 
 here=Path(__file__).resolve().parent
 engine=here/'dist'/'writer'
@@ -145,6 +145,9 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
         resources.append(item)
         if item['gitBlob'] in paths:
             item['corePath']=paths[item['gitBlob']]
+        generated=generated_resource(path,raw)
+        if generated:
+            item['generated']=generated
         if path=='/instdir/share/config/images_colibre.zip':
             colibre=icons(raw)
         if not version and not path.lower().endswith(('.ttf','.otf','.ttc')):
@@ -170,6 +173,15 @@ for row in resources:
         row['derivedFrom']=['extras/source/truetype/symbol/fc_local.snippet','external/more_fonts/fc_local.snippet']
 if sum('archiveMember' in row for row in resources)!=55 or sum('derivedFrom' in row for row in resources)!=2:
     raise ValueError('Review Fontconfig and liblangtag data paths')
+# Keep external comparisons distinct from the locally checked structure.
+for row in resources:
+    categories=sum(key in row for key in ('corePath','archiveMember','derivedFrom','generated'))
+    if categories+int(row['path'].lower().endswith(('.ttf','.otf','.ttc')))!=1:
+        raise ValueError('Review resource classification '+row['path'])
+generated=[r['generated'] for r in resources if 'generated' in r]
+if len(generated)!=33 or sum(g['comparison']=='structure-only' for g in generated)!=22:
+    raise ValueError('Review generated data scope')
+print('PASS 33 generated resources classified, 22 registry structures checked')
 direct=[r for r in resources if 'corePath' in r]
 if len(resources)!=1904 or len(direct)!=1677 or {r['gitBlob'] for r in direct}!=set(paths):
     raise ValueError('Review embedded Core data matches')

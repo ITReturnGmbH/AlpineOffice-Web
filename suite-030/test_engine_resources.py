@@ -23,3 +23,23 @@ class PackageIndex(unittest.TestCase):
             file_ranges(self.script+self.script, 14977937)
         with self.assertRaises(ValueError):
             file_ranges(self.script, 14977938)
+
+
+class RegistryChecks(unittest.TestCase):
+    def test_incomplete_or_incorrect_registries(self):
+        from engine_resources import generated_resource
+        for path, data in [
+            ('program/services.rdb', b'<components xmlns="http://openoffice.org/2010/uno-components"/>'),
+            ('program/types.rdb', b'UNOIDL\xff\0'),
+            ('program/types/oovbaapi.rdb', b'LibreOffice 24.8.8.0 unoidl-write'),
+            ('share/registry/main.xcd', b'<data/>'),
+        ]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                generated_resource('/instdir/'+path, data)
+
+    def test_empty_registry_has_structure_only(self):
+        from engine_resources import generated_resource
+        entry = generated_resource('/instdir/share/registry/ctlseqcheck.xcd',
+                                   b'<data xmlns="http://openoffice.org/2001/registry"/>')
+        self.assertEqual(entry['comparison'], 'structure-only')
+        self.assertEqual(entry['children'], 0)

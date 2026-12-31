@@ -104,10 +104,23 @@ Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größ
 | Schriftdateien | 137 Dateien werden gesondert gegen Archive und Prüfsummen geprüft. |
 | Identische Archivdateien | 41 Schriftkonfigurationen von Fontconfig und 14 XML-Dateien von liblangtag. |
 | Aus Vorlagen reproduziert | Zwei Schriftkonfigurationen stimmen nach Einsetzen von Pfaden bzw. Zusammensetzen zweier Core-Fragmente bytegenau überein. |
-| Übrige Einträge | 33 Dateien ohne vollständige Zuordnung, davon 17 XCD-, fünf RDB- und sieben Start- bzw. Versionsdateien, zwei Filterdaten, eine Autotextdatei und das Symbolarchiv. |
-| Innerhalb von `images_colibre.zip` | 4.526 von 4.527 Einträgen entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Für `links.txt` fehlt dieser Nachweis. Die Einträge sind in `colibre` separat aufgeführt. |
+| Aus Build-Regeln erzeugt | Sieben Start- und Versionsdateien sowie zwei Formattabellen stimmen bytegenau mit den Ausgaben der isolierten Regeln überein. |
+| ZIP-Dateien | Zwei Pakete lassen sich unter Verwendung der beobachteten Metadaten bytegenau zusammensetzen. |
+| Nur Struktur und Build-Regeln | 17 XCD- und fünf RDB-Dateien. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
+| Innerhalb von `images_colibre.zip` | 4.526 Einträge entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Die 2.308 Verweise in `links.txt` stimmen nach Sortierung mit der Vorlage überein. Diese 4.527 Einträge werden separat gezählt. |
 
 Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
+
+### Erzeugte Dateien im Datenpaket
+
+Nach dem Inventarlauf vergleicht `python3 qa/generated-resources.py` aus dem Repository-Stamm die erzeugten Dateien. Die [Probe](../qa/generated-resources.py) lädt 24 [durch SHA-256 festgelegte Eingaben](../qa/generated-inputs.sha256) des angegebenen Core-Commits. Mit `--core /pfad/zum/core` liest sie stattdessen einen lokalen Quellbaum. Erst nach Prüfung aller Dateien führt sie die nachstehenden Make- und Perl-Regeln im temporären Verzeichnis aus. Getestet unter Linux mit GNU Make, Perl und Python 3. Die Prüfung des Git-Baums mit `python3 qa/core-resources.py` gehört zum Vergleich der Colibre-Bilder.
+
+- Die sieben Dateien unter `program/` entstehen aus `instsetoo_native/CustomTarget_setup.mk`. Die Probe setzt die beobachteten Verzeichnis- und Produktwerte und ersetzt die beiden Git-Abfragen durch die Build-ID. Alle sieben Ergebnisse stimmen mit dem Datenpaket überein. Das belegt keine vollständige Buildkonfiguration.
+- Das Skript `preset-definitions-to-shape-types.pl` erzeugt aus den beiden XML-Vorlagen für Formen und Text die identischen Dateien `oox-drawingml-adj-names` und `vml-shape-types`.
+- Die AutoText-Datei enthält einen leeren Eintrag für den Medientyp und zwei unveränderte XML-Dateien. Für Colibre liest die Probe die Quellverweise wie `pack_images.py` und schreibt sie nach Schlüssel sortiert. Beide ZIP-Vergleiche übernehmen Zeitstempel. Colibre verwendet außerdem die vorhandene Reihenfolge und die gegen Git-Blob-IDs geprüften Bilddaten. Ein unabhängiger Neubau beider Archive allein aus den Quellen bleibt offen.
+- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Bericht auf `structure-only`. Die vollständige Erzeugung und Lizenzbewertung bleiben offen.
+
+Die CI erfasst unter `generated` die Build-Regel und das vorgesehene Vergleichsverfahren. Die separate Probe läuft außerhalb der CI. Das Feld ist kein Nachweis einer erfolgreichen Reproduktion im jeweiligen CI-Lauf.
 
 ### Schriftkonfiguration und Sprachdaten
 
