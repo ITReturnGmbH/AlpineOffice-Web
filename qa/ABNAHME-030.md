@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 3d6eeea – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 8ff3a2c – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -22,6 +22,9 @@ Neben den genannten Grenzen bleiben die Teilumfänge der Matrix zu prüfen. Näc
 Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ersten Laden eine Verbindung. Es prüft Änderungen vor der Übernahme. Die Wortlöschung reicht innerhalb eines Absatzes bis zum nächsten Sprungziel. Sie kann Leerzeichen und Satzzeichen einschließen. Die Mausauswahl unterstützt auch wiederholte Wörter auf einer Seite. Eine temporäre Textprobe ermittelt die Position. Bei leerem Eingabefeld prüft Writer die erste Pfeil- oder Löschtaste nach einem Klick zusätzlich anhand der Markierungsfläche eines Zeichens. Das erfordert weitere Dokumentöffnungen und kann bei komplexem Layout scheitern. Die Auswahl ist auf 500 UTF-16-Codeeinheiten ohne Tabulator begrenzt. Mit der Tastatur lassen sich auch benachbarte einfache Standardabsätze auf derselben Seite markieren und verbinden. Beim Ersetzen sind dort bis zu zwölf Absätze mit insgesamt 1800 UTF-16-Codeeinheiten möglich. Mausauswahl und Zeichenformatierung bleiben innerhalb eines Absatzes. Die Auswahl erscheint auf der Dokumentseite und als Text im Eingabeformular. Bei fehlenden oder ungültigen Geometriedaten bleibt nur die Formularvorschau. Ein dauerhaft frei beweglicher nativer Cursor mit beliebiger Auswahl bleibt offen. Der Haupteditor ist getrennt nutzbar.
 
 ## 4. Testergebnisse
+
+- Die [Web-Prüfung für 8ff3a2c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53030669705) bestand mit Chromium, Firefox und WebKit unter Linux. Der PPTX-Test verglich den automatischen Folienwechsel, den Klickmodus und die Geschwindigkeit vor und nach Rücknahme, Wiederholen und Verschieben. Sechs geschützte Folien blieben unverändert. Lokal bestanden 170 Einzeltests, der Vergleich beider Builds und die Offline-Probe mit 385 Cache-Einträgen.
+- Die [Impress-Probe](office-slide-advance.py) mit LibreOfficeDev 26.8.0.0.alpha0 bestätigte bei der ODP-Konvertierung fünf Sekunden automatische Weiterschaltung und den Wechsel zurück zu manuell. Die Dauer der Überblendung im SMIL-Element änderte sich von 0,75 auf 1 Sekunde. **Einschränkungen bei der Konvertierung** betreffen den Zeitwert von 4,5 Sekunden, der sowohl im Original als auch in der Kopie auf 4 Sekunden sank, und die Kombination aus 10 Sekunden und Klick, bei der die Zeitangabe in ODP entfiel. Die PPTX-Dateien enthielten die erwarteten Attribute. Wiedergabe in Microsoft PowerPoint bleibt ungeprüft.
 
 - Die [Web-Prüfung für 3d6eeea](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53028522998) bestand mit Chromium, Firefox und WebKit unter Linux. Der Calc-Rundlauf XLSX → ODS → XLSX prüfte KGRÖSSTE und KKLEINSTE mit einem gemischten Bereich aus wiederholten Zahlen, Text und einer Leerzelle. Bei Rang 2 ergaben sich zunächst 9 und 0, nach Änderung eines Werts 3 und −4 und bei Rang 3 jeweils 0. Die unabhängige [Desktop-Probe](office-arithmetic.py) bestätigte alle vier Rangformeln pro Format nach Entfernen der gespeicherten Ergebnisse. Die Prüfung umfasst ganze positive Ränge. Lokal bestanden 170 Einzeltests, zwei getrennte Builds und die Offline-Probe mit 385 Cache-Einträgen.
 
@@ -424,7 +427,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-3d6eeea.sha256) enthält 472 Dateien. Zwei lokale Builds von 3d6eeea in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `5b4193de904b5895000e0de8fbe4dc7cd1c7f4aa6ac45609a1bcb3b2cfe0e311`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-3d6eeea.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-8ff3a2c.sha256) enthält 472 Dateien. Zwei lokale Builds von 8ff3a2c in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `968c1f5d71d21ad43e7f16d9a03ab5b2a072baa9c7c7c37acb33f1e24b806c0a`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-8ff3a2c.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -476,6 +479,7 @@ python3 qa/office-move.py
 python3 qa/office-shapes.py
 python3 qa/office-speaker-notes.py
 python3 qa/office-slide-visibility.py
+python3 qa/office-slide-advance.py
 python3 qa/office-slide-history.py
 python3 qa/office-writer-input.py
 python3 qa/office-writer-review.py
@@ -493,7 +497,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für 3d6eeea erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für 8ff3a2c erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 **Wichtig für Vorführungen nach der Rückkehr.** 0.2.13 berücksichtigt die neue Kennzeichnung für ausgeblendete Folien nicht. Der alte Präsentations-, Druck- und HTML-Code verarbeitet sämtliche Folien. Vor einer Vorführung oder Weitergabe in 0.2.13 die Inhalte kontrollieren und nicht benötigte Folien in einer separaten Kopie entfernen. Ausblenden ist kein Zugriffsschutz.
 
