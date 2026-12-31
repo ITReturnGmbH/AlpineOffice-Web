@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Offline-Paket für das LibreOffice-Labor
+
+Der normale Start lädt keine WASM-Engine. Im isolierten Labor lässt sich ein eigenes Paket mit 42 Dateien installieren. Der Service Worker prüft die vom Build vorgegebenen SHA-256-Werte beim Download und übernimmt alle Dateien gemeinsam. Beim Aktivieren einer neuen Version werden ältere Laborpakete desselben Projektpfads bereinigt. Der Wechsel löst kein automatisches Neuladen des Labortabs aus.
+
+Die lokale Probe unter dem Projektpfad simuliert einen statischen Server ohne Isolationsheader. Sie prüft einen falschen Dateiinhalt, die erneute Installation, einen neuen Labortab bei getrennter Verbindung, Eingabe und ODT-Export sowie das Entfernen des Pakets. Andere Browser, mobile Speichergrenzen und die reale Verteilung über Pages bleiben offen. Browser können Cache-Daten verwerfen. Vor einer Rückkehr zu einer älteren Suite ohne Paketverwaltung das optionale Paket über seine Schaltfläche entfernen, wenn der Speicherplatz wieder frei werden soll.
+
 ### Writer bei unterbrochener Zeicheneingabe
 
 Bei einem Fehler im LibreOffice-Labor wartet die Wiederherstellung des abgelehnten Textes auf die laufende Zeichenumwandlung im Eingabefeld. Vorher konnte etwa die japanische Lautschrift neben dem bestätigten Zeichen stehen bleiben. Der Cursor und eine vorhandene Markierung werden beim Voranstellen des ursprünglichen Textes entsprechend verschoben. Die Dokumentkopie bleibt getrennt vom offenen Entwurf. Die Chromium-Proben simulieren eine Eingabemethode. Tests mit physischen Geräten und weiteren Browsern stehen aus.

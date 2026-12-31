@@ -16,7 +16,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Zuverlässige Import- und Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Automatische und manuelle Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Wiederherstellung nach Abstürzen|Notes nach Prozessabsturz und Writer nach Worker-Abbruch geprüft|0.3.0|P0|H|H|App-Shell, alle Dokumente|
-|Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, WASM separat|0.3.0|P0|H|H|App-Shell, alle Dokumente|
+|Suite|Offline-Funktionalität, soweit technisch möglich|Neustart und Notiz geprüft, freiwilliges Writer-Paket mit Offline-Eingabe und ODT in Chromium|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Gute Leistung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
@@ -346,7 +346,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Tabellenberechnung|Zweistufige Abhängigkeit in 5.200 Zellen geprüft, komplexe Formelketten offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Zehn Textfolien dreimal erstellt und gespeichert, große Medien offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Alle Module bei 390 und 1024 px mit simuliertem Touch geprüft, Hardware offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Offline-Betrieb|Writer-Haupteditor, PDF, Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, Erststart der Engine benötigt Netz|0.3.0|P0|H|H|Cache, Speicher und Browser|
+|Leistung|Offline-Betrieb|Writer-Haupteditor, PDF, Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, optionale Engine nach getrennter Installation in Chromium offline geprüft|0.3.0|P0|H|H|Cache, Speicher und Browser|
 |Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|137 Schriften mit prüfbarem Hinweisverzeichnis zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Fontkit, Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|

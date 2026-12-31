@@ -1,4 +1,5 @@
 """Build only a private web preview from a verified 0.2.13 dist."""
+import base64
 import hashlib
 import ocr_check
 import json
@@ -427,7 +428,23 @@ digest = hashlib.sha256((code+sheet+word+odt_code).encode())
 digest.update(original+patterns)
 digest.update(pdf_module.read_bytes())
 digest.update(json.dumps(redundant).encode())
-isolation=(here/'writer-isolation.js').read_text()
+# The optional Writer download has its own version and never enters the
+# normal precache. Include license texts and sources in the same transaction.
+lab = out/'writer'
+source_lab = here.parent/'libreoffice-lab/dist'
+shutil.copytree(source_lab,lab,dirs_exist_ok=True)
+shutil.copyfile(here/'writer-offline.js',lab/'offline.js')
+html = (source_lab/'index.html').read_text()
+assert html.count('</body>')==1
+(lab/'index.html').write_text(html.replace('</body>','<script type="module" src="offline.js"></script></body>'))
+paths = sorted([path.relative_to(source_lab).as_posix() for path in source_lab.rglob('*') if path.is_file()]+['offline.js'])
+def integrity(path):
+    with path.open('rb') as stream:
+        return 'sha256-'+base64.b64encode(hashlib.file_digest(stream,'sha256').digest()).decode()
+manifest = json.dumps({path:integrity(lab/path) for path in paths})
+size = sum((lab/path).stat().st_size for path in paths)
+isolation=(here/'writer-isolation.js').read_text().replace('WRITER_FILES',manifest).replace(
+    'WRITER_VERSION',hashlib.sha256(manifest.encode()).hexdigest()).replace('WRITER_SIZE',str(-(-size//1048576)))
 digest.update(isolation.encode())
 sw+='\n'+isolation
 for worker in sorted((assets/'pdf-tools').glob('pdf-*-worker.js')):
@@ -439,6 +456,4 @@ for f in files:
 sw = sw.replace('const files = [','const files = ['+json.dumps(files)[1:-1]+',',1)
 sw = sw.replace('0.2.13',version).replace('pages-0213-63a3dda263','alpha-'+digest.hexdigest()[:16])
 (out/'sw.js').write_text(sw)
-# WASM is a separate, optional route. Never add its assets to the suite precache.
-shutil.copytree(here.parent/'libreoffice-lab/dist',out/'writer',dirs_exist_ok=True)
 print('Development only',out)
