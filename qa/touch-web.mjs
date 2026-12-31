@@ -195,6 +195,33 @@ try{
   assert.equal(await stroke.getAttribute('stroke-width'),'9');
   assert.match(await stroke.getAttribute('points'),/^240,300 /);
   await tap('Rückgängig');assert.equal(await stroke.getAttribute('stroke-width'),'4');
+  await tap('Rechteck');
+  const canvas=page.locator('svg.drawing');
+  const rect=canvas.locator('rect');
+  const gestures=await page.context().newCDPSession(page);
+  async function gesture(cancel=false){
+   await canvas.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const b=await canvas.boundingBox();
+   const x=b.x+b.width*.4,y=b.y+b.height*.4;
+   const send=(type,touchPoints)=>gestures.send('Input.dispatchTouchEvent',{type,touchPoints});
+   await send('touchStart',[{x,y}]);
+   await page.waitForTimeout(90);
+   await send('touchMove',[{x:x+40,y:y+40}]);
+   await page.waitForTimeout(140);
+   await send(cancel?'touchCancel':'touchEnd',[]);
+  }
+  await gesture();
+  const origin=await rect.getAttribute('x');
+  await tap('Verschieben');
+  await gesture(true);
+  assert.equal(await rect.getAttribute('x'),origin);
+  assert.equal(await rect.getAttribute('transform'),null);
+  await gesture();
+  assert.ok(Number(await rect.getAttribute('x'))>Number(origin));
+  await gestures.detach();
+  await tap('Rückgängig');
+  assert.equal(await rect.getAttribute('x'),origin);
+  console.log('PASS',viewport.width,'Draw touch drag, cancellation and undo');
   await open('PDF');await tap('Seiten');
   assert.equal(await button('Seiten').getAttribute('aria-pressed'),'true');
   console.log('PASS',viewport.width,'Draw tools and PDF ribbon');
