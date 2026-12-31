@@ -61,8 +61,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Kopieren|Im Haupteditor und als unformatierter Text aus der ODT-Auswahl mit Strg+C in Chromium geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Ausschneiden|Haupteditor und Labor mit DOCX und ODT geprüft, verweigerte Zwischenablage erhält die Auswahl|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Einfügen|Haupteditor und Labor mit DOCX und ODT geprüft, im Labor als Text mit Bestätigung|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Rückgängig|Haupteditor und Writer-Labor, Strg+Z mit bestätigter Cursorposition geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Wiederholen|Haupteditor und Writer-Labor, Dokumentverlauf und Textentwurf getrennt geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Rückgängig|Haupteditor und Writer-Labor, Strg+Z mit bestätigter Cursorposition sowie separater Tabellenverlauf im Haupteditor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Wiederholen|Haupteditor und Writer-Labor, Dokumentverlauf und Textentwurf getrennt geprüft, Wiederholung von Tabellenänderungen mit aktuellen Zellinhalten|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Umlauten|Im Writer-Labor einschließlich doppeltem Ö am Wortanfang und vorgemerkter Eingabe in ODT und DOCX geprüft|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bearbeitung größerer Dokumente|160 Zeilen mit Neuladen im Haupteditor, 1200 Absätze im Writer-Labor, weitere Lasttests offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
@@ -90,7 +90,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellen|Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzellen bearbeiten|Im Haupteditor über DOCX, ODT und PDF geprüft, im Labor Eingabe in verbundenen DOCX- und ODT-Zellen, DOCX-Auswahl über zwei Zeilen und Ablehnung einer simulierten Absatzverschiebung geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Tabellenzeilen und Spalten|Haupteditor mit Tab und Umschalt+Tab, Einfügen in beide Richtungen, bestätigtem Löschen und fester Gesamtbreite in DOCX und ODT geprüft. Verbundene Zellen gesperrt|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellenzeilen und Spalten|Haupteditor mit Tab und Umschalt+Tab, Einfügen in beide Richtungen, bestätigtem Löschen, bis zu 20 Schritten pro Tabelle und fester Gesamtbreite in DOCX und ODT geprüft. Verbundene Zellen gesperrt|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder einfügen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder verschieben|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder skalieren|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

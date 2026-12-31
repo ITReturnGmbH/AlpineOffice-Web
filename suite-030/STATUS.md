@@ -8,7 +8,11 @@
 
 `word-table.mjs` prüft die Auswahl und setzt den Cursor nach einer Änderung in die neue oder benachbarte Zelle. Das Löschen erfordert eine Bestätigung. Bei einer Auswahl über mehrere Zellen und bei verbundenen Zellen bleibt die Tabelle unverändert. Tab und Umschalt+Tab wechseln innerhalb derselben Tabelle. An den äußeren Grenzen übernimmt der Browser.
 
-Die [Browserprobe](qa.mjs) erweitert eine importierte Tabelle auf drei Zeilen und drei Spalten, prüft Abbruch und Bestätigung, lädt das Projekt neu und öffnet DOCX und ODT erneut. Eine zusätzliche Probe trennt verschachtelte Tabellen und sperrt Änderungen bei verbundenen Zellen. [Die Dateiprüfung](formats.py) vergleicht neun Zellinhalte, das Bild und die Breiten. In der Testdatei bleiben insgesamt 15,24 cm erhalten, auch bei DOCX über ODT. Automatische oder gemischte Breiten und eine Rücknahme der Strukturänderungen sind nicht zugesichert.
+Die [Browserprobe](qa.mjs) erweitert eine importierte Tabelle auf drei Zeilen und drei Spalten, prüft Abbruch und Bestätigung, lädt das Projekt neu und öffnet DOCX und ODT erneut. Eine zusätzliche Probe trennt verschachtelte Tabellen und sperrt Änderungen bei verbundenen Zellen. [Die Dateiprüfung](formats.py) vergleicht neun Zellinhalte, das Bild und die Breiten. In der Testdatei bleiben insgesamt 15,24 cm erhalten, auch bei DOCX über ODT. Automatische oder gemischte Breiten sind nicht zugesichert.
+
+Für jede Tabelle merkt sich Writer bis zu 20 Änderungen an Zeilen und Spalten. Die Rücknahme verwendet die ursprünglichen Zellen. Vor jedem Schritt prüft Writer Reihenfolge, Zugehörigkeit, Breite und verbundene Zellen. Der Verlauf endet beim Neuladen. Nach einer Texteingabe greifen die normalen Textbefehle. Die Tabellenwerkzeuge bleiben für eine gezielte Rücknahme verfügbar.
+
+Die Browserprobe entfernt eine Spalte, ändert den Nachbartext und stellt die Spalte samt Inhalt wieder her. Sie prüft auch den Abbruch einer Wiederholung, die Rückkehr zur Texteingabe, das Menüband, die Grenze von 20 Schritten und den Schutz nach einem Zeilentausch. Die unabhängige Prüfung liest nach dem Neuladen neun Zellpositionen einschließlich leerer Zellen und das Bild aus DOCX und ODT.
 
 ### Office-Import – Dateityp und Hauptdokument prüfen
 

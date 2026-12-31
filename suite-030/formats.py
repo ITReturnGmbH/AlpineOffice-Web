@@ -1044,6 +1044,15 @@ elif argv[1]=='verify':
     assert len(changed.text.getElementsByType(OdfImage))==1
     props=changed.automaticstyles.getElementsByType(TableColumnProperties)
     assert [prop.getAttribute('columnwidth') for prop in props]==['5.080cm']*3
+    redone=[['Ort','','Meter'],['','Land',''],['Innsbruck Altstadt','Tirol','574']]
+    history=Document(root/'writer-table-redone.docx')
+    assert [[cell.text.strip() for cell in row.cells] for row in history.tables[0].rows]==redone
+    assert [col.width.twips for col in history.tables[0].columns]==[2880]*3
+    history_odt=load(str(root/'writer-table-redone.odt'))
+    rows=history_odt.text.getElementsByType(TableRow)
+    assert [[teletype.extractText(c).strip() for c in r.getElementsByType(TableCell)] for r in rows]==redone
+    assert len(history.inline_shapes)==len(history_odt.text.getElementsByType(OdfImage))==1
+    print('PASS Writer restored columns, row edits and later text retained in DOCX and ODT')
     print('PASS Writer 3x3 cell positions, retained width, text and image in DOCX, ODT and DOCX via ODT')
     annotated=Document(root/'comment-copy.docx')
     assert [p.text for p in annotated.paragraphs]==['Im Hochgebirge liegt Schnee.','Bergland','See am See geprüft']

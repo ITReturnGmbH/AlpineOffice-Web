@@ -2808,6 +2808,94 @@ try{
   }
   await click('Datei');await save(/^Word-Datei/,'writer-table-via-odt.docx');
   console.log('PASS Writer Tab, Shift+Tab, table axes, delete confirmation, ambiguous selection, reload and DOCX/ODT');
+  phase='Writer table history';
+  await open('rich-writer.docx');
+  const original=[['Ort','Meter'],['Innsbruck','574']];
+  await cells.nth(3).click();
+  await click('Einfügen');
+  await action('Spalte löschen');
+  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
+  await key('Control+z');
+  assert.deepEqual(await matrix(),original);
+  assert.deepEqual(await at(),[1,1]);
+  cancelAxis=true;
+  await key('Control+y');
+  assert.deepEqual(await matrix(),original);
+  cancelAxis=false;
+  await key('Control+y');
+  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
+  await key('End');await type(' Stadt');
+  assert.equal((await matrix())[1][0],'Innsbruck Stadt');
+  await key('Control+z');
+  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
+  await key('End');await type(' Altstadt');
+  await action('Tabellenschritt zurück');
+  const edited=[original[0],['Innsbruck Altstadt','574']];
+  assert.deepEqual(await matrix(),edited);
+  await action('Zeile löschen');
+  assert.deepEqual(await matrix(),[original[0]]);
+  await key('Control+z');
+  assert.deepEqual(await matrix(),edited);
+  await action('Tabellenschritt wiederholen');
+  assert.deepEqual(await matrix(),[original[0]]);
+  await action('Tabellenschritt zurück');
+  await action('Spalte links einfügen');
+  await type('Tirol');
+  await action('Zeile darüber einfügen');
+  await type('Land');
+  const expanded=[['Ort','','Meter'],['','Land',''],['Innsbruck Altstadt','Tirol','574']];
+  assert.deepEqual(await matrix(),expanded);
+  await action('Tabellenschritt zurück');
+  await action('Tabellenschritt zurück');
+  assert.deepEqual(await matrix(),edited);
+  assert.deepEqual(await cells.evaluateAll(items=>items.map(c=>c.style.width)),Array(4).fill('7.62cm'));
+  await action('Tabellenschritt wiederholen');
+  await action('Tabellenschritt wiederholen');
+  assert.deepEqual(await matrix(),expanded);
+  await click('Start');
+  await click('Rückgängig');
+  assert.equal((await matrix()).length,2);
+  await click('Wiederholen');
+  assert.deepEqual(await matrix(),expanded);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.deepEqual(await matrix(),expanded);
+  await click('Datei');await save(/^Word-Datei/,'writer-table-redone.docx');
+  await save(/^LibreOffice-Datei/,'writer-table-redone.odt');
+  console.log('PASS Writer table undo, redo, cancellation, surviving cell edits, native text undo and reload');
+ }
+ {
+  const edge=await page.evaluate(async()=>{
+   const {editTableAxis}=await import('./assets/word-table.js');
+   const editor=document.createElement('div');
+   editor.contentEditable='true';
+   editor.innerHTML='<table><tr><td><strong>A</strong></td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>';
+   document.body.append(editor);
+   try{
+    const table=editor.firstElementChild,first=table.rows[0].cells[0];
+    const notices=[];
+    const run=action=>{
+     const range=document.createRange();range.selectNodeContents(table.rows[0].cells[0]);
+     editTableAxis({notice:m=>notices.push(m)},editor,action,range);
+    };
+    run('col-remove');run('undo');
+    const restored=table.rows[0].cells[0]===first&&first.innerHTML==='<strong>A</strong>';
+    run('row-add');run('redo');
+    const branched=table.rows.length===3&&table.rows[0].cells.length===2&&notices.at(-1).includes('Kein weiterer');
+    table.rows[2].cells[0].colSpan=2;
+    run('undo');
+    const blocked=table.rows.length===3&&notices.at(-1).includes('nicht sicher');
+    table.rows[2].cells[0].colSpan=1;
+    table.rows[0].after(table.rows[2]);
+    run('undo');
+    const reordered=table.rows[1].textContent==='CD'&&table.rows.length===3&&notices.at(-1).includes('nicht sicher');
+    for(let i=0;i<21;i++)run('row-add');
+    for(let i=0;i<21;i++)run('undo');
+    return [restored,branched,blocked,reordered,table.rows.length,notices.at(-1).includes('Kein weiterer')];
+   }finally{editor.remove();}
+  });
+  assert.deepEqual(edge,[true,true,true,true,4,true]);
+  console.log('PASS table node identity, new branch, merged and reordered guards, 20-step history');
  }
  {
   const edge=await page.evaluate(async()=>{

@@ -53,14 +53,106 @@ function blank(tag){
  return cell;
 }
 
+// Retain the actual row or cells, not a copy of the table's HTML. Edits to
+// surviving cells must still be there after the structural step is reversed.
+const histories=new WeakMap(),immediate=new WeakMap();
+function snapshot(table,focus){
+ return {focus,rows:Array.from(table.rows,row=>({
+  row,parent:row.parentElement,cells:Array.from(row.cells,cell=>[cell,cell.style.width])
+ }))};
+}
+function matches(table,state){
+ return table.rows.length===state.rows.length&&state.rows.every(({row,parent,cells},y)=>
+  table.rows[y]===row&&row.parentElement===parent&&row.cells.length===cells.length&&
+  cells.every(([cell,width],x)=>row.cells[x]===cell&&cell.rowSpan===1&&cell.colSpan===1&&
+   cell.isContentEditable&&cell.style.width===width));
+}
+
+function remember(ctx,paper,table,step){
+ let history=histories.get(table);
+ if(!history){
+  history={past:[],future:[]};
+  histories.set(table,history);
+ }
+ history.future.length=0;
+ const {past}=history;
+ past.push(step);
+ // Bound the number of row/cell references as well as the number of steps.
+ let budget=40000;
+ for(let i=past.length-1;i>=0;i--){
+  const {before,after}=past[i];
+  budget-=before.rows.length*before.rows[0].cells.length+after.rows.length*after.rows[0].cells.length;
+  if(i<past.length-1&&(budget<0||past.length-i>20)){past.splice(0,i+1);break;}
+ }
+ if(!immediate.has(paper)){
+  paper.addEventListener('input',()=>immediate.set(paper,null));
+  paper.addEventListener('keydown',event=>{
+   if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.altKey||
+      !(event.ctrlKey||event.metaKey))return;
+   const key=event.key.toLowerCase();
+   if(key!=='z'&&key!=='y')return;
+   if(tableShortcut(paper,key==='y'||event.shiftKey?'redo':'undo'))event.preventDefault();
+  });
+ }
+ publish(ctx,paper,table,step.after.focus);
+}
+function publish(ctx,paper,table,focus){
+ placeCaret(paper,focus);
+ paper.dispatchEvent(new Event('input'));
+ immediate.set(paper,{ctx,table});
+}
+
+// Called by both the Start ribbon and keyboard. Subsequent input gives
+// undo back to the browser. The explicit table commands remain available.
+export function tableShortcut(paper,command){
+ if(command!=='undo'&&command!=='redo')return false;
+ const last=immediate.get(paper);
+ if(!last||!paper.contains(last.table))return false;
+ const history=histories.get(last.table);
+ if(!(command==='undo'?history.past:history.future).length)return false;
+ travel(last.ctx,paper,last.table,command==='redo');
+ return true;
+}
+
+function travel(ctx,paper,table,redo){
+ const history=histories.get(table);
+ const from=redo?history?.future:history?.past;
+ const step=from?.at(-1);
+ if(!step)return ctx.notice('Kein weiterer Tabellenschritt verfügbar.');
+ const current=redo?step.before:step.after,next=redo?step.after:step.before;
+ const insert=redo===step.added;
+ if(!matches(table,current)||step.nodes.some(({node,parent,anchor})=>
+    (insert?node.parentNode!==null:node.parentNode!==parent)||
+    (anchor&&anchor.parentNode!==parent)||!table.contains(parent))){
+  immediate.set(paper,null);
+  return ctx.notice('Tabellenstruktur geändert. Der Schritt kann nicht sicher ausgeführt werden.');
+ }
+ if(!insert&&step.nodes.some(({node})=>node.textContent||node.querySelector('img,table,hr'))&&
+    !confirm(step.name+' mit allen Inhalten entfernen?'))return;
+ for(const {node,parent,anchor} of step.nodes){
+  if(insert)parent.insertBefore(node,anchor);
+  else node.remove();
+ }
+ for(const {cells} of next.rows)for(const [cell,width] of cells){
+  if(cell.style.width!==width)cell.style.width=width;
+ }
+ from.pop();
+ (redo?history.past:history.future).push(step);
+ publish(ctx,paper,table,next.focus);
+ ctx.notice(redo?'Tabellenschritt wiederholt.':'Tabellenschritt zurückgenommen.');
+}
+
 export function editTableAxis(ctx,paper,action,range){
  const cell=selectedCell(paper,range);
  if(!cell?.isContentEditable)return ctx.notice('Bitte genau eine Tabellenzelle wählen.');
  const table=cell.closest('table'),row=cell.parentElement;
+ if(action==='undo'||action==='redo')return travel(ctx,paper,table,action==='redo');
  const rows=Array.from(table?.rows??[]),y=rows.indexOf(row),x=cell.cellIndex;
  if(y<0||x<0||!rows.every(r=>r.cells.length===row.cells.length&&
     Array.from(r.cells).every(c=>c.rowSpan===1&&c.colSpan===1&&c.isContentEditable)))
   return ctx.notice('Diese Aktion benötigt eine gleichmäßige Tabelle ohne verbundene Zellen.');
+ const before=snapshot(table,cell),nodes=[];
+ const track=node=>nodes.push({node,parent:node.parentNode,anchor:node.nextSibling});
  let target;
  if(action==='row-add'||action==='row-before'){
   const added=document.createElement('tr');
@@ -71,7 +163,7 @@ export function editTableAxis(ctx,paper,action,range){
   }
   if(action==='row-before')row.before(added);
   else row.after(added);
-  target=added.cells[x];
+  track(added);target=added.cells[x];
  }else if(action==='col-add'||action==='col-before'){
   if(row.cells.length>=250)return ctx.notice('Der ODT-Export unterstützt bis zu 250 Spalten.');
   for(const r of rows){
@@ -79,7 +171,7 @@ export function editTableAxis(ctx,paper,action,range){
    resizeRow(r,added,null);
    if(action==='col-before')current.before(added);
    else current.after(added);
-   if(r===row)target=added;
+   track(added);if(r===row)target=added;
   }
  }else if(action==='row-remove'||action==='col-remove'){
   const horizontal=action==='row-remove';
@@ -89,17 +181,20 @@ export function editTableAxis(ctx,paper,action,range){
   if(!confirm(name+' mit allen Inhalten löschen?'))return;
   if(horizontal){
    target=(rows[y+1]??rows[y-1]).cells[x];
-   row.remove();
+   track(row);row.remove();
   }else{
    target=row.cells[x+1]??row.cells[x-1];
    for(const r of rows){
     resizeRow(r,null,r.cells[x]);
-    r.cells[x].remove();
+    track(r.cells[x]);r.cells[x].remove();
    }
   }
  }else return;
- placeCaret(paper,target);
- paper.dispatchEvent(new Event('input'));
+ const added=!action.endsWith('-remove');
+ const position=added?target:cell;
+ const name=action.startsWith('row')?'Zeile '+(added?position.parentElement.rowIndex+1:y+1):
+  'Spalte '+(added?position.cellIndex+1:x+1);
+ remember(ctx,paper,table,{before,after:snapshot(table,target),nodes,added,name});
 }
 
 // Resolve only direct ODT column styles on rectangular, unmerged tables.
