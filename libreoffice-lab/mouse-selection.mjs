@@ -53,6 +53,30 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await page.mouse.move(b,line.y,{steps:5});await page.mouse.up();
    await ready();
   };
+  // No insertion or selection before the first key. Clicks in the
+  // whitespace beyond the last glyph must never erase the last letter.
+  const baseline=await readFile(path);
+  for(const [x,key,expect] of [
+   [line.x,'Delete','sterreich – Grüße'],[line.end,'Backspace','Österreich – Grüß'],
+   [line.x,'Shift+ArrowRight'],[line.end,'ArrowLeft'],[line.end+90,'Backspace']
+  ]){
+   await page.mouse.click(x,line.y);
+   await field.press(key);await ready();
+   if(expect){
+    assert.match(await status.innerText(),/^Zeichen am Cursor/);
+    assert.equal(exportedText(await save()),expect);
+    await field.press('Control+z');await ready();
+   }else if(key==='Shift+ArrowRight'){
+    assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „Ö“');
+   }else if(key==='ArrowLeft'){
+    assert.match(await status.innerText(),/^Einfügemarke um ein Zeichen/);
+   }else assert.match(await status.innerText(),/^Fehler: Position nicht eindeutig/);
+   assert.ok((await save()).equals(baseline),key+' changed the original');
+   await field.press('Escape');
+   await page.evaluate(()=>window.scrollTo(0,0));
+   line=await bounds();
+  }
+  console.log('PASS first cursor key after click, undo and margin protection',ext);
   for(const [a,b] of [[line.x,line.end],[line.end,line.x]]){
    await drag(a,b);
    assert.equal(await status.innerText(),'Textauswahl geprüft.');

@@ -273,3 +273,18 @@ export function dragRange(text,page,hit,verifiedAnchor){
  if(!range)return null;
  return {anchor:{...anchor,offset:direction>0?start:end},range,focus,boxes};
 }
+
+// A single grapheme must have an unambiguous leading and trailing edge.
+// The offset comes from the marker probe, never from estimated font widths.
+export function clickOrigin(point,cursor,direction){
+ if(![-1,1].includes(direction)||!Array.isArray(point)||point.length!==3||
+    !point.every(Number.isFinite))return null;
+ const [page,x,y]=point;
+ const focus=cursorPosition(cursor,page),boxes=selectionBoxes(cursor);
+ if(!focus||boxes.length!==1)return null;
+ const {left,top,width,height}=boxes[0];
+ const right=left+width,start=direction>0?left:right,end=direction>0?right:left;
+ if(Math.abs(focus.point[1]-end)>1e-8||Math.abs(focus.point[2]-top-height/2)>height*0.05||
+    Math.abs(x-start)>Math.min(width*0.75,height*0.8)||y<top||y>top+height)return null;
+ return {point:[page,start,focus.point[2]],height:focus.height};
+}

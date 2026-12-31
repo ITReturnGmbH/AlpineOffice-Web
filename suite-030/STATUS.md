@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Erste Taste nach einem Klick im Writer-Labor
+
+Bei leerem Eingabefeld kann Writer die Einfügestelle schon für die erste Pfeil- oder Löschtaste bestimmen. Eine temporäre Textprobe liefert den Offset. LibreOffice muss daneben ein vollständiges Zeichen markieren und eine zur Klickposition passende Fläche melden. Die Prüfung benötigt zusätzliche Dokumentöffnungen. Sie kann bei komplexem Layout scheitern. Die Chromium-Probe prüft Löschen an beiden Zeilenenden, Markieren, Bewegung und einen Klick rechts außerhalb der Textzeile.
+
 ### Wiederholte Wörter im Writer-Labor
 
 Beim Ziehen mit der Maus kann Writer jetzt auch gleichlautende Wörter unterscheiden. Die Engine ermittelt die Position auf einer verworfenen Kopie und prüft die Auswahl auf dem unveränderten Dokument erneut. Der Chromium-Test ersetzt in „Wien Wien“ getrennt das erste und das zweite Wort durch „Linz“, liest die XML-Datei aus ODT und DOCX und vergleicht nach der Rücknahme alle Bytes. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten innerhalb eines Absatzes auf einer Seite.

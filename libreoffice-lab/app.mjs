@@ -1,6 +1,6 @@
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {clickOrigin,selectionLimit,dragRange,toggledFlags,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -145,7 +145,7 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld nach dem Übernehmen wirken ←, →, Rücktaste und Entf im Absatz. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf im Absatz. Nach einem Klick prüft Writer zuerst die Position. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -322,12 +322,12 @@ $('canvas').addEventListener('pointerdown',event=>{
 $('canvas').addEventListener('lostpointercapture',()=>{mouseDown=null;});
 // A marker in the disposable editor disambiguates repeated text. Never
 // put the resulting bytes into document state, history, autosave or exports.
-async function locateDrag(pkg,text,hit,temporary,marker){
+async function markerOffset(pkg,text,temporary,marker){
  const after=await readPackage(temporary,state.format);
  if(after.paragraphs.length!==pkg.paragraphs.length||!sameStructure(pkg,after))return null;
  const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
  const end=insertionEnd(text,changed,marker);
- return end===null?null:dragRange(text,state.page,hit,end-marker.length);
+ return end===null?null:end-marker.length;
 }
 $('canvas').addEventListener('pointerup',event=>{
  const from=mouseDown;
@@ -360,7 +360,7 @@ $('canvas').addEventListener('pointerup',event=>{
     if(anchor&&!text.includes(marker)){
      const probe=await send('alpineCaretInsert',[...anchor.point,marker,true]);
      const temporary=await editor.close();editor=null;
-     if(probe?.success&&temporary?.length)selected=await locateDrag(pkg,text,hit.data,temporary,marker);
+     if(probe?.success&&temporary?.length)selected=dragRange(text,state.page,hit.data,await markerOffset(pkg,text,temporary,marker));
      if(selected)editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
     }
    }
@@ -445,6 +445,32 @@ caretForm.onsubmit=async event=>{
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
+// A click focuses the input synchronously. Resolve its document offset only
+// when the first navigation or deletion key actually needs it.
+async function resolveClick(pkg,text,point,direction){
+ const marker=crypto.randomUUID();
+ if(text.includes(marker))return null;
+ const open=()=>state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ const editor=await open();
+ let probe,temporary;
+ try{
+  probe=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretInsert',[...point,marker,true]);
+ }finally{temporary=await editor.close();}
+ if(!probe?.success||!temporary?.length)return null;
+ const offset=await markerOffset(pkg,text,temporary,marker);
+ const adjacent=adjacentText(text,offset,direction);
+ if(!adjacent)return null;
+ // Kit snaps whitespace clicks to the nearest line. Check both edges
+ // of a single native glyph selection before accepting the click.
+ const original=await open();
+ try{
+  const next=await state.engine._sendEditorOperation(original.sessionId,'alpineCaretStep',
+   [...point,direction,adjacent.value,false]);
+  if(!next?.success)return null;
+  const origin=clickOrigin(point,next.data?.cursor,direction);
+  return origin&&{...origin,offset};
+ }finally{await original.close();}
+}
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
  await caretTask(snapshot,replacement,async()=>{
   if(state.bytes!==snapshot.source)throw Error('Bitte die Einfügestelle erneut wählen.');
@@ -460,6 +486,13 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
   }
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
   const text=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  if(snapshot.offset===undefined){
+   status('Einfügeposition wird geprüft …');
+   const position=await resolveClick(pkg,text,snapshot.point,direction);
+   if(!position)throw Error('Position nicht eindeutig. Bitte direkt in den Text klicken.');
+   Object.assign(snapshot,position);
+   layoutCaret();
+  }
   const word=unit==='word',paragraph=unit==='paragraph';
   const editing=erase&&snapshot.selection;
   const anchor=snapshot.selection?.anchor??{point:snapshot.point,height:snapshot.height,offset:snapshot.offset};
@@ -548,7 +581,7 @@ caretForm.addEventListener('keydown',event=>{
   }
   return;
  }
- if(event.target===$('caret-text')&&!event.target.value&&pendingCaret?.offset!==undefined&&
+ if(event.target===$('caret-text')&&!event.target.value&&pendingCaret&&
     !event.altKey&&!event.metaKey&&(!event.shiftKey||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))&&
     (['ArrowLeft','ArrowRight','Backspace','Delete'].includes(event.key)||
      (event.ctrlKey&&['ArrowUp','ArrowDown'].includes(event.key)))){

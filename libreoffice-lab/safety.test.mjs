@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {clickOrigin,dragRange,toggledFlags,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -351,4 +351,16 @@ test('verified native boundaries locate repeated and overlapping selections',()=
  assert.equal(dragRange('aaaa',0,{...hit,text:'aa'},1).range.start,1);
  for(const offset of [null,NaN,0,3,-2,4.5,6,9,11,14,100])assert.equal(dragRange(text,0,hit,offset),null);
  assert.equal(dragRange('A\u0308A\u0308',0,{...hit,text:'A'},2),null);
+});
+
+test('first cursor key requires a matching native selection next to the click',()=>{
+ const box=x=>({box:x+', 50, 0, 20',pageBox:'0, 0, 1000, 1000',selection:'20, 50, 10, 20'});
+ assert.deepEqual(clickOrigin([0,.021,.055],box(30),1),{point:[0,.02,.06],height:.02});
+ assert.deepEqual(clickOrigin([0,.029,.065],box(20),-1),{point:[0,.03,.06],height:.02});
+ for(const point of [[0,.22,.06],[0,.02,.1],[0,NaN,.06],null]){
+  assert.equal(clickOrigin(point,box(30),1),null);
+ }
+ for(const cursor of [null,box(20),box(31),{...box(30),selection:'20, 50, 10, 20;40, 50, 10, 20'}]){
+  assert.equal(clickOrigin([0,.02,.06],cursor,1),null);
+ }
 });
