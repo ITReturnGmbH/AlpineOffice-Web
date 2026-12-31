@@ -13,10 +13,10 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- let cancelReview=false,cancelSheet=false,cancelPicture=false,cancelDate=false;
+ let cancelAxis=false,cancelReview=false,cancelSheet=false,cancelPicture=false,cancelDate=false;
  const pictureWarning='Nicht alle Bilder wurden übernommen';
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
- page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+ page.on('dialog',d=>cancelAxis&&d.message().startsWith('Spalte ')||d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
   cancelReview&&/^(Eingeschränkte Writer-Kopie|Kopie ohne ausgeblendeten Text)/.test(d.message())||
   cancelPicture&&d.message().startsWith(pictureWarning)||
@@ -2735,6 +2735,111 @@ try{
  }
  await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ phase='Writer table navigation and structure';
+ {
+  await open('rich-writer.docx');
+  const paper=page.locator('article.paper[contenteditable]').first();
+  const cells=paper.locator('td,th');
+  const table=paper.locator('table').first();
+  const matrix=()=>table.evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.textContent.trim())));
+  const at=()=>table.evaluate(t=>{
+   const n=getSelection().anchorNode;
+   const cell=(n.nodeType===1?n:n.parentElement).closest('td,th');
+   return [cell?.parentElement.rowIndex,cell?.cellIndex];
+  });
+  const action=async name=>{
+   if(await button('Tabellenwerkzeuge').count())await click('Tabellenwerkzeuge');
+   await click(name);
+  };
+  const key=k=>page.keyboard.press(k);
+  const type=text=>page.keyboard.insertText(text);
+  await cells.nth(1).click();
+  await key('Tab');assert.deepEqual(await at(),[1,0]);
+  await key('Shift+Tab');assert.deepEqual(await at(),[0,1]);
+  await key('Tab');await key('Tab');
+  await click('Einfügen');
+  await action('Spalte links einfügen');
+  assert.deepEqual(await at(),[1,1]);
+  await type('Tirol');
+  await key('Shift+Tab');await key('Shift+Tab');await key('Shift+Tab');
+  assert.deepEqual(await at(),[0,1]);
+  await type('Land');
+  await action('Zeile darunter einfügen');
+  assert.deepEqual(await at(),[1,1]);
+  await key('Shift+Tab');await type('Graz');
+  await key('Tab');await type('Steiermark');
+  await key('Tab');await type('353');
+  const expected=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']];
+  assert.deepEqual(await matrix(),expected);
+  await action('Spalte rechts einfügen');
+  await type('Verwerfen');
+  const cancel=page.waitForEvent('dialog');
+  cancelAxis=true;
+  await action('Spalte löschen');
+  assert.match((await cancel).message(),/Spalte 4 mit allen Inhalten/);
+  assert.equal((await matrix())[1][3],'Verwerfen');
+  cancelAxis=false;
+  await action('Spalte löschen');
+  assert.deepEqual(await at(),[1,2]);
+  await action('Zeile darüber einfügen');
+  await type('Entwurf');
+  const remove=page.waitForEvent('dialog');
+  await action('Zeile löschen');
+  assert.match((await remove).message(),/Zeile 2 mit allen Inhalten/);
+  assert.deepEqual(await at(),[1,2]);
+  assert.deepEqual(await matrix(),expected);
+  await table.evaluate(t=>{
+   const a=t.rows[0].cells[0],b=t.rows[1].cells[1];
+   getSelection().setBaseAndExtent(a,0,b,b.childNodes.length);
+  });
+  await action('Spalte links einfügen');
+  await page.getByText('Bitte genau eine Tabellenzelle wählen.',{exact:true}).first().waitFor();
+  assert.deepEqual(await matrix(),expected);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.deepEqual(await matrix(),expected);
+  await click('Datei');await save(/^Word-Datei/,'writer-table.docx');
+  await save(/^LibreOffice-Datei/,'writer-table.odt');
+  for(const ext of ['docx','odt']){
+   await open('writer-table.'+ext);
+   assert.deepEqual(await matrix(),expected);
+   assert.equal(await paper.locator('img').count(),1);
+   assert.deepEqual(await cells.evaluateAll(items=>items.map(c=>c.style.width)),Array(9).fill('5.08cm'));
+  }
+  await click('Datei');await save(/^Word-Datei/,'writer-table-via-odt.docx');
+  console.log('PASS Writer Tab, Shift+Tab, table axes, delete confirmation, ambiguous selection, reload and DOCX/ODT');
+ }
+ {
+  const edge=await page.evaluate(async()=>{
+   const {editTableAxis,tableTab}=await import('./assets/word-table.js');
+   const editor=document.createElement('div');
+   editor.contentEditable='true';
+   editor.innerHTML='<table><tr><td>Außen<table><tr><td>A</td><td>B</td></tr></table></td><td>Z</td></tr></table>';
+   document.body.append(editor);
+   try{
+    const [outer,inner]=editor.querySelectorAll('table');
+    const select=cell=>getSelection().collapse(cell,0);
+    const move=shiftKey=>{
+     const event=new KeyboardEvent('keydown',{key:'Tab',shiftKey,cancelable:true});
+     tableTab(event,editor);
+     return event.defaultPrevented;
+    };
+    const notices=[];
+    const edit=action=>editTableAxis({notice:m=>notices.push(m)},editor,action,getSelection().getRangeAt(0));
+    const cells=inner.rows[0].cells;
+    select(cells[0]);
+    const start=move(true),inside=move(false),end=move(false);
+    edit('col-before');
+    const values=Array.from(cells,c=>c.textContent);
+    cells[0].colSpan=2;
+    select(cells[0]);
+    edit('row-add');
+    return [start,inside,end,values,outer.rows[0].cells.length,inner.rows.length,notices.length];
+   }finally{editor.remove();}
+  });
+  assert.deepEqual(edge,[false,true,false,['A','','B'],2,1,1]);
+  console.log('PASS Writer nested table, untrapped Tab at both boundaries and merged cell guard');
+ }
  {
   phase='Missing Writer picture';
   assert.deepEqual(warnings,[]);

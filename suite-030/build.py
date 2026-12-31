@@ -323,6 +323,15 @@ patch('t.innerHTML=e;alpStripGeneratedHyphens(t.content);',
 patch('headerY=Math.max(15,flow.top*.65)', 'headerY=bandInset(data.headerDistanceTwips,flow.top,hf.size*4/3,true)')
 patch('zoneY=flow.height-Math.max(12,flow.bottom*.35)', 'zoneY=flow.height-bandInset(data.footerDistanceTwips,flow.bottom,12,false)')
 patch('ctx.fillText(footer,x,flow.height-Math.max(12,flow.bottom*.35))', 'ctx.fillText(footer,x,zoneY)')
+# Writer keeps a cloned range while a ribbon control has focus.
+begin=code.index('function Lt(t,n,r,i){let a=getSelection()?.anchorNode')
+end=code.index('var Rt=`modulepreload`',begin)
+code=code[:begin]+code[end:]
+patch('()=>Lt(r,i,n,c)','()=>editTableAxis(r,i,n,V())')
+patch('je(`Spalte rechts einfügen`,`col-add`)','je(`Spalte links einfügen`,`col-before`),je(`Spalte rechts einfügen`,`col-add`)')
+patch('i.addEventListener(`keydown`,e=>{if(e.key==="F7")','i.addEventListener(`keydown`,e=>{if(e.key==="Tab")return tableTab(e,i);if(e.key==="F7")')
+patch('"Spalte rechts einfügen":`⊞`','"Spalte links einfügen":`⊞`,"Spalte rechts einfügen":`⊞`')
+code='import {editTableAxis,tableTab} from "./word-table.js";\n'+code
 code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
@@ -372,6 +381,11 @@ if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT annotation handling')
 odt_code=odt_code.replace(anchor,
     'if(k===NS.office&&["annotation","annotation-end"].includes(l)){skipped++;return}'+anchor)
+anchor='await children(el);const repeat='
+if odt_code.count(anchor)!=1:
+    raise ValueError('Review ODT column width import')
+odt_code='import {applyOdtWidths} from "./word-table.js";\n'+odt_code.replace(
+    anchor,'await children(el);if(l==="table")applyOdtWidths(el,node,map,cm);const repeat=')
 (assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')
@@ -406,7 +420,7 @@ for anchor, replacement in [
         raise ValueError(f'Unexpected XLSX baseline at {anchor}')
     sheet=sheet.replace(anchor,replacement)
 (assets/calc.name).write_text(sheet)
-for name in ['suite','word-spacing','word-comments','word-visibility','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','slide-labels','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
+for name in ['suite','word-table','word-spacing','word-comments','word-visibility','slide-table','charts','notes','draw','project-storage','presentation','slide-position','slide-color','slide-image','slide-labels','workbook','ods','ods-numbers','ods-formula','references','page-pdf','recovery','delimited','number-format']:
     shutil.copyfile(here/(name+'.mjs'),assets/(name+'.js'))
 shutil.copyfile(here.parent/'libreoffice-lab/archive.mjs',assets/'archive.js')
 shutil.copyfile(here/'suite.css',assets/'suite.css')
@@ -447,7 +461,7 @@ html = (src/'index.html').read_text().replace('</head>','<link rel="stylesheet" 
 (out/'index.html').write_text(html)
 (out/'version.json').write_text(json.dumps(dict(version=version,notes=['Interne Entwicklungsversion. Keine Freigabe.'])))
 sw = (src/'sw.js').read_text()
-files = ['assets/'+n for n in ('suite.js','word-spacing.js','word-comments.js','word-visibility.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','slide-labels.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
+files = ['assets/'+n for n in ('suite.js','word-table.js','word-spacing.js','word-comments.js','word-visibility.js','slide-table.js','charts.js','notes.js','draw.js','project-storage.js','presentation.js','slide-position.js','slide-color.js','slide-image.js','slide-labels.js','workbook.js','ods.js','ods-numbers.js','ods-formula.js','references.js','page-pdf.js','recovery.js','delimited.js','number-format.js','archive.js','suite.css')]
 # Incremental builds may come from an older local baseline. Rebuild all
 # signature workers from its entry files and the reviewed development lock.
 subprocess.run(['node',str(here/'pdf-deps/build.mjs'),str(src.parent.parent),str(out)],check=True)

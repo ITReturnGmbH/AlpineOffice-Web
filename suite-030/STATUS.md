@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Zeilen, Spalten und Zellwechsel im Haupteditor
+
+`word-table.mjs` prüft die Auswahl und setzt den Cursor nach einer Änderung in die neue oder benachbarte Zelle. Das Löschen erfordert eine Bestätigung. Bei einer Auswahl über mehrere Zellen und bei verbundenen Zellen bleibt die Tabelle unverändert. Tab und Umschalt+Tab wechseln innerhalb derselben Tabelle. An den äußeren Grenzen übernimmt der Browser.
+
+Die [Browserprobe](qa.mjs) erweitert eine importierte Tabelle auf drei Zeilen und drei Spalten, prüft Abbruch und Bestätigung, lädt das Projekt neu und öffnet DOCX und ODT erneut. Eine zusätzliche Probe trennt verschachtelte Tabellen und sperrt Änderungen bei verbundenen Zellen. [Die Dateiprüfung](formats.py) vergleicht neun Zellinhalte, das Bild und die Breiten. In der Testdatei bleiben insgesamt 15,24 cm erhalten, auch bei DOCX über ODT. Automatische oder gemischte Breiten und eine Rücknahme der Strukturänderungen sind nicht zugesichert.
+
 ### Office-Import – Dateityp und Hauptdokument prüfen
 
 Die [gemeinsame Archivprüfung](../libreoffice-lab/archive.mjs) kontrolliert bei DOCX, DOTX, XLSX und PPTX die Hauptverknüpfung im Paket, eindeutige Beziehungskennungen auf dieser Ebene, den zugehörigen Inhaltstyp und das XML-Hauptelement. Bei ODT und ODS müssen MIME-Typ, Dokumentkörper und die Angaben im vorhandenen Manifest übereinstimmen. Ein fehlendes Manifest ist für ältere Datenkopien weiterhin zulässig. Die Prüfung deckt die unterstützten Standardpfade ab. Sie ersetzt weder eine vollständige Formatvalidierung noch die Abnahme fremder Dateien.

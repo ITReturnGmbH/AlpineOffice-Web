@@ -135,6 +135,14 @@ Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüg
 
 **Markdown-Vorschau** zeigt einfache Überschriften, Hervorhebungen und Tabellen auf der aktuellen Seite. Sie lädt keine externen Inhalte und zeigt HTML als Text. Die Vorschau ist auf 200.000 Zeichen und 5.000 Zeilen begrenzt. Das Projekt und die Markdown-Datei behalten den Quelltext. Externe Markdown-Programme können HTML und Verweise anders behandeln. Über **Start** lassen sich Änderungen innerhalb der laufenden Sitzung zurücknehmen und wiederholen. Der Verlauf ist auf 40 Schritte und vier Millionen serialisierte Zeichen pro Richtung begrenzt.
 
+## Tabellen in AlpineWriter
+
+Im Haupteditor mit **Tab** zur nächsten Zelle und mit **Umschalt+Tab** zur vorherigen wechseln. Am Tabellenanfang und -ende bleibt der normale Fokuswechsel des Browsers verfügbar. In verschachtelten Tabellen gilt die Navigation innerhalb der aktuellen Tabelle.
+
+Unter **Einfügen → Tabellenwerkzeuge** eine Zeile oberhalb oder unterhalb beziehungsweise eine Spalte links oder rechts einfügen. Die Eingabe beginnt in der neuen Zelle. Zum Löschen eine einzelne Zelle wählen und die Nummer der Zeile oder Spalte prüfen. Die Bestätigung entfernt alle Inhalte dieser Zeile oder Spalte. Eine Rücknahme von Strukturänderungen über den Browser ist nicht gewährleistet. Vor größeren Änderungen eine Kopie sichern.
+
+Bei verbundenen Zellen oder abweichenden Spaltenzahlen sind diese Strukturänderungen gesperrt. Haben alle Zellen einer Zeile feste Zentimeterbreiten, bleibt die Gesamtbreite beim Einfügen und Löschen bis auf Rundung erhalten. Bei ODT werden einfache, direkt angegebene Spaltenbreiten übernommen. Relative oder gruppierte Breiten können abweichen.
+
 ## Office-Import und Grenzen
 
 Bei importierten Absätzen mit angegebener Schriftart und Punktgröße bestimmen die im Browser verfügbaren Schriften die natürliche Zeilenhöhe. Der Editor und das direkte PDF berücksichtigen den Zeilenfaktor zwischen 1 und 5. DOCX und ODT behalten den Faktor unabhängig von der Messung. Beim Schriftwechsel oder bei fehlenden Schriften können sich Seitenumbrüche verschieben.

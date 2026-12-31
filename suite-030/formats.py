@@ -1028,6 +1028,23 @@ elif argv[1]=='verify':
     from odf import text as odftext,teletype
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
+    grid=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']]
+    for name in ['writer-table.docx','writer-table-via-odt.docx']:
+        changed=Document(root/name)
+        assert [p.text for p in changed.paragraphs if p.text.strip()]==expected[:2]+['Ende März']
+        assert len(changed.inline_shapes)==1 and len(changed.tables)==1
+        table=changed.tables[0]
+        assert [[c.text.strip() for c in r.cells] for r in table.rows]==grid
+        assert [col.width.twips for col in table.columns]==[2880]*3
+    from odf.table import TableRow
+    from odf.style import TableColumnProperties
+    changed=load(str(root/'writer-table.odt'))
+    rows=changed.text.getElementsByType(TableRow)
+    assert [[teletype.extractText(c).strip() for c in r.getElementsByType(TableCell)] for r in rows]==grid
+    assert len(changed.text.getElementsByType(OdfImage))==1
+    props=changed.automaticstyles.getElementsByType(TableColumnProperties)
+    assert [prop.getAttribute('columnwidth') for prop in props]==['5.080cm']*3
+    print('PASS Writer 3x3 cell positions, retained width, text and image in DOCX, ODT and DOCX via ODT')
     annotated=Document(root/'comment-copy.docx')
     assert [p.text for p in annotated.paragraphs]==['Im Hochgebirge liegt Schnee.','Bergland','See am See geprüft']
     assert any(r.bold and 'gebirge' in r.text for r in annotated.paragraphs[0].runs)
