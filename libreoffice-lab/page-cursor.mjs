@@ -1,0 +1,95 @@
+// Test automatic page breaks with one short, numbered paragraph per line.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright-core';
+import Zip from 'jszip';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage({acceptDownloads:true});
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ page.setDefaultTimeout(120000);
+ await page.goto('http://127.0.0.1:4173/');
+ const field=page.locator('#caret-text'),status=page.locator('#status');
+ await page.locator('#init').click();
+ await page.locator('#file:enabled').waitFor();
+ const lines=Array.from({length:130},(_,i)=>'Zeile '+String(i+1).padStart(3,'0'));
+ const ready=()=>page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ const current=async()=>Number((await page.locator('#pages').innerText()).split('/')[0]);
+ async function step(key,pattern,index){
+  await field.press(key);
+  await ready();
+  const msg=await status.innerText();
+  console.log(key,await current(),msg);
+  assert.match(msg,pattern);
+  assert.equal(await current(),index);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
+ }
+ async function save(){
+  const [file]=await Promise.all([page.waitForEvent('download'),field.press('Control+s')]);
+  const bytes=await readFile(await file.path());
+  await ready();
+  return bytes;
+ }
+ for(const ext of ['odt','docx']){
+  const word=ext==='docx',path=word?'word/document.xml':'content.xml';
+  const zip=await Zip.loadAsync(await readFile('qa-output/'+(word?'tabstop.docx':'fixture.odt')));
+  const xml=await zip.file(path).async('string');
+  const tag=word?'w:body':'office:text';
+  const first=xml.indexOf('>',xml.indexOf('<'+tag))+1,last=xml.indexOf('</'+tag+'>');
+  assert.ok(first>0&&last>first);
+  zip.file(path,xml.slice(0,first)+lines.map(line=>word?
+   '<w:p><w:r><w:t>'+line+'</w:t></w:r></w:p>':'<text:p>'+line+'</text:p>').join('')+xml.slice(last));
+  const source=await zip.generateAsync({type:'nodebuffer'});
+  const name='Seiten.'+ext;
+  await page.locator('#file').setInputFiles({name,buffer:source,mimeType:'application/octet-stream'});
+  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
+  const canvas=page.locator('#canvas');
+  const {x,y,count}=await canvas.evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const rows=[];
+   for(let y=0;y<h;y++){
+    let left=0;
+    while(left<w&&data[(y*w+left)*4]>=120)left++;
+    if(left===w)continue;
+    if(!rows.length||y>rows.at(-1).bottom+3)rows.push({top:y,left});
+    const row=rows.at(-1);
+    row.left=Math.min(row.left,left);row.bottom=y;
+   }
+   const row=rows.at(-1);
+   return {x:(row.left-2)*r.width/w,y:(row.top+row.bottom)*r.height/(2*h),count:rows.length};
+  });
+  assert.ok(count>10&&count<lines.length);
+  console.log(ext,count,'lines on first page');
+  await canvas.click({position:{x,y}});
+  await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
+  await step('Shift+ArrowRight',/^Fehler: Eine Auswahl über mehrere Seiten/,1);
+  assert.equal(await page.locator('#caret-selection').isVisible(),false);
+  assert.ok(source.equals(await save()));
+  await step('ArrowRight',/^Einfügemarke auf Seite /,2);
+  assert.ok(await page.locator('#caret-marker').evaluate(marker=>{
+   const rect=marker.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight;
+  }));
+  await step('ArrowLeft',/^Einfügemarke auf Seite /,1);
+  await step('Control+ArrowDown',/^Einfügemarke auf Seite /,2);
+  assert.ok(source.equals(await save()));
+  await field.fill(' geprüft');
+  await step('Control+Enter',/^Native/,2);
+  const edited=await save();
+  const copy=await Zip.loadAsync(edited);
+  const paragraphs=await page.evaluate(({xml,word})=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   return Array.from(doc.getElementsByTagNameNS('*','p'),p=>word?
+    Array.from(p.getElementsByTagNameNS('*','t'),t=>t.textContent).join(''):p.textContent);
+  },{xml:await copy.file(path).async('string'),word});
+  const expected=lines.slice();
+  expected[count]+=' geprüft';
+  assert.deepEqual(paragraphs,expected);
+  await step('Control+z',/^Dokumentstand/,2);
+  assert.ok(source.equals(await save()));
+  await field.press('Escape');
+  console.log('PASS page navigation, exact insertion and undo',ext);
+ }
+ assert.deepEqual(errors,[]);
+}finally{await browser.close();}

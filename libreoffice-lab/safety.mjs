@@ -188,6 +188,17 @@ export function cursorPosition(cursor,page){
  return {point:[page,(x-left)/w,(y-top+height/2)/h],height:height/h};
 }
 
+// Allow only a single page in the requested direction. A geometrically
+// plausible hit still needs an independent text offset check by the caller.
+export function stepPosition(cursor,page,count,direction){
+ const here=cursorPosition(cursor,page);
+ const next=page+direction;
+ if(![-1,1].includes(direction)||next<0||next>=count||!cursor?.neighbor)return here;
+ const there=cursorPosition({box:cursor.box,pageBox:cursor.neighbor},next);
+ if(here&&there)return null;
+ return here??there;
+}
+
 // A flattened LF can also be a line break or cell separator. Only accept
 // boundaries between adjacent simple body paragraphs. Do not join lists,
 // fields, nonstandard paragraph styles, tables or manual page breaks.

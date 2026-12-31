@@ -90,13 +90,14 @@ alpineDrag(page,fx,fy,tx,ty){
   return {success:true,data:{text,anchor:reverse.cursor,cursor}};
  }catch(e){return {success:false,error:"Native selection: "+String(e)}}
 }
-alpineCursor(page){
+alpineCursor(page,direction=0){
  try{
   const events=this.lok.pollAllCallbacks();
   const box=events.filter(event=>event.type===1).at(-1)?.payload;
   const selection=events.filter(event=>event.type===2).at(-1)?.payload;
-  const pageBox=this.lok.getPartPageRectangles(this.docPtr)?.split(";")[page];
-  return box&&pageBox?{box,pageBox,selection}:null;
+  const pages=this.lok.getPartPageRectangles(this.docPtr)?.split(";");
+  const pageBox=pages?.[page],neighbor=direction?pages?.[page+direction]:undefined;
+  return box&&pageBox?{box,pageBox,selection,neighbor}:null;
  }catch{return null;}
 }
 alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format=""){
@@ -143,7 +144,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
    l.postUnoCommand(p,".uno:Delete");
    l.flushCallbacks(p);
   }
-  const cursor=this.alpineCursor(page);
+  const cursor=this.alpineCursor(page,direction);
   return {success:!!cursor,data:{cursor}};
  }catch(e){return {success:false,error:"Native cursor movement: "+String(e)}}
 }

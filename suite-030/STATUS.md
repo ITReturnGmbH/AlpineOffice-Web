@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Cursor über einen automatischen Seitenumbruch bewegen
+
+Der Worker übermittelt bei einem Tastenschritt auch das Rechteck der direkt benachbarten Seite in Bewegungsrichtung. Liegt die Einfügemarke dort, prüft Writer die Textposition mit einer temporären Kopie und vergleicht Seitenindex und Seitenanzahl der neuen Vorschau. Erst dann wechselt die sichtbare Seite. Die Navigation verändert keine Dokumentdaten. Mehrdeutige Positionen und seitenübergreifende Auswahl werden abgewiesen.
+
+Der [Chromium-Test](../libreoffice-lab/page-cursor.mjs) erzeugt je eine ODT- und DOCX-Datei mit 130 nummerierten Absätzen und ermittelt die Zeilenzahl der ersten Seite am gerenderten Bild. Er prüft die abgewiesene Auswahl, → zur zweiten Seite, ← zurück und Strg+↓ zum Ende des ersten Absatzes auf Seite 2. Anschließend kontrolliert er den eingefügten Text in allen 130 Absätzen und die exakten Ausgangsbytes nach Rücknahme. Das deckt weder manuelle Umbrüche noch das Bearbeiten einer Auswahl über mehrere Seiten ab.
+
 ### Writer-Labor – Absatzsprünge mit der Tastatur
 
 Bei leerem Eingabefeld springen Strg+↑ und Strg+↓ zunächst zum Anfang oder Ende des aktuellen Absatzes. Am entsprechenden Rand kann die Einfügemarke zum Anfang des vorherigen beziehungsweise Ende des nächsten einfachen Textabsatzes wechseln. Mit Umschalt wird die Auswahl erweitert. Writer prüft die Grenze in der Dokumentstruktur, vergleicht den von LibreOffice ausgewählten Text und kontrolliert die neue Position anhand einer temporären Kopie. Sprünge über Tabellenzellen, Tabulatoren und eingebettete Zeilenumbrüche bleiben gesperrt. Die Grenze von 500 UTF-16-Codeeinheiten schließt den Absatzwechsel ein.
 
-Der Chromium-Test in `libreoffice-lab/mouse-selection.mjs` verwendet DOCX und ODT mit Umlauten. Er prüft beide Richtungen, Ersetzen mit Absatzwechsel und bytegenaues Rückgängigmachen. Eine dauerhafte native Sitzung und die Navigation über Seitenwechsel bleiben offen.
+Der Chromium-Test in `libreoffice-lab/mouse-selection.mjs` verwendet DOCX und ODT mit Umlauten. Er prüft beide Richtungen, Ersetzen mit Absatzwechsel und bytegenaues Rückgängigmachen. Eine dauerhafte native Sitzung bleibt offen. Für den geprüften automatischen Seitenwechsel gelten die oben beschriebenen Einschränkungen.
 
 ### Projekte – geänderte Zieldatei schützen
 
@@ -306,7 +312,7 @@ Der Browsertest öffnet die ODS-Kopie, ändert zwei Eingabezellen und prüft die
 
 Der [Browsertest](../libreoffice-lab/mouse-selection.mjs) verbindet in ODT und DOCX zwei Absätze per Rücktaste und nimmt die Änderung zurück. Anschließend ersetzt er den letzten Buchstaben des ersten Absatzes, den Umbruch und den ersten Buchstaben des zweiten Absatzes gemeinsam durch „X“. Rücknahme und Wiederholen stellen die jeweiligen Dateien bytegenau wieder her. Desktop-LibreOffice hat beide Ergebnisse als PDF mit der erwarteten Zeile „ÖWieXrazsterreich – Grüße“ ausgegeben.
 
-Writer lässt den Wechsel nur zwischen direkt benachbarten einfachen Absätzen im Dokumentkörper zu. Er prüft die Position in einer temporären Kopie. Absatzübergreifende Mausauswahl und Zeichenformatierung, komplexe Vorlagen und Seitenwechsel bleiben offen.
+Writer lässt den Wechsel nur zwischen direkt benachbarten einfachen Absätzen im Dokumentkörper zu. Er prüft die Position in einer temporären Kopie. Absatzübergreifende Mausauswahl und Zeichenformatierung, komplexe Vorlagen und seitenübergreifende Auswahl bleiben offen.
 
 ### Sichtbarkeit von Folien
 

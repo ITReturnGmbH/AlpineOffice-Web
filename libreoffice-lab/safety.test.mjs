@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -616,4 +616,18 @@ test('paragraph jumps cross only a verified boundary and include the separator i
  assert.equal(paragraphTarget('a\nb\tc',1,1,new Set([1])),null);
  assert.equal(paragraphTarget('a\n'+'w'.repeat(500),1,1,new Set([1])),null);
  assert.equal(paragraphTarget('a\n'+'w'.repeat(499),1,1,new Set([1])).steps,500);
+});
+
+test('cursor navigation uses only the requested adjacent page and rejects ambiguous rectangles',()=>{
+ const first='200, 300, 1000, 2000',second='200, 2500, 1000, 2000';
+ const cursor={pageBox:first,neighbor:second,box:'700, 2600, 0, 200'};
+ assert.deepEqual(stepPosition(cursor,0,2,1),{point:[1,.5,.1],height:.1});
+ assert.deepEqual(stepPosition({...cursor,pageBox:second,neighbor:first,box:'700,400,0,200'},1,2,-1),
+  {point:[0,.5,.1],height:.1});
+ assert.equal(stepPosition(cursor,0,1,1),null);
+ assert.equal(stepPosition(cursor,0,2,-1),null);
+ assert.equal(stepPosition({...cursor,neighbor:undefined},0,2,1),null);
+ assert.equal(stepPosition({...cursor,pageBox:second},0,2,1),null);
+ assert.equal(stepPosition({...cursor,box:'700, 2400, 0, 200'},0,2,1),null);
+ assert.equal(stepPosition({...cursor,box:'700, 4700, 0, 200'},0,3,1),null);
 });
