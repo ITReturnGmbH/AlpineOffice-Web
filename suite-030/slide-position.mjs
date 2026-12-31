@@ -4,6 +4,7 @@ import {slideInk} from './slide-color.js';
 const p='http://schemas.openxmlformats.org/presentationml/2006/main';
 const a='http://schemas.openxmlformats.org/drawingml/2006/main';
 const cm=360000;
+const colors=[['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],['872E65','Violett']];
 const child=(node,ns,name)=>Array.from(node?.children??[]).find(e=>e.namespaceURI===ns&&e.localName===name);
 const integer=(node,name)=>{
  const raw=node?.getAttribute(name);
@@ -33,10 +34,20 @@ export function positionPanel(manifest,slide,changed){
   if(!w||!h||!(x+w<=width&&y+h<=height))continue;
   const name=node.getElementsByTagNameNS(p,'cNvPr')[0]?.getAttribute('name');
   const caption=(node.localName==='pic'?'Bild':'Form')+' '+(objects.length+1);
-  objects.push({node,off,ext,w,h,x,y,resize:!locked('noResize'),caption,name:name?.slice(0,80)||caption});
+  const props=child(node,p,'spPr'),kind=child(props,a,'prstGeom')?.getAttribute('prst');
+  const simple=node.localName==='sp'&&['rect','triangle','ellipse'].includes(kind)&&
+   !node.getElementsByTagNameNS(p,'ph').length&&!child(props,a,'custGeom')&&
+   !node.getElementsByTagNameNS(a,'t').length;
+  const resize=!locked('noResize');
+  const solid=child(props,a,'solidFill'),rgb=child(solid,a,'srgbClr');
+  const fill=simple&&solid?.childElementCount===1&&rgb&&!rgb.childElementCount&&
+   /^[a-f0-9]{6}$/i.test(rgb.getAttribute('val'))?rgb:null;
+  objects.push({node,off,ext,w,h,x,y,resize,kind,fill,stretch:simple&&resize&&!locked('noChangeAspect'),
+   caption,name:name?.slice(0,80)||caption});
  }
  if(!objects.length||objects.length>100)return;
  slide.positions??=new WeakMap();
+ slide.originalFills??=new WeakMap();
  const panel=element('section'),board=element('div'),tools=element('div');
  panel.className='position-panel';
  board.className='position-map';board.style.aspectRatio=width+'/'+height;
@@ -70,6 +81,34 @@ export function positionPanel(manifest,slide,changed){
   move(active,active.x,active.y,nextW,nextH);
  };
  scaleLabel.append(scale);tools.append(scaleLabel);
+ const dimensions=['Formbreite (cm)','Formhöhe (cm)'].map((title,i)=>{
+  const label=element('label',title),input=element('input');
+  input.type='number';input.min=String(1/cm);input.step='any';input.inputMode='decimal';
+  input.onchange=()=>{
+   if(!active.stretch)return;
+   const amount=input.valueAsNumber*cm,limit=i?height-active.y:width-active.x;
+   if(!Number.isFinite(amount)||amount<1||amount>limit){
+    input.setCustomValidity('Die Form muss auf die Folie passen.');
+    input.reportValidity();input.setCustomValidity('');sync();return;
+   }
+   const size=Math.round(amount);
+   move(active,active.x,active.y,i?active.w:size,i?size:active.h);
+  };
+  label.append(input);tools.append(label);return input;
+ });
+ const fillSelect=element('select'),restoreFill=element('button','Füllfarbe zurücksetzen');
+ fillSelect.setAttribute('aria-label','Füllfarbe der Auswahl');
+ for(const [key,name] of colors)fillSelect.add(new Option(name,key));
+ tools.append(fillSelect,restoreFill);
+ function recolor(value){
+  if(!active.fill||value===active.fill.getAttribute('val'))return;
+  active.fill.setAttribute('val',value);
+  active.box.style.backgroundColor='#'+value;
+  active.box.style.color=slideInk('#'+value);
+  syncFill();changed('Ungesicherte Füllfarbe');
+ }
+ fillSelect.onchange=()=>{if(colors.some(([key])=>key===fillSelect.value))recolor(fillSelect.value);};
+ restoreFill.onclick=()=>{if(active.fill)recolor(slide.originalFills.get(active.fill));};
  const alignment=element('select'),apply=element('button','Ausrichten');
  alignment.setAttribute('aria-label','Ausrichtung auf der Folie');
  for(const [key,title] of [['center','Folienmitte'],['left','Linker Rand'],['middleX','Horizontal zentrieren'],
@@ -107,8 +146,28 @@ export function positionPanel(manifest,slide,changed){
   const [x,y,w,h]=slide.positions.get(active.off);
   scale.disabled=!active.resize;
   scale.max=String(Math.min(1000,(width-active.x)*100/w,(height-active.y)*100/h));
-  scale.value=String(Number((active.w*100/w).toFixed(4)));
+  // A custom aspect ratio has no single percentage of the original.
+  const proportional=Math.abs(active.w*h-active.h*w)<=(w+h)/2;
+  scale.value=proportional?String(Number((active.w*100/w).toFixed(4))):'';
+  scale.placeholder='Individuell';
+  dimensions.forEach((input,i)=>{
+   input.parentElement.hidden=input.disabled=!active.stretch;
+   input.max=String((i?height-active.y:width-active.x)/cm);
+   input.value=String((i?active.h:active.w)/cm);
+  });
+  syncFill();
   reset.disabled=x===active.x&&y===active.y&&w===active.w&&h===active.h;
+ }
+ function syncFill(){
+  fillSelect.hidden=restoreFill.hidden=fillSelect.disabled=!active.fill;
+  restoreFill.disabled=true;
+  if(active.fill){
+   const value=active.fill.getAttribute('val');
+   if(fillSelect.options.length>colors.length)fillSelect.remove(colors.length);
+   if(!colors.some(([key])=>key===value))fillSelect.add(new Option('Original #'+value,value));
+   fillSelect.value=value;
+   restoreFill.disabled=value===slide.originalFills.get(active.fill);
+  }
  }
  function move(obj,x,y,w=obj.w,h=obj.h){
   if(obj.resize&&(w!==obj.w||h!==obj.h)){
@@ -122,14 +181,20 @@ export function positionPanel(manifest,slide,changed){
   }
   paint(obj,obj.x,obj.y);sync();
  }
- select.onchange=()=>{active=objects[select.selectedIndex];sync();};
+ // pointerdown precedes change on the focused number field. Commit the
+ // previous object's input before switching the selection or repainting.
+ function commitInput(){
+  const input=document.activeElement;
+  if(tools.contains(input)&&input.type==='number')input.blur();
+ }
+ select.onchange=()=>{commitInput();active=objects[select.selectedIndex];sync();};
  for(const obj of objects){
   if(!slide.positions.has(obj.off))slide.positions.set(obj.off,[obj.x,obj.y,obj.w,obj.h]);
   select.add(new Option(obj.caption+' · '+obj.name));
   const box=element('button',obj.caption);obj.box=box;
   box.title=obj.name;
-  const props=child(obj.node,p,'spPr');
-  const kind=child(props,a,'prstGeom')?.getAttribute('prst');
+  const props=child(obj.node,p,'spPr'),kind=obj.kind;
+  if(obj.fill&&!slide.originalFills.has(obj.fill))slide.originalFills.set(obj.fill,obj.fill.getAttribute('val'));
   const fill=child(child(props,a,'solidFill'),a,'srgbClr')?.getAttribute('val');
   if(['rect','triangle','ellipse'].includes(kind)&&/^[0-9a-f]{6}$/i.test(fill)){
    box.style.backgroundColor='#'+fill;
@@ -153,7 +218,7 @@ export function positionPanel(manifest,slide,changed){
   }
   box.onpointerdown=e=>{
    if(e.button!==0||!e.isPrimary)return;
-   active=obj;sync();drag={id:e.pointerId,x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId);
+   commitInput();active=obj;sync();drag={id:e.pointerId,x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId);
   };
   box.onpointermove=e=>{if(drag?.id===e.pointerId)paint(obj,...location(e));};
   box.onpointerup=e=>{
@@ -163,7 +228,7 @@ export function positionPanel(manifest,slide,changed){
   box.onlostpointercapture=box.onpointercancel=()=>{drag=null;paint(obj,obj.x,obj.y);};
  }
  sync();
- panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Die Größe bezieht sich auf das Original und behält die Proportionen bei.'),board,tools);
+ panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen ohne Text lassen sich Breite und Höhe getrennt ändern.'),board,tools);
  return panel;
 }
 
@@ -188,7 +253,7 @@ export function shapeTools(manifest,slide,refresh){
  kind.setAttribute('aria-label','Neue Form');
  color.setAttribute('aria-label','Füllfarbe der Form');
  for(const [key,name] of [['rect','Rechteck'],['ellipse','Ellipse'],['triangle','Dreieck']])kind.add(new Option(name,key));
- for(const [key,name] of [['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],['872E65','Violett']])color.add(new Option(name,key));
+ for(const [key,name] of colors)color.add(new Option(name,key));
  if(slide.shapeChoice){
   kind.value=slide.shapeChoice.kind;
   color.value=slide.shapeChoice.color;

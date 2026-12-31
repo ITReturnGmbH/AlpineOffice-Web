@@ -17,14 +17,14 @@ expected = [
 ]
 
 
-def verify(path, count):
+def verify(path, count, shapes_expected=expected):
     with ZipFile(path) as archive:
         root = ET.fromstring(archive.read('content.xml'))
     props = {node.get(style+'name'): node.find(style+'graphic-properties')
              for node in root.iter(style+'style') if node.get(style+'family') == 'graphic'}
     shapes = list(root.iter(draw+'custom-shape'))
     assert len(shapes) == count
-    for shape, (kind, color, bounds) in zip(shapes, expected[:count]):
+    for shape, (kind, color, bounds) in zip(shapes, shapes_expected[:count]):
         assert shape.find(draw+'enhanced-geometry').get(draw+'type') == kind
         paint = props[shape.get(draw+'style-name')]
         assert paint.get(draw+'fill') == 'solid' and paint.get(draw+'fill-color') == color
@@ -41,7 +41,8 @@ if __name__ == '__main__':
         env = dict(os.environ, XDG_CACHE_HOME=str(target/'cache'))
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                         '--headless', '--convert-to', 'odp', '--outdir', target,
-                        source/'shapes.pptx', source/'shapes-removed.pptx'],
-                       check=True, env=env, timeout=240)
+                        source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx'],
+                       check=True, env=env, timeout=330)
         verify(target/'shapes.odp', 3)
         verify(target/'shapes-removed.odp', 2)
+        verify(target/'shapes-edited.odp', 3, [('ooxml-rect', '#b54708', (2, 3, 6, 2.5)), *expected[1:]])

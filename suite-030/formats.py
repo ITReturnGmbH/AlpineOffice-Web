@@ -480,6 +480,18 @@ elif argv[1]=='verify':
             for entry in source.namelist():
                 if entry!='ppt/slides/slide1.xml':
                     assert source.read(entry)==output.read(entry),entry
+    edited=Presentation(root/'shapes-edited.pptx').slides[0]
+    prior=Presentation(root/'shapes.pptx').slides[0]
+    sizes=geometry(prior)
+    sizes[len(original)]=(720000,1080000,2160000,900000)
+    assert geometry(edited)==sizes
+    assert [str(s.fill.fore_color.rgb) for s in list(edited.shapes)[len(original):]]==['B54708','127456','175AA6']
+    assert [s.shape_id for s in edited.shapes]==[s.shape_id for s in prior.shapes]
+    with ZipFile(root/'shapes.pptx') as source, ZipFile(root/'shapes-edited.pptx') as output:
+        assert set(source.namelist())==set(output.namelist())
+        for entry in source.namelist():
+            if entry!='ppt/slides/slide1.xml':
+                assert source.read(entry)==output.read(entry),entry
     print('PASS PPTX preset shapes, colors, geometry, removal, unique IDs and unchanged parts')
     assert geometry(Presentation(root/'position-reset.pptx').slides[0])==original
     with ZipFile(root/'copy.pptx') as source, ZipFile(root/'position.pptx') as output:

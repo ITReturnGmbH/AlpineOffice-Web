@@ -280,8 +280,8 @@ export async function editPresentation030(file){
    fields.querySelector('[aria-pressed="true"]')?.focus();
   });
   if(shapes)fields.append(shapes);
-  const positions=positionPanel(manifest,slide,()=>{
-   slide.dirty=true;status.textContent='Ungesicherte Position';
+  const positions=positionPanel(manifest,slide,(message='Ungesicherte Position')=>{
+   slide.dirty=true;status.textContent=message;
   });
   if(positions)fields.append(positions);
   function editRuns(part,caption){
@@ -312,6 +312,9 @@ export async function editPresentation030(file){
  }
  select.onchange=render;
  save.onclick=async()=>{
+  // Ctrl+S does not move focus like a click on the download button.
+  const input=document.activeElement;
+  if(fields.contains(input)&&input.type==='number')input.blur();
   save.disabled=true;nav.inert=true;fields.inert=true;
   try{
    const budget={left:5000-total};

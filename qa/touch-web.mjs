@@ -75,6 +75,13 @@ try{
   assert.equal(await field('Oben (cm)').inputValue(),'5.08');
   await field('Neue Form').selectOption('ellipse');
   await tap('Form einfügen');
+  await field('Formbreite (cm)').fill('4');await field('Formhöhe (cm)').tap();
+  await field('Formhöhe (cm)').fill('2');
+  await field('Füllfarbe der Auswahl').selectOption('872E65');
+  await tap('Füllfarbe zurücksetzen');
+  assert.equal(await field('Füllfarbe der Auswahl').inputValue(),'175AA6');
+  assert.equal(await field('Formbreite (cm)').inputValue(),'4');
+  assert.equal(await field('Formhöhe (cm)').inputValue(),'2');
   assert.equal(await field('Folienobjekt').locator('option').count(),2);
   assert.ok(await page.locator('.office-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await tap('Letzte neue Form entfernen');

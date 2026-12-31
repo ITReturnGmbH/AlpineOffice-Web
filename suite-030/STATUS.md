@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Bestehende Formen in PPTX bearbeiten
+
+Einfache Rechtecke, Ellipsen und Dreiecke ohne Text unterstützen unabhängig einstellbare Maße und vier Füllfarben. Die Rücknahme der Farbe lässt die Geometrie unverändert und umgekehrt. Bei der ersten Touchprobe ging eine Höhenänderung beim sofortigen Farbwechsel verloren. Die Farbsteuerung aktualisiert nun nur ihre eigenen Felder. Bei Objektwechsel und Strg+S übernimmt Slides offene Maße vor der Aktion. Der Chromium-Test liest die PPTX-Kopie erneut ein. Python und Desktop-Impress bestätigen die Änderung auf 6 × 2,5 cm mit orangefarbener Füllung. Platzhalter, Text, Gruppen, Drehungen und komplexe Füllungen sind von der neuen Farbbearbeitung ausgenommen. Die Werkzeuge betreffen den PPTX-Dialog. Im nativen Projekt sind freie Formen weiterhin offen.
+
 ### Uhrzeiten ohne Datum in Calc
 
 Calc führt Uhrzeiten als Tagesanteil und bietet die Maske `hh:mm:ss` an. Der ODS-Export verwendet den Zelltyp `time`. Der Einzeltest prüft alle 86.400 ganzen Sekunden, die Dateiprobe Mitternacht, 12:34:56 und 23:59:59. Bruchteile einer Sekunde und Zeitspannen außerhalb eines Tages werden beim ODS-Austausch mit dieser Maske abgewiesen. Im Eingabefeld ist ein numerischer Tagesanteil erforderlich.

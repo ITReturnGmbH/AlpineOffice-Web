@@ -944,9 +944,47 @@ try{
  await label('Folienobjekt').selectOption({index:1});
  assert.equal(await label('Links (cm)').inputValue(),'2');
  assert.equal(await label('Oben (cm)').inputValue(),'3');
+ const width=label('Formbreite (cm)'),height=label('Formhöhe (cm)'),fill=label('Füllfarbe der Auswahl');
+ assert.equal(await fill.inputValue(),'175AA6');
+ await fill.selectOption('872E65');
+ await width.fill('999');await width.press('Tab');
+ assert.equal(await width.inputValue(),'5.08');
+ await width.fill('6');await width.press('Tab');
+ await height.fill('2.5');await height.press('Tab');
+ assert.equal(await label('Größe (%)').inputValue(),'');
+ await click('Füllfarbe zurücksetzen');
+ assert.equal(await width.inputValue(),'6');
+ assert.equal(await fill.inputValue(),'175AA6');
+ await fill.selectOption('B54708');
+ await click('Position und Größe zurücksetzen');
+ assert.equal(await width.inputValue(),'5.08');
+ assert.equal(await fill.inputValue(),'B54708');
+ await width.fill('6');await width.press('Tab');
+ await height.fill('2.5');await height.press('Tab');
+ await label('Folie').selectOption({index:1});await label('Folie').selectOption({index:0});
+ assert.equal(await fill.isVisible(),false);
+ assert.equal(await width.isVisible(),false);
+ await label('Folienobjekt').selectOption({index:1});
+ assert.equal(await button('Füllfarbe zurücksetzen').isEnabled(),true);
+ assert.equal(await height.inputValue(),'2.5');
+ await height.fill('3');
+ await button('Bild 1').click();
+ await label('Folienobjekt').selectOption({index:1});
+ assert.equal(await height.inputValue(),'3');
+ await height.fill('2.5');
+ const shapeDownload=page.waitForEvent('download');
+ await height.press('Control+s');
+ await (await shapeDownload).saveAs(root+'shapes-edited.pptx');
+ await click('Schließen');await open('shapes-edited.pptx');
+ await label('Folienobjekt').selectOption({index:1});
+ assert.equal(await width.inputValue(),'6');
+ assert.equal(await height.inputValue(),'2.5');
+ assert.equal(await fill.inputValue(),'B54708');
+ assert.equal(await button('Füllfarbe zurücksetzen').isEnabled(),false);
+ console.log('PASS PPTX independent shape dimensions, fill, reset and reopen');
  await click('Schließen');
  const shapeGuards=await page.evaluate(async()=>{
-  const {shapeTools}=await import('./assets/slide-position.js');
+  const {shapeTools,positionPanel}=await import('./assets/slide-position.js');
   const xml=s=>new DOMParser().parseFromString(s,'application/xml');
   const ns='xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
   const manifest=xml('<p:presentation '+ns+'><p:sldSz cx="9000000" cy="5000000"/></p:presentation>');
@@ -954,11 +992,28 @@ try{
   const slide=make(8),control=shapeTools(manifest,slide,()=>{});
   document.body.append(control);
   control.querySelector('button').click();control.remove();
-  return [!!shapeTools(manifest,make(1),()=>{}),!!shapeTools(manifest,make('NaN'),()=>{}),
+  const inserted=slide.inserted[0];
+  const geometry=inserted.getElementsByTagNameNS('*','prstGeom')[0];
+  const lock=slide.xml.createElementNS(geometry.namespaceURI,'a:spLocks');
+  inserted.getElementsByTagNameNS('*','cNvSpPr')[0].append(lock);
+  const permissions=()=>{
+   const panel=positionPanel(manifest,slide,()=>{});
+   return [panel.querySelector('input').disabled,panel.querySelector('input[min="1"]').disabled,
+    panel.querySelectorAll('input')[3].disabled,
+    panel.querySelector('[aria-label="Füllfarbe der Auswahl"]').disabled];
+  };
+  lock.setAttribute('noChangeAspect','1');
+  const ratio=permissions();
+  lock.setAttribute('noResize','true');
+  const locked=permissions();
+  const color=inserted.getElementsByTagNameNS('*','srgbClr')[0];
+  color.append(slide.xml.createElementNS(geometry.namespaceURI,'a:alpha'));
+  const alpha=permissions();
+  return [ratio,locked,alpha,!!shapeTools(manifest,make(1),()=>{}),!!shapeTools(manifest,make('NaN'),()=>{}),
    shapeTools(manifest,make('4294967295'),()=>{}).querySelector('button').disabled,
    slide.inserted[0].nextElementSibling.localName,slide.inserted[0].getElementsByTagNameNS('*','cNvPr')[0].getAttribute('id')];
  });
- assert.deepEqual(shapeGuards,[false,false,true,'extLst','9']);
+ assert.deepEqual(shapeGuards,[[false,false,true,false],[false,true,true,false],[false,true,true,true],false,false,true,'extLst','9']);
  console.log('PASS PPTX add, position, resize, remove and reopen shapes');
 
  phase='PPTX character formatting';
