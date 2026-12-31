@@ -65,7 +65,12 @@ export function objectTools(shapes,svg,name,ctx,redraw,busy){
  };
  edit.onclick=()=>{
   const index=select.selectedIndex-1;
-  if(!busy()&&shapes[index]?.tool==='text')captionDialog(ctx,shapes[index],item=>history.replace(index,item));
+  const current=shapes[index];
+  if(busy()||!current)return;
+  const dialog=current.tool==='text'?captionDialog:shapeDialog;
+  dialog(ctx,current,item=>{
+   if(!busy()&&shapes[index]===current&&item!==current)history.replace(index,item);
+  });
  };
  const front=action('In den Vordergrund',()=>shapes.length-1);
  const back=action('In den Hintergrund',()=>0);
@@ -75,7 +80,8 @@ export function objectTools(shapes,svg,name,ctx,redraw,busy){
   svg.children[index]?.classList.add('chosen-shape');
   front.disabled=index<0||index===shapes.length-1;
   back.disabled=index<=0;
-  edit.disabled=shapes[index]?.tool!=='text';
+  edit.disabled=!shapes[index];
+  edit.textContent=shapes[index]?.tool==='text'?'Text bearbeiten':'Objekt bearbeiten';
  }
  function update(index){
   select.replaceChildren(new Option('Objekt auswählen',''));
@@ -130,7 +136,7 @@ export function captionNode(item){
  node.textContent=item.text;
  return node;
 }
-function captionDialog(ctx,prior,apply){
+function objectForm(){
  const form=document.createElement('form');
  function field(name,value,type='text',min,max){
   const label=document.createElement('label'),input=document.createElement('input');
@@ -139,6 +145,10 @@ function captionDialog(ctx,prior,apply){
   input.value=value;label.append(input);form.append(label);
   return input;
  }
+ return {form,field};
+}
+function captionDialog(ctx,prior,apply){
+ const {form,field}=objectForm();
  const text=field('Beschriftung',prior?.text??'');
  text.maxLength=120;
  const x=field('X-Position',prior?.x??50,'number',0,899);
@@ -160,4 +170,76 @@ function captionDialog(ctx,prior,apply){
   ctx.close();apply(item);
  };
  ctx.show(prior?'Text bearbeiten':'Text einfügen',form);
+}
+
+// Match the SVG renderer. Only the pen draws intermediate points.
+export function shapeBox(shape){
+ const points=shape.tool==='pen'?shape.points:[shape.points[0],shape.points.at(-1)];
+ let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const [a,b] of points){
+  x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,a);bottom=Math.max(bottom,b);
+ }
+ return {x,y,w:right-x,h:bottom-y};
+}
+
+export function changeShape(shape,{x,y,w,h,color,width,dash,fill}){
+ const box=shapeBox(shape);
+ const hex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
+ if(!hex(color)||!Number.isFinite(width)||width<=0||width>24||
+    !['','dashed','dotted'].includes(dash)||
+    (fill!==''&&(!['rect','ellipse'].includes(shape.tool)||!hex(fill))))return;
+ let points=shape.points;
+ if(x!==box.x||y!==box.y||w!==box.w||h!==box.h){
+  if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<0||h<0||x+w>900||y+h>600||
+     (box.w===0)!==(w===0)||(box.h===0)!==(h===0))return;
+  const axis=(v,start,span,target,size)=>span===0||v===start?target:
+   v===start+span?target+size:target+(v-start)*(size/span);
+  points=points.map(([a,b])=>[axis(a,box.x,box.w,x,w),axis(b,box.y,box.h,y,h)]);
+  if(points.some(pair=>pair.some(v=>!Number.isFinite(v)||Math.abs(v)>5000)))return;
+ }
+ if(points===shape.points&&color===shape.color&&width===shape.width&&
+    dash===(shape.dash??'')&&fill===(shape.fill??''))return shape;
+ const result={...shape,points,color,width};
+ if(dash)result.dash=dash;else delete result.dash;
+ if(fill)result.fill=fill;else delete result.fill;
+ return result;
+}
+
+function shapeDialog(ctx,shape,apply){
+ const {form,field}=objectForm(),box=shapeBox(shape);
+ form.className="draw-properties";
+ function number(name,value,min,max){
+  const input=field(name,value,'number',min,max);
+  input.step='any';
+  return input;
+ }
+ const x=number('X-Position',box.x,0,900),y=number('Y-Position',box.y,0,600);
+ const w=number('Objektbreite',box.w,0,900),h=number('Objekthöhe',box.h,0,600);
+ w.disabled=!box.w;h.disabled=!box.h;
+ const color=field('Konturfarbe',shape.color,'color');
+ const width=number('Konturstärke',shape.width,0,24);
+ const label=document.createElement('label'),dash=document.createElement('select');
+ dash.setAttribute('aria-label','Konturart');
+ label.textContent='Konturart';label.append(dash);form.append(label);
+ for(const [key,name] of [['','Durchgezogen'],['dashed','Gestrichelt'],['dotted','Gepunktet']])
+  dash.add(new Option(name,key));
+ dash.value=shape.dash??'';
+ let filled,fill;
+ if(['rect','ellipse'].includes(shape.tool)){
+  filled=field('Fläche füllen','','checkbox');filled.required=false;filled.checked=!!shape.fill;
+  fill=field('Füllfarbe',shape.fill??'#dbeafe','color');fill.disabled=!filled.checked;
+  filled.onchange=()=>{fill.disabled=!filled.checked;};
+ }
+ const status=document.createElement('p'),save=document.createElement('button');
+ status.role='alert';save.textContent='Objekt übernehmen';form.append(status,save);
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const item=changeShape(shape,{x:x.valueAsNumber,y:y.valueAsNumber,w:w.valueAsNumber,h:h.valueAsNumber,
+   color:color.value,width:width.valueAsNumber,dash:dash.value,fill:filled?.checked?fill.value:''});
+  if(!item){
+   status.textContent='Größe und Kontur prüfen. Das Objekt muss auf die Zeichenfläche von 900 × 600 passen.';return;
+  }
+  ctx.close();apply(item);
+ };
+ ctx.show('Objekt bearbeiten',form);
 }

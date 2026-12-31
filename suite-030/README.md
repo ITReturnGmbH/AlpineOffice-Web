@@ -100,6 +100,8 @@ Die Integrationsprüfung vergleicht den Build vor und nach den Tests und legt di
 
 Über „Objekt auswählen“ eine Form oder einen Strich markieren. Die Liste beginnt mit dem hintersten Objekt. „In den Vordergrund“ und „In den Hintergrund“ ändern die Reihenfolge, auch bei vollständig verdeckten Formen. Rückgängig und Wiederholen gelten gemeinsam für Zeichenaktionen und Änderungen der Reihenfolge. Die Auswahl wird beim Schließen aufgehoben.
 
+Für ein markiertes Objekt **Objekt bearbeiten** öffnen. X und Y geben die linke obere Ecke der Form oder des Stiftpfads in der Zeichenfläche von 900 × 600 an. Breite und Höhe lassen sich getrennt ändern. Eine waagrechte Linie bleibt waagrecht, eine senkrechte bleibt senkrecht. Konturfarbe, Stärke, Linienart und bei Rechteck oder Ellipse die Füllfarbe gelten für das gewählte Objekt. **Objekt übernehmen** fasst alle Änderungen in einem Schritt zusammen. Am Rand kann die halbe Konturstärke außerhalb der Zeichenfläche liegen.
+
 Vor dem Zeichnen die Linienart auswählen. Für Rechteck und Ellipse stehen fünf Füllfarben zur Verfügung. Ohne Auswahl bleiben Formen transparent. Die Einstellungen wirken auf neue Objekte. SVG bleibt eine Vektorausgabe, PNG und PDF enthalten Rasterbilder. Bei langen Stiftbewegungen wird die Zahl der Zwischenpunkte zugunsten des gesamten Strichverlaufs reduziert. Beim Öffnen in 0.2.13 sind Füllung und Linienart nicht sichtbar.
 
 ## Notizen

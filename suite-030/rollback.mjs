@@ -99,6 +99,10 @@ try{
      await page.mouse.move(box.x+170,box.y+120);await page.mouse.up();
      await page.getByLabel('Zeichenobjekt',{exact:true}).selectOption('0');
      await page.getByRole('button',{name:'In den Vordergrund',exact:true}).click();
+     await page.getByRole('button',{name:'Objekt bearbeiten',exact:true}).click();
+     await page.getByLabel('X-Position',{exact:true}).fill('320');
+     await page.getByLabel('Objektbreite',{exact:true}).fill('260');
+     await page.getByRole('button',{name:'Objekt übernehmen',exact:true}).click();
      await page.getByRole('button',{name:'Text einfügen',exact:true}).click();
      await page.getByLabel('Beschriftung',{exact:true}).fill('Test Ä');
      await page.getByRole('button',{name:'Text übernehmen',exact:true}).click();
@@ -174,7 +178,8 @@ try{
  assert.equal(slides.data.pages[1].table,true);
  assert.deepEqual(slides.data.pages[2].shape,{kind:'triangle',color:'175AA6',side:'right',percent:75});
  assert.equal(slides.data.pages[1].text,'Ort\tGäste\nGraz\t012');
- assert.ok(both.some(d=>d.kind==='draw'&&d.data.captions?.[0]?.text==='Test Ä'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'));
+ assert.ok(both.some(d=>d.kind==='draw'&&d.data.captions?.[0]?.text==='Test Ä'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'&&
+  d.data.shapes[1].points[0][0]===320&&d.data.shapes[1].points.at(-1)[0]===580));
  const backups=await records('settings');
  const ids=new Set(old.map(d=>d.id));
  const fresh=backups.map(b=>b.versions[0].doc).filter(doc=>!ids.has(doc.id));

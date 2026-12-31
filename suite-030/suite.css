@@ -221,3 +221,25 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 .shape-preview img {grid-column:2;grid-row:1}
 .shape-preview img.image-left {grid-column:1}
 .shape-preview::before {content:"";grid-row:1;width:80%;height:2.5rem;background:repeating-linear-gradient(currentColor 0 2px,transparent 2px 10px);opacity:.6}
+
+#modal .draw-properties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+#modal .draw-properties label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  align-content: end;
+}
+#modal .draw-properties :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+#modal .draw-properties input[type=checkbox] { width: 40px; }
+#modal .draw-properties :is(label:has(select), p, button) { grid-column: 1 / -1; }
+#modal .draw-properties p { margin: 0; }
+#modal .draw-properties p:empty { display: none; }

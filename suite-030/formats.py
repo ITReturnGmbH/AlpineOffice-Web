@@ -763,6 +763,13 @@ elif argv[1]=='verify':
         bounds=raster.convert('RGBA').getchannel('A').crop((400,100,1100,245)).getbbox()
         assert bounds and bounds[2]-bounds[0]>160 and bounds[3]-bounds[1]>24,bounds
     print('PASS Draw caption XML escaping, order, coordinates and rendered pixels')
+    edited=ElementTree.parse(root/'edited-draw.svg').getroot()
+    assert [item.tag.split('}')[-1] for item in edited]==['text','polyline','rect']
+    assert [edited[2].get(k) for k in ('x','y','width','height','stroke-width','stroke-dasharray','fill')]==[
+        '500','300','120','90','5','0 10','#16a34a']
+    with Image.open(root/'edited-draw.png') as raster:
+        assert raster.convert('RGBA').getpixel((1120,690))==(22,163,74,255)
+    print('PASS Draw edited object geometry, contour and rendered fill')
     layers=ElementTree.parse(root/'layers.svg').getroot()
     assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']
     assert all(item.get('class') is None for item in layers)

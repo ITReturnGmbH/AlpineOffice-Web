@@ -285,11 +285,11 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Textobjekte|Einzeilige Beschriftung erstellen, ändern, anordnen und als SVG und PNG ausgeben|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farben|Vorhanden, SVG nur Export|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Farbverläufe|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Füllungen|Fünf Farben für neue Rechtecke und Ellipsen|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Füllungen|Fünf Vorgaben für neue Rechtecke und Ellipsen, freie Farbe und Entfernen im Objektdialog|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Linienarten|Durchgezogen, gestrichelt und gepunktet|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Objekte auswählen|Einzelauswahl per Liste mit Markierung|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
-|Draw|Objekte verschieben|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Objekte skalieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Objekte verschieben|Einzelobjekt über X und Y, freies Ziehen offen|0.3.0|P2|H|M|SVG, Koordinaten und Formen|
+|Draw|Objekte skalieren|Breite und Höhe für Formen und Stiftpfade, Schriftgröße für Text|0.3.0|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Objekte drehen|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Gruppieren|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Gruppierung aufheben|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
@@ -300,7 +300,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|Raster|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Hilfslinien|Vorhanden, SVG nur Export|Später|P2|H|M|SVG, Koordinaten und Formen|
 |Draw|Einrasten|Offen|Später|P2|H|M|SVG, Koordinaten und Formen|
-|Draw|Rückgängig|Rechteck und Stapelreihenfolge geprüft|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
+|Draw|Rückgängig|Objektbearbeitung, Rechteck und Stapelreihenfolge geprüft|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|Wiederholen|Rechteck mit Gestaltung wiederhergestellt|0.3.0|P1|M|M|SVG, Koordinaten und Formen|
 |Draw|SVG-Import und -Export|Vorhanden, SVG nur Export|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Draw|PNG-Export|1800 × 1200 mit Rechteck geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|

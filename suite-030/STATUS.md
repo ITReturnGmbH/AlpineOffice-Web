@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Bestehende Zeichenobjekte bearbeiten
+
+In Draw lassen sich einzelne Linien, Rechtecke, Ellipsen und Stiftpfade nach dem Öffnen über die Objektliste verschieben, skalieren und gestalten. Die Änderung betrifft genau ein Objekt und bleibt gemeinsam rücknehmbar. Der Browser prüft abgelehnte Koordinaten, die Übernahme, Rücknahme, Wiederholung und erneutes Öffnen. Unabhängige Kontrollen lesen die Geometrie im SVG und die Füllfarbe im PNG. Die Eckpunkte müssen im Zeichenbereich liegen. Konturen können am Rand beschnitten sein. Freies Ziehen, Drehung und Mehrfachauswahl bleiben offen.
+
 ### Calc und ISO-Zeitstempel aus LibreOffice
 
 Die über Desktop-Calc nach XLSX umgewandelte Kalenderprobe verlor beim Wiederöffnen die Anzeige von Datum und Zeitstempel. AlpineCalc erkennt jetzt die beiden von Calc geschriebenen ISO-Masken mit maskierten Trennzeichen. Nur bei exakter Übereinstimmung mit der 15-stelligen Darstellung einer ganzen Sekunde stellt der Import den entsprechenden Zeitwert wieder her. Der Browser prüft den Schalttag 2024 um 23:59:59 einschließlich ODS-Ausgabe und erneutem Öffnen. Tests prüfen jede Sekunde an drei Tagen. Zeitspannen, abweichende Masken, das System 1904 und die Kalenderabweichung vor März 1900 bleiben gesonderte Grenzen.
@@ -262,7 +266,7 @@ Der automatische Textumbruch ließ den Zellwert beim Umschalten unverändert. OD
 
 Ab 5.000 Messpunkten überschrieb Draw beim Weiterzeichnen bisher den zweiten Punkt des Stiftpfads. Die Korrektur reduziert bei Bedarf die Zahl der Zwischenpunkte. Ein Test über 25.000 Punkte prüfte Reihenfolge, Anfangsrichtung und Endpunkt. Dabei können Details eines sehr langen Strichs vereinfacht werden. Die lokale Suite bestand alle 60 Node-Tests.
 
-Chromium prüfte die gestrichelte Kontur eines gefüllten Rechtecks, Rücknahme, Wiederholen, erneutes Öffnen und einen gepunkteten Stiftstrich. Die SVG-Struktur, die Pixel des PNG und das mit Poppler gerenderte PDF bestätigen Füllung und Strichlücken. Eine nachträgliche Objektbearbeitung ist noch offen.
+Chromium prüfte die gestrichelte Kontur eines gefüllten Rechtecks, Rücknahme, Wiederholen, erneutes Öffnen und einen gepunkteten Stiftstrich. Die SVG-Struktur, die Pixel des PNG und das mit Poppler gerenderte PDF bestätigen Füllung und Strichlücken. Die spätere Bearbeitung einzelner Objekte ist oben beschrieben.
 
 Der [GitHub-Test mit den beiden Schwärzungsverfahren](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837792314) war erfolgreich.
 
@@ -562,7 +566,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 
 | Nr. | Kriterium | Nachweis oder offene Arbeit |
 |---|---|---|
-| 1 | Vereinbarter Funktionsumfang | Offen laut [Matrix](MATRIX.md), insbesondere native Writer-Eingabe, visuelle Folienbearbeitung und nachträgliche Bearbeitung von Zeichnungen |
+| 1 | Vereinbarter Funktionsumfang | Offen laut [Matrix](MATRIX.md), insbesondere native Writer-Eingabe, visuelle Folienbearbeitung und freie Positionierung von Zeichenobjekten |
 | 2 | Eine App mit sechs Modulen | Erfüllt im Entwicklungsbuild. Der Haupteditor und das optionale LibreOffice-Labor sind getrennt. |
 | 3 | Gestaltung nach AlpineWriter | Gemeinsame Oberfläche vorhanden. Menüband, Tastatur, Kontrast und Touch modulübergreifend abnehmen. |
 | 4 | Alle Pflichtprüfungen | Automatisierte Linux-Tests vorhanden. Geräte- und Plattformabnahme sowie umfassende Regressionstests fehlen. |

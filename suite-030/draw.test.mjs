@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {extendStroke,shapeHistory,validCaptions,readObjects,storeObjects} from './draw.mjs';
+import {shapeBox,changeShape,extendStroke,shapeHistory,validCaptions,readObjects,storeObjects} from './draw.mjs';
 
 test('long pen gestures retain the start, original direction, sample order and final tip',()=>{
  const start=[0,0],shape={tool:'pen',points:[start,start]};
@@ -51,4 +51,34 @@ test('captions preserve old shape arrays and ordering with reversible text edits
  stack.undo();assert.deepEqual(readObjects(data),[first,text,last]);
  stack.redo();stack.move(1,0);assert.equal(readObjects(data)[0].text,'Neu');
  stack.undo();stack.undo();assert.deepEqual(readObjects(data),[first,text,last]);
+});
+
+test('object edits preserve direction, intermediate samples and undo identity',()=>{
+ const style={color:'#123abc',width:4,dash:'dotted',fill:''};
+ const shape={tool:'pen',points:[[60,30],[10,10],[110,90],[10,50]],color:'#000000',width:2};
+ const original=structuredClone(shape);
+ const edit={...style,x:100,y:150,w:200,h:40};
+ const result=changeShape(shape,edit);
+ assert.deepEqual(result.points,[[200,160],[100,150],[300,190],[100,170]]);
+ assert.deepEqual(shape,original);
+ assert.equal(changeShape(result,edit),result);
+ const objects=[shape],stack=shapeHistory(objects,()=>{});
+ stack.replace(0,result);stack.undo();assert.equal(objects[0],shape);
+ stack.redo();assert.equal(objects[0],result);
+ for(const tool of ['line','ellipse','rect']){
+  const reversed={...shape,tool,points:[[80,40],[20,10]]};
+  assert.deepEqual(changeShape(reversed,edit).points,[[300,190],[100,150]]);
+ }
+});
+
+test('zero axes remain fixed, unsafe styles and out-of-bounds edits are rejected',()=>{
+ const shape={tool:'line',points:[[200,20],[100,20]],color:'#ffffff',width:2};
+ const edit={...shapeBox(shape),x:800,y:600,width:1,color:'#123456',dash:'',fill:''};
+ assert.deepEqual(changeShape(shape,edit).points,[[900,600],[800,600]]);
+ for(const patch of [{h:1},{w:0},{y:601},{x:801},{x:-1},{x:NaN},{width:0},{width:25},
+  {color:'url(a)'},{dash:'x'},{fill:'#ff0000'}])
+  assert.equal(changeShape(shape,{...edit,...patch}),undefined);
+ const rect={...shape,tool:'rect',fill:'#ffffff',dash:'dashed'};
+ const clear=changeShape(rect,edit);
+ assert.ok(!('fill' in clear)&&!('dash' in clear));
 });

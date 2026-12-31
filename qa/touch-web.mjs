@@ -117,6 +117,16 @@ try{
   console.log('PASS',viewport.width,'Writer text and reload');
   await open('Draw');await tap('Rechteck');await tap('Linie');
   assert.equal(await button('Linie').getAttribute('aria-pressed'),'true');
+  await tap('Stift');
+  await page.locator('svg.drawing').tap();
+  await tap('Objekt bearbeiten');
+  await field('X-Position').fill('240');await field('Y-Position').fill('300');
+  await field('Konturstärke').fill('9');
+  await tap('Objekt übernehmen');
+  const stroke=page.locator('svg.drawing polyline');
+  assert.equal(await stroke.getAttribute('stroke-width'),'9');
+  assert.match(await stroke.getAttribute('points'),/^240,300 /);
+  await tap('Rückgängig');assert.equal(await stroke.getAttribute('stroke-width'),'4');
   await open('PDF');await tap('Seiten');
   assert.equal(await button('Seiten').getAttribute('aria-pressed'),'true');
   console.log('PASS',viewport.width,'Draw tools and PDF ribbon');
