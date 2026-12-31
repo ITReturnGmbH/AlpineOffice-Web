@@ -164,8 +164,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellbereiche|Rechteckige Bereiche in mehreren Blättern geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Bezüge zwischen Tabellenblättern|XLSX und ODS mit vier Blättern geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Geänderte Zellwerte in sechs Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Abhängigkeiten zwischen Formeln|INDEX nutzt das Ergebnis von VERGLEICH im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Erkennung von Zirkelbezügen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Abhängigkeiten zwischen Formeln|201 Formeln über zwei Blätter in XLSX und ODS nach Eingabeänderung geprüft, INDEX mit VERGLEICH im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Erkennung von Zirkelbezügen|Kreis über zwei Blätter mit Rücknahme, Wiederholung und Korrektur geprüft. WENNFEHLER verdeckt den Kreis nicht|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftarten|Sechs Optionen, Darstellung abhängig von lokalen Schriften im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftgrößen|Acht Größen von 10 bis 24 pt im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Fett, Kursiv und Unterstrichen|Einzeln und gemeinsam im Bereich im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -349,7 +349,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Speicherverbrauch|JS-Heap der Web-Module erfasst, Prozessspitzen und Engine offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Verarbeitung größerer Dokumente|Writer-Labor mit 1.200 Absätzen über 50 Seiten geprüft, weitere Module offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Seitenrendering|Writer-Seite 50 und Zoom bei 75 Prozent geprüft, Lastmessung offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
-|Leistung|Tabellenberechnung|Zweistufige Abhängigkeit in 5.200 Zellen geprüft, komplexe Formelketten offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
+|Leistung|Tabellenberechnung|Zweistufige Abhängigkeit in 5.200 Zellen und separat 201 verknüpfte Formeln geprüft. Laufzeit großer verzweigter Ketten offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Folienbearbeitung|Zehn Textfolien dreimal erstellt und gespeichert, große Medien offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Alle Module bei 390 und 1024 px mit simuliertem Touch geprüft, Hardware offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Offline-Betrieb|Writer-Haupteditor, PDF, Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, optionale Engine nach getrennter Installation in Chromium offline geprüft|0.3.0|P0|H|H|Cache, Speicher und Browser|

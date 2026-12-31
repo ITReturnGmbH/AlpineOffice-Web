@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – lange Formelketten über mehrere Blätter
+
+Zuvor brach eine Folge ab A101 mit `#LIMIT!` ab. Dasselbe geschah bei einem Kreis über 200 Zellen. Calc verfolgt nun angeforderte Bezüge in Abschnitten von 32 Formeln. Die Zelladressen der unterbrochenen Schritte bleiben bei der Kreisprüfung aktiv. Die Berechnung verwendet das Ergebnis oder den Fehler der angeforderten Zelle beim Fortsetzen erneut. WENN überspringt unbenutzte Zweige. WENNFEHLER kann Rechenfehler abfangen, während Zirkelbezüge und Grenzen sichtbar bleiben.
+
+Die Browserprobe verbindet zwei Blätter über 201 Formeln. Sie erzeugt einen Zirkelbezug, nimmt ihn zurück, wiederholt und korrigiert ihn und prüft Änderungen nach dem Öffnen von XLSX und ODS. `formats.py` liest sämtliche 201 Formeln und gespeicherten Werte in beiden Dateien. Der Rechentest deckt auch die Grenze von 512 gleichzeitig verfolgten Formeln ab. Pro Ergebnis sind höchstens 512 zusätzliche Abschnitte erlaubt. Stark verzweigte Abhängigkeiten können diese Grenze erreichen, bevor die maximale Tiefe erreicht ist.
+
 ### Calc – wiederholte Bereiche beim Aktualisieren des Rasters
 
 Für eine einzelne synchrone Aktualisierung merkt sich Calc bis zu 256 Bereiche mit zusammen höchstens 40.000 Zellwerten. Nur direkt in einer Formel gelesene Bereiche ohne weitere Formeln kommen dafür infrage. Die nächste Eingabe, der Wechsel des Blatts und die Rücknahme einer Änderung beginnen mit einem leeren Speicher. Export und Druck berechnen weiter unabhängig davon. Die Wartezeit von 250 ms während der Eingabe bleibt bestehen. Beim Verlassen einer geänderten Zelle rechnet Calc sofort.

@@ -89,6 +89,10 @@ export function qualified030(tokens,index,read,range){
 export function calculate030(sheets,cells,address,parse,numeric,forExport=false,ranges){
  const memo=new Map(),active=new Set(),indices=new Map();
  const start=sheets.findIndex(s=>s.cells===cells);
+ // Keep JS recursion short. Suspend only on a dependency the parser
+ // actually requests, so skipped IF branches cannot create false cycles.
+ const suspended=new Set(),failures=new Map();
+ let sections=0;
  // The grid owns this cache for one synchronous refresh. Never share
  // formula results across roots: cycles, depth limits and IFERROR can
  // make them depend on the evaluation path.
@@ -109,11 +113,15 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
   if(index<0)throw Error('#BEZUG!');
   const id=index+':'+key;
   if(memo.has(id)){formulaReads++;return memo.get(id);}
-  if(active.has(id))throw Error('#KREIS!');
-  if(active.size>=100)throw Error('#LIMIT!');
+  if(failures.has(id))throw failures.get(id);
+  if(active.has(id)||suspended.has(id))throw Error('#KREIS!');
   const sheet=sheets[index],raw=sheet.cells[key]??'';
   if(sheet.textCells?.[key])return raw;
   if(!raw.startsWith('='))return numeric(raw.trim())?Number(raw.trim().replace(',','.')):raw;
+  if(active.size===32){
+   if(suspended.size>=480||++sections>512)throw Error('#LIMIT!');
+   throw {pendingCell:true,index,key,id,path:[...active]};
+  }
   formulaReads++;
   active.add(id);
   try{
@@ -131,9 +139,37 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
    if(typeof result==='number'&&!Number.isFinite(result))throw Error('#ZAHL!');
    memo.set(id,result);
    return result;
+  }catch(error){
+   // A fallback may request the same failing dependency again. Do not
+   // reevaluate its entire subtree or cache a suspended computation.
+   if(!error.pendingCell)failures.set(id,error);
+   throw error;
   }finally{active.delete(id);}
  }
- try{return evaluate(start,address);}
+ function resolve(){
+  const stack=[{index:start,key:address}];
+  while(stack.length){
+   const current=stack.at(-1);
+   try{
+    const value=evaluate(current.index,current.key);
+    if(stack.length===1)return value;
+   }catch(error){
+    if(error.pendingCell){
+     for(const id of error.path)suspended.add(id);
+     stack.push(error);
+     continue;
+    }
+    if(stack.length===1||error.message==='#KREIS!'||error.message==='#LIMIT!')throw error;
+    // The failed dependency is recorded. Retry it inside its caller
+    // so the appropriate IFERROR can handle it.
+    if(!failures.has(current.id))throw error;
+   }
+   for(const id of current.path)suspended.delete(id);
+   stack.pop();
+   // Retry the parent with the completed dependency in memo or failures.
+  }
+ }
+ try{return resolve();}
  // The display label of a calculation error can itself be legitimate text.
  // File writers need to distinguish those cases before caching the result.
  catch(e){return forExport?undefined:/^#/.test(e.message)?e.message:'#FORMEL!';}

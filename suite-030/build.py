@@ -160,6 +160,7 @@ patch('function j(e,t,n){let r=new Set', 'const isCalcNumber030=value=>O(value);
 patch('c=e=>j(s().cells,e,s().textCells)','c=(e,ranges)=>j(s().cells,e,s().textCells,i.sheets,false,ranges)')
 patch('let n=(e.match(/"(?:[^"]|"")*"|','let n=tokens030(e,e=>(e.match(/"(?:[^"]|"")*"|')
 patch('e:e.toUpperCase()),r=0,i=e=>n[r]', 'e:e.toUpperCase())),r=0,i=e=>n[r]')
+patch('if(e.message===`#KREIS!`||e.message===`#LIMIT!`)throw e;', 'if(e.pendingCell||e.message===`#KREIS!`||e.message===`#LIMIT!`)throw e;')
 patch('function ie(e,t){if(e.length>', 'function ie(e,t,sharedRange){if(e.length>')
 patch('function c(e,n){let[r,i]=ee(e)', 'function c(e,n,sheetName){return sharedRange?sharedRange(e,n,sheetName,readRange):readRange(e,n,sheetName)}function readRange(e,n,sheetName){let[r,i]=ee(e)')
 patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));s.width=Math.abs(r-a)+1;return s')

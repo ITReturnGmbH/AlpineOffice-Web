@@ -403,3 +403,58 @@ test('ranges are read once per pass even when explicit text starts with an equal
  assert.equal(evaluate(cells,'B1',{},sheets,true),9);
  assert.equal(reads,2);
 });
+
+test('long dependencies cross sheets, unwind errors and preserve lazy IF branches',()=>{
+ const {sheets}=sample();
+ const cells=sheets[0].cells,other=sheets[2].cells;
+ const read=key=>evaluate(cells,key,{},sheets);
+ cells.A1='1';
+ for(let i=2;i<=200;i++)cells['A'+i]='=A'+(i-1)+'+1';
+ other.A1='=Bericht!A200+1';
+ for(let i=2;i<=200;i++)other['A'+i]='=A'+(i-1)+'+1';
+ cells.B1='=WENNFEHLER(Büro!A200;17)';
+ cells.B2='=WENN(1=1;B1;B2)';
+ assert.equal(read('A101'),101);
+ assert.equal(read('B2'),400);
+ cells.A1='=1/0';
+ assert.equal(read('B1'),17);
+ assert.equal(read('A200'),'#DIV/0!');
+ assert.equal(evaluate(cells,'A200',{},sheets,true),undefined);
+ cells.A1='=B1';
+ assert.equal(read('B2'),'#KREIS!');
+ cells.A1='=WENN(1=1;5;B1)';
+ assert.equal(read('B2'),404);
+ other.A73='=A74';
+ assert.equal(read('B2'),'#KREIS!');
+});
+
+test('dependencies at suspension boundaries keep fallback and per-path limits',()=>{
+ const {sheets}=sample();
+ const cells=sheets[0].cells;
+ const read=key=>evaluate(cells,key,{},sheets);
+ for(let i=1;i<=200;i++)for(const col of 'ABC')
+  cells[col+i]='='+col+(i+1)+'+1';
+ cells.A200='=B1+1';cells.B200='=C1+1';cells.C112='=1';
+ assert.equal(read('A1'),512);
+ cells.C112='=C113+1';cells.C113='=1';
+ assert.equal(read('A1'),'#LIMIT!');
+ assert.equal(read('A2'),512);
+ cells.A32='=WENNFEHLER(A33;5)';cells.A33='=1/0';
+ assert.equal(read('A1'),36);
+ cells.A33='=A32';assert.equal(read('A1'),'#KREIS!');
+ cells.A32='=SUMME(B1:B2)';cells.B1='=5';cells.B2='=6';
+ assert.equal(read('A1'),42);
+});
+
+test('repeated fallbacks do not expand the same failing dependency twice',()=>{
+ const {sheets}=sample(),cells=sheets[0].cells;
+ let reads=0;
+ Object.defineProperty(cells,'A1',{get(){
+  if(++reads>2)throw Error('#LIMIT!');
+  return '=1/0';
+ }});
+ for(let i=2;i<=200;i++)cells['A'+i]='=WENNFEHLER(A'+(i-1)+';A'+(i-1)+')';
+ cells.B1='=WENNFEHLER(A200;17)';
+ assert.equal(evaluate(cells,'B1',{},sheets),17);
+ assert.equal(reads,1);
+});

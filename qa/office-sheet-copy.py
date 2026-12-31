@@ -1,4 +1,4 @@
-"""Recalculate sheet duplication and cross-sheet moves in desktop Calc without cached results."""
+"""Recalculate long dependencies, sheet duplication and cross-sheet moves in desktop Calc without cached results."""
 import os
 from pathlib import Path
 import re
@@ -19,7 +19,10 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
     # Keep the exported OpenFormula strings and XML namespace prefixes intact.
     load_workbook(fixtures / 'cross-move.xlsx').save(root / 'moved.xlsx')
     assert load_workbook(root / 'moved.xlsx', data_only=True)['Mengen']['B2'].value is None
-    for source_name,output_name,expected in [('duplicated.ods','open.ods',18),('cross-move.ods','moved-ods.ods',4)]:
+    load_workbook(fixtures / 'chain-copy.xlsx').save(root / 'long.xlsx')
+    assert load_workbook(root / 'long.xlsx', data_only=True)['Eingabe']['B1'].value is None
+    for source_name,output_name,expected in [('duplicated.ods','open.ods',18),('cross-move.ods','moved-ods.ods',4),
+                                             ('chain.ods','long-ods.ods',201)]:
         with ZipFile(fixtures / source_name) as source, ZipFile(root / output_name, 'w') as target:
             for info in source.infolist():
                 data = source.read(info)
@@ -31,8 +34,9 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
                 target.writestr(info, data)
     subprocess.run(['soffice', '-env:UserInstallation=' + (root / 'profile').as_uri(),
                     '--headless', '--convert-to', 'xlsx', '--outdir', out,
-                    root / 'excel.xlsx', root / 'open.ods', root / 'moved.xlsx', root / 'moved-ods.ods'],
-                   check=True, timeout=300, env={**os.environ, 'XDG_CACHE_HOME': str(root / 'cache')})
+                    root / 'excel.xlsx', root / 'open.ods', root / 'moved.xlsx', root / 'moved-ods.ods',
+                    root / 'long.xlsx', root / 'long-ods.ods'],
+                   check=True, timeout=450, env={**os.environ, 'XDG_CACHE_HOME': str(root / 'cache')})
     for file, result in [('excel.xlsx', 57), ('open.xlsx', 62)]:
         values = load_workbook(out / file, data_only=True)
         assert values.sheetnames == book.sheetnames
@@ -55,3 +59,9 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
         assert values['Mengen']['B2'].value == 34
         assert [values['Büro'][key].value for key in ['D3','E3','B1']] == [8,17,51]
         print('PASS desktop Calc recalculated cross-sheet move', file)
+
+    for file, start in [('long.xlsx',5),('long-ods.xlsx',10)]:
+        values = load_workbook(out / file, data_only=True)
+        assert values['Eingabe']['B1'].value == start + 201
+        assert [values['Folge'][f'A{i}'].value for i in range(1,201)] == list(range(start+1,start+201))
+        print('PASS desktop Calc recalculated 201 dependencies', file, start+201)

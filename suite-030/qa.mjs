@@ -528,6 +528,31 @@ try{
  assert.equal(await label('A1').inputValue(),'21');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'linked-via-ods.xlsx');
  console.log('PASS ODS references, edits and recalculation across sheets');
+ phase='Calc long dependencies';
+ {
+  await open('chain.xlsx');
+  const end=async expected=>assert.equal(await label('B1').inputValue(),expected);
+  const change=async(value,expected)=>{
+   await label('A1').fill(value);await label('A1').press('Tab');
+   await label('C1').click();
+   await end(expected);
+  };
+  await end('202');
+  await change('=B1','#KREIS!');
+  await click('Bearbeiten');await click('Rückgängig');await end('202');
+  await click('Wiederholen');await end('#KREIS!');
+  await change('5','206');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'chain-copy.xlsx');
+  await open('chain-copy.xlsx');await end('206');
+  await change('10','211');
+  await click('Datei');await save(/OpenDocument-Tabelle/,'chain.ods');
+  await open('chain.ods');await end('211');
+  await change('20','221');
+  await click('Folge');
+  assert.equal(await label('A101').inputValue(),'121');
+  assert.equal(await label('A200').inputValue(),'220');
+  console.log('PASS 201 linked formulas across sheets, cycle, undo, redo, XLSX and ODS');
+ }
  phase='Calc duplicate and add sheets';
  await open('linked.xlsx');
  await click('Büro');

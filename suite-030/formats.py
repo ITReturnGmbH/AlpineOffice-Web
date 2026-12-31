@@ -355,6 +355,14 @@ if argv[1]=='generate':
     sheet.append(['Wien',0,'=COUNTIF(B1:B3,">=3")','=SUMIF(A1:A3,"Wien",B1:B3)'])
     sheet.append(['Wien',5])
     conditions.save(root/'conditions.xlsx')
+    chain=Workbook()
+    chain.active.title='Eingabe'
+    chain.active.append([1,'=Folge!A200+1'])
+    steps=chain.create_sheet('Folge')
+    steps.append(['=Eingabe!A1+1'])
+    for row in range(2,201):
+        steps.append([f'=A{row-1}+1'])
+    chain.save(root/'chain.xlsx')
     linked=Workbook()
     overview=linked.active
     overview.title='Bericht'
@@ -491,6 +499,23 @@ elif argv[1]=='verify':
     assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
         ('of:=SUM([.B3:.C3])','10'),("of:=[$'Mengen'.D3]*2",'20')]
     print('PASS moved XLSX and ODS formulas, references and cached results')
+    chain=load_workbook(root/'chain-copy.xlsx')
+    results=load_workbook(root/'chain-copy.xlsx',data_only=True)
+    assert chain.sheetnames==['Eingabe','Folge']
+    assert chain['Eingabe']['A1'].value==5
+    assert chain['Eingabe']['B1'].value=="='Folge'!A200+1"
+    assert results['Eingabe']['B1'].value==206
+    with ZipFile(root/'chain.ods') as archive:
+        content=ElementTree.fromstring(archive.read('content.xml'))
+    links=[(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]
+    assert len(links)==201 and links[0]==("of:=[$'Folge'.A200]+1",'211')
+    for row in range(1,201):
+        ref="'Eingabe'!A1" if row==1 else f'A{row-1}'
+        ods_ref="$'Eingabe'.A1" if row==1 else f'.A{row-1}'
+        assert chain['Folge'][f'A{row}'].value==f'={ref}+1'
+        assert results['Folge'][f'A{row}'].value==5+row
+        assert links[row]==(f'of:=[{ods_ref}]+1',str(10+row))
+    print('PASS 201 linked formulas and cached results in XLSX and ODS')
     crossed=load_workbook(root/'cross-move.xlsx')
     assert all(crossed['Mengen'][key].value is None for key in ['A1','B1','C1','D1'])
     assert crossed['Mengen']['B2'].value=="='Büro'!E3*2"
