@@ -2849,7 +2849,7 @@ try{
   window.restoreWrites=()=>{IDBObjectStore.prototype.put=original;};
  });
  const retry=button('Erneut speichern');
- const failed=page.locator('#save-state').filter({hasText:'Speichern fehlgeschlagen'});
+ const failed=page.locator('#save-state').filter({hasText:'Speichern fehlgeschlagen – Zu wenig Browser-Speicher'});
  await label('Inhalt').fill('Entwurf');
  await failed.waitFor();
  await retry.click({timeout:3000});

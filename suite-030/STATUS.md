@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Projekte – Download bei erschöpftem Browser-Speicher
+
+Bei einem QuotaExceededError zeigt die gemeinsame Statusleiste die Ursache an. Ein eigener Download speichert eine unverschlüsselte Projektkopie mit dem Namenszusatz „Notkopie“. Der Download verwendet keinen vorhandenen Dateizugriff und lässt den ungesicherten Status bis zum erfolgreichen lokalen Speichern bestehen. Andere Speicherfehler und Konflikte behalten ihre bisherige Behandlung.
+
+Mit `node qa/writer-quota.mjs` im Repository-Stamm lässt sich die Prüfung gegen den lokalen Build auf Port 4181 wiederholen. Chromium begrenzt den Speicher für eine frische Sitzung auf 256 KiB. Der Test beobachtet den vom Browser gemeldeten Transaktionsabbruch, öffnet den alten Stand in einem zweiten Tab und die heruntergeladene Writer-Kopie in einem getrennten Profil. Danach hebt er das Limit auf, wiederholt das Speichern und prüft das Ergebnis in einem neuen Tab. Der Test bei 390 Pixeln Breite ersetzt keine Geräteprüfung.
+
 ### Writer – Abbruch beim Speichern einer bildreichen DOCX
 
 Der Test bricht eine IndexedDB-Transaktion nach erfolgreichem Schreibauftrag und vor der dauerhaften Übernahme ab. Bei einer DOCX mit rund 19 MB Bilddaten bleiben im Haupteditor das gespeicherte Projekt und im Labor die automatisch gesicherten Arbeitsdaten unverändert. Beide warnen vor dem Verlassen der Seite. Erst nach erfolgreicher Wiederholung wird die Warnung aufgehoben. Nach dem Neuladen enthalten beide Exporte die letzte Eingabe, sechs Beschriftungen und sechs pixelgleiche Bilder in gleicher Reihenfolge.

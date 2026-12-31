@@ -45,11 +45,14 @@ export function change030(db,doc,remove=false){
 
 export function saveStatus030(state,translate){
  if(state?.conflict)return 'Speicherkonflikt';
+ if(state?.quota)return translate('Speichern fehlgeschlagen')+' – '+translate('Zu wenig Browser-Speicher');
  return translate(state?.failed?'Speichern fehlgeschlagen':state?'Speichern ausstehend':'Lokal gespeichert');
 }
 
 export function retry030(button,state){
  if(!button)return;
+ const download=button.ownerDocument.getElementById('quota-download');
+ if(download)download.hidden=!state?.quota;
  button.hidden=!state?.failed;
  button.textContent=state?.conflict?'Als Kopie sichern':'Erneut speichern';
 }
