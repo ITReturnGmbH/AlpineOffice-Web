@@ -195,6 +195,13 @@ if argv[1]=='generate':
     page=deck.slides.add_slide(deck.slide_layouts[1])
     page.shapes.title.text='Übersicht'
     deck.save(root/'input.pptx')
+    from pptx.dml.color import RGBColor
+    colors=Presentation(root/'input.pptx')
+    fill=colors.slides[0].background.fill
+    fill.solid()
+    fill.fore_color.rgb=RGBColor.from_string('AB3490')
+    colors.slides[1].background.fill.gradient()
+    colors.save(root/'colors.pptx')
     # Assign the second slide's notes first. The part numbers then differ
     # from the slide positions and catch code that guesses the relationship.
     deck.slides[1].notes_slide.notes_text_frame.text='Zweiter Vortrag'
@@ -690,6 +697,27 @@ elif argv[1]=='verify':
     def geometry(page):
         return [(s.left,s.top,s.width,s.height) for s in page.shapes]
     assert geometry(a)==geometry(deck.slides[0])
+    for name,color,index in [('reset','AB3490',0),('edited','CCE6D5',0),
+                             ('layout',None,0),('reordered','FCE6C8',1)]:
+        path=root/('colors-'+name+'.pptx')
+        restored=Presentation(path)
+        page=restored.slides[index]
+        assert geometry(page)==geometry(a)
+        assert page.shapes.title.text==('Sand und Berge' if index else 'Alpen & Täler')
+        if color is None:
+            assert page.follow_master_background
+        else:
+            assert str(page.background.fill.fore_color.rgb)==color
+        with ZipFile(root/'colors.pptx') as source, ZipFile(path) as output:
+            changed=set() if name=='reset' else {'ppt/slides/slide1.xml'}
+            if index:
+                changed.add('ppt/presentation.xml')
+            assert set(source.namelist())==set(output.namelist())
+            assert {part for part in source.namelist() if source.read(part)!=output.read(part)}==changed
+            body=ElementTree.fromstring(output.read('ppt/slides/slide1.xml')).find('{*}cSld')
+            assert len(body.findall('{*}bg'))==int(color is not None)
+            assert body[0].tag.endswith('}bg' if color else '}spTree')
+    print('PASS PPTX backgrounds, unchanged gradient, media, geometry and layout inheritance')
     for file,flags in [('styled.pptx',(True,True,True)),('styled-off.pptx',(False,None,False))]:
         styled=Presentation(root/file)
         title=styled.slides[0].shapes.title

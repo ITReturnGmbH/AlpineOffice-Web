@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Hintergründe in importierten Präsentationen
+
+Der PPTX-Dialog bietet für einfache RGB-Füllungen und Folien ohne eigene Farbe dieselbe Palette wie das native Projekt. Eine abweichende Originalfarbe bleibt auswählbar. Der Wechsel zur Layoutvorgabe entfernt die lokale Füllung. Textfarben ändern sich nicht. Bei einer geerbten Farbe zeigt die Positionsansicht ein neutrales Raster. Die Darstellung des Masters muss im Zielprogramm geprüft werden.
+
+Die Browserprobe in `qa.mjs` kombiniert Hintergrund, Rücknahme, Wiederholung, Textänderung, Reihenfolge und erneutes Öffnen. `formats.py` vergleicht Objektpositionen und alle Paketbestandteile. Nach Rücknahme stimmen sämtliche Einträge mit der Vorlage überein. Bei einem Farbwechsel bleibt die zweite Folie mit Verlauf bytegleich. Die [Impress-Probe](../qa/office-slide-background.py) prüft in vier PDF-Ausgaben je zwei Randpunkte beider Folien. Die weiße Layoutfarbe gilt für die Testvorlage.
+
 ### Writer – Einfügetext nach Browserabsturz wieder laden
 
 Das Writer-Labor prüft den gesicherten Entwurf und das Office-Paket. Eine Übernahme setzt eine bytegleiche Datei im selben Format und eine neu gewählte, leere Einfügestelle ohne Auswahl voraus. Writer kontrolliert die Stelle vor und nach dem Datenbankzugriff. Erst nach Bestätigung erscheint der Text im Eingabefeld. Die eigentliche Dokumentänderung benötigt eine weitere Aktion. Der Sicherungsplatz wird weder gelöscht noch für automatisches Überschreiben freigegeben.

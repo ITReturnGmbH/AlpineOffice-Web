@@ -1125,6 +1125,41 @@ try{
  assert.equal(await label('A2').inputValue(),'Graz; Wien');
  assert.equal(await label('B2').inputValue(),'3,5');
  console.log('PASS CSV and TSV types, literal text and export');
+ phase='PPTX background';
+ {
+  const background=label('Folienhintergrund');
+  await open('colors.pptx');
+  assert.equal(await background.inputValue(),'#ab3490');
+  const preview=()=>page.locator('.position-map').evaluate(el=>getComputedStyle(el).backgroundColor);
+  await background.selectOption('#cce6d5');
+  assert.equal(await preview(),'rgb(204, 230, 213)');
+  await label('Folie').selectOption({index:1});
+  assert.ok(await background.isDisabled());
+  await click('Rückgängig');
+  assert.equal(await background.inputValue(),'#ab3490');
+  assert.equal(await preview(),'rgb(171, 52, 144)');
+  await save('PPTX-Kopie herunterladen','colors-reset.pptx');
+  await click('Wiederholen');
+  assert.equal(await background.inputValue(),'#cce6d5');
+  await save('PPTX-Kopie herunterladen','colors-edited.pptx');
+  await open('colors-edited.pptx');
+  assert.equal(await background.inputValue(),'#cce6d5');
+  await background.selectOption('inherit');
+  assert.equal(await preview(),'rgb(248, 251, 255)');
+  await save('PPTX-Kopie herunterladen','colors-layout.pptx');
+  await open('colors-layout.pptx');
+  assert.equal(await background.inputValue(),'inherit');
+  await background.selectOption('#fce6c8');
+  await label('Text 1').fill('Sand und Berge');
+  await click('Folie nach hinten');
+  await save('PPTX-Kopie herunterladen','colors-reordered.pptx');
+  await open('colors-reordered.pptx');
+  assert.ok(await background.isDisabled());
+  await label('Folie').selectOption({index:1});
+  assert.equal(await background.inputValue(),'#fce6c8');
+  assert.equal(await label('Text 1').inputValue(),'Sand und Berge');
+  console.log('PASS PPTX RGB background, protected gradient, undo, redo, inherit, order and reopen');
+ }
  phase='PPTX history';
  {
   await open('notes.pptx');

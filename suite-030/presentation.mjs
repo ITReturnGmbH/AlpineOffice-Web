@@ -1,7 +1,7 @@
 import {labelHeight} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
-import {slideInk} from './slide-color.js';
+import {slideInk,slidePalette} from './slide-color.js';
 import {checkOfficeZipSizes,readOfficePackage,parseXml} from './archive.js';
 
 const drawing='http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -413,6 +413,43 @@ function exportPart(part,budget){
  return copy;
 }
 
+// Only replace plain, local RGB backgrounds. Leave theme references,
+// effects, transparency, media and extension markup intact.
+function backgroundColor(xml){
+ const root=xml.documentElement;
+ const common=children(root,presentation,'cSld');
+ if(root.namespaceURI!==presentation||root.localName!=='sld'||common.length!==1)return null;
+ const body=common[0],backgrounds=children(body,presentation,'bg');
+ if(children(body,presentation,'spTree').length!==1||
+    root.getElementsByTagNameNS(presentation,'bg').length!==backgrounds.length)return null;
+ if(!backgrounds.length)return body.firstElementChild===first(body,presentation,'spTree')?'inherit':null;
+ const bg=backgrounds[0],props=first(bg,presentation,'bgPr');
+ const fill=first(props,drawing,'solidFill'),rgb=first(fill,drawing,'srgbClr');
+ const effects=first(props,drawing,'effectLst');
+ if(backgrounds.length!==1||body.firstElementChild!==bg||!rgb||rgb.childElementCount||
+    bg.childElementCount!==1||fill.childElementCount!==1||props.firstElementChild!==fill||
+    props.childElementCount!==(effects?2:1)||effects?.childElementCount||effects?.attributes.length)return null;
+ for(const node of [bg,props,fill,rgb]){
+  if(Array.from(node.attributes).some(a=>a.namespaceURI!=='http://www.w3.org/2000/xmlns/'&&
+    !(node===rgb&&!a.namespaceURI&&a.name==='val')))return null;
+ }
+ const color=rgb.getAttribute('val');
+ return /^[0-9a-f]{6}$/i.test(color)?'#'+color.toLowerCase():null;
+}
+function applyBackground(xml,color){
+ const body=first(xml.documentElement,presentation,'cSld');
+ first(body,presentation,'bg')?.remove();
+ if(color==='inherit')return;
+ if(!/^#[0-9a-f]{6}$/i.test(color))throw Error('Ungültige Folienfarbe.');
+ const bg=xml.createElementNS(presentation,'p:bg');
+ const props=xml.createElementNS(presentation,'p:bgPr');
+ const fill=xml.createElementNS(drawing,'a:solidFill');
+ const rgb=xml.createElementNS(drawing,'a:srgbClr');
+ rgb.setAttribute('val',color.slice(1).toUpperCase());
+ fill.append(rgb);props.append(fill);bg.append(props);
+ body.insertBefore(bg,first(body,presentation,'spTree'));
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=new Uint8Array(await file.arrayBuffer());
@@ -458,11 +495,13 @@ export async function editPresentation030(file){
   const show=xml.documentElement.getAttribute('show')?.trim();
   if(show!==undefined&&!['1','true','0','false'].includes(show))throw Error('Unbekannte Sichtbarkeit der Folie.');
   const hidden=show==='0'||show==='false';
-  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden});
+  const background=backgroundColor(xml);
+  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
  const visibilityChanged=slide=>slide.hidden!==slide.initialHidden;
- const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide));
+ const backgroundChanged=slide=>slide.background!==slide.initialBackground;
+ const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide)||backgroundChanged(slide));
  // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
@@ -550,6 +589,8 @@ export async function editPresentation030(file){
     tuple[2]=node.getAttribute(key);
     node.setAttribute(key,value);
    }
+  }else if(entry.background){
+   [slide.background,entry.background]=[entry.background,slide.background];
   }else if(entry.visibility){
    slide.hidden=!slide.hidden;
   }else{
@@ -628,6 +669,32 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
+  const background=document.createElement('label'),colors=document.createElement('select');
+  background.className='pptx-background';
+  background.append('Folienhintergrund ',colors);
+  colors.setAttribute('aria-label','Folienhintergrund');
+  const preview=()=>{
+   if(slide.background?.startsWith('#'))fields.style.setProperty('--pptx-background',slide.background);
+   else fields.style.removeProperty('--pptx-background');
+  };
+  preview();
+  if(slide.background===null){
+   colors.add(new Option('Komplexer Hintergrund bleibt erhalten'));
+   colors.disabled=true;
+  }else{
+   colors.add(new Option('Aus Layout übernehmen','inherit'));
+   for(const [name,color] of slidePalette)colors.add(new Option(name,color));
+   if(slide.initialBackground!=='inherit'&&!slidePalette.some(([,color])=>color===slide.initialBackground))
+    colors.add(new Option('Original '+slide.initialBackground,slide.initialBackground));
+   colors.value=slide.background;
+   colors.onchange=()=>{
+    if(!colors.value||colors.value===slide.background)return;
+    record(slide,{background:slide.background},null);
+    slide.background=colors.value;preview();
+    status.textContent='Folienhintergrund geändert. Textfarben bleiben erhalten. Bitte Kontrast prüfen.';
+   };
+  }
+  fields.append(background);
   const shapes=shapeTools(manifest,slide,(message,newText,change)=>{
    record(slide,change);
    updateRuns(slide);
@@ -691,7 +758,7 @@ export async function editPresentation030(file){
    // Empty placeholders are editor controls, not existing text runs.
    const budget={left:5000-total};
    for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
-    if(!part.dirty&&!visibilityChanged(part))continue;
+    if(!part.dirty&&!visibilityChanged(part)&&!backgroundChanged(part))continue;
     if(part.pending?.length){
      if(part.runs.length===part.pending.length&&part.pending.every(node=>!node.textContent))continue;
      budget.left-=part.pending.length;
@@ -708,6 +775,10 @@ export async function editPresentation030(file){
      path=attachNote(part,types,used,write);addedNotes++;
     }
     let xml=exportPart(part,budget);
+    if(backgroundChanged(part)){
+     if(xml===part.xml)xml=xml.cloneNode(true);
+     applyBackground(xml,part.background);
+    }
     if(visibilityChanged(part)){
      if(xml===part.xml)xml=xml.cloneNode(true);
      xml.documentElement.setAttribute('show',part.hidden?'0':'1');

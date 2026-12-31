@@ -6,7 +6,7 @@ import {chartDialog,series} from './charts.js';
 import {noteTools} from './notes.js';
 import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
-import {slideInk} from './slide-color.js';
+import {slideInk,slidePalette} from './slide-color.js';
 import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {duplicateSheet,renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
 import {writeOds} from './ods.js';
@@ -219,8 +219,7 @@ function slideColors(ctx,view,pages,index){
  apply.type='submit';apply.textContent='Farben übernehmen';apply.className='primary';
  apply.disabled=true;
  let chosen;
- for(const [name,color] of [['Bergsee','#143963'],['Firn','#eaf5fa'],['Tanne','#144639'],
-                            ['Salbei','#cce6d5'],['Abendrot','#7d263b'],['Sand','#fce6c8']]){
+ for(const [name,color] of slidePalette){
   const item=document.createElement('button');
   item.type='button';item.textContent=name;item.style.backgroundColor=color;item.style.color=slideInk(color);
   item.setAttribute('aria-pressed','false');

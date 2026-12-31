@@ -227,7 +227,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Formen|Eine Form je nativer Folie neben Text, drei Typen und vier Farben, PPTX, PDF und HTML geprüft. Nach PPTX-Import getrennte Maße und RGB-Füllung. Freie Positionierung per Koordinaten, Ziehen und Pfeiltasten im nativen Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Tabellen|Zellraster, TSV, gemeinsame Rücknahme, PPTX-Zellen, Präsentation, HTML und PDF geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Folienhintergründe|Sechs Farben, Kontrast, gesamte Präsentation und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Folienhintergründe|Nativ sechs Farben und Kontrast für alle Folien, PPTX je Folie RGB, Layoutvorgabe, geschützter Verlauf und Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Designs|Einfarbige Folien mit automatischem Textkontrast geprüft, Designvorlagen offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vorlagen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Folienlayouts|Text, Text mit Bild oder Form sowie Tabelle, weitergehende Aufteilung offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
