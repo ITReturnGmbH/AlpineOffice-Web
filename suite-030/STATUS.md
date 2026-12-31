@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – nativer DOCX-Titel mit Fuß- und Endnoten
+
+Beim Ersetzen des Titels wählte die Engine in der Probe Zeichen aus der zweiten Fußnote aus. Der Textvergleich verhinderte das Speichern. Der native Editor springt für die Suche und die Formatierung zweimal zum Dokumentanfang und prüft die Auswahl weiterhin exakt.
+
+Beim Öffnen löst Writer die DOCX-Verweise auf die zugehörigen Notentexte auf. Vor der Übernahme einer nativen Änderung vergleicht er Notenart und Absatztexte in der Reihenfolge der Verweise. Geänderte interne Nummern sind erlaubt. Die [Browserprobe](../libreoffice-lab/qa.mjs) ersetzt den Titel, öffnet danach eine Datei mit doppelter Fußnoten-ID und prüft, dass die vorherige Kopie unverändert bleibt. Die [Dateiprüfung](../libreoffice-lab/verify.py) kontrolliert den Titel, zwei Fußnoten und eine Endnote in DOCX und PDF. Die exakten Zeichenpositionen der Verweise, Notenformatierung und eingebettete Objekte sind damit nicht abgesichert. Das Bearbeiten der Noten selbst bleibt offen.
+
 ### Slides – PPTX-Objekte aneinander ausrichten
 
 Ein bewegliches Objekt lässt sich an der Kante oder Mitte eines zweiten beweglichen Objekts ausrichten. Als Bezug dient dessen aktueller Rahmen. Ragt das Ergebnis über den Folienrand, bleibt die Schaltfläche gesperrt. Die [Browserprobe](qa.mjs) richtet ein Textfeld am Bild und ein Bild am Textfeld aus. Sie prüft Randüberschreitung, Auswahlwechsel, Rücknahme, Wiederholung und erneutes Öffnen.

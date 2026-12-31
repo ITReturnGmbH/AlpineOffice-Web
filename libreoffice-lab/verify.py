@@ -333,3 +333,25 @@ with ZipFile(p/'tabstop-edited.docx') as archive:
                  for run in paragraph.iter(w+'r') for node in run if node.tag in (w+'tab',w+'t'))
   assert actual==expected,actual
 print('PASS DOCX tab positions, typed tab and edited text')
+
+# Compare reference bindings by text because LibreOffice reassigns IDs.
+def note_bindings(file):
+ w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+ with ZipFile(p/file) as package:
+  document=ET.fromstring(package.read('word/document.xml'))
+  bindings=[]
+  for kind in ['footnote','endnote']:
+   items=ET.fromstring(package.read('word/'+kind+'s.xml'))
+   for ref in document.iter(w+kind+'Reference'):
+    matches=[n for n in items.findall(w+kind) if n.get(w+'id')==ref.get(w+'id')]
+    assert len(matches)==1
+    bindings.append((kind,''.join(t.text or '' for t in matches[0].iter(w+'t'))))
+  return ''.join(t.text or '' for t in document.iter(w+'t')),bindings
+source,original_notes=note_bindings('notes.docx')
+edited,saved_notes=note_bindings('notes-edited.docx')
+assert edited==source.replace('Titel','Neuer Titel')
+assert saved_notes==original_notes==[('footnote',' Quelle Österreich'),('footnote',' Seite 42'),('endnote',' Anhang Süd')]
+note_pdf=check_output(['pdftotext',p/'notes-edited.pdf','-']).decode()
+for token in ['Neuer Titel','Quelle Österreich','Seite 42','Anhang Süd']:
+ assert token in note_pdf,note_pdf
+print('PASS DOCX title, footnote and endnote bindings and PDF text')

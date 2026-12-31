@@ -1,6 +1,6 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
-import {readOfficePackage} from './archive.mjs';
+import {readOfficePackage,parseXml} from './archive.mjs';
 import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
@@ -58,11 +58,12 @@ const nativeEdit=document.createElement('button');
 nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
 nativeEdit.disabled=true;$('reset').before(nativeEdit);
 function objectSignature(p){return [...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');}
-function requireSameTables(before,after){
+function requireSameTablesAndNotes(before,after){
+ if(before.notes!==after.notes)throw Error('Fuß- oder Endnotentext verändert. Arbeitskopie bleibt unverändert.');
  if(before.tables!==after.tables)throw Error('Tabellenstruktur verändert. Arbeitskopie bleibt unverändert.');
 }
 function sameStructure(before,after){
- requireSameTables(before,after);
+ requireSameTablesAndNotes(before,after);
  return objectSignature(before)===objectSignature(after);
 }
 function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
@@ -993,7 +994,7 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
  const imageTag=state.format==='docx'?'drawing':'image';
  await nativeTransform('alpineInsertImage',[bytes,mime],before,(_,p)=>Object.keys(p.zip.files).some(n=>state.format==='docx'?/^word\/media\//.test(n):/^Pictures\//.test(n)),{objects:(p,q)=>{
   const old=objectSignature(p).split(',').filter(Boolean),next=objectSignature(q).split(',').filter(Boolean);
-  old.push(imageTag);requireSameTables(p,q);
+  old.push(imageTag);requireSameTablesAndNotes(p,q);
   return old.sort().join(',')===next.sort().join(',');
  }});
  status('Natives Bild eingefügt und Dateistruktur verifiziert.');
@@ -1372,6 +1373,42 @@ const WORD='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const ODF='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 const OFFICE='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 const XML='http://www.w3.org/XML/1998/namespace';
+// Word may renumber note IDs on save. Compare the paragraphs bound to
+// each reference in body order, keeping footnotes and endnotes distinct.
+async function noteSignature(zip,body){
+ const refs=Array.from(body.getElementsByTagNameNS(WORD,'*')).filter(n=>
+  n.localName==='footnoteReference'||n.localName==='endnoteReference');
+ if(!refs.length)return '';
+ const invalid=()=>Error('Fuß- oder Endnoten sind nicht eindeutig zugeordnet. Arbeitskopie bleibt unverändert.');
+ const read=async path=>{
+  const entry=zip.file(path);
+  if(!entry)throw invalid();
+  return parseXml(await entry.async('text'));
+ };
+ const rels=await read('word/_rels/document.xml.rels');
+ const links=Array.from(rels.getElementsByTagNameNS('http://schemas.openxmlformats.org/package/2006/relationships','Relationship'));
+ const notes=new Map();
+ for(const kind of ['footnote','endnote']){
+  if(!refs.some(ref=>ref.localName===kind+'Reference'))continue;
+  const matches=links.filter(link=>link.getAttribute('Type')==='http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+kind+'s');
+  if(matches.length!==1)throw invalid();
+  const target=matches[0].getAttribute('Target')||'';
+  const path=target.startsWith('/')?target.slice(1):'word/'+target;
+  const root=(await read(path)).documentElement;
+  if(root.namespaceURI!==WORD||root.localName!==kind+'s')throw invalid();
+  for(const node of root.children){
+   if(node.namespaceURI!==WORD||node.localName!==kind||!['normal',null].includes(node.getAttributeNS(WORD,'type')))continue;
+   const id=node.getAttributeNS(WORD,'id'),key=kind+'Reference:'+id;
+   if(!id||notes.has(key))throw invalid();
+   notes.set(key,Array.from(node.getElementsByTagNameNS(WORD,'p'),p=>flatten(p,'docx')));
+  }
+ }
+ return JSON.stringify(refs.map(ref=>{
+  const paragraphs=notes.get(ref.localName+':'+ref.getAttributeNS(WORD,'id'));
+  if(!paragraphs)throw invalid();
+  return [ref.localName,paragraphs];
+ }));
+}
 async function readPackage(data,format){
  if(!['docx','odt'].includes(format))throw Error('Office-Format nicht unterstützt.');
  const name=format==='docx'?'word/document.xml':'content.xml';
@@ -1384,7 +1421,8 @@ async function readPackage(data,format){
  const body=xml.getElementsByTagNameNS(format==='docx'?WORD:OFFICE,format==='docx'?'body':'text')[0];
  if(!body)throw Error('Kein Dokumenttextkörper.');
  const paragraphs=[...body.getElementsByTagNameNS(format==='docx'?WORD:ODF,'*')].filter(n=>format==='docx'?n.localName==='p':['p','h'].includes(n.localName));
- return {zip,name,xml,body,paragraphs,tables:tableStructure(body)};
+ const notes=format==='docx'?await noteSignature(zip,body):'';
+ return {zip,name,xml,body,paragraphs,notes,tables:tableStructure(body)};
 }
 function flatten(node,format){
  if(node.nodeType===3)return format==='odt'||(node.parentNode.namespaceURI===WORD&&node.parentNode.localName==='t')?node.nodeValue:'';

@@ -253,7 +253,10 @@ alpineFormatText(expected,offset,format){
   if(!command)return {success:false,error:"Unsupported formatting"};
   const l=this.lok,p=this.docPtr;l.setEditMode(p,1);
   l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
-  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  // The first jump can stop inside a footnote. Keep the exact selection check below.
+  l.resetSelection(p);
+  l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  l.postUnoCommand(p,".uno:GoToStartOfDoc");
   for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
   for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
   l.flushCallbacks(p);
@@ -268,7 +271,10 @@ alpineReplaceFirst(expected,replacement,offset=0){
   const l=this.lok,p=this.docPtr;
   l.setEditMode(p,1);
   l.postMouseEvent(p,0,1000,1000,1,1,0);l.postMouseEvent(p,1,1000,1000,1,1,0);
-  l.resetSelection(p);l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  // The first jump can stop inside a footnote. Keep the exact selection check below.
+  l.resetSelection(p);
+  l.postUnoCommand(p,".uno:GoToStartOfDoc");
+  l.postUnoCommand(p,".uno:GoToStartOfDoc");
   for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
   for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
   l.flushCallbacks(p);

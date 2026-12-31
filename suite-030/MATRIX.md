@@ -101,7 +101,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Hyperlinks|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Inhaltsverzeichnisse|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rechtschreibprüfung|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Suchen und Ersetzen|Teilumfang, im Labor DOCX-Ersetzung nach einem Tabulator mit Absatz-Tabstopps geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Suchen und Ersetzen|Teilumfang, im Labor DOCX-Ersetzung nach einem Tabulator mit Absatz-Tabstopps und Titeländerung mit Fuß- und Endnoten geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kommentare|DOCX-Punkt und eindeutige Markierung geprüft, bei Mehrdeutigkeit Hinweis ohne Auswahl, ODT-Kommentar nach Warnung ausgelassen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Änderungsverfolgung|DOCX-Einfügung nach Warnung übernommen und Löschung ausgelassen, Verlauf geht verloren|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Dokumentvergleich|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

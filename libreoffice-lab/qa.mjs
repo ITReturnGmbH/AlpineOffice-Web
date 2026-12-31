@@ -370,6 +370,27 @@ try{
  assert.match(await page.locator('#status').innerText(),/^Native Textänderung verifiziert/);
  await download('DOCX','tabstop-edited.docx');
  console.log('PASS DOCX paragraph tab stops and typed tab during native replacements');
+ await page.locator('#file').setInputFiles(out+'/notes.docx');
+ await waitForInspection(['#filename','notes.docx']);
+ assert.match(await page.locator('#status').innerText(),/^Dokument geöffnet/);
+ await page.locator('#replacement').fill('Neuer Titel');
+ await page.getByRole('button',{name:'Ersten Absatz nativ ersetzen (Test)',exact:true}).click();
+ await page.waitForFunction(()=>/^(Native Absatzänderung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+ assert.match(await page.locator('#status').innerText(),/^Native Absatzänderung verifiziert/);
+ await download('DOCX','notes-edited.docx');
+ await download('PDF','notes-edited.pdf');
+ {
+  const damaged=await JSZip.loadAsync(await readFile(out+'/notes.docx'));
+  const part='word/footnotes.xml';
+  damaged.file(part,(await damaged.file(part).async('string')).replace('w:id="2"','w:id="1"'));
+  await page.locator('#file').setInputFiles({name:'ambiguous-notes.docx',mimeType:'application/octet-stream',
+   buffer:await damaged.generateAsync({type:'nodebuffer'})});
+  await waitForInspection(['#filename','ambiguous-notes.docx']);
+  assert.match(await page.locator('#status').innerText(),/Fuß- oder Endnoten sind nicht eindeutig/);
+  await download('DOCX','notes-preserved.docx');
+  assert.deepEqual(await readFile(out+'/notes-preserved.docx'),await readFile(out+'/notes-edited.docx'));
+ }
+ console.log('PASS native DOCX title edit with footnotes, endnotes and ambiguous note refusal');
  }
  if(suite==='all'||suite==='long'){
  if(suite==='all')await page.reload();
