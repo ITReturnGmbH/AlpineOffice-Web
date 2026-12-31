@@ -90,14 +90,15 @@ alpineDrag(page,fx,fy,tx,ty){
   return {success:true,data:{text,anchor:reverse.cursor,cursor}};
  }catch(e){return {success:false,error:"Native selection: "+String(e)}}
 }
-alpineCursor(page,direction=0){
+alpineCursor(page,direction=0,insertion=false){
  try{
   const events=this.lok.pollAllCallbacks();
   const box=events.filter(event=>event.type===1).at(-1)?.payload;
   const selection=events.filter(event=>event.type===2).at(-1)?.payload;
   const pages=this.lok.getPartPageRectangles(this.docPtr)?.split(";");
   const pageBox=pages?.[page],neighbor=direction?pages?.[page+direction]:undefined;
-  return box&&pageBox?{box,pageBox,selection,neighbor}:null;
+  const following=insertion?pages?.slice(page+1,page+13):undefined;
+  return box&&pageBox?{box,pageBox,selection,neighbor,following}:null;
  }catch{return null;}
 }
 alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format=""){
@@ -174,7 +175,7 @@ alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
      return {success:false,error:"Native keyboard paste rejected"};
   }
   l.flushCallbacks(p);
-  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page,1)}};
+  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page,0,true)}};
  }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
 alpineCaretInsert(page,fx,fy,inserted,resume=false){
@@ -198,7 +199,7 @@ alpineCaretInsert(page,fx,fy,inserted,resume=false){
   if(!l.paste(p,"text/plain;charset=utf-8",inserted))
    return {success:false,error:"Native insertion rejected"};
   l.flushCallbacks(p);
-  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page,1)}};
+  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page,0,true)}};
  }catch(e){return {success:false,error:"Native caret insertion: "+String(e)}}
 }
 alpineReplaceAt(page,fx,fy,expected,replacement){
@@ -233,7 +234,7 @@ alpineAppendParagraphs(lines,empty){
    if(!empty||i>0)l.postUnoCommand(p,".uno:InsertPara");
    if(lines[i]&&!l.paste(p,"text/plain;charset=utf-8",lines[i]))return {success:false,error:"Native paragraph paste rejected"};
   }
-  l.flushCallbacks(p);return {success:true,data:{paragraphs:lines.length,cursor:this.alpineCursor(0)}};
+  l.flushCallbacks(p);return {success:true,data:{paragraphs:lines.length,cursor:this.alpineCursor(0,0,true)}};
  }catch(e){return {success:false,error:"Native paragraph insertion: "+String(e)}}
 }
 alpineAppendText(text,empty){
@@ -244,7 +245,7 @@ alpineAppendText(text,empty){
   l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");l.flushCallbacks(p);l.clearCallbackQueue();
   if(!empty)l.postUnoCommand(p,".uno:InsertPara");
   if(!l.paste(p,"text/plain;charset=utf-8",text))return {success:false,error:"Native paste rejected"};
-  l.flushCallbacks(p);return {success:true,data:{cursor:this.alpineCursor(0)}};
+  l.flushCallbacks(p);return {success:true,data:{cursor:this.alpineCursor(0,0,true)}};
  }catch(e){return {success:false,error:"Native append: "+String(e)}}
 }
 alpineFormatText(expected,offset,format){

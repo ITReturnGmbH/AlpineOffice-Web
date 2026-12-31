@@ -1,7 +1,7 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -19,8 +19,8 @@ function checkpoint(){
  // additional document buffer for every stored insertion position.
  // Undo a range edit at the original anchor, with no active selection.
  const origin=pendingCaret?.selection?.anchor??pendingCaret;
- const caret=pendingCaret?.source===bytes&&origin?.offset!==undefined?
-  {point:[...origin.point],height:origin.height,offset:origin.offset}:null;
+ const caret=pendingCaret?.source===bytes&&(origin?.offset!==undefined||origin?.blank)?
+  {point:[...origin.point],height:origin.height,offset:origin.offset,blank:origin.blank}:null;
  return {bytes:copy(bytes),page:caret?.point[0]??page,caret};
 }
 function remember(){undoStack.push(checkpoint());if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
@@ -535,6 +535,9 @@ caretForm.onsubmit=async event=>{
    const paragraph=before.paragraphs[0];
    const body=before.xml.getElementsByTagNameNS(state.format==='docx'?WORD:OFFICE,state.format==='docx'?'body':'text')[0];
    if(paragraph.parentElement===body&&!paragraph.children.length&&paragraph.localName==='p'){
+    // Restore the initial click on undo without treating it as a tested
+    // text offset. Recheck the blank document on the next insertion.
+    snapshot.blank=true;
     const multi=lines.length>1;
     await nativeTransform(multi?'alpineAppendParagraphs':'alpineAppendText',[multi?lines:value,true],
      value,(_,after)=>after.paragraphs.length===lines.length);
@@ -556,8 +559,7 @@ caretForm.onsubmit=async event=>{
   if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   // An insertion can create a page beyond the old document bounds.
-  const position=stepPosition(result.data?.cursor,state.page,state.count+1,1);
-  const target=position?.point[0]??state.page;
+  const position=insertionPosition(result.data?.cursor,state.page);
   // A repeated character can produce identical text at several offsets.
   // Read both insertion boundaries on separate copies before continuing.
   const repeated=end===null&&!resume&&lines.length===1;
@@ -567,14 +569,18 @@ caretForm.onsubmit=async event=>{
    if(end===null||!position)
     throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
   }
-  const next=await inspect(modified,state.format,target);
-  if((repeated||target!==state.page)&&
-     (next.index!==target||end===null||await probeOffset(modified,after,position.point)!==end))
-   throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
-  commitCaret(modified,next,end===null?null:position,end);
+  await finishInsertion(modified,after,position,end,repeated);
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
+async function finishInsertion(modified,after,position,end,repeated=false){
+ const target=position?.point[0]??state.page;
+ const next=await inspect(modified,state.format,target);
+ if((repeated||target!==state.page)&&
+    (next.index!==target||end===null||await probeOffset(modified,after,position.point)!==end))
+  throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
+ commitCaret(modified,next,end===null?null:position,end);
+}
 async function probeOffset(bytes,pkg,point,{anchor,text}={}){
  // A second probe must include the complete serialized document, even
  // when the comparison excluded a new empty paragraph after a table.
@@ -855,9 +861,9 @@ async function nativeTransform(method,args,expected,verify,{objects=sameStructur
  const paragraphs=keepParagraphs?comparableParagraphs(pkg,after,state.format,pkg.paragraphs.length):after.paragraphs;
  if(!paragraphs||paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||
     !objects(pkg,after)||!verify(pkg,{...after,paragraphs}))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
+ if(caretBatch)return finishInsertion(modified,after,insertionPosition(result.data?.cursor,state.page),expected.length);
  const next=await inspect(modified,state.format,state.page);
- if(caretBatch)commitCaret(modified,next,cursorPosition(result.data?.cursor,next.index),expected.length);
- else{remember();state.bytes=copy(modified);show(next);}
+ remember();state.bytes=copy(modified);show(next);
 }
 append.onclick=()=>task(async()=>{
  const value=$('replacement').value;if(!value||/[\r\n\t]/.test(value))throw Error('Bitte Text unter Ersetzen durch eingeben.');

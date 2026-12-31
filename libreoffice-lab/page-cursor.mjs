@@ -1,4 +1,4 @@
-// Test automatic page breaks with one short, numbered paragraph per line.
+// Test automatic page breaks in empty and populated Writer documents.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
@@ -51,10 +51,6 @@ try{
    '<w:p><w:r><w:t>'+line+'</w:t></w:r></w:p>':'<text:p>'+line+'</text:p>').join('')+xml.slice(last));
    return zip.generateAsync({type:'nodebuffer'});
   }
-  const source=await makeDocument(lines);
-  const name='Seiten.'+ext;
-  await page.locator('#file').setInputFiles({name,buffer:source,mimeType:'application/octet-stream'});
-  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
   async function checkText(expected){
    const edited=await save();
    const copy=await Zip.loadAsync(edited);
@@ -65,7 +61,60 @@ try{
    },{xml:await copy.file(path).async('string'),word});
    assert.deepEqual(paragraphs,expected);
   }
+  async function load(name,buffer){
+   await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
+   await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
+  }
   const canvas=page.locator('#canvas');
+  // Wide glyphs create multiple pages within a single allowed paste.
+  if(word){
+   zip.file(path,xml.slice(0,first)+'<w:p/>'+xml.slice(last));
+   await load('Neu.docx',await zip.generateAsync({type:'nodebuffer'}));
+  }else{
+   await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+   await page.waitForFunction(()=>/^Neues Textdokument erstellt/.test(document.querySelector('#status').textContent));
+  }
+  await canvas.click({position:{x:110,y:100}});
+  const blank=await save();
+  const block=Array.from({length:12},(_,i)=>'⸻'.repeat(145)+String(101+i));
+  await field.fill(block.join('\n'));
+  // Hold the first real operation until the second input is confirmed.
+  await page.evaluate(()=>{
+   const send=Worker.prototype.postMessage;
+   Worker.prototype.postMessage=function(...args){
+    Worker.prototype.postMessage=send;
+    window.releaseBlock=()=>{delete window.releaseBlock;send.apply(this,args);};
+   };
+  });
+  await field.press('Control+Enter');
+  await page.waitForFunction(()=>!!window.releaseBlock);
+  await field.fill(' Ende');
+  await field.press('Control+Enter');
+  assert.ok(await page.getByText(/^Eingabe vorgemerkt/).isVisible());
+  await page.evaluate(()=>window.releaseBlock());
+  await ready();
+  assert.match(await status.innerText(),/^Native Cursor-Einfügung/);
+  const finalPage=await current();
+  assert.ok(finalPage>=3);
+  assert.equal(await page.locator('#pages').innerText(),finalPage+' / '+finalPage);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'caret-text');
+  await visibleMarker();
+  const withSuffix=block.slice();
+  withSuffix[11]+=' Ende';
+  await checkText(withSuffix);
+  await step('Control+z',/^Dokumentstand/,finalPage);
+  await checkText(block);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(blank.equals(await save()));
+  await step('Control+y',/^Dokumentstand/,finalPage);
+  await visibleMarker();
+  await step('Control+y',/^Dokumentstand/,finalPage);
+  await checkText(withSuffix);
+  await field.press('Escape');
+  console.log('PASS multipage first input, queued follow-up, undo and redo',ext,finalPage);
+
+  const source=await makeDocument(lines);
+  await load('Seiten.'+ext,source);
   const {x,y,count}=await canvas.evaluate(c=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
    const rows=[];
@@ -168,8 +217,7 @@ try{
   // Fill just one page, then type past the old end of the document.
   const short=lines.slice(0,count),original=await makeDocument(short);
   const shortName='Umbruch.'+ext;
-  await page.locator('#file').setInputFiles({name:shortName,buffer:original,mimeType:'application/octet-stream'});
-  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,shortName);
+  await load(shortName,original);
   assert.match(await page.locator('#pages').innerText(),/^1 \/ 1$/);
   await canvas.click({position:{x,y}});
   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);

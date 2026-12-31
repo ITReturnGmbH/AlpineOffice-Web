@@ -188,6 +188,21 @@ export function cursorPosition(cursor,page){
  return {point:[page,(x-left)/w,(y-top+height/2)/h],height:height/h};
 }
 
+// A block can span several new pages. Never infer the destination from
+// the number of pages added, since existing content may also reflow.
+export function insertionPosition(cursor,page){
+ const following=cursor?.following??[];
+ if(!Array.isArray(following)||following.length>12)return null;
+ let found=cursorPosition(cursor,page);
+ for(const [index,pageBox] of following.entries()){
+  const position=cursorPosition({box:cursor.box,pageBox},page+1+index);
+  if(!position)continue;
+  if(found)return null;
+  found=position;
+ }
+ return found;
+}
+
 // Allow only a single page in the requested direction. A geometrically
 // plausible hit still needs an independent text offset check by the caller.
 export function stepPosition(cursor,page,count,direction){

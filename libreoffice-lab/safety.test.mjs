@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -616,6 +616,18 @@ test('paragraph jumps cross only a verified boundary and include the separator i
  assert.equal(paragraphTarget('a\nb\tc',1,1,new Set([1])),null);
  assert.equal(paragraphTarget('a\n'+'w'.repeat(500),1,1,new Set([1])),null);
  assert.equal(paragraphTarget('a\n'+'w'.repeat(499),1,1,new Set([1])).steps,500);
+});
+
+test('block insertion resolves multiple page breaks without guessing overlapping destinations',()=>{
+ const first='200, 300, 1000, 2000',second='200, 2500, 1000, 2000',third='200, 4700, 1000, 2000';
+ const cursor={pageBox:first,following:[second,third],box:'700,4800,0,200'};
+ assert.deepEqual(insertionPosition(cursor,4),{point:[6,.5,.1],height:.1});
+ assert.deepEqual(insertionPosition({...cursor,box:'700,400,0,200'},4),{point:[4,.5,.1],height:.1});
+ assert.equal(insertionPosition({...cursor,following:[third,third]},0),null);
+ assert.equal(insertionPosition({...cursor,pageBox:third},0),null);
+ assert.equal(insertionPosition({...cursor,box:'700,4600,0,200'},0),null);
+ assert.equal(insertionPosition({...cursor,following:Array(13).fill(first)},0),null);
+ assert.equal(insertionPosition(null,0),null);
 });
 
 test('cursor navigation uses only the requested adjacent page and rejects ambiguous rectangles',()=>{

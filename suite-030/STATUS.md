@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – erster Textblock über drei Seiten
+
+Bei zwölf Absätzen mit sehr breiten Zeichen schloss das Labor das Eingabefeld auf Seite eins, obwohl die Eingabe auf Seite drei endete. Die Cursorprüfung wertet jetzt bis zu zwölf Folgeseiten aus. Bei einem Seitenwechsel muss die Textposition auf einer separaten Kopie mit dem erwarteten Einfügeende übereinstimmen. Auch im leeren Dokument gilt diese Prüfung. Nach Rückgängig bis zum leeren Dokument wird der erste Klick wiederhergestellt, ohne dessen Koordinaten als bestätigten Textversatz zu behandeln. Die Browserprobe vergleicht alle Absätze einschließlich vorgemerktem Folgetext, die ursprünglichen Bytes, den Fokus und die Zielseite nach Wiederholen in DOCX und ODT.
+
 ### Slides – PPTX-Textabschnitte und Sprechernotizen
 
 Enthielt ein einzelner Textabschnitt zwei Textelemente, konnte ein zusätzlicher Zeilenumbruch den zweiten Text in der Kopie verdoppeln. Der Import prüft jetzt die Abschnitte auf Folien und Notizenseiten vor dem Bearbeiten. Auch mehrere Folienlisten, falsche Folienstrukturen und doppelte Beziehungs-IDs auf dem Hin- oder Rückweg zwischen Folie und Notiz werden abgewiesen. Sechs Fehlerproben ergänzen die bisherigen Prüfungen. Bei zwei regulären Abschnitten blieb der zweite kursiv und genau einmal erhalten, auch nach Umbrüchen im Titel und in der Notiz. Die Probe mit python-pptx vergleicht zusätzlich alle unveränderten Paketteile. Keine automatische Reparatur beschädigter Präsentationen.
@@ -14,7 +18,7 @@ Der Import hat CDATA-Abschnitte übergangen. Im reproduzierten Fall war die Zell
 
 ### Writer – Weiterschreiben nach einem automatischen Umbruch
 
-Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Mehrseitige Sprünge, manuelle Umbrüche und komplexer Satz bleiben offen.
+Bei der Absatzeingabe am Seitenende liefert LibreOfficeKit auch die Grenzen der Folgeseite. Vor einem Seitenwechsel prüft Writer die tatsächliche Seitenzahl und die Einfügestelle in einer separaten Kopie. Der Browsertest in `libreoffice-lab/page-cursor.mjs` prüft DOCX und ODT mit bestehender und neu entstehender Folgeseite, sichtbarer Marke, Fokus, Folgetext, Absatzinhalt und Rückkehr zu den Originalbytes. Ein absichtlich kollidierender Prüftext muss den Entwurf erhalten und darf keinen Undo-Schritt erzeugen. Die Probe deckt einfache Textabsätze ab. Manuelle Umbrüche und komplexer Satz bleiben offen.
 
 ### Writer – erzeugte Dateien und Register
 
