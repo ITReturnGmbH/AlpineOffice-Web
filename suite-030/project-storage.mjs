@@ -101,13 +101,33 @@ export function projectSnapshot030(json){
  return data;
 }
 
-export async function writeProject030(handle,extension,data){
+// A revision belongs to the bytes actually opened or written. File timestamps
+// alone can miss same-length edits and are not stable across all providers.
+export async function fileRevision030(file){
+ if(file.size>projectLimit030)throw Error('Zieldatei überschreitet 85 MiB. Bitte einen anderen Namen wählen.');
+ const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
+async function unchanged030(handle,expected){
+ if(await fileRevision030(await handle.getFile())!==expected)
+  throw Error('Die verknüpfte Datei wurde geändert. Bitte mit „Speichern unter“ eine andere Datei wählen.');
+}
+
+export async function writeProject030(handle,extension,data,expected){
  if(!handle.name.toLowerCase().endsWith(extension)&&!/\.alpine$/i.test(handle.name))
   throw Error('Bitte eine Datei mit der Endung '+extension+' oder .alpine wählen. Die Zieldatei wurde nicht geändert.');
- const stream=await handle.createWritable();
+ // A newly selected target has no prior revision. Take a baseline before
+ // staging the write, then check again before committing the temporary file.
+ if(expected===undefined)expected=await fileRevision030(await handle.getFile());
+ else await unchanged030(handle,expected);
+ const revision=await fileRevision030(data);
+ const stream=await handle.createWritable({mode:'exclusive'});
  try{
   await stream.write(data);
+  await unchanged030(handle,expected);
   await stream.close();
+  return revision;
  }catch(error){
   try{await stream.abort();}catch{}
   throw error;

@@ -314,7 +314,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Draw|PDF-Export|Rasterbild in Chromium und Poppler geprüft|0.3.0|P0|H|H|SVG, Koordinaten und Formen|
 |Dateien|Neues Dokument|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
-|Dateien|Speichern|Verknüpfte Writer-Datei aktualisiert, übergroße Änderung vor Schreibzugriff abgewiesen. Betriebssystemdialoge offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Speichern|Verknüpfte Writer-Datei aktualisiert, fremde Änderung gleicher Länge und übergroße Fassung erkannt. Betriebssystemdialoge offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Speichern unter|Sechs Module mit Browser-Dateizugriff und Download verglichen, falsche Zielendung abgewiesen. Betriebssystemdialoge offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Importieren|Gemeinsame Grenze für native Projekte geprüft, Writer-Notkopie mit sechs PNGs erneut geöffnet. Weitere große Moduldateien offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
@@ -333,7 +333,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Schutz vor beschädigten Backups|Beschädigte Gesamtsicherung abgewiesen, lokale Einträge übersprungen, Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Wiederherstellung von sechs Dokumenten als Kopien geprüft, weitere Dateipfade offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Sechs Dokumente als Kopien wiederhergestellt, Konflikt bei verknüpfter Writer-Datei nach Neuladen geprüft, physische Datenträger offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Notes mit simuliertem Fehler, Writer mit 256 KiB Chromium-Limit, Projektkopie und erneutem Speichern geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kaltstarts, gedrosselte Datenübertragung über 45 Sekunden, Abbruch bei Stillstand und Neustart geprüft. Reale Geräte und Zielserver offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|
 |Stabilität|Probleme beim Öffnen größerer Dokumente|600 Absätze mit Tabellen im Haupteditor, zusätzlich DOCX mit 19 MB Bilddaten in beiden Writer-Editoren geprüft. Mobilgeräte offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

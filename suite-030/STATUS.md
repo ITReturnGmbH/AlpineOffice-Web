@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Projekte – geänderte Zieldatei schützen
+
+Beim erfolgreichen Schreiben oder Öffnen einer verknüpften Projektdatei über die Startwarteschlange speichert die App die SHA-256-Prüfsumme der betreffenden Bytes mit dem Dateizugriff in den lokalen Einstellungen. Sie vergleicht den Dateiinhalt vor dem Schreiben und erneut vor dem Abschließen des Schreibstroms. Auch eine erneute Auswahl derselben verknüpften Datei über „Speichern unter“ prüft den letzten bekannten Stand. Ältere Verknüpfungen ohne Vergleichswert werden beim Start nicht automatisch übernommen.
+
+`node qa/linked-project.mjs` prüft mit echten Dateien im privaten Browser-Dateisystem von Chromium einen gleich langen Textersatz, das Sichern unter neuem Namen, das erneute Öffnen und eine ältere Verknüpfung. Systemauswahl und Startwarteschlange sind simuliert. Ein Einzeltest prüft einen Wechsel während des Schreibens. Der Browser wird um einen exklusiven Schreibstrom gebeten. Die letzte Prüfung und das Abschließen sind getrennte Schritte. Ein Restrisiko durch gleichzeitig schreibende externe Programme bleibt. Die Kontrolle umfasst keine normalen Downloads.
+
 ### Projekte – bestehende Datei beim Speichern schützen
 
 Der gemeinsame Speicherdialog prüft die tatsächliche UTF-8-Größe der Projektdatei einschließlich Metadaten vor der Dateiauswahl. Der direkte Schreibzugriff auf eine verknüpfte Datei prüft die Größe ebenfalls vor dem Öffnen des Schreibstroms. Über 85 MiB wird das reguläre Speichern als Projektdatei abgewiesen. Der gesonderte Download einer Notkopie bei vollem Browser-Speicher behält seine Warnung und die ausdrückliche Bestätigung. Beim Schreiben über die Dateischnittstelle muss die Endung zum Modul passen oder `.alpine` sein. Eine passende Endung allein erkennt keine zwischenzeitlich geänderte Datei.

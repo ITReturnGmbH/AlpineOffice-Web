@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkImportSize030,projectSnapshot030,writeProject030} from './project-storage.mjs';
+import {fileRevision030,checkImportSize030,projectSnapshot030,writeProject030} from './project-storage.mjs';
 
 function boundary(name,kind,mib){
  const size=mib*1024*1024;
@@ -27,7 +27,7 @@ test('a project snapshot preserves UTF-8 bytes and the native or generic target'
  assert.equal(snapshot.size,Buffer.byteLength(source));
  for(const name of ['Kopie.AWRITER','Berge.alpine']){
   const events=[];
-  await writeProject030({name,async createWritable(){
+  await writeProject030({name,getFile:()=>new Blob(),async createWritable(){
    return {async write(data){events.push(await data.text());},async close(){events.push('closed');}};
   }},'.awriter',snapshot);
   assert.deepEqual(events,[source,'closed']);
@@ -47,10 +47,34 @@ test('a failed write or close aborts the stream and reports the initial error',a
    events.push(name);
    if(name===fail||name==='abort')throw Error(name);
   };
-  const handle={name:'Test.acalc',async createWritable(){
+  const handle={name:'Test.acalc',getFile:()=>new Blob(),async createWritable(){
    return {write:step('write'),close:step('close'),abort:step('abort')};
   }};
   await assert.rejects(writeProject030(handle,'.acalc',projectSnapshot030('{}')),{message:fail});
   assert.deepEqual(events,fail==='write'?['write','abort']:['write','close','abort']);
  }
+});
+
+test('same-length change blocks a linked save before opening a stream',async()=>{
+ const expected=await fileRevision030(new Blob(['alt']));
+ let opened=false;
+ const handle={name:'Ziel.awriter',getFile:()=>new Blob(['neu']),createWritable(){opened=true;}};
+ await assert.rejects(writeProject030(handle,'.awriter',new Blob(['Text']),expected),/Datei wurde geändert/);
+ assert.equal(opened,false);
+});
+
+test('a change during staging aborts before close and preserves the other file',async()=>{
+ let file=new Blob(['alt']);
+ const events=[];
+ const handle={name:'Ziel.awriter',getFile:()=>file,createWritable:async options=>{
+  assert.equal(options.mode,'exclusive');
+  return {
+   async write(){file=new Blob(['neu']);events.push('write');},
+   async close(){events.push('close');},
+   async abort(){events.push('abort');}
+  };
+ }};
+ await assert.rejects(writeProject030(handle,'.awriter',new Blob(['Text'])),/Datei wurde geändert/);
+ assert.deepEqual(events,['write','abort']);
+ assert.equal(await file.text(),'neu');
 });
