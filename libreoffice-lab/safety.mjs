@@ -308,12 +308,14 @@ export function wordTarget(text,offset,direction){
 // Keep implicit word deletion capped independently to avoid large deletions.
 export const selectionLimit=500;
 
-// Never cross a paragraph, field separator or tab. A tab is not an
-// end-of-paragraph, so decline rather than stop at an unexpected place.
-export function paragraphTarget(text,offset,direction){
- if(!adjacentText(text,offset,direction))return null;
- const start=direction<0?text.lastIndexOf('\n',offset-1)+1:offset;
- const next=direction>0?text.indexOf('\n',offset):offset;
+// Move to the current edge first. Only a verified boundary between
+// ordinary body paragraphs permits a further jump to the next outer edge.
+export function paragraphTarget(text,offset,direction,breaks){
+ const adjacent=adjacentText(text,offset,direction,breaks);
+ if(!adjacent)return null;
+ const from=adjacent.value==='\n'?adjacent.offset:offset;
+ const start=direction<0?(from===0?0:text.lastIndexOf('\n',from-1)+1):offset;
+ const next=direction>0?text.indexOf('\n',from):offset;
  const end=next===-1?text.length:next;
  if(end-start>selectionLimit||/[\t\r]/.test(text.slice(start,end)))return null;
  return movement(text,offset,direction<0?start:end);

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Absatzsprünge mit der Tastatur
+
+Bei leerem Eingabefeld springen Strg+↑ und Strg+↓ zunächst zum Anfang oder Ende des aktuellen Absatzes. Am entsprechenden Rand kann die Einfügemarke zum Anfang des vorherigen beziehungsweise Ende des nächsten einfachen Textabsatzes wechseln. Mit Umschalt wird die Auswahl erweitert. Writer prüft die Grenze in der Dokumentstruktur, vergleicht den von LibreOffice ausgewählten Text und kontrolliert die neue Position anhand einer temporären Kopie. Sprünge über Tabellenzellen, Tabulatoren und eingebettete Zeilenumbrüche bleiben gesperrt. Die Grenze von 500 UTF-16-Codeeinheiten schließt den Absatzwechsel ein.
+
+Der Chromium-Test in `libreoffice-lab/mouse-selection.mjs` verwendet DOCX und ODT mit Umlauten. Er prüft beide Richtungen, Ersetzen mit Absatzwechsel und bytegenaues Rückgängigmachen. Eine dauerhafte native Sitzung und die Navigation über Seitenwechsel bleiben offen.
+
 ### Projekte – geänderte Zieldatei schützen
 
 Beim erfolgreichen Schreiben oder Öffnen einer verknüpften Projektdatei über die Startwarteschlange speichert die App die SHA-256-Prüfsumme der betreffenden Bytes mit dem Dateizugriff in den lokalen Einstellungen. Sie vergleicht den Dateiinhalt vor dem Schreiben und erneut vor dem Abschließen des Schreibstroms. Auch eine erneute Auswahl derselben verknüpften Datei über „Speichern unter“ prüft den letzten bekannten Stand. Ältere Verknüpfungen ohne Vergleichswert werden beim Start nicht automatisch übernommen.

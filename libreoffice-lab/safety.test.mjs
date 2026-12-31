@@ -603,3 +603,17 @@ for(const scenario of ['advancing','stale','absolute limit','edit','cancel']){
   assert.equal(stops,1);
  });
 }
+
+test('paragraph jumps cross only a verified boundary and include the separator in the budget',()=>{
+ const text='ÖWien\nGraz\n\nLinz',breaks=new Set([5,10,11]);
+ assert.deepEqual(paragraphTarget(text,6,-1,breaks),{value:'ÖWien\n',offset:0,steps:6});
+ assert.deepEqual(paragraphTarget(text,5,1,breaks),{value:'\nGraz',offset:10,steps:5});
+ assert.deepEqual(paragraphTarget(text,10,1,breaks),{value:'\n',offset:11,steps:1});
+ assert.deepEqual(paragraphTarget(text,12,-1,breaks),{value:'\n',offset:11,steps:1});
+ assert.deepEqual(paragraphTarget('\nA',1,-1,new Set([0])),{value:'\n',offset:0,steps:1});
+ assert.deepEqual(paragraphTarget('A\n',1,1,new Set([1])),{value:'\n',offset:2,steps:1});
+ assert.equal(paragraphTarget(text,5,1,new Set([10])),null);
+ assert.equal(paragraphTarget('a\nb\tc',1,1,new Set([1])),null);
+ assert.equal(paragraphTarget('a\n'+'w'.repeat(500),1,1,new Set([1])),null);
+ assert.equal(paragraphTarget('a\n'+'w'.repeat(499),1,1,new Set([1])).steps,500);
+});
