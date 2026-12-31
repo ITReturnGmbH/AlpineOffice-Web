@@ -1,0 +1,79 @@
+// Use a disposable profile and a temporary loopback proxy. The second and
+// third browser processes run after the proxy has completely shut down.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createServer,get} from 'node:http';
+import {once} from 'node:events';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const profile=await mkdtemp(join(tmpdir(),'alpineoffice-offline-'));
+const launch=()=>chromium.launchPersistentContext(profile,{
+ executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',acceptDownloads:true,locale:'de-AT'
+});
+const proxy=createServer((req,res)=>{
+ const upstream=get({hostname:'127.0.0.1',port:4181,path:req.url},source=>{
+  res.writeHead(source.statusCode,{'content-type':source.headers['content-type']||'application/octet-stream',
+   'cache-control':'no-store'});
+  source.on('error',()=>res.destroy()).pipe(res);
+ });
+ upstream.on('error',()=>res.destroy());
+ res.on('close',()=>upstream.destroy());
+});
+let context;
+try{
+ proxy.listen(0,'127.0.0.1');
+ await once(proxy,'listening');
+ const base='http://127.0.0.1:'+proxy.address().port+'/';
+ const lab=base+'writer/index.html';
+ context=await launch();
+ let page=await context.newPage();
+ await page.goto(base);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:150000});
+ await page.goto(lab);
+ await page.getByRole('button',{name:/LibreOffice offline speichern/}).click();
+ await page.getByRole('button',{name:'Offline-Paket entfernen'}).waitFor({timeout:180000});
+ await context.close();
+ proxy.closeAllConnections();
+ await new Promise(resolve=>proxy.close(resolve));
+ console.log('PASS package installed, browser and server stopped');
+ async function startOffline(){
+  context=await launch();
+  page=await context.newPage();
+  page.setDefaultTimeout(150000);
+  const response=await page.goto(lab);
+  assert.ok(response.fromServiceWorker());
+  assert.ok(await page.evaluate(()=>crossOriginIsolated));
+  await page.locator('#init').click();
+  await page.locator('#file:enabled').waitFor();
+ }
+ async function exportOdt(){
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="odt"]').click()]);
+  return readFile(await file.path());
+ }
+ await startOffline();
+ await page.locator('#autosave-toggle').check();
+ await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+ await page.getByText(/^Neues Textdokument erstellt/).waitFor();
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ await page.locator('#caret-text').fill('Grüße aus Wien');
+ await page.locator('#caret-text').press('Control+Enter');
+ await page.locator('#status').filter({hasText:/Native .*verifiziert/}).waitFor();
+ await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
+ const saved=await exportOdt();
+ const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
+ const zip=await JSZip.loadAsync(saved,{checkCRC32:true});
+ assert.match(await zip.file('content.xml').async('string'),/Grüße aus Wien/);
+ await context.close();
+ console.log('PASS offline after restart, ODT verified and autosaved');
+ await startOffline();
+ await page.locator('#autosave-restore').click();
+ await page.getByText('Automatische Sicherung geöffnet.',{exact:true}).waitFor();
+ assert.deepEqual(await exportOdt(),saved);
+ console.log('PASS byte-exact ODT restored after another offline restart');
+}finally{
+ await context?.close();
+ if(proxy.listening){proxy.closeAllConnections();proxy.close();}
+ await rm(profile,{recursive:true,force:true});
+}
