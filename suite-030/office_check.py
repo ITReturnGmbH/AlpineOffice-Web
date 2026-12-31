@@ -62,9 +62,9 @@ def verify(folder):
     assert [cell.value for cell in restored['Bericht'][1][:6]] == [15,7,42,50,1,30]
     assert restored["O'Brien & Co"]['B3'].value == 5
     print('PASS LibreOffice recalculates shifted references in XLSX and ODS')
-    expected = [19, 11, 42]
+    expected_totals = [19, 11, 42]
     linked = report_row(folder / 'linked-copy.ods')
-    assert [float(c.get(office+'value')) for c in linked[:3]] == expected
+    assert [float(c.get(office+'value')) for c in linked[:3]] == expected_totals
     assert linked[0].get(table+'formula') == "of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
     assert [float(c.get(office+'value')) for c in linked[3:6]] == [50,1,30]
     formatted = report_row(folder / 'formatted.ods')
@@ -81,11 +81,11 @@ def verify(folder):
     assert stamp_ods.get(office+'date-value') == '2024-02-29T23:59:59', stamp_ods.attrib
     workbook = stamp.parent
     cells = report_row(folder / 'timestamp.ods')
-    for index, expected in enumerate(['00:00:00','12:34:56','23:59:59'], start=7):
-        assert workbook.cell(1,index+1).value.isoformat() == expected
+    for index, expected_time in enumerate(['00:00:00','12:34:56','23:59:59'], start=7):
+        assert workbook.cell(1,index+1).value.isoformat() == expected_time
         raw = cells[index].get(office+'time-value')
         match = re.fullmatch(r'PT(\d+)H(\d+)M(\d+)(?:\.0+)?S',raw or '')
-        assert match and ':'.join(v.zfill(2) for v in match.groups()) == expected, raw
+        assert match and ':'.join(v.zfill(2) for v in match.groups()) == expected_time, raw
     print('PASS LibreOffice civil timestamps and clock times from ODS and XLSX')
     for i, row in enumerate(masks, start=1):
         cell = row[0]
@@ -118,7 +118,7 @@ def verify(folder):
     for address in ['A1', 'B1', 'C1']:
         assert book['Bericht'][address].value == reference['Bericht'][address].value, book['Bericht'][address].value
     data = load_workbook(folder / 'linked.xlsx', data_only=True)
-    assert [cell.value for cell in data['Bericht'][1][:3]] == expected
+    assert [cell.value for cell in data['Bericht'][1][:3]] == expected_totals
     assert [cell.value for cell in data['Bericht'][1][3:6]] == [50,1,30]
     print('PASS LibreOffice reads the ODS export and preserves sheet references and values')
 
