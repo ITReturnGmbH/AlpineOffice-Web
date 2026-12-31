@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Formeln in Calc kopieren
+
+**Bereich kopieren** ersetzt **Werte kopieren**. Die interne Kopie lässt sich als Werte oder mit Formeln einfügen. Die Systemzwischenablage erhält bei markierten Bereichen weiterhin nur tabgetrennte Werte. Für das Einfügen mit Formeln werden alle Adressen vor der ersten Änderung überprüft. Die Rücknahme umfasst den gesamten Bereich.
+
+Die Browserprobe kopiert zwei Formeln in ein anderes Blatt, bricht ein Überschreiben ab und prüft nach Änderungen an beiden Blättern die Ergebnisse in XLSX und ODS. Weitere Prüffälle betreffen überlappende Bereiche, als Text importierte Formeln, geschützte Adressteile und Zelladressen innerhalb von Textkonstanten. Das Kopieren von Zellformaten und das Nachführen einer Kopie bei späteren Strukturänderungen bleiben offen.
+
 ### PPTX-Sprechernotizen
 
 Im PPTX-Dialog lassen sich leere Notizen befüllen und mit einer eindeutigen vorhandenen Notizenvorlage neue Notizenseiten anlegen. Slides prüft Folienverweis und Rückverweis. Jede Kopie wird aus dem eingelesenen Original aufgebaut. Das Leeren neu angelegter Notizen vor dem zweiten Download entfernt ihre zusätzlichen Verweise aus dieser Kopie. Bestehende Notizenseiten werden dabei nicht gelöscht.

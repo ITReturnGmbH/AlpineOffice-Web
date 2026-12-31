@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells} from './references.mjs';
+import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -190,4 +190,38 @@ test('cut rejects collisions, partial dependencies, dynamic references and out-o
  for(const dest of ['A1','Z1','A200']){
   assert.throws(()=>movedCells([{name:'Start',cells:{A1:'1'}}],0,rectangle('A1:B2'),rectangle(dest)));
  }
+});
+
+test('copy shifts mixed anchors and both range ends on local and explicitly named sheets',()=>{
+ const {sheets}=sample();
+ const source=rectangle('E4:D3'),destination=rectangle('F6');
+ const entries=[
+  {key:'F6',value:'=$A$1+$A2+B$1+B2',literal:false},
+  {key:'G6',value:"=SUMME('O''Brien & Co'!b2 : $C$5)+Büro!$A2",literal:false},
+  {key:'F7',value:'=WENN(A1="A1 ""B2""";D4;1,25)',literal:false},
+  {key:'G7',value:'=A1',literal:true}
+ ];
+ const before=structuredClone(entries);
+ const moved=copiedFormulas(sheets,2,source,destination,entries);
+ assert.deepEqual(entries,before);
+ assert.deepEqual(moved.map(e=>e.value),[
+  '=$A$1+$A5+D$1+D5',"=SUMME('O''Brien & Co'!D5 : $C$5)+Büro!$A5",
+  '=WENN(C4="A1 ""B2""";F7;1,25)','=A1'
+ ]);
+ assert.equal(moved[3].literal,true);
+ assert.deepEqual(copiedFormulas(sheets,0,destination,source,moved).map(e=>e.value),
+  before.map(e=>e.value.replace('!b2','!B2')));
+});
+test('copy aborts the whole batch for unresolved, dynamic or out-of-bounds references',()=>{
+ const {sheets}=sample();
+ for(const formula of ['=Z200','=SUMME(A1:Z3)','=A200','=Z$1','=Büro!Z1','=Fehlt!A1',
+  '=INDIREKT("A1")','=OFFSET(A1;1;2)','=A201','=AA1','="open']){
+  const entries=[{key:'B2',value:'=A1'},{key:'C2',value:formula}];
+  const before=structuredClone(entries);
+  assert.throws(()=>copiedFormulas(sheets,0,rectangle('A1:B1'),rectangle('B2'),entries),formula);
+  assert.deepEqual(entries,before);
+ }
+ const entries=[{key:'B2',value:'=$Z$200'},{key:'C2',value:'=Z200',literal:true},{key:'D2',value:undefined}];
+ assert.deepEqual(copiedFormulas(sheets,1,rectangle('A1:C1'),rectangle('B2'),entries).map(e=>e.value),
+  ['=$Z$200','=Z200',undefined]);
 });

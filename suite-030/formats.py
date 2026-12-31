@@ -361,6 +361,20 @@ elif argv[1]=='verify':
     assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
         ('of:=SUM([.B3:.C3])','10'),("of:=[$'Mengen'.D3]*2",'20')]
     print('PASS moved XLSX and ODS formulas, references and cached results')
+    copied=load_workbook(root/'formula-copy.xlsx')
+    results_copy=load_workbook(root/'formula-copy.xlsx',data_only=True)
+    for name,key,expected,value in [
+        ('Mengen','D2','=$A$1+B$1+$A2+B2',26),('Mengen','E2',"=SUM('Mengen'!A1:B1)",8),
+        ('Büro','F4','=$A$1+D$1+$A4+D4',34),('Büro','G4',"=SUM('Mengen'!C3:D3)",34)]:
+        assert copied[name][key].value==expected
+        assert results_copy[name][key].value==value
+    with ZipFile(root/'formula-copy.ods') as archive:
+        content=ElementTree.fromstring(archive.read('content.xml'))
+    assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
+        ('of:=SUM([.A1:.B1])','8'),('of:=[.$A$1]+[.B$1]+[.$A2]+[.B2]','26'),
+        ("of:=SUM([$'Mengen'.A1:.B1])",'8'),('of:=[.$A$1]+[.D$1]+[.$A4]+[.D4]','34'),
+        ("of:=SUM([$'Mengen'.C3:.D3])",'34')]
+    print('PASS copied XLSX and ODS formulas, source, mixed anchors, sheets and cached values')
     linked=load_workbook(root/'linked-copy.xlsx')
     assert linked.sheetnames==['Bericht',"O'Brien & Co","Büro's Zahlen","History (2)"]
     assert linked['Bericht']['C1'].value=="='History (2)'!A1"

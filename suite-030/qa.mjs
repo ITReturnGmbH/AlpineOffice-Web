@@ -690,7 +690,7 @@ try{
   await page.keyboard.press('Control+x');
   assert.equal(await label('B2').inputValue(),'00123');
  }
- await click('Bearbeiten');await click('Werte kopieren');
+ await click('Bearbeiten');await click('Bereich kopieren');
  await click('Start');await click('Blatt hinzufügen');
  await label('C3').click();
  await click('Bearbeiten');await click('Werte einfügen');
@@ -707,7 +707,7 @@ try{
  await click('Format');await click('Format auf Bereich');
  assert.equal(await page.locator('#modal input').inputValue(),'E3:F3');
  await click('Abbrechen');
- await click('Bearbeiten');await click('Werte kopieren');
+ await click('Bearbeiten');await click('Bereich kopieren');
  await label('A1').click();await click('Werte einfügen');
  assert.equal(await label('B1').inputValue(),'14');
  await label('B1').click();
@@ -718,6 +718,77 @@ try{
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('.sheet textarea.range-cell').count(),0);
  console.log('PASS range selection, cross-sheet values, literal text and undo');
+ phase='Calc copy formulas';
+ {
+  await open('input.xlsx');
+  const enter=async (key,value)=>{
+   await label(key).fill(value);await label(key).press('Tab');
+  };
+  await enter('A2','7');await enter('B2','11');
+  await enter('C3','13');await enter('D3','17');
+  await enter('D2','=$A$1+B$1+$A2+B2');
+  await enter('E2','=SUMME(Mengen!A1:B1)');
+  assert.equal(await label('D2').inputValue(),'26');
+  assert.equal(await label('E2').inputValue(),'8');
+  await label('E2').click();await label('D2').click({modifiers:['Shift']});
+  await click('Bearbeiten');await click('Bereich kopieren');
+  await click('Büro');
+  await label('A1').click();await click('Bearbeiten');await click('Mit Formeln einfügen');
+  await page.getByText(/Kopierter Bezug .* außerhalb/).last().waitFor();
+  assert.equal(await label('A1').inputValue(),'Graz');
+  await enter('A1','2');await enter('D1','4');await enter('A4','8');await enter('D4','16');
+  await enter('G4','alt');
+  await label('F4').click();await click('Mit Formeln einfügen');await click('Abbrechen');
+  assert.equal(await label('F4').inputValue(),'');
+  assert.equal(await label('G4').inputValue(),'alt');
+  await click('Mit Formeln einfügen');await click('Bestätigen');
+  await label('H4').click();
+  assert.equal(await label('F4').inputValue(),'30');
+  assert.equal(await label('G4').inputValue(),'30');
+  await click('Rückgängig');
+  assert.equal(await label('G4').inputValue(),'alt');
+  assert.equal(await label('F4').inputValue(),'');
+  await click('Wiederholen');
+  await enter('D4','20');
+  assert.equal(await label('F4').inputValue(),'34');
+  await click('Mengen');
+  await enter('D3','21');
+  assert.equal(await label('D2').inputValue(),'26');
+  assert.equal(await label('E2').inputValue(),'8');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'formula-copy.xlsx');
+  await save(/OpenDocument-Tabelle/,'formula-copy.ods');
+  for(const path of ['formula-copy.xlsx','formula-copy.ods']){
+   await open(path);await click('Büro');
+   assert.equal(await label('F4').inputValue(),'34');
+   assert.equal(await label('G4').inputValue(),'34');
+   await label('F4').click();
+   assert.equal(await label('Formelleiste').inputValue(),'=$A$1+D$1+$A4+D4');
+   await label('G4').click();
+   assert.equal(await label('Formelleiste').inputValue(),"=SUMME('Mengen'!C3:D3)");
+  }
+  console.log('PASS cross-sheet formula paste, bounds, mixed references, undo, XLSX and ODS');
+  await open('structured.csv');
+  await enter('E2','=D2*2');
+  await label('E2').click();await label('B2').click({modifiers:['Shift']});
+  if(engine==='chromium'){
+   await page.context().grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(page.url()).origin});
+   await page.keyboard.press('Control+c');
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"00123\t'=1+2\t7\t14");
+   await click('Bearbeiten');
+  }else{
+   await click('Bearbeiten');await click('Bereich kopieren');
+  }
+  await label('C2').click();await click('Mit Formeln einfügen');await click('Bestätigen');
+  await label('G2').click();
+  for(const [cell,value] of [['C2','00123'],['D2','=1+2'],['E2','7'],['F2','14']])
+   assert.equal(await label(cell).inputValue(),value,cell);
+  await label('F2').click();
+  assert.equal(await label('Formelleiste').inputValue(),'=E2*2');
+  await click('Rückgängig');
+  assert.equal(await label('F2').inputValue(),'');
+  assert.equal(await label('C2').inputValue(),'=1+2');
+  console.log('PASS overlapping formula copy preserves imported literal text and calculated clipboard');
+ }
  phase='Calc cut and move';
  await open('input.xlsx');
  await click('Büro');

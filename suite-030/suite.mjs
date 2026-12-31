@@ -7,7 +7,7 @@ import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
-import {renameReferences,checkRemoval,shiftAxis,movedCells} from './references.js';
+import {renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readTypography} from './workbook.js';
 import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
@@ -387,7 +387,14 @@ function workbookHistory(ctx,view,tool){
  });
  function readBlock(range){
   const sheet=sheets[view.sheetIndex()];
-  return valueBlock(range,key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
+  // The system clipboard always gets the calculated, escaped values.
+  // Keep the original cells in a separate workbook-local snapshot.
+  const values=valueBlock(range,key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
+  const source=rectangle(range);
+  const entries=placeBlock(values,source.start).map(({key})=>({
+   value:sheet.cells[key],literal:!!sheet.textCells?.[key]
+  }));
+  return {...values,original:{...source,entries}};
  }
  function prepareMove(range,text=null){
   if(text===null)cellField(view.activeCell())?.focus();
@@ -417,14 +424,14 @@ function workbookHistory(ctx,view,tool){
  for(const type of ['copy','cut'])view.body.addEventListener(type,event=>{
   if(!selected?.first.isConnected||event.target!==selected.first)return;
   event.preventDefault();
-  cut=null;
+  cut=null;block=null;
   try{
    const next=readBlock(selected.range);
    const text=clipboardText(next);
    event.clipboardData.setData('text/plain',text);
    if(type==='cut')return prepareMove(selected.range,text);
    block=next;
-   ctx.notice(selected.range+' kopiert. Für exakte Zelltypen „Werte einfügen“ verwenden.');
+   ctx.notice(selected.range+' kopiert. In Calc „Werte einfügen“ oder „Mit Formeln einfügen“ wählen.');
   }catch(error){ctx.notice(error.message);}
  });
  async function applyBlock(field,edits,notice){
@@ -479,15 +486,20 @@ function workbookHistory(ctx,view,tool){
   const range=await ctx.ask('Bereich markieren (z. B. A1:C5)',activeRange());
   if(range)mark(range);
  }),tool('Bereich ausschneiden',()=>prepareMove(activeRange())),
- tool('Hierher verschieben',finishMove),tool('Werte kopieren',()=>{
-  cut=null;
+ tool('Hierher verschieben',finishMove),tool('Bereich kopieren',()=>{
+  cut=null;block=null;
   const range=activeRange();
   block=readBlock(range);
-  ctx.notice(range+' als Werte kopiert. Zielzelle auswählen und „Werte einfügen“ wählen.');
+  ctx.notice(range+' kopiert. Zielzelle auswählen und „Werte einfügen“ oder „Mit Formeln einfügen“ wählen.');
  }),tool('Werte einfügen',async()=>{
   if(!block)return ctx.notice('Zuerst Werte in dieser Arbeitsmappe kopieren.');
   const key=view.activeCell();
   await applyBlock(cellField(key),placeBlock(block,key),'Zahlenformate am Ziel bleiben erhalten.');
+ }),tool('Mit Formeln einfügen',async()=>{
+  if(!block)return ctx.notice('Zuerst einen Bereich in dieser Arbeitsmappe kopieren.');
+  const key=view.activeCell(),source=block.original;
+  const edits=copiedFormulas(sheets,view.sheetIndex(),source,rectangle(key),placeBlock(source,key));
+  await applyBlock(cellField(key),edits,'Relative Bezüge angepasst. Zellformate am Ziel bleiben erhalten.');
  }));
  for(const [axis,label] of [['row','Zeile'],['column','Spalte']]){
   for(const delta of [1,-1]){

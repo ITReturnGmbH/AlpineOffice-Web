@@ -204,12 +204,41 @@ function referenceMapper(names,target,parse,invalid,transform){
    const name=fold(scope?unquote(scope):sheet.name);
    if(!names.has(name))invalid();
    const a=parse(start),b=end?parse(end):a;
-   if(name!==fold(target.name)){result+=token[0];continue;}
+   if(target&&name!==fold(target.name)){result+=token[0];continue;}
    result+=transform(a,b,sheet,key,token);
   }
   if(result.length>2001)invalid();
   return result;
  };
+}
+
+// Copies shift every relative coordinate, including on explicitly named
+// sheets. Unqualified references resolve on the destination sheet. Prepare
+// the whole batch before the caller can overwrite even a single cell.
+export function copiedFormulas(sheets,index,source,destination,edits){
+ const sheet=sheets[index],names=new Set(sheets.map(s=>fold(s.name)));
+ const invalid=()=>{throw Error('Formelbezug nicht unterstützt. Bitte „Werte einfügen“ verwenden.');};
+ if(!sheet||names.size!==sheets.length)invalid();
+ const dx=destination.left-source.left,dy=destination.top-source.top;
+ if(!Number.isInteger(dx)||!Number.isInteger(dy))invalid();
+ function translated(key){
+  const match=addressParts.exec(key);
+  if(!match)invalid();
+  const [,fixedCol,col,fixedRow,num]=match;
+  const x=col.toUpperCase().charCodeAt(0)+(fixedCol?0:dx);
+  const y=Number(num)+(fixedRow?0:dy);
+  if(x<65||x>90||y<1||y>200)
+   throw Error('Kopierter Bezug '+key+' würde außerhalb von A1 bis Z200 liegen.');
+  return fixedCol+String.fromCharCode(x)+fixedRow+y;
+ }
+ const rewrite=referenceMapper(names,null,translated,invalid,(a,b,owner,key,token)=>{
+  const {scope,separator,end}=token.groups;
+  return (scope??'')+a+(end?separator+b:'');
+ });
+ return edits.map(({key,value,literal})=>{
+  if(literal||!value?.startsWith('='))return {key,value,literal};
+  return {key,value:rewrite(value,sheet,key),literal:false};
+ });
 }
 
 export function shiftAxis(sheets,index,active,axis,delta){
