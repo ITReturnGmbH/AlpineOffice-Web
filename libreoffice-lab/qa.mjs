@@ -1,3 +1,4 @@
+import {discardPrompt} from './draft-check.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
@@ -278,7 +279,19 @@ try{
   assert.equal(await page.locator('#inline-edit').isVisible(),true,await page.locator('#status').innerText());
   const selected=await page.locator('#inline-text').inputValue();
   assert.equal(selected,'AlpineOffice');
-  await page.locator('#inline-text').fill('AlpineDirekt');
+  const wordField=page.locator('#inline-text');
+  await wordField.focus();
+  await wordField.dispatchEvent('compositionstart');
+  await wordField.dispatchEvent('keydown',{key:'Escape',isComposing:false});
+  assert.ok(await wordField.isVisible());
+  await wordField.dispatchEvent('compositionend');
+  await wordField.fill('');
+  await discardPrompt(page,()=>wordField.press('Escape'),false);
+  assert.ok(await wordField.isVisible());
+  assert.equal(await wordField.inputValue(),'');
+  await wordField.fill('AlpineDirekt');
+  await discardPrompt(page,()=>page.locator('#inline-cancel').click(),false);
+  assert.ok(await wordField.evaluate(el=>document.activeElement===el));
   await page.locator('#zoom').selectOption('150');
   assert.equal(await page.locator('#zoom').inputValue(),'100');
   assert.equal(await page.locator('#inline-text').inputValue(),'AlpineDirekt');
@@ -531,7 +544,7 @@ try{
     await page.keyboard.press('Control+y');
     assert.equal(await page.locator('#caret-text').inputValue(),'Test');
     assert.ok(Math.abs((await marker.boundingBox()).x-end.x)<1);
-    await page.keyboard.press('Escape');
+    await discardPrompt(page,()=>page.keyboard.press('Escape'),true);
     console.log('PASS native document history restores cursor, Ctrl+S and draft-local history');
    }
    await download('ODT','blank-'+name+'.odt');

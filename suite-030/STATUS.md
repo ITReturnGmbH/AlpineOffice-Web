@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Schutz offener Entwürfe
+
+Beim fortlaufenden Schreiben und beim Ersetzen eines Wortes verwerfen Escape und „Abbrechen“ einen geänderten Entwurf nur nach Bestätigung. Nach Ablehnung bleiben der Text, seine Auswahlrichtung und die Zielposition erhalten. Ein geleertes Ersatzwort gilt ebenfalls als Änderung. Ein unverändertes Wort und ein leeres Einfügefeld schließen ohne Rückfrage. Während der Worker eine Eingabe prüft, bleibt die bisherige Funktion von Escape zum Abbrechen vorgemerkter Schritte erhalten.
+
+Die Tests verwenden eine ODT-Datei mit mehrzeiligem Entwurf und eine DOCX-Datei mit Wortersatz. Sie prüfen auch einen Ausfall der Engine vor dem Herunterladen der Notfallsicherung. Der Schutz verhindert kein Verlieren unbestätigter Eingaben bei einem Absturz des Browserprozesses. Zum Sichern vor der Übernahme Strg+S und anschließend die separate ZIP-Sicherung verwenden.
+
 ### AlpineSlides – freie Bildposition
 
 Die Option „Bild frei positionieren“ im Dialog „Folienbild“ aktiviert Koordinaten und direkte Bewegung auf der Folie. Die Bildgröße bleibt proportional. Bei einem Wechsel des Bildes oder der Größe muss der neue Bildrahmen vollständig auf die Folie passen. Die bisherige Kopie bleibt bei einem Fehler erhalten. Während der Bildverarbeitung sind die Eingaben gegen parallele Änderungen gesperrt.

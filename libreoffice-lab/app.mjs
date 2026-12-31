@@ -119,9 +119,12 @@ $('insert-after').onclick=()=>task(async()=>{
 const inline=document.createElement('form');inline.id='inline-edit';inline.className='inline-edit';inline.hidden=true;
 inline.innerHTML='<label for="inline-text">Text ändern</label><input id="inline-text" autocomplete="off"><button type="submit">Übernehmen</button><button type="button" id="inline-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(inline);
-let pendingPoint=null;
+let pendingPoint=null,composingWord=false;
+$('inline-text').addEventListener('compositionstart',()=>{composingWord=true;});
+for(const type of ['compositionend','blur'])
+ $('inline-text').addEventListener(type,()=>{composingWord=false;});
 function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
-$('inline-cancel').onclick=closeInline;
+$('inline-cancel').onclick=()=>cancelDraft(inline,closeInline);
 $('canvas').ondblclick=e=>{if(dragged||state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
  const point=[state.page,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
  const position=[e.clientX-paper.left,e.clientY-paper.top];
@@ -136,16 +139,20 @@ $('canvas').ondblclick=e=>{if(dragged||state.busy||!state.engine||!state.bytes||
   inline.hidden=false;setTimeout(()=>{if(!inline.hidden){$('inline-text').focus();$('inline-text').select();}},0);status('Text direkt auf der Seite bearbeiten.');
  });
 };
-inline.onsubmit=e=>{e.preventDefault();if(!pendingPoint)return;const {point,word}=pendingPoint,replacement=$('inline-text').value;
+inline.onsubmit=e=>{e.preventDefault();if(composingWord||!pendingPoint)return;const {point,word}=pendingPoint,replacement=$('inline-text').value;
  task(async()=>{await nativeMutation(word,replacement,'alpineReplaceAt',[...point,word,replacement]);status('Native Seitenänderung verifiziert.');},inline);
 };
-inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!==229&&e.key==='Escape')closeInline();});
+inline.addEventListener('keydown',event=>{
+ if(composingWord||event.isComposing||event.keyCode===229||event.key!=='Escape')return;
+ event.preventDefault();
+ if(!event.repeat)cancelDraft(inline,closeInline);
+});
 // Mouse/touch coordinates map to native LibreOfficeKit page twips. A single
 // click starts a draft. After commit, resume only from a verified document
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -258,6 +265,23 @@ $('rescue-draft').onclick=async()=>{
  },field.form);
  if(field===draftField())field.focus();
 };
+// Only user-initiated cancellation may discard an uncommitted draft.
+// Successful native edits and view changes use their own close paths.
+function cancelDraft(form,close){
+ if(state.busy||composingWord||composingDraft)return;
+ const field=draftField();
+ if(field){
+  if(field.form!==form)return;
+  const {selectionStart,selectionEnd,selectionDirection}=field;
+  if(!confirm('Offenen Textentwurf verwerfen? Die Eingabe ist noch nicht im Dokument gespeichert.')){
+   field.focus({preventScroll:true});
+   field.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
+   return;
+  }
+  field.value='';
+ }
+ close();
+}
 function keepDraft(submitting=null){
  const field=draftField();
  if(!field||field.form===submitting)return false;
@@ -355,7 +379,7 @@ async function caretTask(snapshot,submitted,action){
  }
  if(follow)caretForm.requestSubmit();
 }
-$('caret-cancel').onclick=closeCaret;
+$('caret-cancel').onclick=()=>cancelDraft(caretForm,closeCaret);
 // Keep taps and double clicks on their original paths. A mouse drag
 // requests a native range, without executing any document change.
 let mouseDown=null,dragged=false;
@@ -663,7 +687,11 @@ caretForm.addEventListener('keydown',event=>{
   }
   return;
  }
- if(event.key==='Escape')closeCaret();
+ if(event.key==='Escape'){
+  event.preventDefault();
+  if(!event.repeat)cancelDraft(caretForm,closeCaret);
+  return;
+ }
  if(event.target===$('caret-text')&&pendingCaret?.selection&&
     (event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey){
   const kind=formatKeys.get(event.key.toLowerCase());
@@ -1407,7 +1435,7 @@ $('next').onclick=()=>goToPage(state.page+1);
 $('undo').onclick=()=>task(()=>travel(undoStack,redoStack));
 $('redo').onclick=()=>task(()=>travel(redoStack,undoStack));
 document.addEventListener('keydown',e=>{
- if(composingDraft||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
+ if(composingWord||composingDraft||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return;
  const key=e.key.toLowerCase(),caret=e.target===$('caret-text');
  if(key==='s'&&draftField()){
   e.preventDefault();

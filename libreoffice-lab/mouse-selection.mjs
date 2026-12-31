@@ -1,3 +1,4 @@
+import {discardPrompt} from './draft-check.mjs';
 // Exercise real rendered glyphs, native range verification and exported files.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -117,7 +118,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     assert.match(await status.innerText(),/^Fehler: Einfügeposition nicht bestätigt/);
     assert.equal(await field.inputValue(),'ÖX');
     assert.equal(await page.locator('#undo').isDisabled(),true);
-    await field.press('Escape');
+    await discardPrompt(page,()=>field.press('Escape'),true);
    }else{
     assert.equal(await field.isVisible(),true);
     assert.equal(await field.inputValue(),'');

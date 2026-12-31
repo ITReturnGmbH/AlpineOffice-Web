@@ -1,3 +1,4 @@
+import {discardPrompt} from './draft-check.mjs';
 // Interrupt a real native edit after the browser posted the request. The
 // previous file and the unsent text must both be recoverable without WASM.
 import {createHash} from 'node:crypto';
@@ -63,6 +64,23 @@ try{
   assert.equal(await field.inputValue(),'');
   assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
  }
+ // Reject a discard without losing text, selection, focus or the original target.
+ const unsent='Österreich\n雪 und Sonne';
+ await field.fill(unsent);
+ await field.evaluate(el=>el.setSelectionRange(2,7,'backward'));
+ await discardPrompt(page,()=>field.press('Escape'),false);
+ assert.equal(await field.inputValue(),unsent);
+ assert.deepEqual(await field.evaluate(el=>[document.activeElement===el,el.selectionStart,el.selectionEnd,el.selectionDirection]),[true,2,7,'backward']);
+ await discardPrompt(page,()=>el('caret-cancel').click(),false);
+ assert.equal(await field.inputValue(),unsent);
+ assert.ok(await field.evaluate(el=>document.activeElement===el));
+ assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+ await discardPrompt(page,()=>el('caret-cancel').click(),true);
+ assert.ok(await field.isHidden());
+ assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
+ await canvas.click({position:await firstWord()});
+ assert.equal(await field.inputValue(),'');
+ console.log('PASS discard prompt preserves multiline draft, backward selection and leave protection');
  const longDraft=Array(4).fill('a'.repeat(460)).join('\n')+'Ende';
  await field.focus();
  await page.keyboard.insertText(longDraft);
@@ -88,6 +106,8 @@ try{
  await page.getByText(/^Eingabe vorgemerkt/).waitFor();
  await page.evaluate(()=>window.releaseWriter(true));
  await el('rescue-draft').waitFor({timeout:15000});
+ await discardPrompt(page,()=>field.press('Escape'),false);
+ assert.ok(await el('rescue-draft').isVisible());
  assert.ok(await el('init').isEnabled());
  assert.equal(await field.inputValue(),draft);
  async function download(locator){
