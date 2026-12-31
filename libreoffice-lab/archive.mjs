@@ -125,8 +125,7 @@ export function parseXml(source){
 // Links and data sources can also occur in Word field instructions
 // without an OPC relationship. Join instructions split across formatting
 // runs. Visible document text is never interpreted as an instruction.
-function checkWordFields(xml){
- const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function checkWordFields(xml,word){
  const stack=[];
  const reject=()=>{throw Error('Aktive oder externe Word-Felder werden nicht unterstützt.');};
  function check(code){
@@ -148,7 +147,72 @@ function checkWordFields(xml){
  for(const code of stack)check(code);
 }
 
-export async function readOfficePackage(bytes,part,JSZip){
+// The suite and the native engine must agree about the document they open.
+// Resolve only the standard main parts that the editors actually consume.
+const mainTypes={
+ 'word/document.xml':'wordprocessingml.document',
+ 'xl/workbook.xml':'spreadsheetml.sheet',
+ 'ppt/presentation.xml':'presentationml.presentation'
+};
+function inconsistent(){
+ throw Error('Dateityp und Dokumentinhalt stimmen nicht eindeutig überein. Bitte die Originaldatei prüfen.');
+}
+function checkMainPart(part,format,relationships,types,root){
+ const rel='http://schemas.openxmlformats.org/package/2006/relationships';
+ const ct='http://schemas.openxmlformats.org/package/2006/content-types';
+ const documentTypes=new Set([
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument',
+  'http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument'
+ ]);
+ if(!Object.hasOwn(mainTypes,part)||relationships?.namespaceURI!==rel||relationships.localName!=='Relationships'||
+    types?.namespaceURI!==ct||types.localName!=='Types')inconsistent();
+ const ids=new Set();
+ let found=false;
+ for(const link of relationships.children){
+  const id=link.getAttribute('Id');
+  if(link.namespaceURI!==rel||link.localName!=='Relationship'||!id||ids.has(id))inconsistent();
+  ids.add(id);
+  if(!documentTypes.has(link.getAttribute('Type')))continue;
+  if(found||![part,'/'+part].includes(link.getAttribute('Target')))inconsistent();
+  found=true;
+ }
+ const family=mainTypes[part].split('.')[0];
+ const tag=part.slice(part.lastIndexOf('/')+1,-4);
+ const namespaces=['http://schemas.openxmlformats.org/'+family+'/2006/main'];
+ if(part==='word/document.xml')namespaces.push('http://purl.oclc.org/ooxml/wordprocessingml/main');
+ if(root?.localName!==tag||!namespaces.includes(root.namespaceURI))inconsistent();
+ const main=format==='dotx'?'wordprocessingml.template':mainTypes[part];
+ const expected='application/vnd.openxmlformats-officedocument.'+main+'.main+xml';
+ const matches=Array.from(types.children).filter(node=>node.localName==='Override'&&
+  node.getAttribute('PartName')?.toLowerCase()==='/'+part.toLowerCase());
+ if(!found||matches.length!==1||matches[0].namespaceURI!==ct||matches[0].getAttribute('PartName')!=='/'+part||
+    matches[0].getAttribute('ContentType')!==expected)inconsistent();
+}
+async function checkOpenDocument(zip,format,content,manifest){
+ const office='urn:oasis:names:tc:opendocument:xmlns:office:1.0';
+ const ns='urn:oasis:names:tc:opendocument:xmlns:manifest:1.0';
+ const kind=format==='ods'?'spreadsheet':'text';
+ const mime='application/vnd.oasis.opendocument.'+kind;
+ if(await zip.file('mimetype')?.async('text')!==mime||
+    content?.namespaceURI!==office||content.localName!=='document-content')inconsistent();
+ const bodies=content.getElementsByTagNameNS(office,'body');
+ const body=bodies[0],root=body?.firstElementChild;
+ if(bodies.length!==1||body.parentElement!==content||body.childElementCount!==1||
+    root.namespaceURI!==office||root.localName!==kind)inconsistent();
+ // Older data-only imports can omit the manifest. When present it must
+ // describe the same document, including its single content.xml entry.
+ if(!manifest)return;
+ if(manifest.namespaceURI!==ns||manifest.localName!=='manifest')inconsistent();
+ const files=Array.from(manifest.getElementsByTagNameNS(ns,'file-entry'));
+ for(const [path,type] of [['/',mime],['content.xml','text/xml']]){
+  const entries=files.filter(node=>node.getAttributeNS(ns,'full-path')===path);
+  if(entries.length!==1||entries[0].parentElement!==manifest||
+     entries[0].getAttributeNS(ns,'media-type')!==type)inconsistent();
+ }
+}
+
+export async function readOfficePackage(bytes,part,JSZip,format){
+ let relationships,types,content,manifest;
  const zip=await verifiedOfficeZip(bytes,part,JSZip);
  for(const entry of Object.values(zip.files)){
   if(entry.dir)continue;
@@ -156,6 +220,7 @@ export async function readOfficePackage(bytes,part,JSZip){
    throw Error('Aktive, eingebettete oder signierte Inhalte werden nicht unterstützt.');
   if(entry.name.toLowerCase().endsWith('.rels')){
    const xml=parseXml(await entry.async('text'));
+   if(entry.name==='_rels/.rels')relationships=xml.documentElement;
    for(const link of xml.getElementsByTagNameNS('*','Relationship')){
     const target=(link.getAttribute('Target')||'').trim();
     if((link.getAttribute('TargetMode')||'Internal').trim()!=='Internal'||/^(?:[a-z][a-z0-9+.\-]*:|[/\\]{2})/i.test(target))
@@ -163,6 +228,7 @@ export async function readOfficePackage(bytes,part,JSZip){
    }
   }else if(entry.name==='[Content_Types].xml'){
    const xml=parseXml(await entry.async('text'));
+   types=xml.documentElement;
    // SheetJS declares a default binary type even in XLSX files without
    // binary parts. A default is relevant only when that extension exists.
    const extensions=new Set(Object.keys(zip.files).map(name=>name.split('.').pop().toLowerCase()));
@@ -171,11 +237,22 @@ export async function readOfficePackage(bytes,part,JSZip){
     if(/macroEnabled|vbaProject|activeX|oleObject/i.test(node.getAttribute('ContentType')||''))
      throw Error('Aktive Office-Inhalte werden nicht unterstützt.');
    }
-  }else if(part==='word/document.xml'&&/^word\/.*\.xml$/i.test(entry.name)){
+  }else if((entry.name===part&&part!=='content.xml')||
+           (part==='word/document.xml'&&/^word\/.*\.xml$/i.test(entry.name))){
    const source=await entry.async('text');
-   if(/fldSimple|instrText|delInstrText/.test(source))checkWordFields(parseXml(source));
+   const fields=part==='word/document.xml'&&/fldSimple|instrText|delInstrText/.test(source);
+   if(entry.name===part||fields){
+    const xml=parseXml(source);
+    if(entry.name===part)content=xml.documentElement;
+    if(fields){
+     checkWordFields(xml,'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+     checkWordFields(xml,'http://purl.oclc.org/ooxml/wordprocessingml/main');
+    }
+   }
   }else if(part==='content.xml'&&/\.xml$/i.test(entry.name)){
    const xml=parseXml(await entry.async('text'));
+   if(entry.name==='content.xml')content=xml.documentElement;
+   if(entry.name==='META-INF/manifest.xml')manifest=xml.documentElement;
    for(const node of xml.getElementsByTagName('*')){
     const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
     if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
@@ -185,5 +262,7 @@ export async function readOfficePackage(bytes,part,JSZip){
    }
   }
  }
+ if(part==='content.xml')await checkOpenDocument(zip,format,content,manifest);
+ else checkMainPart(part,format,relationships,types,content);
  return zip;
 }

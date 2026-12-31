@@ -37,8 +37,7 @@ function getText(cell){
 
 export async function readOds(file){
  if(!file.size||file.size>25*1024*1024)throw unsupported();
- const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'content.xml');
- if(await zip.file('mimetype')?.async('text')!==mime)throw unsupported();
+ const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'content.xml','ods');
  const xml=parseXml(await zip.file('content.xml').async('text'));
  const styles=zip.file('styles.xml');
  const {mask,texts}=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);

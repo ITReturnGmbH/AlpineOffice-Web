@@ -369,6 +369,23 @@ if argv[1]=='generate':
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
     linked.save(root/'linked.xlsx')
+    # Keep the payload intact and vary one declaration at a time.
+    for original,target,part,old,new in [
+        ('input.xlsx','wrong-root.xlsx','_rels/.rels',b'xl/workbook.xml',b'xl/other.xml'),
+        ('input.pptx','two-roots.pptx','_rels/.rels',b'</Relationships>',
+         b'<Relationship Id="extra" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>'),
+        ('rich-writer.docx','template.docx','[Content_Types].xml',b'wordprocessingml.document.main',b'wordprocessingml.template.main'),
+        ('rich-writer.docx','wrong-xml.docx','word/document.xml',b'w:document',b'w:other'),
+        ('hidden-odf.odt','wrong-manifest.odt','META-INF/manifest.xml',b'opendocument.text',b'opendocument.spreadsheet'),
+        ('hidden.ods','wrong-body.ods','content.xml',b'office:spreadsheet',b'office:text'),
+        ('hidden.ods','two-bodies.ods','content.xml',b'</office:body>',b'<office:text/></office:body>'),
+    ]:
+        with ZipFile(root/original) as source, ZipFile(root/target,'w',ZIP_DEFLATED) as out:
+            assert old in source.read(part)
+            for entry in source.namelist():
+                data=source.read(entry)
+                out.writestr(entry,data.replace(old,new) if entry==part else data)
+    (root/'template.dotx').write_bytes((root/'template.docx').read_bytes())
 elif argv[1]=='verify':
     multi=load_workbook(root/'multiline.xlsx').active
     assert multi['A2'].value.replace('\r\n','\n')=='Zeile 1\nZeile 2',repr(multi['A2'].value)

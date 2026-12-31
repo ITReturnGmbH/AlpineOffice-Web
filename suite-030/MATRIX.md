@@ -320,7 +320,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Lokale Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Automatische Wiederherstellung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Drag-and-drop|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
-|Dateien|Dateityperkennung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Dateityperkennung|DOCX, DOTX, ODT, XLSX, ODS und PPTX mit Prüfung der Paketangaben, sieben widersprüchliche Dateien abgewiesen. Weitere Formate offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

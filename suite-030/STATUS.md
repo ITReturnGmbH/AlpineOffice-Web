@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Office-Import – Dateityp und Hauptdokument prüfen
+
+Die [gemeinsame Archivprüfung](../libreoffice-lab/archive.mjs) kontrolliert bei DOCX, DOTX, XLSX und PPTX die Hauptverknüpfung im Paket, eindeutige Beziehungskennungen auf dieser Ebene, den zugehörigen Inhaltstyp und das XML-Hauptelement. Bei ODT und ODS müssen MIME-Typ, Dokumentkörper und die Angaben im vorhandenen Manifest übereinstimmen. Ein fehlendes Manifest ist für ältere Datenkopien weiterhin zulässig. Die Prüfung deckt die unterstützten Standardpfade ab. Sie ersetzt weder eine vollständige Formatvalidierung noch die Abnahme fremder Dateien.
+
+`formats.py` erzeugt sieben Fälle mit widersprüchlichen Angaben und eine gültig deklarierte DOTX-Vorlage. `qa.mjs` prüft die Ablehnung vor dem Anlegen eines Projekts und die Textübernahme aus der Vorlage. Die [Probe im Writer-Labor](../libreoffice-lab/qa.mjs) öffnet eine mehrseitige ODT-Datei und versucht anschließend, eine Datei mit abweichender Manifestangabe zu laden. Der ursprüngliche Name und die heruntergeladene Arbeitskopie bleiben unverändert.
+
 ### Slides – Hintergründe in importierten Präsentationen
 
 Der PPTX-Dialog bietet für einfache RGB-Füllungen und Folien ohne eigene Farbe dieselbe Palette wie das native Projekt. Eine abweichende Originalfarbe bleibt auswählbar. Der Wechsel zur Layoutvorgabe entfernt die lokale Füllung. Textfarben ändern sich nicht. Bei einer geerbten Farbe zeigt die Positionsansicht ein neutrales Raster. Die Darstellung des Masters muss im Zielprogramm geprüft werden.

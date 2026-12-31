@@ -66,7 +66,7 @@ function reviewWarning(xml,odt){
 
 export async function importWriter030(file,part,parse,sanitize){
  const bytes=await file.arrayBuffer();
- const zip=await officeArchive(new Uint8Array(bytes),part);
+ const zip=await officeArchive(new Uint8Array(bytes),part,/\.dotx$/i.test(file.name)?'dotx':undefined);
  // Compare visible picture references, not media files. Multiple occurrences
  // can share the same source. Avoid counting the fallback of an OOXML choice.
  const xml=parseXml(await zip.file(part).async('text'));

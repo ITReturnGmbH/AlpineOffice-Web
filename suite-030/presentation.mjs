@@ -9,9 +9,9 @@ const mime='application/vnd.openxmlformats-officedocument.presentationml.present
 const relations='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 export {parseXml};
-export async function officeArchive(bytes,part){
+export async function officeArchive(bytes,part,format){
  const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
- return readOfficePackage(bytes,part,JSZip);
+ return readOfficePackage(bytes,part,JSZip,format);
 }
 
 export function download(name,blob){

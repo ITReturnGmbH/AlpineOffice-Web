@@ -165,6 +165,14 @@ try{
   assert.equal(await projectCount(),0,'ambiguous input must not persist a project');
  }
  console.log('PASS ambiguous XLSX cells, values, sheet IDs, relationships, targets and types');
+ phase='Office package identity';
+ for(const file of ['wrong-root.xlsx','two-roots.pptx','template.docx','wrong-xml.docx',
+                    'wrong-manifest.odt','wrong-body.ods','two-bodies.ods']){
+  await open(file);
+  await page.getByText(/Dateityp und Dokumentinhalt/).first().waitFor();
+  assert.equal(await projectCount(),0,file+' should not create a project');
+ }
+ console.log('PASS inconsistent Office type, root relationship, XML, manifest and body refused before import');
  phase='Hidden sheet privacy warning';
  for(const ext of ['xlsx','ods']){
   cancelSheet=true;
@@ -190,7 +198,7 @@ try{
  console.log('PASS XLSX and ODS hidden sheet warning, cancellation and explicit import');
  phase='XLSX and archive import';
  await open('input.xlsx');
- const checks=await page.evaluate(async()=>{
+ const checks=await page.evaluate(async([xlsx,docx])=>{
   const {officeArchive}=await import('./assets/presentation.js');
   const {default:Zip}=await import('./assets/jszip.min-Brn995oq.js');
   const part='xl/workbook.xml',results=[];
@@ -205,8 +213,10 @@ try{
    try{await officeArchive(bytes,part);results.push('accepted');}
    catch(e){results.push(e.message);}
   }
-  const defaults='<Types><Default Extension="bin" ContentType="application/vnd.ms-excel.sheet.binary.macroEnabled.main"/></Types>';
-  const sheet=new Zip().file(part,'<workbook/>').file('[Content_Types].xml',defaults);
+  const sheet=await Zip.loadAsync(xlsx,{base64:true});
+  const defaults='<Default Extension="bin" ContentType="application/vnd.ms-excel.sheet.binary.macroEnabled.main"/>';
+  const types=await sheet.file('[Content_Types].xml').async('text');
+  sheet.file('[Content_Types].xml',types.replace('</Types>',defaults+'</Types>'));
   await officeArchive(await sheet.generateAsync({type:'uint8array'}),part);
   sheet.file('xl/custom.bin','test');
   try{await officeArchive(await sheet.generateAsync({type:'uint8array'}),part);results.push('accepted');}
@@ -217,10 +227,12 @@ try{
   const word='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const doc='word/document.xml';
   const page=body=>'<w:p xmlns:w="'+word+'">'+body+'</w:p>';
-  const safe=new Zip().file(doc,page('<w:t>INCLUDETEXT</w:t><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="MERGEFIELD Link"/>'));
+  const safe=await Zip.loadAsync(docx,{base64:true});
+  safe.file('word/header1.xml',page('<w:t>INCLUDETEXT</w:t><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="MERGEFIELD Link"/>'));
   await officeArchive(await safe.generateAsync({type:'uint8array'}),doc);
   for(const [main,path,xml] of [
    [doc,'word/header1.xml',page('<w:fldSimple w:instr=" INCLUDEPICTURE "/>')],
+   [doc,'word/header1.xml',page('<w:fldSimple w:instr=" INCLUDETEXT "/>').replace(word,'http://purl.oclc.org/ooxml/wordprocessingml/main')],
    [doc,doc,page('<w:fldChar w:fldCharType="begin"/><w:instrText>INCLUDE</w:instrText><w:instrText>TEXT</w:instrText><w:fldChar w:fldCharType="end"/>')],
    ['content.xml','content.xml','<p><dde-connection-decl/></p>']
   ]){
@@ -229,8 +241,8 @@ try{
    catch(e){results.push(e.message);}
   }
   return results;
- });
- assert.equal(checks.length,9);
+ },await Promise.all(['input.xlsx','rich-writer.docx'].map(name=>readFile(root+name,'base64'))));
+ assert.equal(checks.length,10);
  for(const result of checks.slice(6))assert.match(result,/Aktive/);
  assert.match(checks[0],/externen/);assert.match(checks[1],/externen/);
  assert.match(checks[2],/Aktive/);assert.match(checks[3],/Dokumenttyp/);
@@ -2692,6 +2704,8 @@ try{
    commonWordPadding(parse('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+content+'</w:document>'),null,parse)));
  });
  assert.deepEqual(paddingChecks,[{top:0,left:100,bottom:100,right:100},undefined,undefined,undefined]);
+ await open('template.dotx');
+ await page.locator('article.paper[contenteditable]').first().getByText('Ende März',{exact:true}).last().waitFor();
  await open('rich-writer.docx');
  const paper=page.locator('article.paper[contenteditable]').first();
  const lastCell=paper.locator('td').nth(3);

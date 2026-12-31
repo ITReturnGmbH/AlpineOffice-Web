@@ -398,6 +398,17 @@ try{
  assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
  console.log('PASS browser-native DOCX/ODT drag-drop import and invalid-drop working-copy retention');
  console.log('PASS multipage navigation, PDF export and corrupt import protection');
+ // A different ODF document kind can also contain content.xml.
+ const mismatch=await JSZip.loadAsync(await readFile(out+'/fixture.odt'));
+ const manifest='META-INF/manifest.xml';
+ mismatch.file(manifest,(await mismatch.file(manifest).async('text')).replace('opendocument.text','opendocument.spreadsheet'));
+ await page.locator('#file').setInputFiles({name:'mismatch.odt',mimeType:'application/vnd.oasis.opendocument.text',
+  buffer:await mismatch.generateAsync({type:'nodebuffer'})});
+ await page.locator('#status').filter({hasText:'Dateityp und Dokumentinhalt'}).waitFor();
+ assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+ await download('ODT','after-wrong-kind.odt');
+ assert.deepEqual(await readFile(out+'/after-wrong-kind.odt'),await readFile(out+'/multipage.odt'));
+ console.log('PASS incompatible manifest rejected with exact retention of current Writer document');
  // A ZIP bomb-like ODT is tiny on disk but expands its document XML to
  // 12 MiB. It must be rejected before native WASM gets the data, with exact
  // retention of the user's prior valid document and its filename.
