@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Absätze vor einem manuellen Seitenanfang kürzen und ersetzen
+
+Bei normalen Absatzwechseln vor einer geschützten Seitengrenze berücksichtigt das Labor auch entfernte und ersetzte Absätze. Das vorherige Verhalten blockierte ein korrektes Zusammenführen, weil sich der Index des folgenden Seitenanfangs änderte. Beim DOCX-Export kann außerdem der letzte Absatz der Seite selbst den Umbruch tragen. Nur die Grenze dahinter bleibt geschützt. Die Browserprobe verbindet „Wien“ mit „Zusatz“, nimmt das Ergebnis zurück, ersetzt den Absatzwechsel durch einen zusätzlichen Absatz und prüft erneut die exakten Ausgangsbytes. Die unabhängige XML-Prüfung und LibreOfficeDev als PDF-Export bestätigen in DOCX und ODT, dass „Graz“ auf der zweiten Seite bleibt. Listen, Tabellen und komplexe Absatzstile sind weiterhin vom Verbinden ausgenommen.
+
 ### Writer – manuelle Seitenanfänge
 
 Die native Eingabe erkennt beim DOCX-Speichern einen Seitenumbruch am Ende des vorigen Absatzes als gleichwertig zu `pageBreakBefore` am folgenden Absatz. Das gilt nur direkt zwischen Absätzen im Dokumentkörper. Die ODT-Probe verwendet einen automatischen Absatzstil mit `fo:break-before="page"`. Pfeiltasten und Strg+↓ wechseln über diese Grenze, während Rücktaste, Entf und die Auswahl über den Umbruch gesperrt bleiben. Geprüft werden beide Dateistrukturen nach einer Texteingabe auf Seite zwei und die Originalbytes nach Rücknahme. Neue Absätze vor einem erkannten Seitenanfang werden bei verifizierter Einfügestelle berücksichtigt. Der Vergleich prüft alle einzelnen Absatztexte und die erwartete Verschiebung der folgenden Seitenanfänge. Andere Verschiebungen blockieren die native Übernahme. Umbrüche innerhalb eines Absatzes, geerbte Formatierungen und komplexe Layouts bleiben offen.

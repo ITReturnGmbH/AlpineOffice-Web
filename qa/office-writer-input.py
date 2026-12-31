@@ -22,6 +22,10 @@ expected = {
     'manual-page.odt': 'Wien\fGraz geprüft',
     'manual-shift.docx': 'Wien Zusatz\fGraz',
     'manual-shift.odt': 'Wien Zusatz\fGraz',
+    'manual-join.docx': 'WienZusatz\fGraz',
+    'manual-join.odt': 'WienZusatz\fGraz',
+    'manual-replace.docx': 'Wien Zwischen Zusatz\fGraz',
+    'manual-replace.odt': 'Wien Zwischen Zusatz\fGraz',
 }
 
 

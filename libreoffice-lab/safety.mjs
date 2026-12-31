@@ -255,8 +255,15 @@ export function manualStarts(body,paragraphs){
  return starts.join(',');
 }
 
-// Only page starts after the edited paragraph may move, by exactly the
-// number of inserted paragraphs. An embedded line break is not a paragraph.
+// A replacement may move later page starts, but must never consume one.
+function shiftedStarts(starts,index,removed,added){
+ if(!starts)return starts;
+ const pages=starts.split(',').map(Number);
+ if(pages.some(i=>i>index&&i<=index+removed))return null;
+ return pages.map(i=>i>index?i+added-removed:i).join(',');
+}
+
+// An embedded line break is not a paragraph.
 export function insertionStarts(starts,prior,actual,end,value){
  if(!starts||!value.includes('\n'))return starts;
  if(!Number.isInteger(end)||end<value.length)return null;
@@ -269,7 +276,7 @@ export function insertionStarts(starts,prior,actual,end,value){
  const expected=prior.slice();
  expected.splice(index,1,...lines);
  if(expected.length!==actual.length||expected.some((line,i)=>line!==actual[i]))return null;
- return starts.split(',').map(Number).map(i=>i>index?i+extra:i).join(',');
+ return shiftedStarts(starts,index,0,extra);
 }
 
 // A flattened LF can also be a line break or cell separator. Only accept
@@ -311,7 +318,7 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
    for(const prop of node.children){
     if(prop.namespaceURI!==wordNS)return false;
     if(prop.localName==='rPr'&&!prop.children.length)continue;
-    if(node.localName==='r'&&(prop.localName==='t'||navigationOnly&&terminalPageBreak(prop)))continue;
+    if(node.localName==='r'&&(prop.localName==='t'||terminalPageBreak(prop)))continue;
     if(node.localName==='pPr'&&(
        navigationOnly&&pageBefore(prop)||
        prop.localName==='pStyle'&&prop.getAttributeNS(wordNS,'val')==='Normal'||
@@ -325,6 +332,10 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
  return paragraphs.map((p,index)=>!/[\r\n\t]/.test(lines[index])&&simple(p));
 }
 
+// A terminal DOCX break protects the following boundary, not the
+// ordinary separator preceding the paragraph that carries it.
+const endsPage=p=>terminalPageBreak(p.lastElementChild?.lastElementChild);
+
 export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false}={}){
  const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines,navigationOnly);
  if(!allowed.length)return breaks;
@@ -333,7 +344,7 @@ export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false}={}){
   const eligible=allowed[index];
   if(previous&&eligible&&paragraphs[index-1].nextElementSibling===p)breaks.add(at-1);
   at+=lines[index].length+1;
-  previous=eligible;
+  previous=eligible&&(navigationOnly||!endsPage(p));
  }
  return breaks;
 }
@@ -341,7 +352,7 @@ export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false}={}){
 // Keep physical paragraph boundaries distinct from embedded line breaks.
 // A single-line edit can still occur in a table. New paragraphs from a
 // replacement are restricted to ordinary adjacent body paragraphs.
-export function replacementPlan({body,paragraphs},lines,start,value,replacement){
+export function replacementPlan({body,paragraphs,starts=''},lines,start,value,replacement){
  if(!Number.isInteger(start)||start<0||!value||lines.join('\n').slice(start,start+value.length)!==value)return null;
  let index=0,local=start;
  while(local>lines[index].length)local-=lines[index++].length+1;
@@ -350,7 +361,7 @@ export function replacementPlan({body,paragraphs},lines,start,value,replacement)
  if(parts.length>1||crossed){
   const allowed=simpleParagraphs(body,paragraphs,lines);
   for(let i=index;i<=last;i++){
-   if(!allowed[i]||i>index&&paragraphs[i-1].nextElementSibling!==paragraphs[i])return null;
+   if(!allowed[i]||i>index&&(paragraphs[i-1].nextElementSibling!==paragraphs[i]||endsPage(paragraphs[i-1])))return null;
   }
  }
  const end=crossed?value.length-value.lastIndexOf('\n')-1:local+value.length;
@@ -358,7 +369,8 @@ export function replacementPlan({body,paragraphs},lines,start,value,replacement)
  parts[parts.length-1]+=lines[last].slice(end);
  const expected=lines.slice();
  expected.splice(index,crossed+1,...parts);
- return expected;
+ const nextStarts=shiftedStarts(starts,index,crossed,parts.length-1);
+ return nextStarts===null?null:{lines:expected,starts:nextStarts};
 }
 
 // Arrow keys operate on complete graphemes, never part of a surrogate pair

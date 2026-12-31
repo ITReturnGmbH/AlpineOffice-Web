@@ -254,7 +254,23 @@ try{
   await step('Delete',/^Fehler: Absatzgrenze/,1);
   await field.fill('\nZusatz');
   await step('Control+Enter',/^Native/,1);
-  await writeFile('qa-output/manual-shift.'+ext,await checkText(['Wien','Zusatz','Graz']));
+  const shifted=await checkText(['Wien','Zusatz','Graz']);
+  await writeFile('qa-output/manual-shift.'+ext,shifted);
+  // Only the ordinary paragraph boundary before Zusatz can be removed.
+  await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/,1);
+  await step('Backspace',/^Absätze verbunden/,1);
+  await writeFile('qa-output/manual-join.'+ext,await checkText(['WienZusatz','Graz']));
+  assert.equal(await page.locator('#pages').innerText(),'1 / 2');
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(shifted.equals(await save()));
+  await step('Shift+ArrowLeft',/^Textauswahl/,1);
+  assert.equal(await selection.textContent(),'Auswahl „\n“');
+  await field.fill('\nZwischen\n');
+  await step('Control+Enter',/^Auswahl ersetzt/,1);
+  await writeFile('qa-output/manual-replace.'+ext,await checkText(['Wien','Zwischen','Zusatz','Graz']));
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(shifted.equals(await save()));
+  await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
   assert.equal(await page.locator('#pages').innerText(),'1 / 2');
   await step('ArrowRight',/^Einfügemarke auf Seite /,2);
   await step('Control+z',/^Dokumentstand/,1);

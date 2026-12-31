@@ -26,6 +26,8 @@ def check_manual_pages(stem,expected):
 
 check_manual_pages('manual-page',['Wien','Graz geprüft'])
 check_manual_pages('manual-shift',['Wien','Zusatz','Graz'])
+check_manual_pages('manual-join',['WienZusatz','Graz'])
+check_manual_pages('manual-replace',['Wien','Zwischen','Zusatz','Graz'])
 
 def check_doc(file, expected, word):
  with ZipFile(p/file) as z:

@@ -396,7 +396,7 @@ test('only consecutive plain body paragraphs allow crossing in both directions',
 
 test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=>{
  const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
- const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children});
+ const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children,getAttributeNS:()=>null});
  const a=node('p',node('r',node('t'))),b=node('p');
  a.nextElementSibling=b;
  const allowed=()=>bodyBreaks(body,[a,b],['Wien','Graz']);
@@ -431,6 +431,7 @@ test('only terminal DOCX page breaks directly between body paragraphs match page
  br.getAttributeNS=(_,key)=>key==='type'?'page':null;
  const body=node('body',p,next);
  assert.ok(terminalPageBreak(br));
+ assert.equal(replacementPlan({body,paragraphs:[p,next]},['Wien','Graz'],4,'\n',''),null);
  assert.equal(manualStarts(body,[p,next]),original);
  assert.equal(bodyBreaks(body,[p,next],['Wien','Graz']).size,0);
  assert.deepEqual([...bodyBreaks(body,[p,next],['Wien','Graz'],{navigationOnly:true})],[4]);
@@ -472,13 +473,27 @@ test('manual page starts allow navigation without allowing selection edits or jo
  }
 });
 
+test('replacements adjust later page starts and never consume a protected separator',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const lines=['A\nB','Wien','Zusatz','Graz','Ende'];
+ const paragraphs=lines.map(()=>({parentElement:body,localName:'p',namespaceURI,children:[]}));
+ paragraphs.forEach((p,i)=>{p.nextElementSibling=paragraphs[i+1];});
+ const pkg={body,paragraphs,starts:'1,3,4'};
+ const plan=value=>replacementPlan(pkg,lines,8,'\n',value);
+ assert.deepEqual(plan(''),{lines:['A\nB','WienZusatz','Graz','Ende'],starts:'1,2,3'});
+ assert.deepEqual(plan('\nNeu\n'),{lines:['A\nB','Wien','Neu','Zusatz','Graz','Ende'],starts:'1,4,5'});
+ assert.deepEqual(plan('\n'),{lines,starts:pkg.starts});
+ assert.equal(replacementPlan(pkg,lines,15,'\n',''),null);
+ assert.equal(replacementPlan(pkg,lines,8,'\nZusatz\n','\nNeu\n'),null);
+});
+
 test('replacement preserves untouched paragraph boundaries and empty inserted lines',()=>{
  const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const p=()=>({parentElement:body,localName:'p',namespaceURI,children:[]});
  const paragraphs=[p(),p(),p(),p()];
  paragraphs[1].nextElementSibling=paragraphs[2];
  const lines=['A\nB','Wien','Graz','Ende'];
- const plan=(at,value,replacement)=>replacementPlan({body,paragraphs},lines,at,value,replacement);
+ const plan=(at,value,replacement)=>replacementPlan({body,paragraphs},lines,at,value,replacement)?.lines??null;
  assert.deepEqual(plan(7,'n\nG','X\n\nÖ'),['A\nB','WieX','','Öraz','Ende']);
  assert.deepEqual(plan(6,'en','\nTirol\n'),['A\nB','Wi','Tirol','','Graz','Ende']);
  assert.deepEqual(plan(7,'n\nG','\n'),['A\nB','Wie','raz','Ende']);

@@ -84,7 +84,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Nummerierungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Formatvorlagen|Vorhanden, Teilumfang|Später|P2|H|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Überschriften|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Seitenumbrüche|600 Absatzanfänge über 24 Seiten geprüft. Manueller Seitenanfang in DOCX und ODT mit Navigation, Bearbeitung und Löschschutz geprüft. Weitere Schriften offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Seitenumbrüche|600 Absatzanfänge über 24 Seiten geprüft. Manueller Seitenanfang in DOCX und ODT mit Navigation, Löschschutz sowie Verbinden und Ersetzen davor geprüft. Weitere Schriften offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Kopfzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Fußzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 375, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

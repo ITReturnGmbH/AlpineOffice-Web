@@ -676,8 +676,8 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    direction=target.direction;
   }
   const start=editing?target.start:Math.min(snapshot.offset,target.offset);
-  const expected=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
-  if(erase&&!expected)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
+  const plan=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
+  if(erase&&!plan)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
   const multiline=replacement.includes('\n');
   if((multiline||pageEdit)&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
    throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
@@ -705,9 +705,9 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    status('Textauswahl geprüft.');
   }else if(erase){
    const after=await readPackage(modified,state.format);
-   const paragraphs=comparableParagraphs(pkg,after,state.format,expected.length);
-   if(!paragraphs||paragraphs.some((p,i)=>flatten(p,state.format)!==expected[i])||
-      !sameStructure(pkg,after))
+   const paragraphs=comparableParagraphs(pkg,after,state.format,plan.lines.length);
+   if(!paragraphs||paragraphs.some((p,i)=>flatten(p,state.format)!==plan.lines[i])||
+      !sameStructure(pkg,after,plan.starts))
     throw Error('Änderung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
    if((crossed||multiline)&&await probeOffset(modified,after,position.point)!==start+replacement.length)
     throw Error('Position nach Absatzänderung unklar. Arbeitskopie bleibt unverändert.');
