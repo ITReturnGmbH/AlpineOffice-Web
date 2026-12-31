@@ -351,7 +351,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Leistung|Folienbearbeitung|Zehn Textfolien dreimal erstellt und gespeichert, große Medien offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Touchbedienung|Alle Module bei 390 und 1024 px mit simuliertem Touch geprüft, Hardware offen|0.3.0|P1|M|M|Cache, Speicher und Browser|
 |Leistung|Offline-Betrieb|Writer-Haupteditor, PDF, Notes, Folien-PDF und fünf OCR-Sprachen offline geprüft, optionale Engine nach getrennter Installation in Chromium offline geprüft|0.3.0|P0|H|H|Cache, Speicher und Browser|
-|Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar und PDF-Worker erfasst, Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Verwendete Open-Source-Lizenzen|Paketinventar, PDF-Worker und sieben Writer-Laufzeithinweise geprüft, vollständige WASM-Zuordnung und Altbestand offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Lizenzbedingungen der LibreOffice-Komponenten|137 Schriften mit prüfbarem Hinweisverzeichnis zugeordnet, Quellenpflichten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Erforderliche Lizenztexte|Offline-Hinweise für Fontkit, Signaturen, OCR und Silbentrennung geprüft, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Abhängigkeiten|Drei Lockfiles geprüft, vorgefertigte Bündel offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|

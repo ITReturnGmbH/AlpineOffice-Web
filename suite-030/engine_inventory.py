@@ -1,5 +1,6 @@
 """Review embedded resources without running any code from the engine."""
 import hashlib
+import mmap
 from zipfile import ZipFile
 import io
 import json
@@ -13,6 +14,55 @@ here=Path(__file__).resolve().parent
 engine=here/'dist'/'writer'
 manifest=json.loads((engine/'engine-sources.json').read_text())
 original=here.parent/'libreoffice-lab'
+
+# These strings are evidence, not proof of the full dependency graph. Match
+# exact NUL-delimited values, not numeric substrings of unrelated identifiers.
+markers={
+    'libjpeg-turbo':['libjpeg-turbo version 2.1.5.1 (build 20230315)'],
+    'libpng':['libpng error: %s','1.6.47'],
+    'ICU':['icudt74l/root.res','icudt74l/en.res'],
+    'Emscripten':['3.1.74'],
+}
+with (engine/'wasm/soffice.wasm').open('rb') as binary, mmap.mmap(binary.fileno(),0,access=mmap.ACCESS_READ) as wasm:
+    if hashlib.sha256(wasm).hexdigest()!=manifest['inputSha256']['soffice.wasm']:
+        raise ValueError('Unreviewed Writer WASM binary')
+    for component,values in markers.items():
+        if any(wasm.find(b'\0'+value.encode()+b'\0')<0 for value in values):
+            raise ValueError('Review WASM evidence for '+component)
+
+def git_blob(raw):
+    return hashlib.sha1(f'blob {len(raw)}\0'.encode()+raw).hexdigest()
+
+def runtime_notices(archive):
+    base='licenses/runtime/'
+    runtime=manifest['runtimeNotices']
+    if set(runtime)!={'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
+                      'icu-LICENSE.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
+        raise ValueError('Review runtime notice set')
+    product=(engine/'ENGINE-NOTICE.txt').read_bytes()
+    if b'\nThis software is based in part on the work of the Independent JPEG Group.\n' not in product:
+        raise ValueError('Missing JPEG credit')
+    for name,item in runtime.items():
+        raw=archive.read(base+name)
+        if (raw!=(original/base/name).read_bytes() or git_blob(raw)!=item['gitBlob'] or
+                hashlib.sha256(raw).hexdigest()!=item['sha256'] or raw not in product or
+                item['source'].encode() not in product):
+            raise ValueError('Incorrect Writer runtime notice '+name)
+    downloads=archive.read(base+'download.lst')
+    if (git_blob(downloads)!='b8220406b0aceda26b1db3d4571d5014332e202d' or
+            hashlib.sha256(downloads).hexdigest()!=manifest['coreDownloadsSha256'] or
+            downloads!=(original/base/'download.lst').read_bytes()):
+        raise ValueError('Unexpected Core dependency list')
+    inputs=dict(re.findall(r'^(\w+)_TARBALL := (\S+)$',downloads.decode(),re.M))
+    for key,name in [('LIBJPEG_TURBO','libjpeg-turbo-2.1.5.1.tar.gz'),('LIBPNG','libpng-1.6.47.tar.xz'),
+                     ('ICU','icu4c-74_2-src.tgz'),('ICU_DATA','icu4c-74_2-data.zip')]:
+        if inputs.get(key)!=name:
+            raise ValueError('Unexpected Core reference '+key)
+    if b'EMSDK_VERSION="${EMSDK_VERSION:-3.1.74}"' not in archive.read('upstream/build/build-wasm.sh'):
+        raise ValueError('Review Emscripten default')
+    print('PASS runtime notices, JPEG credit, Core dependency references and WASM markers')
+    return {base+name for name in [*runtime,'download.lst']}
+
 with ZipFile(engine/'converter-sources.zip') as archive:
     checks=manifest['typescriptSha256']
     local={'build.mjs','converter-sources.mjs','engine-sources.json','LICENSE-MPL-2.0.txt'}
@@ -25,7 +75,7 @@ with ZipFile(engine/'converter-sources.zip') as archive:
         if data!=(original/'upstream'/path).read_bytes() or hashlib.sha256(data).hexdigest()!=digest:
             raise ValueError('Unexpected converter build source '+path)
     patch=archive.read('upstream/build/patches/wasm-build-fixes.patch').decode()
-    names=set(checks)|local|{'README.txt'}|{'upstream/'+path for path in inputs}
+    names=runtime_notices(archive)|set(checks)|local|{'README.txt'}|{'upstream/'+path for path in inputs}
     if len(checks)!=12 or sorted(archive.namelist())!=sorted(names):
         raise ValueError('Unexpected converter source archive contents')
     for path,digest in checks.items():
@@ -132,7 +182,7 @@ for font in fonts:
 if remaining or copies!=2 or len(fonts)-copies-matched!=38:
     raise ValueError('Review supplemental Core font matches')
 print(f'{matched} archive matches, 38 additional CI matches and {copies} OpenSymbol digest matches')
-report=dict(review='open',coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
+report=dict(review='open',wasmMarkers=markers,runtimeNotices=manifest['runtimeNotices'],coreBuildId=builds[0],fonts=fonts,missingLicenseText=missing,
             archiveMatches=matched,fontSources=sources,coreFontSources=core,coreArchiveMatches=38,coreDigestMatches=copies)
 out=here/'results'
 out.mkdir(exist_ok=True)

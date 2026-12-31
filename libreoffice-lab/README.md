@@ -12,6 +12,12 @@ Supported experimental features include native new ODT, verified multi-paragraph
 ## CI / release gate
 The experimental workflow on this branch builds the pinned WASM assets, runs real Chromium browser actions, generates synthetic documents and independently inspects actual DOCX/ODT/PDF content. An earlier regression (commit 44f64ab75a3f8d915bf7c1ef34c9e697916fdcb6, [run 52273308174](https://github.com/mariostelzhamer7-code/AlpineOffice-Web/actions/runs/52273308174)) completed successfully with 34 PASS checkpoints: 24 browser checks and 10 independent artifact checks, including native edits, actual DOCX run formatting, a 150-paragraph PDF, actual embedded PNG, invalid import retention, clipboard, mobile/tablet/desktop widths, dark palette, warm offline PDF and exact backup restoration. These are synthetic browser tests, not real device or production-wide tests. Failures are release blockers. No workflow deploys a release or builds an installer. A local extension to the upstream minified worker is defined in `build.mjs`, with a fail-closed accessor check; this is a temporary pinned integration technique, not a maintainable full LibreOfficeKit fork. The modified MPL-covered worker, full corresponding source, fonts/licenses and bundled dependencies need audit and compliant distribution before release.
 
+## Runtime notices
+
+This software is based in part on the work of the Independent JPEG Group.
+
+The Writer footer links to `ENGINE-NOTICE.txt` and `converter-sources.zip`. Both include notices for libjpeg-turbo, libpng, ICU, Emscripten and musl. The [review](../suite-030/LICENSE-REVIEW.md) describes the evidence and remaining gaps.
+
 ## Remaining work
 - Persistent native document/cursor/selection/tile editing bridge: continuous typing, ranges, formatting toolbar integration, tables, graphics, mixed runs, complex sections, comments, tracked changes, and full Writer command coverage.
 - Test diverse fonts and documents, large/complex inputs, genuine Word/LibreOffice interoperability, real iPhone/iPad browsers and physical printing.

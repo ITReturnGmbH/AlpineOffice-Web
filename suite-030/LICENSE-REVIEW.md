@@ -69,7 +69,7 @@ Das [Buildskript des Herstellers](https://github.com/matbeedotcom/libreoffice-do
 
 Der Build entnimmt den beiden npm-Quellkarten `browser.js.map` und `browser.worker.global.js.map` zwölf unterschiedliche TypeScript-Dateien. Ihre Git-Blob-IDs stimmten jeweils mit dem [Quellbaum des npm-Commits](https://api.github.com/repos/matbeedotcom/libreoffice-document-converter/git/trees/b72a3d584bc28c5111afafcf25def7a24fb5fcb0?recursive=1) überein. Das Manifest enthält für zukünftige Builds die SHA-256-Werte der unveränderten Inhalte. Ein Test mit verändertem Prüfwert bestätigt den Abbruch.
 
-Das Writer-Labor bietet `converter-sources.zip` über einen Download im Seitenfuß an. Darin liegen die zwölf Originaldateien, die beiden lokalen Buildskripte mit den Änderungen an der Engine, das Quellenmanifest und der MPL-Text. Die unabhängige ZIP-Prüfung in `engine_inventory.py` kontrolliert Inhalt und Prüfsummen. Zwei Builds in unterschiedlichen Zeitzonen ergaben dasselbe ZIP mit SHA-256 `c09ba64bd0a475bce306255b62dea37f2067e05bed13bf051a2ffeea102e9633`. Das Archiv deckt die beiden Quellkarten ab. Der Nachweis für die vollständige WASM-Übersetzung und ihre Abhängigkeiten bleibt offen.
+Das Writer-Labor bietet `converter-sources.zip` über einen Download im Seitenfuß an. Darin liegen die zwölf Originaldateien, die beiden lokalen Buildskripte mit den Änderungen an der Engine, das Quellenmanifest und der MPL-Text. Die unabhängige ZIP-Prüfung in `engine_inventory.py` kontrolliert Inhalt und Prüfsummen. Vor der Ergänzung der Laufzeithinweise ergaben zwei Builds in unterschiedlichen Zeitzonen dasselbe ZIP mit SHA-256 `c09ba64bd0a475bce306255b62dea37f2067e05bed13bf051a2ffeea102e9633`. Das Archiv deckt die beiden Quellkarten ab. Der Nachweis für die vollständige WASM-Übersetzung und ihre Abhängigkeiten bleibt offen.
 
 ### Herstellerpatch und Schnittstellen
 
@@ -78,6 +78,19 @@ Unter `upstream/build/` enthält das ZIP zusätzlich das Dockerfile, die Compose
 Mit `python3 qa/engine-patch.py /pfad/zum/core` lässt sich der Abgleich auf einem unveränderten Checkout der unten genannten Build-ID wiederholen. Die Prüfung kopiert nur die benötigten Dateien in ein temporäres Verzeichnis. Alle 29 Ausgangsdateien und 34 Ergebnisse einschließlich fünf neuer Dateien passen zu den neunstelligen Git-Blob-Präfixen des Patches. Das separat mitgelieferte `autogen.input` ist bytegleich mit dem Patch-Ergebnis. Die Herstellerskripte wurden dabei nicht ausgeführt.
 
 `engine_inventory.py` liest die Funktionsnamen aus dem kompilierten WASM-Modul ohne Instanziierung aus. Alle 56 im Patch aufgeführten Funktionen mit Präfix `lok_` sind exportiert. Das mitgelieferte JavaScript stellt 52 davon über `createExportWrapper` bereit. Für `lok_abortOperation`, `lok_setOperationTimeout`, `lok_getOperationState` und `lok_resetAbort` fehlen diese Aufrufe bereits im npm-Original. Der Abgleich belegt weder eine funktionsfähige Abbruchsteuerung noch die tatsächlich verwendeten Compileroptionen. Das Herstellerskript kann bei einem Patchfehler mit einer Warnung fortfahren.
+
+### Laufzeitkomponenten der Writer-Engine
+
+Der Fußbereich von Writer verlinkt unter „Quellen und Lizenzhinweise“ den durchsuchbaren Text `ENGINE-NOTICE.txt`. Er enthält den JPEG-Hinweis und sieben [Originaldateien](../libreoffice-lab/licenses/runtime/) mit Herkunftslinks. Dieselben Dateien und die [Abhängigkeitsliste von Core](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/download.lst) sind in `converter-sources.zip` enthalten. Die Git-Blob-IDs wurden mit den Dateibäumen der verlinkten Revisionen verglichen. Das [Manifest](../libreoffice-lab/engine-sources.json) hält für die sieben Texte zusätzlich SHA-256 fest. Die Git-Blob-ID von `download.lst` ist `b8220406b0aceda26b1db3d4571d5014332e202d`.
+
+| Referenz | Befund in soffice.wasm und zugehörigen Quellen | Beiliegende Originaldateien |
+|---|---|---|
+| [libjpeg-turbo 2.1.5.1](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/8ecba3647edb6dd940463fedf38ca33a8e2a73d1) | Vollständige Versionsmeldung mit Build 20230315 und passender Archivname in Core | LICENSE.md und README.ijg |
+| [libpng 1.6.47](https://github.com/pnggroup/libpng/tree/872555f4ba910252783af1507f9e7fe1653be252) | Fehlermeldung der Bibliothek und separate Versionszeichenfolge passend zum Archivnamen | LICENSE |
+| [ICU 74.2](https://github.com/unicode-org/icu/tree/2d029329c82c7792b985024b2bdab5fc7278fbc8) | Eingebettete Ressourcen unter icudt74l belegen die Hauptversion. Core nennt 74.2 für Quell- und Datenarchiv. | LICENSE einschließlich Unicode License V3 |
+| [Emscripten 3.1.74](https://github.com/emscripten-core/emscripten/tree/1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5) | Separate Versionszeichenfolge und Vorgabe im Herstellerskript | LICENSE, AUTHORS und system/lib/libc/musl/COPYRIGHT |
+
+`python3 suite-030/engine_inventory.py` prüft die Binärdatei, die genannten Zeichenfolgen, die Dateien im Quellarchiv und die Texte im Produkt. Der Bericht in `results/engine-inventory.json` enthält die Befunde und bleibt auf `review: open`. Die Versionszeichenfolgen sind Indizien. Insbesondere belegen sie keine exakte Compilerkonfiguration, keine vollständige Liste eingebundener Bibliotheken und keine bytegleiche Reproduktion. Die Prüfung aller bedingten Komponenten des LibreOffice-Katalogs bleibt offen.
 
 ## Eingebettete LibreOffice-Daten
 

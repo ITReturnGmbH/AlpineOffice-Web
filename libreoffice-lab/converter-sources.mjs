@@ -28,6 +28,20 @@ export async function writeSources(root,dest,sources,worker){
    throw Error('Review build source '+path);
   files.set('upstream/'+path,content);
  }
+ // Keep the upstream files byte-identical in the source download. The
+ // same checked buffers feed the searchable plain-text product notices.
+ const notices=[];
+ const runtime=Object.entries(sources.runtimeNotices);
+ if(runtime.length!==7)throw Error('Incomplete runtime notices');
+ for(const [name,{source,sha256}] of [...runtime,['download.lst',{sha256:sources.coreDownloadsSha256}]]){
+  if(!/^[a-zA-Z0-9._-]+$/.test(name))throw Error('Unexpected notice path');
+  const path='licenses/runtime/'+name;
+  const content=await readFile(new URL(path,import.meta.url));
+  if(createHash('sha256').update(content).digest('hex')!==sha256)
+   throw Error('Review runtime source '+name);
+  files.set(path,content);
+  if(name!=='download.lst')notices.push(name+'\n'+source+'\n\n'+content.toString('utf8'));
+ }
  const archive=new JSZip();
  const add=(name,content)=>archive.file(name,content,{date:new Date('1980-01-01T00:00:00Z'),createFolders:false});
  for(const path of [...files.keys()].sort())add(path,files.get(path));
@@ -38,10 +52,13 @@ export async function writeSources(root,dest,sources,worker){
   'src/ contains the original TypeScript files embedded in the npm browser and worker source maps.',
   'build.mjs contains the AlpineOffice startup, thread pool and editor changes.',
   'upstream/build/ contains the converter project build scripts, configuration and LibreOffice patch.',
+  'licenses/runtime/ contains upstream notices and the Core download.lst dependency list.',
+  'The list is not a record of what was actually linked into the WASM binary.',
   'Core revision identified by soffice.data: https://github.com/LibreOffice/core/tree/'+sources.coreBuildId,
   'These inputs alone do not establish that the exact binary can be reproduced.',
   'Use the upstream repository for its full project, dependencies and build instructions.',
   'This archive does not include the LibreOffice core or the WebAssembly toolchain.',''
  ].join('\n'));
  await writeFile(dest+'/converter-sources.zip',await archive.generateAsync({type:'nodebuffer',compression:'DEFLATE'}));
+ return notices.join('\n\n');
 }

@@ -46,7 +46,7 @@ if(!worker)throw Error('Browser worker missing');
 // Local MPL-covered worker extension for the pinned 2.7.2 package.
 // Fail closed if its exact class accessor is no longer present. No arbitrary UNO
 // commands are accepted from the UI; only the narrow operation below.
-await writeSources(root,dest,sources,worker);
+const runtimeNotices=await writeSources(root,dest,sources,worker);
 const vendor=await readFile(root+'/dist/'+worker,'utf8');
 const anchor=/getDocPtr\(\)\s*\{\s*return this\.docPtr;?\s*\}/g;
 if([...vendor.matchAll(anchor)].length!==1)throw Error('Pinned worker accessor changed; review native bridge');
@@ -301,7 +301,15 @@ Font sources and checksums: font-sources.json and core-fonts.json
 Embedded font copyright and licence metadata: Embedded-fonts.txt
 Font notices: ${fontNotices.join(', ')}
 Caladea: see LibreOffice-license.xml.txt (Apache License 2.0)
+This software is based in part on the work of the Independent JPEG Group.
+libjpeg-turbo 2.1.5.1 is identified by its version string in soffice.wasm.
+The notices below also cover libpng 1.6.47, ICU 74.2 and Emscripten 3.1.74
+(including musl). These reference versions match Core download.lst or the
+converter build settings and available binary markers. They are not a
+complete or verified list of linked components.
 Additional patches, build inputs and third-party notices still require review.
 This experimental build is not cleared for distribution.
+
+${runtimeNotices}
 `);
 console.log('Engine assets bundled for local test only.');

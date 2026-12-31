@@ -6,3 +6,5 @@ Culmus-*.txt -text whitespace=-trailing-space
 DejaVu-LICENSE.txt -text whitespace=-trailing-space
 *-OFL.txt -text whitespace=-trailing-space
 Carlito-LICENSE.txt -text whitespace=-trailing-space
+runtime/* -text
+runtime/emscripten-LICENSE.txt whitespace=-trailing-space

@@ -439,3 +439,18 @@ test('converter source pack rejects missing inputs and an altered patch digest',
  delete manifest.upstreamBuildSha256[patch];
  await assert.rejects(build,{message:'Incomplete build sources'});
 });
+
+test('converter refuses incomplete runtime notices and altered licence or Core digests',async()=>{
+ const {writeSources}=await import('./converter-sources.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const manifest=JSON.parse(await readFile(new URL('engine-sources.json',import.meta.url)));
+ const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
+ const build=()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js');
+ const license='libpng-LICENSE.txt';
+ manifest.coreDownloadsSha256='0'.repeat(64);
+ await assert.rejects(build,{message:'Review runtime source download.lst'});
+ manifest.runtimeNotices[license].sha256='0'.repeat(64);
+ await assert.rejects(build,{message:'Review runtime source '+license});
+ delete manifest.runtimeNotices[license];
+ await assert.rejects(build,{message:'Incomplete runtime notices'});
+});
