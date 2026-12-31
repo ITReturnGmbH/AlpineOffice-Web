@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -546,4 +546,21 @@ test('selection drafts require the same UTF-16 range, page and content in either
  for(const text of ['','B🌲\nA','A\rB','A\tB'])assert.ok(!matchesDraft({...draft,text},right));
  assert.ok(!matchesDraft({...draft,note:'Seite 3 – Auswahl ersetzen · B🌲\nA'},right));
  for(const a of [-1,0.5,undefined,1,5])assert.throws(()=>selectionNote(3,target(a,5).point));
+});
+
+test('caret checks account for intended paragraph changes without mutating the saved ODT',()=>{
+ const table={namespaceURI:'urn:oasis:names:tc:opendocument:xmlns:table:1.0',localName:'table'};
+ const empty={namespaceURI:'urn:oasis:names:tc:opendocument:xmlns:text:1.0',localName:'p',previousElementSibling:table};
+ const before={body:{lastElementChild:table},paragraphs:[{},{}]};
+ const after={body:{lastElementChild:empty},paragraphs:[{},{},{},empty]};
+ assert.deepEqual(comparableParagraphs(before,after,'odt',3),after.paragraphs.slice(0,3));
+ assert.equal(after.paragraphs.length,4);
+ assert.equal(comparableParagraphs(before,after,'odt',4),after.paragraphs);
+ for(const count of [2,5])assert.equal(comparableParagraphs(before,after,'odt',count),null);
+ assert.equal(comparableParagraphs(after,after,'odt',3),null);
+ assert.equal(comparableParagraphs(before,after,'docx',3),null);
+ for(const patch of [{namespaceURI:'foreign'},{firstChild:{}},{previousElementSibling:{...table,namespaceURI:'foreign'}}]){
+  const end={...empty,...patch};
+  assert.equal(comparableParagraphs(before,{body:{lastElementChild:end},paragraphs:[{},{},{},end]},'odt',3),null);
+ }
 });

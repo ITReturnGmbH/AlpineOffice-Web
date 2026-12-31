@@ -21,6 +21,67 @@ try{
   await ready();
   return bytes;
  }
+ // Start with an unmodified ODT whose final body element is a table.
+ // Writer adds an empty paragraph on its first save, even for disposable probes.
+ {
+  const path='qa-output/fixture.odt',canvas=page.locator('#canvas');
+  await page.locator('#file').setInputFiles(path);
+  await page.waitForFunction(()=>!document.querySelector('#reset').disabled);
+  const position=await canvas.evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const lines=[];
+   for(let y=0;y<h;y++){
+    let left=w;
+    for(let x=0;x<w;x++){
+     const i=4*(y*w+x);
+     if(data[i]<120&&data[i+3]>200){left=x;break;}
+    }
+    if(left===w)continue;
+    if(!lines.length||lines.at(-1).end<y-2)lines.push({left,start:y});
+    const line=lines.at(-1);
+    line.left=Math.min(line.left,left);line.end=y;
+   }
+   const line=lines[2];
+   return {x:(line.left-2)*r.width/w,y:(line.start+line.end)*r.height/(2*h)};
+  });
+  async function press(key,pattern){
+   await field.press(key);await ready();
+   assert.match(await status.innerText(),pattern);
+  }
+  await canvas.click({position});
+  await press('ArrowRight',/^Einfügemarke/);
+  await press('Shift+ArrowLeft',/^Textauswahl/);
+  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „U“');
+  await field.fill('Ö\nU');
+  await press('Control+Enter',/^Auswahl ersetzt/);
+  const changed=await save();
+  const text=execFileSync('python3',['-c',`
+from io import BytesIO
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
+import sys
+with ZipFile(BytesIO(sys.stdin.buffer.read())) as z:
+    body=ET.fromstring(z.read('content.xml')).find('.//{*}text')
+    assert body[-2].tag.endswith('}table') and body[-1].tag.endswith('}p')
+    print(chr(10).join(''.join(p.itertext()) for p in body.iterfind('.//{*}p')),end='')
+`],{input:changed,encoding:'utf8'});
+  assert.equal(text,'AlpineOffice Test\nEmpfaenger MUS TER.\nÖ\nUnveraenderter Absatz.\nArtikel\nMenge 12\n');
+  await page.locator('#undo').click();await ready();
+  const [restored]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="odt"]').click()]);
+  assert.deepEqual(await readFile(await restored.path()),await readFile(path));
+  await ready();
+  await canvas.click({position});
+  await press('Shift+ArrowRight',/^Textauswahl/);
+  await press('Control+i',/^Auswahl formatiert/);
+  await page.locator('#undo').click();await ready();
+  await canvas.click({position});
+  await field.fill('U');
+  await press('Control+Enter',/^Native Cursor-Einfügung/);
+  await press('Backspace',/^Zeichen am Cursor/);
+  await field.press('Escape');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  console.log('PASS cursor, selection, paragraph replacement, exact undo, formatting and repeated character before final ODT table');
+ }
  for(const ext of ['odt','docx']){
   const exportedText=bytes=>execFileSync('python3',['-c',`
 from io import BytesIO

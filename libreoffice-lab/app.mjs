@@ -1,7 +1,7 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage} from './archive.mjs';
-import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,cursorPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -409,8 +409,9 @@ $('canvas').addEventListener('lostpointercapture',()=>{mouseDown=null;});
 // put the resulting bytes into document state, history, autosave or exports.
 async function markerOffset(pkg,text,temporary,marker,anchor){
  const after=await readPackage(temporary,state.format);
- if(after.paragraphs.length!==pkg.paragraphs.length||!sameStructure(pkg,after))return null;
- const changed=after.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+ const paragraphs=comparableParagraphs(pkg,after,state.format,pkg.paragraphs.length);
+ if(!paragraphs||!sameStructure(pkg,after))return null;
+ const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
  if(anchor!==undefined&&!isSingleInsertion(text,changed,marker,anchor))return null;
  const end=insertionEnd(text,changed,marker);
  return end===null?null:end-marker.length;
@@ -510,28 +511,19 @@ caretForm.onsubmit=async event=>{
   finally{modified=await editor.close();}
   if(!result?.success||!modified?.length)throw Error('Native Cursor-Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
   const after=await readPackage(modified,state.format);
-  const paragraphs=after.paragraphs.slice();
-  // Writer serializes a final empty paragraph after an ODT ending in a
-  // table. Exclude only that new, empty sibling from the insertion check.
-  if(state.format==='odt'&&paragraphs.length===before.paragraphs.length+lines.length){
-   const last=paragraphs.at(-1);
-   const table=node=>node?.namespaceURI==='urn:oasis:names:tc:opendocument:xmlns:table:1.0'&&node.localName==='table';
-   const body=pkg=>pkg.xml.getElementsByTagNameNS(OFFICE,'text')[0];
-   if(table(body(before).lastElementChild)&&last===body(after).lastElementChild&&
-      table(last.previousElementSibling)&&last.localName==='p'&&!last.hasChildNodes())paragraphs.pop();
-  }
+  const paragraphs=comparableParagraphs(before,after,state.format,before.paragraphs.length+lines.length-1);
+  if(!paragraphs)throw Error('Absatzanzahl verändert. Arbeitskopie bleibt unverändert.');
   const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
   let end=insertionEnd(old,changed,value,snapshot.offset);
-  if(paragraphs.length!==before.paragraphs.length+lines.length-1||
-     (resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
+  if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   // A repeated character can produce identical text at several offsets.
   // Read both insertion boundaries on separate copies before continuing.
   if(end===null&&!resume&&lines.length===1){
    const position=cursorPosition(result.data?.cursor,state.page);
-   const start=position?await probeOffset(state.bytes,before,old,snapshot.point,result.data.anchor):null;
+   const start=position?await probeOffset(state.bytes,before,snapshot.point,{anchor:result.data.anchor,text:old}):null;
    end=insertionEnd(old,changed,value,start);
-   if(end===null||await probeOffset(modified,after,changed,position.point)!==end)
+   if(end===null||await probeOffset(modified,after,position.point)!==end)
     throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
   }
   const next=await inspect(modified,state.format,state.page);
@@ -539,7 +531,10 @@ caretForm.onsubmit=async event=>{
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
-async function probeOffset(bytes,pkg,text,point,anchor){
+async function probeOffset(bytes,pkg,point,{anchor,text}={}){
+ // A second probe must include the complete serialized document, even
+ // when the comparison excluded a new empty paragraph after a table.
+ text??=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
  const marker=crypto.randomUUID();
  if(text.includes(marker))return null;
  const editor=await state.engine.openDocument(copy(bytes),{inputFormat:state.format});
@@ -553,7 +548,7 @@ async function probeOffset(bytes,pkg,text,point,anchor){
 // A click focuses the input synchronously. Resolve its document offset only
 // when the first navigation or deletion key actually needs it.
 async function resolveClick(pkg,text,point,direction){
- const offset=await probeOffset(state.bytes,pkg,text,point);
+ const offset=await probeOffset(state.bytes,pkg,point,{text});
  const adjacent=adjacentText(text,offset,direction);
  if(!adjacent)return null;
  // Kit snaps whitespace clicks to the nearest line. Check both edges
@@ -617,7 +612,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const expected=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
   if(erase&&!expected)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
   const multiline=replacement.includes('\n');
-  if(multiline&&await probeOffset(state.bytes,pkg,text,anchor.point)!==anchor.offset)
+  if(multiline&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
    throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let result,modified;
@@ -630,18 +625,18 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const crossed=target.value.split('\n').length-1;
   // A native paragraph selection can end at an empty line or a page edge.
   // Confirm the position by inserting a marker into a disposable copy.
-  if(crossed&&!erase&&await probeOffset(state.bytes,pkg,text,position.point)!==target.offset)
+  if(crossed&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
    throw Error('Absatzwechsel nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   if(extend){
    beginCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:selectionBoxes(result.data.cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
    const after=await readPackage(modified,state.format);
-   if(after.paragraphs.length!==expected.length||
-      after.paragraphs.some((p,i)=>flatten(p,state.format)!==expected[i])||
+   const paragraphs=comparableParagraphs(pkg,after,state.format,expected.length);
+   if(!paragraphs||paragraphs.some((p,i)=>flatten(p,state.format)!==expected[i])||
       !sameStructure(pkg,after))
     throw Error('Änderung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
-   if((crossed||multiline)&&await probeOffset(modified,after,expected.join('\n'),position.point)!==start+replacement.length)
+   if((crossed||multiline)&&await probeOffset(modified,after,position.point)!==start+replacement.length)
     throw Error('Position nach Absatzänderung unklar. Arbeitskopie bleibt unverändert.');
    const next=await inspect(modified,state.format,state.page);
    remember();state.bytes=copy(modified);show(next);
@@ -770,7 +765,7 @@ async function deleteAtCaret(direction){
    return newer.length===old.length&&changedIndices.length===1&&
      newer.join('\n')===expected;
   };
-  await nativeTransform('alpineReplaceFirst',[word,replacement,offset],expected,check);
+  await nativeTransform('alpineReplaceFirst',[word,replacement,offset],expected,check,{pkg:before,keepParagraphs:true});
   status('Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert.');
  });
 }
@@ -788,14 +783,16 @@ newDoc.onclick=()=>task(async()=>{
  await open(new File([bytes],'Textdokument.odt',{type:'application/vnd.oasis.opendocument.text'}));status('Neues Textdokument erstellt.');
 });
 const append=document.createElement('button');append.textContent='Text am Ende einfügen';append.disabled=true;nativeLiteral.after(append);
-async function nativeTransform(method,args,expected,verify,{objects=sameStructure,pkg}={}){
+async function nativeTransform(method,args,expected,verify,{objects=sameStructure,pkg,keepParagraphs=false}={}){
  pkg??=await readPackage(state.bytes,state.format);
  checkEditable(pkg);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let result,modified;try{result=await state.engine._sendEditorOperation(editor.sessionId,method,args);}finally{modified=await editor.close();}
  if(!result?.success||!modified?.length)throw Error('Native Operation fehlgeschlagen: '+JSON.stringify(result??null).slice(0,600));
  const after=await readPackage(modified,state.format);
- if(after.paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||!objects(pkg,after)||!verify(pkg,after))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
+ const paragraphs=keepParagraphs?comparableParagraphs(pkg,after,state.format,pkg.paragraphs.length):after.paragraphs;
+ if(!paragraphs||paragraphs.map(p=>flatten(p,state.format)).join('\n')!==expected||
+    !objects(pkg,after)||!verify(pkg,{...after,paragraphs}))throw Error('Native Änderung konnte nicht eindeutig verifiziert werden. Arbeitskopie unverändert.');
  const next=await inspect(modified,state.format,state.page);
  if(caretBatch)commitCaret(modified,next,result.data?.cursor,expected.length);
  else{remember();state.bytes=copy(modified);show(next);}
@@ -938,7 +935,7 @@ function formatSelection(kind){
       after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;
    const actual=flagsFor(after,text);
    return expected.every((bits,i)=>bits===actual[i]);
-  },{pkg});
+  },{pkg,keepParagraphs:true});
   status('Auswahl formatiert und geprüft. Zum Weiterschreiben die neue Position anklicken.');
  }).then(()=>{if(pendingCaret&&!state.busy)$('caret-text').focus({preventScroll:true});});
 }
