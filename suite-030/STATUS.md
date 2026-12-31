@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Schnelle Pfeiltasten im Writer-Labor
+
+Vor „Österreich“ erreichte ein bestätigtes X nach drei schnellen Rechtspfeilen nur die Position nach dem Ö. Wartende Pfeiltasten wirkten auf das leere Eingabefeld. Jetzt prüft das Labor bis zu acht wartende Bewegungen nacheinander an den von LibreOffice bestätigten Positionen. ODT und DOCX ergaben im Chromium-Test „ÖstXerreich“. Ein fehlgeschlagener Schritt stoppt die automatische Textübernahme. Abbrechen mit Esc betrifft nur ausstehende Aktionen. Löschbefehle werden während einer laufenden Prüfung bei leerem Eingabefeld verworfen. Jeder Schritt benötigt eine eigene Sitzung. Reaktionszeiten in großen Dokumenten bleiben offen.
+
 ### Bestehende Zeichenobjekte bearbeiten
 
 In Draw lassen sich einzelne Linien, Rechtecke, Ellipsen und Stiftpfade nach dem Öffnen über die Objektliste verschieben, skalieren und gestalten. Die Änderung betrifft genau ein Objekt und bleibt gemeinsam rücknehmbar. Der Browser prüft abgelehnte Koordinaten, die Übernahme, Rücknahme, Wiederholung und erneutes Öffnen. Unabhängige Kontrollen lesen die Geometrie im SVG und die Füllfarbe im PNG. Die Eckpunkte müssen im Zeichenbereich liegen. Konturen können am Rand beschnitten sein. Freies Ziehen, Drehung und Mehrfachauswahl bleiben offen.

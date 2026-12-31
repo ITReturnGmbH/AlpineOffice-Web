@@ -77,6 +77,30 @@ try{
   assert.deepEqual(await writes(),[...prior,changed,baseline]);
   await field.press('Escape');
   console.log('PASS selection and cursor probes wrote no autosaves, edit and undo matched downloads',ext);
+  // Delay the first movement so the next two run against verified
+  // positions while a confirmed draft is already waiting.
+  const beforeMoves=await writes();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.mouse.click(x,y);
+  await page.evaluate(()=>{
+   const send=Worker.prototype.postMessage;
+   Worker.prototype.postMessage=function(...args){
+    Worker.prototype.postMessage=send;
+    window.resumeMove=()=>{delete window.resumeMove;send.apply(this,args);};
+   };
+  });
+  await field.press('ArrowRight');await page.waitForFunction(()=>!!window.resumeMove);
+  await field.press('ArrowRight');await field.press('ArrowRight');
+  await field.fill('X');await field.press('Control+Enter');
+  await page.evaluate(()=>window.resumeMove());await ready();
+  assert.match(await status.innerText(),/^Native Cursor-Einfügung/);
+  const moved=await digest();
+  assert.notEqual(moved,baseline);
+  assert.deepEqual(await writes(),[...beforeMoves,moved]);
+  await field.press('Control+z');await ready();
+  assert.deepEqual(await writes(),[...beforeMoves,moved,baseline]);
+  await field.press('Escape');
+  console.log('PASS queued arrow steps autosaved only the confirmed text and undo',ext);
   // Identical W characters force both the original and the edited cursor
   // to be verified on disposable copies. Neither may enter IndexedDB.
   const beforeTyping=await writes();

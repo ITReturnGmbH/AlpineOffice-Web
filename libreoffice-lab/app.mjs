@@ -145,7 +145,7 @@ inline.addEventListener('keydown',e=>{if(!state.busy&&!e.isComposing&&e.keyCode!
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf im Absatz. Nach einem Klick prüft Writer zuerst die Position. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf im Absatz. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Strg+Rücktaste oder Strg+Entf löscht bis dorthin, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Anfang oder Ende desselben Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -161,6 +161,8 @@ $('caret-text').before(selectedText);
 let pendingCaret=null,caretBatch=false,draftEdited=false;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
+const pendingMoves=[],maxPendingMoves=8;
+let movesBlocked=false;
 $('caret-text').addEventListener('input',()=>{
  draftEdited=true;
  if(requestedDraft!==null)requestNext(null);
@@ -170,7 +172,12 @@ pendingNote.className='note';pendingNote.hidden=true;
 pendingNote.setAttribute('role','status');
 function requestNext(text){
  requestedDraft=text;
- pendingNote.textContent=text===null?
+ if(movesBlocked){
+  pendingNote.textContent='Zu viele oder nicht unterstützte Tasten. Bitte die Position prüfen und den Entwurf nach Abschluss selbst bestätigen.';
+  return;
+ }
+ pendingNote.textContent=text===null&&pendingMoves.length?
+  'Vorgemerkte Cursorbewegungen: '+pendingMoves.length+'. Esc verwirft ausstehende Schritte.':text===null?
   'LibreOffice prüft die Änderung. Du kannst weiterschreiben und mit Strg+Enter die nächste Eingabe vormerken.':
   'Eingabe vorgemerkt. Weiteres Tippen oder Esc hebt die Vormerkung auf.';
 }
@@ -280,7 +287,7 @@ function beginCaret(position){
 function commitCaret(modified,next,cursor,offset){
  const position=offset===null?null:cursorPosition(cursor,next.index);
  // Keep the entire batch editable if we cannot attach its continuation.
- if(!position&&$('caret-text').value)
+ if(!position&&($('caret-text').value||pendingMoves.length))
   throw Error('Neue Position nicht eindeutig. Beide Eingaben bleiben gemeinsam im Entwurf.');
  remember();state.bytes=copy(modified);show(next);
  if(position)beginCaret({...position,offset});
@@ -293,15 +300,24 @@ async function caretTask(snapshot,submitted,action){
  caretBatch=true;draftEdited=false;pendingNote.hidden=false;
  field.value='';field.focus({preventScroll:true});
  try{
-  const verified=await task(action,caretForm);
+  let verified=await task(action,caretForm);
+  // A move must start from the last verified position. Keep the textarea
+  // intact while resolving each step, including unconfirmed IME input.
+  while(verified&&pendingMoves.length&&pendingCaret&&state.engine&&!movesBlocked){
+   const move=pendingMoves.shift(),origin=pendingCaret;
+   requestNext(requestedDraft);
+   verified=await task(()=>applyCaretStep(origin,...move),caretForm);
+  }
+  if(verified&&movesBlocked)status('Ausstehende Tasten verworfen. Bitte die Position prüfen und die Eingabe selbst bestätigen.');
   // Never send text that was edited after confirmation, or retry on a
   // failed worker, unresolved cursor or failed automatic backup.
-  if(verified&&pendingCaret&&!pendingCaret.selection&&pendingCaret!==snapshot&&pendingCaret.offset!==undefined&&
+  if(verified&&!movesBlocked&&!pendingMoves.length&&pendingCaret&&!pendingCaret.selection&&pendingCaret!==snapshot&&pendingCaret.offset!==undefined&&
      state.engine&&requestedDraft!==null&&requestedDraft===field.value)follow=true;
  }finally{
   // Worker errors and rejected changes leave the old document untouched.
   // An autosave failure after a successful edit must not duplicate it.
   if(state.bytes===snapshot.source&&submitted){field.value=submitted+field.value;draftEdited=true;}
+  pendingMoves.length=0;movesBlocked=false;
   caretBatch=false;pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
@@ -484,7 +500,9 @@ async function resolveClick(pkg,text,point,direction){
  }finally{await original.close();}
 }
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
- await caretTask(snapshot,replacement,async()=>{
+ await caretTask(snapshot,replacement,()=>applyCaretStep(snapshot,direction,erase,unit,extend,replacement));
+}
+async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replacement=''){
   if(state.bytes!==snapshot.source)throw Error('Bitte die Einfügestelle erneut wählen.');
   if(unit==='cut'){
    // Request the clipboard while the key gesture is still active. An
@@ -553,17 +571,38 @@ async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=
    beginCaret({...position,offset:target.offset});
    status(paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
   }
- });
+}
+function caretCommand(event){
+ if(event.target!==$('caret-text')||event.target.value||!pendingCaret||event.altKey||event.metaKey)return;
+ const key=event.key,paragraph=key==='ArrowUp'||key==='ArrowDown';
+ const erase=key==='Backspace'||key==='Delete';
+ if(paragraph&&!event.ctrlKey||erase&&event.shiftKey)return;
+ if(!paragraph&&!erase&&key!=='ArrowLeft'&&key!=='ArrowRight')return;
+ return [['ArrowLeft','ArrowUp','Backspace'].includes(key)?-1:1,erase,
+  paragraph?'paragraph':event.ctrlKey?'word':'character',event.shiftKey];
 }
 caretForm.addEventListener('keydown',event=>{
  if(event.isComposing||event.keyCode===229)return;
+ const command=caretCommand(event);
  if(state.busy){
+  if(caretBatch&&command){
+   event.preventDefault();
+   // Never defer a destructive key. On overflow, discard outstanding
+   // steps and require manual confirmation instead of guessing a target.
+   if(command[1]||pendingMoves.length>=maxPendingMoves||movesBlocked){
+    pendingMoves.length=0;movesBlocked=true;
+   }else pendingMoves.push(command);
+   requestNext(null);
+   return;
+  }
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
    event.preventDefault();
    if(caretBatch&&!event.repeat&&event.target===$('caret-text')&&event.target.value)
     requestNext(event.target.value);
   }
-  if(event.key==='Escape'&&requestedDraft!==null){event.preventDefault();requestNext(null);}
+  if(event.key==='Escape'&&caretBatch){
+   event.preventDefault();pendingMoves.length=0;requestNext(null);
+  }
   return;
  }
  if(event.key==='Escape')closeCaret();
@@ -593,14 +632,9 @@ caretForm.addEventListener('keydown',event=>{
   }
   return;
  }
- if(event.target===$('caret-text')&&!event.target.value&&pendingCaret&&
-    !event.altKey&&!event.metaKey&&(!event.shiftKey||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))&&
-    (['ArrowLeft','ArrowRight','Backspace','Delete'].includes(event.key)||
-     (event.ctrlKey&&['ArrowUp','ArrowDown'].includes(event.key)))){
+ if(command){
   event.preventDefault();
-  const paragraph=event.key==='ArrowUp'||event.key==='ArrowDown';
-  if(!event.repeat)stepCaret(pendingCaret,['ArrowLeft','ArrowUp','Backspace'].includes(event.key)?-1:1,
-   event.key==='Backspace'||event.key==='Delete',paragraph?'paragraph':event.ctrlKey?'word':'character',event.shiftKey);
+  if(!event.repeat)stepCaret(pendingCaret,...command);
   return;
  }
  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();caretForm.requestSubmit();}

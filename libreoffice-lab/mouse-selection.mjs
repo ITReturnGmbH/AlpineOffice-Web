@@ -54,6 +54,48 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await ready();
   };
   const baseline=await readFile(path);
+  // Delay one real worker request so even fast machines submit the
+  // next commands before the first result is available.
+  async function holdWorker(){
+   await page.evaluate(()=>{
+    const send=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(...args){
+     Worker.prototype.postMessage=send;
+     window.continueEdit=()=>{delete window.continueEdit;send.apply(this,args);};
+    };
+   });
+  }
+  for(const [keys,expected] of [
+   [['ArrowRight','ArrowRight'],'ÖstXerreich – Grüße'],
+   [['ArrowLeft','ArrowLeft'],'boundary'],
+   [['ArrowRight','Delete'],'blocked'],
+   [Array(9).fill('ArrowRight'),'blocked'],
+   [['ArrowRight','Escape'],'ÖXsterreich – Grüße']
+  ]){
+   await page.mouse.click(line.x,line.y);
+   await holdWorker();
+   await field.press('ArrowRight');
+   await page.waitForFunction(()=>!!window.continueEdit);
+   for(const key of keys)await field.press(key);
+   if(expected==='blocked')assert.ok(await page.getByText(/^Zu viele oder nicht unterstützte/).isVisible());
+   await field.fill('X');await field.press('Control+Enter');
+   await page.evaluate(()=>window.continueEdit());
+   await ready();
+   if(['blocked','boundary'].includes(expected)){
+    if(expected==='boundary')assert.match(await status.innerText(),/^Fehler: Absatzgrenze/);
+    assert.equal(await field.inputValue(),'X');
+    assert.ok(await page.locator('#undo').isDisabled());
+    await field.fill('');
+   }else{
+    assert.equal(await field.inputValue(),'');
+    assert.equal(exportedText(await save()),expected);
+    await field.press('Control+z');await ready();
+   }
+   assert.ok((await save()).equals(baseline));
+   await field.press('Escape');
+   await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+  }
+  console.log('PASS rapid cursor steps, boundary, blocked delete, overflow and Escape',ext);
   // Before the first Ö both "Ö|Ö" and "ÖÖ|" produce the same text.
   // Never apply a queued keystroke at a guessed boundary.
   for(const collide of [true,false]){
@@ -63,15 +105,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     window.probes=0;
     Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>++window.probes===2?'Ö':uuid()});
    });
-   // Hold the first worker request so even a fast runner types X while
-   // the first insertion is pending, then resume the real engine.
-   await page.evaluate(()=>{
-    const send=Worker.prototype.postMessage;
-    Worker.prototype.postMessage=function(...args){
-     Worker.prototype.postMessage=send;
-     window.continueEdit=()=>{delete window.continueEdit;send.apply(this,args);};
-    };
-   });
+   await holdWorker();
    await field.fill('Ö');await field.press('Control+Enter');
    await field.fill('X');await field.press('Control+Enter');
    await page.waitForFunction(()=>!!window.continueEdit);
