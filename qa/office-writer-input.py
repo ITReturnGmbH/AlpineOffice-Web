@@ -18,6 +18,10 @@ expected = {
     'blank-shortcut.odt': 'Österreich – Grüße',
     'blank-single.docx': 'Österreich – Grüße',
     'blank-multi.docx': 'Erster Absatz Über die Alpen',
+    'manual-page.docx': 'Wien\fGraz geprüft',
+    'manual-page.odt': 'Wien\fGraz geprüft',
+    'manual-shift.docx': 'Wien Zusatz\fGraz',
+    'manual-shift.odt': 'Wien Zusatz\fGraz',
 }
 
 
@@ -26,8 +30,9 @@ def verify(target):
         pdf = target / (name + '.pdf')
         output = subprocess.check_output(['pdftotext', '-enc', 'UTF-8', pdf, '-'],
                                          timeout=60).decode()
-        assert output.count('\f') == 1, name
-        assert ' '.join(output.split()) == text, (name, output)
+        pages = output.split('\f')
+        assert pages.pop() == '', name
+        assert [' '.join(page.split()) for page in pages] == text.split('\f'), (name, output)
         print('PASS desktop Writer rendering', name)
     # The PDF reader collapses whitespace. XML validation in verify.py
     # separately checks the retained space and the empty paragraph.
