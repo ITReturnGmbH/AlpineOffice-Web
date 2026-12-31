@@ -17,6 +17,7 @@ const convert=(path,format)=>execFileSync('soffice',[
  '--convert-to',format,'--outdir',root,path
 ],{timeout:180000,env:{...process.env,XDG_CACHE_HOME:join(root,'cache')},stdio:'inherit'});
 for(const ext of ['pptx','xlsx'])convert(join(fixtures,'input.'+ext),ext);
+convert(join(fixtures,'timestamp.ods'),'xlsx');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
  const page=await browser.newPage({serviceWorkers:'block',locale:'de-AT'});
@@ -54,6 +55,10 @@ try{
   assert.equal(await label('A1').inputValue(),'7,00');
   assert.equal(await label('C1').inputValue(),'12');
   console.log('PASS Calc file edited and reopened with updated formula result');
+  await open('timestamp.xlsx');
+  const times=[['H1','00:00:00'],['I1','12:34:56'],['J1','23:59:59']];
+  for(const [key,time] of times)assert.equal(await label(key).inputValue(),time);
+  console.log('PASS desktop Calc clock values, including 15-digit fraction for 12:34:56');
   assert.deepEqual(errors,[]);
  }catch(e){console.error(errors,(await page.locator('body').innerText()).slice(-450));throw e;}
 }finally{await browser.close();}
