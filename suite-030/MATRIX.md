@@ -215,7 +215,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folien löschen|Wiederherstellung samt Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien duplizieren|Im nativen Projekt mit Rückgängig geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien verschieben|Native und importierte Folien mit Rücknahme geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Folien sortieren|Vorhanden, natives Projekt|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Folien sortieren|Natives Projekt und direkte Zielposition im PPTX-Dialog mit Rücknahme, geschützte Abschnitte bleiben gesperrt|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Texte frei positionieren|Native Projekte und PPTX über Ziehen, Tasten und Koordinaten|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Textfelder|PPTX nach Download bearbeitbar, nativ bis zu zwölf einzeilige Textfelder mit vier Größen und Farben|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Schriftformatierung|Fett, Kursiv, Unterstreichung und Vererbung in PPTX sowie Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
@@ -235,7 +235,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Präsentationsmodus|Tastaturnavigation überspringt ausgeblendete Folien, Notizen bleiben privat im Vortrag|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Chromium-Vollbild und Fensteransicht bei Ablehnung mit 390 px geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|PPTX importieren|Separater Dialog für Text, Notizen und Reihenfolge, widersprüchliche Rückverweise abgelehnt. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX importieren|Separater Dialog für Text, Notizen und Reihenfolge, widersprüchliche Rückverweise, doppelte Folien- und Verknüpfungs-IDs abgelehnt. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX-Rücknahme und Wiederholen|In derselben Sitzung bis zu 30 Schritte. Acht Schritte mit Text, Notiz, Schrift, Bild, Textfeld, Sichtbarkeit und Reihenfolge im Dateivergleich geprüft|0.3.0|P1|M|M|PPTX-Dialog, XML-Objekte, Download|
 |Slides|PPTX bearbeiten|Mehrzeiliger Text, leere Notizenseiten und neue Notizen mit vorhandener Vorlage, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen und ausgeblendeten Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|

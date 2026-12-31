@@ -358,18 +358,28 @@ export async function editPresentation030(file){
  const {positionPanel,shapeTools}=await import('./slide-position.js');
  const manifest=await read('ppt/presentation.xml');
  const rels=await read('ppt/_rels/presentation.xml.rels');
- const paths=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship'),
-  link=>[link.getAttribute('Id'),link.getAttribute('Target')]));
+ const links=new Map();
+ for(const link of children(rels.documentElement,packageRels,'Relationship')){
+  const key=link.getAttribute('Id');
+  if(!key||links.has(key))throw Error('Uneindeutige Präsentationsverknüpfung.');
+  links.set(key,link);
+ }
  const list=Array.from(manifest.documentElement.children).find(el=>el.namespaceURI===presentation&&el.localName==='sldIdLst');
  const ids=Array.from(list?.children||[]).filter(el=>el.namespaceURI===presentation&&el.localName==='sldId');
  const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
  const allowMove=!sections&&ids.length===list?.children.length;
  if(!ids.length||ids.length>200)throw Error('Unterstützt werden 1 bis 200 Folien.');
  const template=await noteTemplate(read,rels,manifest);
- const slides=[],usedPaths=new Set();
+ const slides=[],usedPaths=new Set(),slideIds=new Set();
  let total=0;
  for(const id of ids){
-  const target=paths.get(id.getAttributeNS(relations,'id'));
+  const number=id.getAttribute('id')?.trim();
+  if(!/^\d+$/.test(number)||slideIds.has(Number(number)))throw Error('Uneindeutige Foliennummer in der Präsentation.');
+  slideIds.add(Number(number));
+  const link=links.get(id.getAttributeNS(relations,'id'));
+  if(link?.getAttribute('Type')!==relations+'/slide'||link.getAttribute('TargetMode')==='External')
+   throw Error('Ungültige Folienverknüpfung.');
+  const target=link.getAttribute('Target');
   if(!/^(?:\/ppt\/)?slides\/slide\d+\.xml$/.test(target))throw Error('Unbekannter Folienpfad.');
   const path=target.startsWith('/')?target.slice(1):'ppt/'+target;
   if(usedPaths.has(path))throw Error('Doppelte Folienverweise werden nicht unterstützt.');
@@ -399,7 +409,13 @@ export async function editPresentation030(file){
  const back=document.createElement('button'),forward=document.createElement('button');
  back.textContent='Folie nach vorne';forward.textContent='Folie nach hinten';
  const visibility=document.createElement('button');
- nav.append(select,back,forward,visibility);
+ const destination=document.createElement('select'),applyMove=document.createElement('button');
+ destination.setAttribute('aria-label','Zielposition');
+ for(let i=1;i<=slides.length;i++)destination.add(new Option('Position '+i,String(i)));
+ destination.disabled=!allowMove||slides.length===1;
+ applyMove.textContent='An Position verschieben';
+ destination.onchange=()=>{applyMove.disabled=destination.disabled||destination.selectedIndex===select.selectedIndex;};
+ nav.append(select,back,forward,destination,applyMove,visibility);
  // Each entry keeps just the previous values and the original XML nodes.
  // Swapping the values in place gives the reverse operation for redo.
  const past=[],future=[];
@@ -471,7 +487,7 @@ export async function editPresentation030(file){
    slide.hidden=!slide.hidden;
   }else{
    const i=slides.indexOf(slide),j=entry.index;
-   [slides[i],slides[j]]=[slides[j],slides[i]];
+   relocate(i,j);
    entry.index=i;
   }
   to.push(entry);
@@ -514,17 +530,24 @@ export async function editPresentation030(file){
   slides.forEach((slide,i)=>select.add(new Option(title(slide,i),i)));
   select.selectedIndex=index;render(selected);
  }
- function move(delta){
-  const index=select.selectedIndex,next=index+delta;
-  if(!allowMove||save.disabled||!slides[next])return;
+ // Positions are final indices. Shift intervening slides as a block, keeping
+ // each slide's relationship, notes, visibility and history on the same object.
+ function relocate(index,next){
+  const [slide]=slides.splice(index,1);
+  slides.splice(next,0,slide);
+ }
+ function move(next){
+  const index=select.selectedIndex;
+  if(!allowMove||save.disabled||!slides[next]||next===index)return;
   record(slides[index],{index},null);
-  [slides[index],slides[next]]=[slides[next],slides[index]];
+  relocate(index,next);
   refresh(next);
   status.textContent='Folie auf Position '+(next+1)+' von '+slides.length+'.';
   select.focus();
  }
- back.onclick=()=>move(-1);
- forward.onclick=()=>move(1);
+ back.onclick=()=>move(select.selectedIndex-1);
+ forward.onclick=()=>move(select.selectedIndex+1);
+ applyMove.onclick=()=>move(destination.selectedIndex);
  const fields=document.createElement('section'),footer=document.createElement('footer');
  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
@@ -532,6 +555,8 @@ export async function editPresentation030(file){
   typing=undefined;
   const slide=slides[select.selectedIndex];
   syncVisibility(slide);
+  destination.selectedIndex=select.selectedIndex;
+  applyMove.disabled=true;
   back.disabled=!allowMove||select.selectedIndex===0;
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();

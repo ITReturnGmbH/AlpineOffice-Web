@@ -210,12 +210,23 @@ if argv[1]=='generate':
     raw=BytesIO()
     partial.save(raw)
     with ZipFile(raw) as source:
-        for target in ['partial','wrong-note','full-notes']:
+        for target in ['partial','wrong-note','full-notes','sections','duplicate-slide','duplicate-link','wrong-slide-type']:
             with ZipFile(root/(target+'.pptx'),'w',ZIP_DEFLATED) as out:
                 for name in source.namelist():
                     data=source.read(name)
                     if name=='ppt/notesSlides/notesSlide3.xml':
                         data=data.replace(b'<a:spLocks ',b'<a:spLocks noTextEdit="1" ')
+                    if name=='ppt/presentation.xml':
+                        if target=='duplicate-slide':
+                            assert b'<p:sldId id="257"' in data
+                            data=data.replace(b'<p:sldId id="257"',b'<p:sldId id="256"')
+                        if target=='sections':
+                            data=data.replace(b'</p:presentation>',b'<p:extLst><p:ext uri="test"><p14:sectionLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"/></p:ext></p:extLst></p:presentation>')
+                    if name=='ppt/_rels/presentation.xml.rels':
+                        if target=='duplicate-link':
+                            data=data.replace(b'</Relationships>',b'<Relationship Id="rId7" Type="urn:test" Target="slides/slide2.xml"/></Relationships>')
+                        if target=='wrong-slide-type':
+                            data=data.replace(b'/relationships/slide"',b'/relationships/image"',1)
                     if target=='wrong-note' and name=='ppt/notesSlides/_rels/notesSlide1.xml.rels':
                         data=data.replace(b'../slides/slide2.xml',b'../slides/slide1.xml')
                     if target=='full-notes' and name=='ppt/notesSlides/notesSlide1.xml':
@@ -726,6 +737,24 @@ elif argv[1]=='verify':
                 assert source.read(entry)==changed.read(entry),entry
             assert source.read(entry)==restored.read(entry),entry
     print('PASS slide reordering, geometry, untouched media and exact part restoration')
+    original_slides=Presentation(root/'partial.pptx').slides
+    for target,indices in [('jump-last',[0,2,3,4,1]),('jump-first',[1,0,2,3,4])]:
+        path=root/(target+'.pptx')
+        moved_slides=Presentation(path).slides
+        assert [s.slide_id for s in moved_slides]==[original_slides[i].slide_id for i in indices]
+        for slide,index in zip(moved_slides,indices):
+            assert slide.shapes.title.text==original_slides[index].shapes.title.text
+            assert slide._element.get('show')==('0' if index==1 else None)
+            assert slide.has_notes_slide==original_slides[index].has_notes_slide
+            if slide.has_notes_slide:
+                assert slide.notes_slide.notes_text_frame.text==original_slides[index].notes_slide.notes_text_frame.text
+        with ZipFile(root/'partial.pptx') as source, ZipFile(path) as output:
+            assert sorted(source.namelist())==sorted(output.namelist())
+            changed={part for part in source.namelist() if source.read(part)!=output.read(part)}
+            assert changed=={'ppt/presentation.xml','ppt/slides/slide2.xml','docProps/app.xml'},changed
+            props=ElementTree.fromstring(output.read('docProps/app.xml'))
+            assert props.findtext('{*}HiddenSlides')=='1'
+    print('PASS direct PPTX moves preserve IDs, order, hidden slide, notes, other parts and media')
     for name in ['added-notes','cleared-notes']:
         added=name=='added-notes'
         restored=Presentation(root/(name+'.pptx'))

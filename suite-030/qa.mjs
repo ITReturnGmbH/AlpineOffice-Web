@@ -1356,6 +1356,57 @@ try{
  });
  assert.deepEqual(allowed,['text']);
  console.log('PASS PPTX explicit and inherited character styles, fields and locks');
+ phase='PPTX direct position';
+ {
+  await open('partial.pptx');
+  const dialog=page.getByRole('dialog',{name:/PPTX bearbeiten/});
+  const target=label('Zielposition');
+  const move=button('An Position verschieben');
+  const order=async expected=>{
+   const titles=await label('Folie').locator('option').allTextContents();
+   assert.deepEqual(titles.map(text=>text.split(' · ').at(-1)),expected);
+   assert.equal(await target.inputValue(),String(Number(await label('Folie').inputValue())+1));
+   assert.ok(await move.isDisabled());
+  };
+  const initial=['Alpen & Täler','Übersicht','Leer','Geschützt','Zusatz'];
+  const last=[initial[0],...initial.slice(2),initial[1]];
+  await label('Folie').selectOption('1');
+  await order(initial);
+  await click('Folie ausblenden');
+  await target.selectOption('5');
+  await move.click();
+  await order(last);
+  assert.equal(await label('Notiz 1').inputValue(),'Bestehende Notiz');
+  assert.equal(await label('Folie').inputValue(),'4');
+  await dialog.getByRole('button',{name:'Rückgängig',exact:true}).click();
+  await order(initial);
+  await dialog.getByRole('button',{name:'Wiederholen',exact:true}).click();
+  await order(last);
+  await save('PPTX-Kopie herunterladen','jump-last.pptx');
+  await target.selectOption('1');await move.click();
+  await order([initial[1],initial[0],...initial.slice(2)]);
+  assert.ok(await button('Folie einblenden').isVisible());
+  await save('PPTX-Kopie herunterladen','jump-first.pptx');
+  await click('Schließen');
+  await open('jump-last.pptx');
+  await label('Folie').selectOption('4');
+  await order(last);
+  assert.equal(await label('Notiz 1').inputValue(),'Bestehende Notiz');
+  assert.ok(await button('Folie einblenden').isVisible());
+  await click('Schließen');
+  await open('sections.pptx');
+  await target.waitFor();
+  assert.ok(await target.isDisabled()&&await move.isDisabled()&&await button('Folie nach hinten').isDisabled());
+  await click('Schließen');
+  for(const [fixture,error] of [['duplicate-slide',/Uneindeutige Foliennummer/],
+                                ['duplicate-link',/Uneindeutige Präsentationsverknüpfung/],
+                                ['wrong-slide-type',/Ungültige Folienverknüpfung/]]){
+   await open(fixture+'.pptx');
+   await page.getByText(error).first().waitFor();
+   assert.equal(await dialog.count(),0);
+  }
+  console.log('PASS direct PPTX positioning, undo, redo, hidden notes and ambiguous links');
+ }
  phase='PPTX new notes';
  await open('partial.pptx');
  await page.getByText('Sprechernotizen · neue Seite bei Eingabe').waitFor();

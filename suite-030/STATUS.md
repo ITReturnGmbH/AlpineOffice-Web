@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – direkte Zielposition in PPTX
+
+„An Position verschieben“ setzt die ausgewählte Folie in einem rücknehmbaren Schritt an die gewählte Stelle. Die dazwischenliegenden Folien behalten ihre relative Reihenfolge. Der Dialog unterstützt weiter bis zu 200 Folien. Bei Abschnitten oder erweiterten Folienlisten bleibt die Reihenfolge geschützt. Der Import weist doppelte Foliennummern, doppelte Verknüpfungs-IDs in der Präsentation und Verweise mit falschem Beziehungstyp zurück.
+
+Die Browserprobe verschiebt die zweite Folie mit Notiz ausgeblendet ans Ende und anschließend an den Anfang. Sie prüft auch Rückgängig, Wiederholen und erneutes Öffnen. Die Dateiprüfung vergleicht alle fünf Folienkennungen und Notizenzuordnungen. Nur die Präsentationsreihenfolge, die Sichtbarkeit der zweiten Folie und die Anzahl ausgeblendeter Folien in den Dokumenteigenschaften ändern sich. Alle übrigen entpackten Bestandteile bleiben bytegleich. Die Folie bleibt mit Notizen im bearbeitbaren PPTX enthalten.
+
 ### Calc – unabhängige Blattkopien und Blattauswahl
 
 Beim Duplizieren verweisen ausdrücklich mit dem eigenen Blattnamen versehene Zell- und Bereichsbezüge jetzt auf die Kopie. Bezüge auf andere Blätter, Formeln im Original, Textzellen und Zeichenketten bleiben erhalten. Die Anpassung erfolgt vor dem Einfügen. Würde die neue Formel länger als 2000 Zeichen ohne Gleichheitszeichen, bleibt die Arbeitsmappe unverändert. Beim Hinzufügen eines leeren Blatts merkt sich der Verlauf das zuvor aktive Blatt.
