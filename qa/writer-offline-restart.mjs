@@ -86,9 +86,12 @@ try{
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
  const download=page.waitForEvent('download');
  await field.press('Control+s');
- const joined=await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
+ const manual=await readFile(await (await download).path());
+ const joined=await JSZip.loadAsync(manual,{checkCRC32:true});
  assert.match(await joined.file('content.xml').async('string'),/Grüße aus Wien/);
  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ await page.locator('#backup-save').click();
+ await page.locator('#status').filter({hasText:'Arbeitskopie lokal gesichert'}).waitFor();
  for(let i=0;i<2;i++)await step('Shift+ArrowLeft',/^Textauswahl/);
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
  await field.fill('Graz\n\nWeiter nach Wi');
@@ -110,6 +113,25 @@ try{
  assert.ok(await page.locator('#autosave-retry').isHidden());
  assert.deepEqual(await exportOdt(),saved);
  console.log('PASS byte-exact ODT restored after another offline restart');
+ assert.notDeepEqual(manual,saved);
+ // A fresh tab must not discard the earlier manual snapshot without asking.
+ const ask=page.waitForEvent('dialog');
+ const save=page.locator('#backup-save').click();
+ const dialog=await ask;
+ assert.match(dialog.message(),/manuelle Sicherung.*ersetzen/);
+ await dialog.dismiss();
+ await save;
+ await page.locator('#status').filter({hasText:'Vorgang abgebrochen'}).waitFor();
+ assert.deepEqual(await exportOdt(),saved);
+ await page.locator('#backup-restore').click();
+ await page.locator('#status').filter({hasText:'Lokale Sicherung geöffnet'}).waitFor();
+ assert.deepEqual(await exportOdt(),manual);
+ await page.locator('#backup-delete').click();
+ await page.locator('#status').filter({hasText:'Lokale Sicherung gelöscht'}).waitFor();
+ await page.locator('#autosave-restore').click();
+ await page.locator('#status').filter({hasText:'Automatische Sicherung geöffnet'}).waitFor();
+ assert.deepEqual(await exportOdt(),saved);
+ console.log('PASS offline manual and automatic snapshots stay independent across restarts, cancellation and deletion');
 }finally{
  await context?.close();
  if(proxy.listening){proxy.closeAllConnections();proxy.close();}

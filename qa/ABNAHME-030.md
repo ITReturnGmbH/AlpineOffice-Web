@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 4dd5a4a – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 33ebe44 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -23,8 +23,13 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Die [Web-Prüfung für 33ebe44](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52915730526) bestand unter Linux mit Chromium, Firefox und WebKit. Die [LibreOfficeKit-Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52915730584) bestand in Chromium einschließlich Konfliktschutz, drei frischer Starts und Bearbeitung von Absatz 1200.
+- Die [Zwei-Tab-Prüfung](../libreoffice-lab/autosave-conflict.mjs) für 33ebe44 bestätigte die Trennung von manueller und automatischer Sicherung. Nach einer abgebrochenen Transaktion blieb die vorherige ODT-Datei bytegleich erhalten. Writer forderte beim nächsten Versuch erneut eine Bestätigung. Auch ein zwischenzeitlich gelöschter Stand wurde durch eine veraltete Bestätigung nicht wieder angelegt.
+- Der [Offline-Neustart](writer-offline-restart.mjs) verglich zwei unterschiedliche ODT-Stände nach Abschalten des Servers und erneutem Browserstart. Das abgelehnte Überschreiben ließ die manuelle Sicherung unverändert. Nach ihrer Löschung ließ sich die automatische Sicherung weiterhin bytegenau wiederherstellen.
+- Lokal bestanden für 33ebe44 alle 118 Einzeltests, der Vergleich beider Builds, die Paketprüfung, der Offline-Test mit 384 Cache-Einträgen und die Rückkehr zu 0.2.13. Gegenüber 4dd5a4a änderten sich im Webpaket nur `writer/app.js` und `sw.js`.
+
 - Die [Web-Prüfung für 4dd5a4a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52914409978) bestand in Chromium, Firefox und WebKit unter Linux. Die [lokale Eingabeprüfung](writer-autosave.mjs) bestätigte für ODT und DOCX, dass Cursorbewegungen und Auswahl allein keine automatische Sicherung auslösen und Rückgängig jeweils die ursprünglichen Bytes sichert.
-- Die [LibreOfficeKit-Prüfung für 4dd5a4a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52914410058) bestand in Chromium. Die [Zwei-Tab-Probe](../libreoffice-lab/autosave-conflict.mjs) schützt den automatischen Sicherungsplatz vor veralteten Schreib- und Löschversuchen. Sie prüft auch eine Löschung während der Rückfrage und ältere Sicherungen mit gleichem Namen und abweichendem Inhalt. Die manuelle Sicherung hat noch keinen tabübergreifenden Schutz.
+- Die [LibreOfficeKit-Prüfung für 4dd5a4a](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52914410058) bestand in Chromium. Die [Zwei-Tab-Probe](../libreoffice-lab/autosave-conflict.mjs) schützt den automatischen Sicherungsplatz vor veralteten Schreib- und Löschversuchen. Sie prüft auch eine Löschung während der Rückfrage und ältere Sicherungen mit gleichem Namen und abweichendem Inhalt. Bei diesem früheren Stand fehlte der tabübergreifende Schutz der manuellen Sicherung.
 - Die [Offline-Prüfung](writer-offline-restart.mjs) fand nach der Wiederherstellung dieselbe Meldung in zwei Statusfeldern. Nach Eingrenzung auf den Dokumentstatus bestand der vollständige Lauf samt zweitem Neustart, bytegenauem ODT-Vergleich und Prüfung der ausgeschalteten Automatik.
 - Für 4dd5a4a bestanden lokal 118 Einzeltests, zwei identische Builds, die Paketprüfung, der Offline-Test mit 384 Cache-Einträgen und die Rückkehr zu 0.2.13. Gegenüber cb53a45 änderten sich im Webpaket nur `writer/app.js` und `sw.js`.
 
@@ -221,7 +226,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-4dd5a4a.sha256) enthält 471 Dateien. Zwei lokale Builds von 4dd5a4a in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `6bfd8ea038f88d90655f3d32d65929a6423d50e6e3264e15cfb090b47fe4c727`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-4dd5a4a.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-33ebe44.sha256) enthält 471 Dateien. Zwei lokale Builds von 33ebe44 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `65aed3ad2802dc1ae4a3f1a97658a0c9dbdcd92cad8879719727e1e42818f3a5`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-33ebe44.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -290,7 +295,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 4dd5a4a und die GitHub-Probe für 4dd5a4a erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe für 33ebe44 und die GitHub-Probe für 33ebe44 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 **Wichtig für Vorführungen nach der Rückkehr.** 0.2.13 berücksichtigt die neue Kennzeichnung für ausgeblendete Folien nicht. Der alte Präsentations-, Druck- und HTML-Code verarbeitet sämtliche Folien. Vor einer Vorführung oder Weitergabe in 0.2.13 die Inhalte kontrollieren und nicht benötigte Folien in einer separaten Kopie entfernen. Ausblenden ist kein Zugriffsschutz.
 
