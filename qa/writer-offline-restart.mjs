@@ -105,7 +105,9 @@ try{
  console.log('PASS offline after restart, ODT paragraphs joined, multiline selection replacement verified and autosaved');
  await startOffline();
  await page.locator('#autosave-restore').click();
- await page.getByText('Automatische Sicherung geöffnet.',{exact:true}).waitFor();
+ await page.locator('#status').filter({hasText:/^Automatische Sicherung geöffnet\.$/}).waitFor();
+ assert.equal(await page.locator('#autosave-toggle').isChecked(),false);
+ assert.ok(await page.locator('#autosave-retry').isHidden());
  assert.deepEqual(await exportOdt(),saved);
  console.log('PASS byte-exact ODT restored after another offline restart');
 }finally{
