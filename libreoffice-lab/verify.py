@@ -3,27 +3,29 @@ from pathlib import Path
 from subprocess import check_output
 import xml.etree.ElementTree as ET
 p=Path('qa-output')
-def check_manual_pages():
+def check_manual_pages(stem,expected):
  w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
- with ZipFile(p/'manual-page.docx') as z:
-  a,b=ET.fromstring(z.read('word/document.xml')).find(w+'body').findall(w+'p')
-  assert [''.join(t.text or '' for t in para.iter(w+'t')) for para in (a,b)]==['Wien','Graz geprüft']
-  br,=a.iter(w+'br')
-  assert br.get(w+'type')=='page' and a[-1][-1] is br and not list(b.iter(w+'br'))
+ with ZipFile(p/(stem+'.docx')) as z:
+  paragraphs=ET.fromstring(z.read('word/document.xml')).find(w+'body').findall(w+'p')
+  assert [''.join(t.text or '' for t in para.iter(w+'t')) for para in paragraphs]==expected
+  a=paragraphs[-2]
+  br,=[br for para in paragraphs for br in para.iter(w+'br')]
+  assert br.get(w+'type')=='page' and a[-1][-1] is br
  ns='urn:oasis:names:tc:opendocument:xmlns:'
  t='{'+ns+'text:1.0}'
  style='{'+ns+'style:1.0}'
  fo='{'+ns+'xsl-fo-compatible:1.0}'
- with ZipFile(p/'manual-page.odt') as z:
+ with ZipFile(p/(stem+'.odt')) as z:
   root=ET.fromstring(z.read('content.xml'))
-  a,b=root.find('.//{'+ns+'office:1.0}text').findall(t+'p')
-  assert [''.join(para.itertext()) for para in (a,b)]==['Wien','Graz geprüft']
+  paragraphs=root.find('.//{'+ns+'office:1.0}text').findall(t+'p')
+  assert [''.join(para.itertext()) for para in paragraphs]==expected
   starts={s.get(style+'name') for s in root.iter(style+'style')
           if any(prop.get(fo+'break-before')=='page' for prop in s.findall(style+'paragraph-properties'))}
-  assert b.get(t+'style-name') in starts and a.get(t+'style-name') not in starts
+  assert [i for i,para in enumerate(paragraphs) if para.get(t+'style-name') in starts]==[len(expected)-1]
  print('PASS manual page boundary retained in DOCX and ODT')
 
-check_manual_pages()
+check_manual_pages('manual-page',['Wien','Graz geprüft'])
+check_manual_pages('manual-shift',['Wien','Zusatz','Graz'])
 
 def check_doc(file, expected, word):
  with ZipFile(p/file) as z:

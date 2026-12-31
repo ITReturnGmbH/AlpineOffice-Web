@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -405,6 +405,16 @@ test('DOCX joins reject lists, explicit page breaks, styled runs and fields',()=
   b.children=[child];
   assert.equal(allowed().size,0);
  }
+});
+
+test('insertions shift only subsequent manual page starts at verified paragraph offsets',()=>{
+ const prior=['A\nB','Wien','Graz','Ende'];
+ const actual=['A\nB','Wi','Neu','en','Graz','Ende'];
+ assert.equal(insertionStarts('1,2,3',prior,actual,11,'\nNeu\n'),'1,4,5');
+ assert.equal(insertionStarts('1,2,3',prior,actual,null,'\nNeu\n'),null);
+ assert.equal(insertionStarts('1,2,3',prior,actual,10,'\nNeu\n'),null);
+ assert.equal(insertionStarts('1,2,3',prior,['A','B','Wi','Neu\nen','Graz','Ende'],11,'\nNeu\n'),null);
+ assert.equal(insertionStarts('1',['Wien','Graz'],['Wien','Zusatz','Graz'],11,'\nZusatz'),'2');
 });
 
 test('only terminal DOCX page breaks directly between body paragraphs match pageBreakBefore',()=>{

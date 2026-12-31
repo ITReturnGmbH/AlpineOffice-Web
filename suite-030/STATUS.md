@@ -6,7 +6,7 @@
 
 ### Writer – manuelle Seitenanfänge
 
-Die native Eingabe erkennt beim DOCX-Speichern einen Seitenumbruch am Ende des vorigen Absatzes als gleichwertig zu `pageBreakBefore` am folgenden Absatz. Das gilt nur direkt zwischen Absätzen im Dokumentkörper. Die ODT-Probe verwendet einen automatischen Absatzstil mit `fo:break-before="page"`. Pfeiltasten und Strg+↓ wechseln über diese Grenze, während Rücktaste, Entf und die Auswahl über den Umbruch gesperrt bleiben. Geprüft werden beide Dateistrukturen nach einer Texteingabe auf Seite zwei und die Originalbytes nach Rücknahme. Änderungen der Absatznummer eines erkannten manuellen Seitenanfangs blockieren die native Übernahme vorsorglich. Umbrüche innerhalb eines Absatzes, geerbte Formatierungen und komplexe Layouts bleiben offen.
+Die native Eingabe erkennt beim DOCX-Speichern einen Seitenumbruch am Ende des vorigen Absatzes als gleichwertig zu `pageBreakBefore` am folgenden Absatz. Das gilt nur direkt zwischen Absätzen im Dokumentkörper. Die ODT-Probe verwendet einen automatischen Absatzstil mit `fo:break-before="page"`. Pfeiltasten und Strg+↓ wechseln über diese Grenze, während Rücktaste, Entf und die Auswahl über den Umbruch gesperrt bleiben. Geprüft werden beide Dateistrukturen nach einer Texteingabe auf Seite zwei und die Originalbytes nach Rücknahme. Neue Absätze vor einem erkannten Seitenanfang werden bei verifizierter Einfügestelle berücksichtigt. Der Vergleich prüft alle einzelnen Absatztexte und die erwartete Verschiebung der folgenden Seitenanfänge. Andere Verschiebungen blockieren die native Übernahme. Umbrüche innerhalb eines Absatzes, geerbte Formatierungen und komplexe Layouts bleiben offen.
 
 ### Writer – erster Textblock über drei Seiten
 

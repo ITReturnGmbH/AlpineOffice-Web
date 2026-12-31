@@ -1,7 +1,7 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {replacementPlan,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -62,13 +62,13 @@ const nativeEdit=document.createElement('button');
 nativeEdit.textContent='Ersten Absatz nativ ersetzen (Test)';
 nativeEdit.disabled=true;$('reset').before(nativeEdit);
 function objectSignature(p){return [...p.xml.getElementsByTagName('*')].filter(n=>['tbl','table','drawing','image','object','pict','footnoteReference','endnoteReference'].includes(n.localName)).map(n=>n.localName).sort().join(',');}
-function requireSameStructure(before,after){
- if(before.starts!==after.starts)throw Error('Manueller Seitenumbruch verändert. Arbeitskopie bleibt unverändert.');
+function requireSameStructure(before,after,starts=before.starts){
+ if(starts!==after.starts)throw Error('Manueller Seitenumbruch verändert. Arbeitskopie bleibt unverändert.');
  if(before.notes!==after.notes)throw Error('Fuß- oder Endnotentext verändert. Arbeitskopie bleibt unverändert.');
  if(before.tables!==after.tables)throw Error('Tabellenstruktur verändert. Arbeitskopie bleibt unverändert.');
 }
-function sameStructure(before,after){
- requireSameStructure(before,after);
+function sameStructure(before,after,starts){
+ requireSameStructure(before,after,starts);
  return objectSignature(before)===objectSignature(after);
 }
 function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
@@ -529,7 +529,7 @@ caretForm.onsubmit=async event=>{
  await caretTask(snapshot,value,async()=>{
   if(state.bytes!==snapshot.source)throw Error('Das Dokument wurde inzwischen geändert. Bitte erneut klicken.');
   const before=await readPackage(state.bytes,state.format);checkEditable(before);
-  const old=before.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  const prior=before.paragraphs.map(p=>flatten(p,state.format)),old=prior.join('\n');
   // The only cursor position in a blank document has no word to select.
   // Never fall back to appending when selection fails in nonempty text.
   if(old===''&&before.paragraphs.length===1&&snapshot.point[0]===0){
@@ -555,9 +555,10 @@ caretForm.onsubmit=async event=>{
   const after=await readPackage(modified,state.format);
   const paragraphs=comparableParagraphs(before,after,state.format,before.paragraphs.length+lines.length-1);
   if(!paragraphs)throw Error('Absatzanzahl verändert. Arbeitskopie bleibt unverändert.');
-  const changed=paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  const actual=paragraphs.map(p=>flatten(p,state.format)),changed=actual.join('\n');
   let end=insertionEnd(old,changed,value,snapshot.offset);
-  if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after))
+  const starts=insertionStarts(before.starts,prior,actual,end,value);
+  if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after,starts))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   // An insertion can create a page beyond the old document bounds.
   const position=insertionPosition(result.data?.cursor,state.page);

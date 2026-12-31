@@ -255,6 +255,23 @@ export function manualStarts(body,paragraphs){
  return starts.join(',');
 }
 
+// Only page starts after the edited paragraph may move, by exactly the
+// number of inserted paragraphs. An embedded line break is not a paragraph.
+export function insertionStarts(starts,prior,actual,end,value){
+ if(!starts||!value.includes('\n'))return starts;
+ if(!Number.isInteger(end)||end<value.length)return null;
+ let offset=end-value.length,index=0;
+ while(index<prior.length&&offset>prior[index].length)offset-=prior[index++].length+1;
+ if(index===prior.length)return null;
+ const lines=value.split('\n'),extra=lines.length-1;
+ lines[0]=prior[index].slice(0,offset)+lines[0];
+ lines[extra]+=prior[index].slice(offset);
+ const expected=prior.slice();
+ expected.splice(index,1,...lines);
+ if(expected.length!==actual.length||expected.some((line,i)=>line!==actual[i]))return null;
+ return starts.split(',').map(Number).map(i=>i>index?i+extra:i).join(',');
+}
+
 // A flattened LF can also be a line break or cell separator. Only accept
 // boundaries between adjacent simple body paragraphs. Do not join lists,
 // fields, nonstandard paragraph styles, tables or manual page breaks.

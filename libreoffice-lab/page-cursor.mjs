@@ -252,6 +252,13 @@ try{
   await canvas.click({position:{x:start.x,y:start.y}});
   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
   await step('Delete',/^Fehler: Absatzgrenze/,1);
+  await field.fill('\nZusatz');
+  await step('Control+Enter',/^Native/,1);
+  await writeFile('qa-output/manual-shift.'+ext,await checkText(['Wien','Zusatz','Graz']));
+  assert.equal(await page.locator('#pages').innerText(),'1 / 2');
+  await step('ArrowRight',/^Einfügemarke auf Seite /,2);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(manual.equals(await save()));
   await step('ArrowRight',/^Einfügemarke auf Seite /,2);
   await visibleMarker();
   await step('Backspace',/^Fehler: Absatzgrenze/,2);
