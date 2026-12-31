@@ -2043,6 +2043,45 @@ try{
   assert.ok(html.includes(blue)&&html.indexOf(blue)<html.indexOf('Grün vorne')&&!html.includes('current-label'));
   console.log('PASS text field paint order in preview, history, reload, presentation and HTML');
  }
+ phase='PPTX reference alignment';
+ {
+  await open('align-input.pptx');
+  const dialog=page.getByRole('dialog',{name:/PPTX bearbeiten/});
+  const action=name=>dialog.getByRole('button',{name,exact:true});
+  const target=label('Ausrichten an'),mode=label('Ausrichtung auf der Folie');
+  const apply=action('Ausrichten'),undo=action('Rückgängig'),redo=action('Wiederholen');
+  const position=async(x,y)=>{
+   assert.ok(Math.abs(Number(await label('Links (cm)').inputValue())-x/360000)<0.0001);
+   assert.ok(Math.abs(Number(await label('Oben (cm)').inputValue())-y/360000)<0.0001);
+  };
+  await label('Folienobjekt').selectOption({index:1});
+  assert.equal(await target.inputValue(),'slide');
+  assert.ok(await target.locator('option').nth(2).isDisabled());
+  await target.selectOption('0');
+  await mode.selectOption('right');
+  assert.ok(await apply.isDisabled());
+  await dialog.getByText(/über den Folienrand verschieben/).waitFor();
+  assert.ok(await undo.isDisabled());
+  await mode.selectOption('left');await apply.click();
+  await position(914400,3657600);
+  await mode.selectOption('middleY');await apply.click();
+  await position(914400,1555750);
+  await save('PPTX-Kopie herunterladen','align-object.pptx');
+  await undo.click();await position(914400,3657600);
+  await redo.click();await position(914400,1555750);
+  await undo.click();await undo.click();
+  await save('PPTX-Kopie herunterladen','align-restored.pptx');
+  await label('Folienobjekt').selectOption({index:0});
+  await target.selectOption('1');await mode.selectOption('center');await apply.click();
+  await position(6286500,3930650);
+  await label('Folienobjekt').selectOption({index:1});
+  assert.equal(await target.inputValue(),'slide');
+  await click('Schließen');
+  await open('align-object.pptx');
+  await label('Folienobjekt').selectOption({index:1});await position(914400,1555750);
+  await click('Schließen');
+  console.log('PASS PPTX reference alignment, bounds, history and reopen');
+ }
  phase='PPTX object order';
  {
   await open('label-order.pptx');

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – PPTX-Objekte aneinander ausrichten
+
+Ein bewegliches Objekt lässt sich an der Kante oder Mitte eines zweiten beweglichen Objekts ausrichten. Als Bezug dient dessen aktueller Rahmen. Ragt das Ergebnis über den Folienrand, bleibt die Schaltfläche gesperrt. Die [Browserprobe](qa.mjs) richtet ein Textfeld am Bild und ein Bild am Textfeld aus. Sie prüft Randüberschreitung, Auswahlwechsel, Rücknahme, Wiederholung und erneutes Öffnen.
+
+Die [Dateiprüfung](formats.py) vergleicht das Folien-XML einschließlich Schriftformatierung, Größen und Reihenfolge sowie alle anderen Paketbestandteile. Nur die beiden Koordinaten des Textfeldes dürfen sich ändern. Nach vollständiger Rücknahme müssen alle entpackten Teile bytegleich sein. Gedrehte und gruppierte Objekte sowie das Verteilen mehrerer Objekte bleiben offen.
+
 ### Calc – gespeicherte Excel-Ergebnisse und gemeinsame Formeln
 
 Bei einer Matrixformel blieb B2 nach der Änderung von A2 von 3 auf 9 auf dem gespeicherten Wert 6 stehen. Eine gemeinsame Formel ohne Ausgangsformel wurde zum Festwert. SUMME ignorierte einen importierten Fehlerwert als Text. Der XLSX-Import stoppt jetzt vor dem Anlegen des Projekts bei Matrixformeln, Excel-Datentabellen, nicht auflösbaren gemeinsamen Formeln und Fehlerwerten ohne Formel. Diese Fälle bleiben funktionale Einschränkungen.

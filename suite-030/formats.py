@@ -210,6 +210,13 @@ if argv[1]=='generate':
     page.shapes.title.text='Übersicht'
     deck.save(root/'input.pptx')
     from pptx.dml.color import RGBColor
+    alignment_deck=Presentation(root/'input.pptx')
+    caption=alignment_deck.slides[0].shapes.add_textbox(Inches(6),Inches(4),Inches(3),Inches(1.5))
+    run=caption.text_frame.paragraphs[0].add_run()
+    run.text='Bergsee'
+    run.font.bold=True
+    run.font.color.rgb=RGBColor(23,90,166)
+    alignment_deck.save(root/'align-input.pptx')
     colors=Presentation(root/'input.pptx')
     fill=colors.slides[0].background.fill
     fill.solid()
@@ -1088,6 +1095,23 @@ elif argv[1]=='verify':
     print('PASS PDF page order, rotation and extraction with Poppler')
     from pptx.enum.text import PP_ALIGN
     # Layer edits move entire XML objects and preserve their identities.
+    aligned=Presentation(root/'align-object.pptx').slides[0]
+    picture,caption=aligned.shapes[2],aligned.shapes[3]
+    assert caption.left==picture.left==914400
+    assert 2*caption.top+caption.height==2*picture.top+picture.height
+    assert caption.text=='Bergsee' and caption.text_frame.paragraphs[0].runs[0].font.bold
+    with ZipFile(root/'align-input.pptx') as source, ZipFile(root/'align-object.pptx') as copy, ZipFile(root/'align-restored.pptx') as restored:
+        assert set(source.namelist())==set(copy.namelist())==set(restored.namelist())
+        for name in source.namelist():
+            assert source.read(name)==restored.read(name),name
+            if name!='ppt/slides/slide1.xml':
+                assert source.read(name)==copy.read(name),name
+                continue
+            expected=ElementTree.fromstring(source.read(name))
+            box=expected.findall('.//{*}spTree/{*}sp')[-1]
+            box.find('./{*}spPr/{*}xfrm/{*}off').attrib.update(x='914400',y='1555750')
+            assert ElementTree.tostring(expected)==ElementTree.tostring(ElementTree.fromstring(copy.read(name)))
+    print('PASS PPTX reference alignment, only caption offsets changed, byte-identical restored parts')
     part='ppt/slides/slide1.xml'
     for fixture,output,ids in [
         ('label-order','layers-reversed',[2,3,5,4]),

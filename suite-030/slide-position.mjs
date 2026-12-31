@@ -118,21 +118,42 @@ export function positionPanel(manifest,slide,changed,selected){
  }
  fillSelect.onchange=()=>{if(colors.some(([key])=>key===fillSelect.value))recolor(fillSelect.value);};
  restoreFill.onclick=()=>{if(active.fill)recolor(slide.originalFills.get(active.fill));};
+ const reference=element('select'),warning=element('span');
+ reference.setAttribute('aria-label','Ausrichten an');
+ reference.add(new Option('An der Folie','slide'));
+ objects.forEach((obj,i)=>reference.add(new Option('An '+obj.caption+' · '+obj.name,String(i))));
+ reference.hidden=objects.length<2;
+ warning.setAttribute('role','status');
  const alignment=element('select'),apply=element('button','Ausrichten');
  alignment.setAttribute('aria-label','Ausrichtung auf der Folie');
  for(const [key,title] of [['center','Folienmitte'],['left','Linker Rand'],['middleX','Horizontal zentrieren'],
    ['right','Rechter Rand'],['top','Oberer Rand'],['middleY','Vertikal zentrieren'],['bottom','Unterer Rand']])
   alignment.add(new Option(title,key));
  apply.type='button';
+ function destination(){
+  const target=objects[reference.value]??{x:0,y:0,w:width,h:height};
+  const dx=target.w-active.w,dy=target.h-active.h;
+  const x=target.x,y=target.y;
+  const [left,top]={
+   center:[x+dx/2,y+dy/2],left:[x,active.y],middleX:[x+dx/2,active.y],right:[x+dx,active.y],
+   top:[active.x,y],middleY:[active.x,y+dy/2],bottom:[active.x,y+dy]
+  }[alignment.value].map(Math.round);
+  if(left>=0&&top>=0&&left+active.w<=width&&top+active.h<=height)return [left,top];
+ }
+ function syncAlignment(){
+  if(objects[reference.value]===active)reference.value='slide';
+  objects.forEach((obj,i)=>{reference.options[i+1].disabled=obj===active;});
+  alignment.options[0].textContent=reference.value==='slide'?'Folienmitte':'Objektmitte';
+  apply.disabled=!destination();
+  warning.hidden=!apply.disabled;
+  warning.textContent=apply.disabled?'Diese Ausrichtung würde das Objekt über den Folienrand verschieben.':'';
+ }
+ reference.onchange=alignment.onchange=syncAlignment;
  apply.onclick=()=>{
-  const dx=width-active.w,dy=height-active.h;
-  const [x,y]={
-   center:[dx/2,dy/2],left:[0,active.y],middleX:[dx/2,active.y],right:[dx,active.y],
-   top:[active.x,0],middleY:[active.x,dy/2],bottom:[active.x,dy]
-  }[alignment.value];
-  move(active,x,y);
+  const point=destination();
+  if(point)move(active,...point);
  };
- tools.append(alignment,apply);
+ tools.append(reference,alignment,apply,warning);
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);
@@ -169,6 +190,7 @@ export function positionPanel(manifest,slide,changed,selected){
  }
  function sync(){
   select.selectedIndex=objects.indexOf(active);
+  syncAlignment();
   behind.disabled=!neighbor(false);
   ahead.disabled=!neighbor(true);
   for(const obj of objects){
