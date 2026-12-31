@@ -151,11 +151,19 @@ with ZipFile(sys.argv[1]) as archive:
   const post=worker.postMessage.bind(worker);
   worker.postMessage=(...args)=>{
    worker.postMessage=post;
-   post(...args);
-   queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
+   window.failReplacement=()=>{
+    post(...args);
+    queueMicrotask(()=>worker.dispatchEvent(new Event('messageerror')));
+   };
   };
  });
  await field.press('Control+Enter');
+ await p.waitForFunction(()=>!!window.failReplacement);
+ await compose('仮入力');
+ await p.evaluate(()=>window.failReplacement());
+ await p.getByText(/^Bitte die laufende Zeicheneingabe/).waitFor({timeout:45000});
+ assert.equal(await field.inputValue(),'仮入力');
+ await compose('');
  const rescue=p.locator('#rescue-draft');
  await rescue.waitFor({state:'visible',timeout:45000});
  assert.equal(await field.inputValue(),'Schnee · 雪');

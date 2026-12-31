@@ -161,6 +161,32 @@ $('caret-text').before(selectedText);
 let pendingCaret=null,caretBatch=false,draftEdited=false;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
+let composingDraft=false;
+$('caret-text').addEventListener('compositionstart',()=>{
+ composingDraft=true;
+ if(requestedDraft!==null)requestNext(null);
+});
+for(const type of ['compositionend','blur'])
+ $('caret-text').addEventListener(type,()=>{composingDraft=false;});
+
+// Setting textarea.value while an IME owns a range commits the provisional
+// spelling. Wait for the browser to replace or cancel it before prepending
+// the rejected edit. Blur also releases the lock for interrupted IMEs.
+async function finishComposition(field){
+ state.busy=true;controls();
+ pendingNote.textContent='Bitte die laufende Zeicheneingabe abschließen oder abbrechen. Danach wird der Entwurf wiederhergestellt.';
+ try{
+  while(composingDraft)await new Promise(resolve=>{
+   const done=()=>{
+    field.removeEventListener('compositionend',done);
+    field.removeEventListener('blur',done);
+    setTimeout(resolve,0);
+   };
+   field.addEventListener('compositionend',done);
+   field.addEventListener('blur',done);
+  });
+ }finally{state.busy=false;}
+}
 const pendingMoves=[],maxPendingMoves=8;
 let movesBlocked=false;
 $('caret-text').addEventListener('input',()=>{
@@ -200,7 +226,7 @@ $('status').after(rescueBox);
 function updateRescue(){
  const draft=draftField();
  if(!draft||caretBatch)manualRescue=false;
- rescueBox.hidden=(!!state.engine&&!manualRescue)||!state.bytes||!draft;
+ rescueBox.hidden=caretBatch||(!!state.engine&&!manualRescue)||!state.bytes||!draft;
  $('rescue-draft').disabled=state.busy;
 }
 for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
@@ -316,7 +342,13 @@ async function caretTask(snapshot,submitted,action){
  }finally{
   // Worker errors and rejected changes leave the old document untouched.
   // An autosave failure after a successful edit must not duplicate it.
-  if(state.bytes===snapshot.source&&submitted){field.value=submitted+field.value;draftEdited=true;}
+  if(state.bytes===snapshot.source&&submitted){
+   if(composingDraft)await finishComposition(field);
+   const {selectionStart,selectionEnd,selectionDirection}=field;
+   field.value=submitted+field.value;
+   field.setSelectionRange(submitted.length+selectionStart,submitted.length+selectionEnd,selectionDirection);
+   draftEdited=true;
+  }
   pendingMoves.length=0;movesBlocked=false;
   caretBatch=false;pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});

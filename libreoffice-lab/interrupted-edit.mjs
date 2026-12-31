@@ -190,4 +190,28 @@ try{
  }
  assert.deepEqual(errors,[]);
  console.log('PASS cross-page undo and redo restore exact files and page positions');
+ // A worker failure must not turn provisional IME text into literal input.
+ await canvas.click({position:await firstWord()});
+ await field.fill('ABC ');
+ await holdNextOperation();
+ const client=await page.context().newCDPSession(page);
+ await page.keyboard.insertText('[]');
+ await field.press('ArrowLeft');
+ await client.send('Input.imeSetComposition',{text:'ゆき',selectionStart:2,selectionEnd:2});
+ await page.evaluate(()=>window.releaseWriter(true));
+ await page.getByText(/^Bitte die laufende Zeicheneingabe/).waitFor();
+ assert.equal(await field.inputValue(),'[ゆき]');
+ assert.ok(await el('init').isDisabled());
+ assert.ok(await el('rescue-draft').isHidden());
+ assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+ await client.send('Input.insertText',{text:'雪'});
+ await el('rescue-draft').waitFor();
+ assert.equal(await field.inputValue(),'ABC [雪]');
+ assert.equal(await field.evaluate(e=>e.selectionStart),6);
+ await page.keyboard.insertText('!');
+ const rescue=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
+ assert.equal(await rescue.file('Entwurf.txt').async('string'),'ABC [雪!]');
+ assert.deepEqual(await rescue.file('Arbeitskopie.odt').async('nodebuffer'),committed);
+ assert.deepEqual(errors,[]);
+ console.log('PASS interrupted native edit during IME composition, caret and exact rescue');
 }finally{await browser.close();}

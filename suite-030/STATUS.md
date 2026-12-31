@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer bei unterbrochener Zeicheneingabe
+
+Bei einem Fehler im LibreOffice-Labor wartet die Wiederherstellung des abgelehnten Textes auf die laufende Zeichenumwandlung im Eingabefeld. Vorher konnte etwa die japanische Lautschrift neben dem bestätigten Zeichen stehen bleiben. Der Cursor und eine vorhandene Markierung werden beim Voranstellen des ursprünglichen Textes entsprechend verschoben. Die Dokumentkopie bleibt getrennt vom offenen Entwurf. Die Chromium-Proben simulieren eine Eingabemethode. Tests mit physischen Geräten und weiteren Browsern stehen aus.
+
 ### Bedingungen im ODS-Austausch
 
 AlpineCalc überträgt WENNFEHLER, SUMMEWENN und ZÄHLENWENN sowie einzeilige Textkonstanten. Die Browserprobe öffnet XLSX, speichert ODS, ändert zwei Zellen und öffnet die daraus erzeugte XLSX erneut. Die unabhängige Prüfung vergleicht die vier Formeln und ihre gespeicherten Ergebnisse. Textausgaben von Formeln und allgemeine Kompatibilität der Suchmuster bleiben offen.
