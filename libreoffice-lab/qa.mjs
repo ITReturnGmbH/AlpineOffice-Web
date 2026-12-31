@@ -19,18 +19,26 @@ try{
   await page.waitForFunction(()=>document.activeElement?.id==='caret-text'&&!document.activeElement.disabled,null,{timeout:5000});
   assert.equal(await field.inputValue(),'');
   const marker=page.locator('#caret-marker');
-  const start=await marker.boundingBox();
+  // The keyboard or a taller editing form can scroll the viewport. Read
+  // both rectangles in the same frame and measure on the rendered page.
+  const onPage=()=>marker.evaluate(node=>{
+   const box=node.getBoundingClientRect();
+   const canvas=document.querySelector('#canvas').getBoundingClientRect();
+   return {x:box.left-canvas.left,y:box.top-canvas.top,height:box.height,
+    page:document.querySelector('#pages').textContent};
+  });
+  const start=await onPage();
   assert.ok(start&&start.height>0);
   for(const key of erase?['ArrowLeft','ArrowRight']:['ArrowLeft','ArrowRight','Control+ArrowLeft','Control+ArrowRight']){
-   const x=(await marker.boundingBox()).x;
+   const x=(await onPage()).x;
    await page.keyboard.press(key);
    await page.waitForFunction(()=>/^(Einfügemarke|Fehler:)/.test(document.querySelector('#status').textContent));
    assert.match(await page.locator('#status').innerText(),/^Einfügemarke/);
-   const delta=(await marker.boundingBox()).x-x;
+   const delta=(await onPage()).x-x;
    assert.ok(key.endsWith('ArrowLeft')?delta<0:delta>0);
    if(key.startsWith('Control'))assert.ok(Math.abs(delta)>10);
   }
-  assert.ok(Math.abs((await marker.boundingBox()).x-start.x)<1);
+  assert.ok(Math.abs((await onPage()).x-start.x)<1);
   if(erase){
    for(const key of ['ArrowLeft','Delete','Backspace']){
     await page.keyboard.press(key);
@@ -38,13 +46,13 @@ try{
     assert.match(await page.locator('#status').innerText(),key==='ArrowLeft'?/^Einfügemarke/:/^Zeichen am Cursor/);
    }
   }
-  const insertionX=(await marker.boundingBox()).x;
+  const insertionX=(await onPage()).x;
   await page.keyboard.insertText(text);
   await page.keyboard.press('Control+Enter');
   await page.waitForFunction(()=>/^(Native Cursor-Einfügung verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
   assert.match(await page.locator('#status').innerText(),/Native Cursor-Einfügung verifiziert/);
-  const end=await marker.boundingBox();
-  assert.ok(end&&end.x>insertionX&&Math.abs(end.y-start.y)<2,'cursor should advance on this line');
+  const end=await onPage();
+  assert.ok(end&&end.page===start.page&&end.x>insertionX&&Math.abs(end.y-start.y)<2,`cursor should advance on this line: ${JSON.stringify({start,insertionX,end})}`);
  }
  async function download(format,filename){
   const download=page.waitForEvent('download',{timeout:45000});
