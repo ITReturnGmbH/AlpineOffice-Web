@@ -949,7 +949,7 @@ imageInput.onchange=()=>{const file=imageInput.files[0];imageInput.value='';if(!
 });};
 // A single opt-in local backup slot; no cloud transfer.
 const backupBar=document.createElement('div');backupBar.className='backup-tools';
-backupBar.innerHTML='<h2>Lokale Sicherung</h2><p class="note">Eine Arbeitskopie in diesem Browser sichern. Eine neue Sicherung ersetzt die vorherige; Browserdaten können gelöscht werden.</p><button id="backup-save" disabled>Arbeitskopie sichern</button><button id="backup-restore" disabled>Sicherung öffnen</button><button id="backup-delete" disabled>Sicherung löschen</button>';
+backupBar.innerHTML='<h2>Lokale Sicherung</h2><p class="note">Alle Writer-Tabs teilen sich eine manuelle Sicherung. Sie ist von der automatischen Sicherung getrennt. Beim Löschen der Browserdaten gehen beide verloren.</p><button id="backup-save" disabled>Arbeitskopie sichern</button><button id="backup-restore" disabled>Sicherung öffnen</button><button id="backup-delete" disabled>Sicherung löschen</button>';
 $('reset').after(backupBar);
 const autoBar=document.createElement('div');
 autoBar.className='backup-tools';
@@ -988,7 +988,7 @@ $('backup-import').onchange=event=>{
 
 // A tab owns only the last snapshot it saved or explicitly restored. Starting
 // the engine (including recovery after a timeout) never claims an existing slot.
-let savedRevision=null;
+const savedRevision={working:null,autosave:null};
 function revisionOf(draft){
  if(draft===undefined)return null;
  if(typeof draft?.digest==='string'&&draft.digest)return draft.digest;
@@ -1002,11 +1002,12 @@ function matchesRevision(draft,expected){
  return !draft?.digest&&draft?.name===prior.name&&draft?.format===prior.format&&
   same(draft?.bytes,prior.bytes)&&same(draft?.original,prior.original);
 }
-async function confirmRevision(action){
- const current=await backupDB('get',undefined,'autosave');
- if(!matchesRevision(current,savedRevision)&&!confirm(current===undefined?
-   'Die automatische Sicherung wurde zwischenzeitlich gelöscht. Trotzdem fortfahren?':
-   'Die automatische Sicherung stammt aus einem anderen Tab oder einer früheren Sitzung. Diese Sicherung wirklich '+action+'?'))
+async function confirmRevision(key,action){
+ const current=await backupDB('get',undefined,key);
+ const label=key==='working'?'manuelle':'automatische';
+ if(!matchesRevision(current,savedRevision[key])&&!confirm(current===undefined?
+   'Die '+label+' Sicherung wurde zwischenzeitlich gelöscht. Trotzdem fortfahren?':
+   'Die '+label+' Sicherung stammt aus einem anderen Tab oder einer früheren Sitzung. Diese Sicherung wirklich '+action+'?'))
   throw Error('Vorgang abgebrochen. Die Arbeitskopie bleibt erhalten.');
  return revisionOf(current);
 }
@@ -1030,18 +1031,24 @@ function backupDB(op,value,key='working',expected){return new Promise((resolve,r
    const tx=db.transaction('drafts',op==='get'?'readonly':'readwrite');
    const store=tx.objectStore('drafts');
    let req,failure;
-   tx.oncomplete=()=>{db.close();resolve(req.result);};
+   tx.oncomplete=()=>{
+    db.close();
+    // Aborted transactions must never advance either tab-local revision.
+    if(op!=='get')savedRevision[key]=revisionOf(value);
+    resolve(req.result);
+   };
    tx.onabort=()=>{db.close();reject(failure||tx.error||Error('Lokale Speicherung abgebrochen.'));};
    const write=()=>op==='put'?store.put(value,key):store.delete(key);
    if(op==='get')req=store.get(key);
-   else if(key!=='autosave')req=write();
    else{
     // Compare and change inside one readwrite transaction, even after confirmation.
     const read=store.get(key);
     read.onsuccess=()=>{
      if(!matchesRevision(read.result,expected)){
-      failure=Error('Andere automatische Sicherung erkannt. Bitte die Arbeitskopie herunterladen oder die Sicherung ausdrücklich ersetzen.');
-      failure.name='AutosaveConflict';
+      failure=Error(key==='working'?
+       'Die manuelle Sicherung hat sich zwischenzeitlich geändert. Vorgang abgebrochen. Bitte erneut prüfen.':
+       'Andere automatische Sicherung erkannt. Bitte die Arbeitskopie herunterladen oder die Sicherung ausdrücklich ersetzen.');
+      failure.name='BackupConflict';
       tx.abort();return;
      }
      try{req=write();}catch(error){failure=error;tx.abort();}
@@ -1051,7 +1058,7 @@ function backupDB(op,value,key='working',expected){return new Promise((resolve,r
  };
 });}
 $('backup-save').onclick=()=>task(async()=>{
- await backupDB('put',await sealDraft(state));
+ await backupDB('put',await sealDraft(state),'working',await confirmRevision('working','ersetzen'));
  status('Arbeitskopie lokal gesichert.');
 });
 $('backup-restore').onclick=()=>task(async()=>{
@@ -1061,30 +1068,33 @@ $('backup-restore').onclick=()=>task(async()=>{
  await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
  const next=await inspect(draft.bytes,draft.format);
  replaceDocument(draft.name,draft.format,draft.original,draft.bytes,next);
+ savedRevision.working=revisionOf(draft);
  status('Lokale Sicherung geöffnet.');
 });
-$('backup-delete').onclick=()=>task(async()=>{await backupDB('delete');status('Lokale Sicherung gelöscht.');});
+$('backup-delete').onclick=()=>task(async()=>{
+ await backupDB('delete',undefined,'working',await confirmRevision('working','löschen'));
+ status('Lokale Sicherung gelöscht.');
+});
 
-async function automaticBackup(expected=savedRevision){
+async function automaticBackup(expected=savedRevision.autosave){
  const note=$('autosave-state'),retry=$('autosave-retry');
  autosavePending=true;retry.hidden=true;
  note.textContent='Automatische Sicherung läuft …';
  try{
   const next=await sealDraft(state);
   await backupDB('put',next,'autosave',expected);
-  savedRevision=revisionOf(next);
   autosavePending=false;
   note.textContent='Arbeitskopie automatisch lokal gesichert.';
  }catch(error){
   retry.hidden=false;
-  note.textContent='Aktuelle Arbeitskopie nicht automatisch gesichert. '+(error.name==='AutosaveConflict'?
+  note.textContent='Aktuelle Arbeitskopie nicht automatisch gesichert. '+(error.name==='BackupConflict'?
    'Sicherungskonflikt. Erneut versuchen, um das Ersetzen zu bestätigen, oder Arbeitskopie herunterladen.':
    'Bitte erneut versuchen oder herunterladen.');
   throw error;
  }
 }
 $('autosave-retry').onclick=()=>task(async()=>{
- await automaticBackup(await confirmRevision('ersetzen'));
+ await automaticBackup(await confirmRevision('autosave','ersetzen'));
  status('Automatische Sicherung aktualisiert.');
 });
 $('autosave-toggle').onchange=()=>{
@@ -1105,14 +1115,13 @@ $('autosave-restore').onclick=()=>task(async()=>{
  await readPackage(draft.bytes,draft.format);await readPackage(draft.original,draft.format);
  const next=await inspect(draft.bytes,draft.format);
  replaceDocument(draft.name,draft.format,draft.original,draft.bytes,next);
- savedRevision=revisionOf(draft);
+ savedRevision.autosave=revisionOf(draft);
  $('autosave-retry').hidden=true;
  $('autosave-state').textContent='Automatische Sicherung geöffnet.';
  status('Automatische Sicherung geöffnet.');
 });
 $('autosave-delete').onclick=()=>task(async()=>{
- await backupDB('delete',undefined,'autosave',await confirmRevision('löschen'));
- savedRevision=null;
+ await backupDB('delete',undefined,'autosave',await confirmRevision('autosave','löschen'));
  $('autosave-retry').hidden=!autosavePending;
  $('autosave-state').textContent=autosavePending?'Sicherung gelöscht. Arbeitskopie nicht automatisch gesichert.':'Automatische Sicherung gelöscht.';
  status('Automatische Sicherung gelöscht.');

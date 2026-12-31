@@ -21,22 +21,22 @@ try{
  const saved=page=>page.locator('#autosave-state').filter({hasText:'automatisch lokal gesichert'}).waitFor();
  const conflict=page=>page.locator('#autosave-state').filter({hasText:'Sicherungskonflikt'}).waitFor();
  const canLeave=page=>page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
- async function checkSlot(file){
-  const bytes=await a.evaluate(()=>new Promise((resolve,reject)=>{
+ async function checkSlot(file,key='autosave'){
+  const bytes=await a.evaluate(slot=>new Promise((resolve,reject)=>{
    const open=indexedDB.open('alpineoffice-writer-lab');
    open.onerror=()=>reject(open.error);
    open.onsuccess=()=>{
-    const db=open.result,req=db.transaction('drafts').objectStore('drafts').get('autosave');
+    const db=open.result,req=db.transaction('drafts').objectStore('drafts').get(slot);
     req.onsuccess=()=>{db.close();resolve(req.result?Array.from(req.result.bytes):null);};
     req.onerror=()=>reject(req.error);
    };
-  }));
+  }),key);
   if(file)assert.deepEqual(Buffer.from(bytes),await readFile('qa-output/'+file));
   else assert.equal(bytes,null);
  }
- async function respond(page,button,accept,pattern){
+ async function respond(page,button,accept,pattern,prefix='autosave'){
   const dialog=page.waitForEvent('dialog');
-  const click=page.locator('#autosave-'+button).click();
+  const click=page.locator('#'+prefix+'-'+button).click();
   const prompt=await dialog;
   assert.match(prompt.message(),pattern);
   if(accept)await prompt.accept();else await prompt.dismiss();
@@ -45,6 +45,54 @@ try{
  }
  await a.locator('#autosave-toggle').check();
  await saved(a);
+ // Manual and automatic slots keep separate tab-local revisions.
+ const manual=(page,button,accept)=>respond(page,button,accept,
+  button==='save'?/manuelle Sicherung.*ersetzen/:/manuelle Sicherung.*löschen/,'backup');
+ const working=file=>checkSlot(file,'working');
+ const status=(page,text)=>page.locator('#status').filter({hasText:text}).waitFor();
+ await a.locator('#backup-save').click();
+ await status(a,'Arbeitskopie lokal gesichert');
+ await manual(b,'save',false);
+ await working('fixture.odt');
+ await manual(b,'delete',false);
+ await working('fixture.odt');
+ // Abort after a successful put request. The next attempt must still warn.
+ await b.evaluate(()=>{
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(value,key){
+   const req=put.call(this,value,key);
+   if(this.name==='drafts'&&key==='working'){
+    IDBObjectStore.prototype.put=put;
+    req.onsuccess=()=>this.transaction.abort();
+   }
+   return req;
+  };
+ });
+ await manual(b,'save',true);
+ await status(b,'Lokale Speicherung abgebrochen');
+ await working('fixture.odt');
+ await manual(b,'save',true);
+ await working('multipage.odt');
+ await checkSlot('fixture.odt');
+ // A confirmation for the old contents cannot authorize a subsequent change.
+ const waiting=a.waitForEvent('dialog');
+ const save=a.locator('#backup-save').click();
+ const question=await waiting;
+ assert.match(question.message(),/manuelle Sicherung.*ersetzen/);
+ await b.locator('#backup-delete').click();
+ await status(b,'Lokale Sicherung gelöscht');
+ await question.accept();
+ await save;
+ await status(a,'manuelle Sicherung hat sich zwischenzeitlich geändert');
+ await working(null);
+ await checkSlot('fixture.odt');
+ assert.equal(await canLeave(a),true);
+ await b.locator('#backup-save').click();
+ await status(b,'Arbeitskopie lokal gesichert');
+ await manual(a,'delete',true);
+ await working(null);
+ await checkSlot('fixture.odt');
+ console.log('PASS manual backup cancellation, transaction abort, stale confirmation and independent slots');
  await b.locator('#autosave-toggle').check();
  await conflict(b);
  await checkSlot('fixture.odt');

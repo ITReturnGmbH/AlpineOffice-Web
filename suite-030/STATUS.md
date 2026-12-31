@@ -4,11 +4,17 @@
 
 ## Aktueller Prüfstand
 
+### Writer – manuelle Sicherung in mehreren Tabs
+
+Das LibreOffice-Labor schützt auch die manuelle Sicherung. Jeder Tab merkt sich getrennt für beide Plätze den zuletzt gespeicherten oder geöffneten Stand. Erst der Abschluss einer IndexedDB-Transaktion aktualisiert diese Zuordnung. Wenn sich der manuelle Platz geändert hat, fragt Writer vor dem Überschreiben oder Löschen nach. Eine Änderung während der Rückfrage führt zum Abbruch.
+
+Die [Zwei-Tab-Probe](../libreoffice-lab/autosave-conflict.mjs) bricht eine Transaktion nach erfolgreichem Schreibzugriff ab. Die bisherige Sicherung bleibt bytegleich und der nächste Versuch erfordert erneut eine Bestätigung. Auch nach abgelehntem Löschen und bei einer Löschung während der Rückfrage bleibt die getrennte automatische Sicherung unverändert. Die Prüfung greift beim nächsten Schreib- oder Löschversuch. Einen Live-Abgleich zwischen Tabs gibt es nicht.
+
 ### Writer – automatische Sicherung in mehreren Tabs
 
 Das LibreOffice-Labor vergleicht beim Schreiben und Löschen den zuletzt selbst gespeicherten oder geöffneten Stand mit der automatischen Sicherung in IndexedDB. Vergleich und Änderung erfolgen in derselben Transaktion. Für Sicherungen mit Prüfsumme dient diese als Kennung. Ältere Stände werden anhand von Dateiname, Format, Original und Arbeitskopie verglichen. Ein Engine-Neustart übernimmt keine fremde Sicherung.
 
-Die [Chromium-Probe](../libreoffice-lab/autosave-conflict.mjs) verwendet zwei echte Writer-Tabs mit verschiedenen ODT-Dateien. Sie prüft Abbruch und Bestätigung, die Warnung beim Verlassen, eine zwischenzeitliche Löschung bei offenem Dialog und ältere Sicherungen mit identischem Namen. Das Labor behält einen einzigen automatischen Platz. Bei einem Konflikt bleibt die eigene Arbeitskopie bis zur Sicherung oder zum Download nur im Speicher. Die getrennte manuelle Sicherung und ältere Programmversionen können Änderungen aus anderen Tabs weiterhin überschreiben.
+Die [Chromium-Probe](../libreoffice-lab/autosave-conflict.mjs) verwendet zwei echte Writer-Tabs mit verschiedenen ODT-Dateien. Sie prüft Abbruch und Bestätigung, die Warnung beim Verlassen, eine zwischenzeitliche Löschung bei offenem Dialog und ältere Sicherungen mit identischem Namen. Das Labor behält einen einzigen automatischen Platz. Bei einem Konflikt bleibt die eigene Arbeitskopie bis zur Sicherung oder zum Download nur im Speicher. Ältere Programmversionen können Änderungen aus anderen Tabs weiterhin überschreiben.
 
 ### LibreOffice – Quellen und Schnittstellen
 
