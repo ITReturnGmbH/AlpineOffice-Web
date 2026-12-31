@@ -234,6 +234,19 @@ if argv[1]=='generate':
     fill.fore_color.rgb=RGBColor.from_string('AB3490')
     colors.slides[1].background.fill.gradient()
     colors.save(root/'colors.pptx')
+    effects=Presentation(root/'input.pptx')
+    for title in ['Ton','Erweiterung','Anderer Effekt']:
+        effects.slides.add_slide(effects.slide_layouts[0]).shapes.title.text=title
+    from pptx.oxml import parse_xml
+    for page,markup in zip(effects.slides,[
+        '<p:timing/>',
+        '<p:transition advClick="0" advTm="4500" spd="med"><p:fade/></p:transition>',
+        '<p:transition><p:fade/><p:sndAc><p:endSnd/></p:sndAc></p:transition>',
+        '<p:transition xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="800"><p:fade/></p:transition>',
+        '<p:transition><p:wheel spokes="4"/></p:transition>']):
+        wrapper=parse_xml('<root xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+markup+'</root>')
+        page._element.append(wrapper[0])
+    effects.save(root/'effects.pptx')
     # Assign the second slide's notes first. The part numbers then differ
     # from the slide positions and catch code that guesses the relationship.
     deck.slides[1].notes_slide.notes_text_frame.text='Zweiter Vortrag'
@@ -862,6 +875,39 @@ elif argv[1]=='verify':
     def geometry(page):
         return [(s.left,s.top,s.width,s.height) for s in page.shapes]
     assert geometry(a)==geometry(deck.slides[0])
+    slide_ns='{http://schemas.openxmlformats.org/presentationml/2006/main}'
+    for mode in ('undo','copy','clear','moved'):
+        path=root/('effects-'+mode+'.pptx')
+        restored=Presentation(path)
+        assert len(restored.slides)==5
+        if mode=='moved':
+            assert restored.slides[0].shapes.title.text=='Nächster Halt'
+            assert restored.slides[1].shapes.title.text=='Alpen & Täler'
+        with ZipFile(root/'effects.pptx') as source,ZipFile(path) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for name in source.namelist():
+                if mode=='moved' and name=='ppt/presentation.xml':
+                    continue
+                if mode=='undo' or name not in ('ppt/slides/slide1.xml','ppt/slides/slide2.xml'):
+                    assert source.read(name)==output.read(name),(mode,name)
+                    continue
+                expected=ElementTree.fromstring(source.read(name))
+                if name.endswith('slide1.xml'):
+                    if mode=='copy':
+                        transition=ElementTree.Element(slide_ns+'transition')
+                        ElementTree.SubElement(transition,slide_ns+'push',dir='r')
+                        expected.insert(2,transition)
+                else:
+                    transition=expected.find(slide_ns+'transition')
+                    if mode=='moved':
+                        expected.find('.//{*}t').text='Nächster Halt'
+                    else:
+                        transition.remove(transition[0])
+                        if mode=='copy':
+                            ElementTree.SubElement(transition,slide_ns+'wipe',dir='u')
+                actual=ElementTree.fromstring(output.read(name))
+                assert ElementTree.tostring(expected)==ElementTree.tostring(actual),(mode,name)
+    print('PASS PPTX transition order, timing, protected slides, clear, move and exact undo')
     for name,color,index in [('reset','AB3490',0),('edited','CCE6D5',0),
                              ('layout',None,0),('reordered','FCE6C8',1)]:
         path=root/('colors-'+name+'.pptx')

@@ -453,6 +453,56 @@ function applyBackground(xml,color){
  body.insertBefore(bg,first(body,presentation,'spTree'));
 }
 
+// Only edit the visual effect. Keep click, advance timing and speed on
+// the parent, and leave transitions with audio or extensions untouched.
+const effects=new Map([['none','Kein Effekt'],['fade','Überblenden']]);
+for(const [dir,label] of [['l','links'],['r','rechts'],['u','oben'],['d','unten']]){
+ effects.set('push-'+dir,'Schieben nach '+label);
+ effects.set('wipe-'+dir,'Wischen nach '+label);
+}
+function transitionEffect(xml){
+ const root=xml.documentElement;
+ const order=['cSld','clrMapOvr','transition','timing','extLst'];
+ let previous=-1;
+ for(const node of root.children){
+  const rank=order.indexOf(node.localName);
+  if(node.namespaceURI!==presentation||rank<=previous)return null;
+  previous=rank;
+ }
+ if(root.namespaceURI!==presentation||root.localName!=='sld'||!first(root,presentation,'cSld'))return null;
+ const transition=first(root,presentation,'transition');
+ if(root.getElementsByTagNameNS(presentation,'transition').length!==(transition?1:0))return null;
+ if(!transition)return 'none';
+ const plain=(node,names)=>Array.from(node.attributes).every(attr=>
+  attr.namespaceURI==='http://www.w3.org/2000/xmlns/'||(!attr.namespaceURI&&names.includes(attr.name)));
+ if(!plain(transition,['spd','advClick','advTm'])||transition.childElementCount>1)return null;
+ const effect=transition.firstElementChild;
+ if(!effect)return 'none';
+ if(effect.namespaceURI!==presentation||effect.childElementCount||effect.textContent.trim())return null;
+ if(effect.localName==='fade'&&plain(effect,[]))return 'fade';
+ if(!['push','wipe'].includes(effect.localName)||!plain(effect,['dir']))return null;
+ const key=effect.localName+'-'+(effect.getAttribute('dir')??'l');
+ return effects.has(key)?key:null;
+}
+function applyTransition(xml,key){
+ if(!effects.has(key)||transitionEffect(xml)===null)throw Error('Folienübergang kann nicht sicher geändert werden.');
+ const root=xml.documentElement;
+ let transition=first(root,presentation,'transition');
+ if(!transition){
+  transition=xml.createElementNS(presentation,'p:transition');
+  root.insertBefore(transition,first(root,presentation,'timing')??first(root,presentation,'extLst')??null);
+ }
+ transition.firstElementChild?.remove();
+ if(key==='none'){
+  if(!['advClick','advTm','spd'].some(name=>transition.hasAttribute(name)))transition.remove();
+  return;
+ }
+ const [name,dir]=key.split('-');
+ const effect=xml.createElementNS(presentation,'p:'+name);
+ if(dir)effect.setAttribute('dir',dir);
+ transition.append(effect);
+}
+
 export async function editPresentation030(file){
  if(!file.size||file.size>30*1024*1024)throw Error('Bitte eine Office-Datei bis 30 MB auswählen.');
  const bytes=new Uint8Array(await file.arrayBuffer());
@@ -498,13 +548,14 @@ export async function editPresentation030(file){
   const show=xml.documentElement.getAttribute('show')?.trim();
   if(show!==undefined&&!['1','true','0','false'].includes(show))throw Error('Unbekannte Sichtbarkeit der Folie.');
   const hidden=show==='0'||show==='false';
-  const background=backgroundColor(xml);
-  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background});
+  const background=backgroundColor(xml),effect=transitionEffect(xml);
+  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,effect,initialEffect:effect});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
  const visibilityChanged=slide=>slide.hidden!==slide.initialHidden;
+ const effectChanged=slide=>slide.effect!==slide.initialEffect;
  const backgroundChanged=slide=>slide.background!==slide.initialBackground;
- const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide)||backgroundChanged(slide));
+ const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide)||backgroundChanged(slide)||effectChanged(slide));
  // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
@@ -598,6 +649,8 @@ export async function editPresentation030(file){
     tuple[2]=node.getAttribute(key);
     node.setAttribute(key,value);
    }
+  }else if(entry.effect){
+   [slide.effect,entry.effect]=[entry.effect,slide.effect];
   }else if(entry.background){
    [slide.background,entry.background]=[entry.background,slide.background];
   }else if(entry.visibility){
@@ -703,7 +756,24 @@ export async function editPresentation030(file){
     status.textContent='Folienhintergrund geändert. Textfarben bleiben erhalten. Bitte Kontrast prüfen.';
    };
   }
-  fields.append(background);
+  const transition=document.createElement('label'),choice=document.createElement('select');
+  transition.className='pptx-transition';
+  transition.append('Folienübergang ',choice);
+  choice.setAttribute('aria-label','Folienübergang');
+  if(slide.effect===null){
+   choice.add(new Option('Komplexer Übergang bleibt erhalten'));
+   choice.disabled=true;
+  }else{
+   for(const [key,name] of effects)choice.add(new Option(name,key));
+   choice.value=slide.effect;
+   choice.onchange=()=>{
+    if(!effects.has(choice.value)||choice.value===slide.effect)return;
+    record(slide,{effect:slide.effect},null);
+    slide.effect=choice.value;
+    status.textContent='Übergang geändert. Wiedergabe in der heruntergeladenen PPTX-Kopie.';
+   };
+  }
+  fields.append(background,transition);
   const shapes=shapeTools(manifest,slide,(message,newText,change)=>{
    record(slide,change);
    updateRuns(slide);
@@ -773,7 +843,7 @@ export async function editPresentation030(file){
    // Empty placeholders are editor controls, not existing text runs.
    const budget={left:5000-total};
    for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
-    if(!part.dirty&&!visibilityChanged(part)&&!backgroundChanged(part))continue;
+    if(!part.dirty&&!visibilityChanged(part)&&!backgroundChanged(part)&&!effectChanged(part))continue;
     if(part.pending?.length){
      if(part.runs.length===part.pending.length&&part.pending.every(node=>!node.textContent))continue;
      budget.left-=part.pending.length;
@@ -790,6 +860,10 @@ export async function editPresentation030(file){
      path=attachNote(part,types,used,write);addedNotes++;
     }
     let xml=exportPart(part,budget);
+    if(effectChanged(part)){
+     if(xml===part.xml)xml=xml.cloneNode(true);
+     applyTransition(xml,part.effect);
+    }
     if(backgroundChanged(part)){
      if(xml===part.xml)xml=xml.cloneNode(true);
      applyBackground(xml,part.background);

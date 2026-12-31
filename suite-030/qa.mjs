@@ -1247,6 +1247,43 @@ try{
  assert.equal(await label('A2').inputValue(),'Graz; Wien');
  assert.equal(await label('B2').inputValue(),'3,5');
  console.log('PASS CSV and TSV types, literal text and export');
+ phase='PPTX transition';
+ {
+  const effect=label('Folienübergang'),slide=label('Folie');
+  await open('effects.pptx');
+  assert.equal(await effect.inputValue(),'none');
+  await effect.selectOption('push-r');
+  await slide.selectOption({index:1});
+  assert.equal(await effect.inputValue(),'fade');
+  await effect.selectOption('wipe-u');
+  for(const index of [2,3,4]){
+   await slide.selectOption({index});
+   assert.ok(await effect.isDisabled());
+  }
+  await click('Rückgängig');assert.equal(await effect.inputValue(),'fade');
+  await click('Rückgängig');assert.equal(await effect.inputValue(),'none');
+  await save('PPTX-Kopie herunterladen','effects-undo.pptx');
+  await click('Wiederholen');assert.equal(await effect.inputValue(),'push-r');
+  await click('Wiederholen');assert.equal(await effect.inputValue(),'wipe-u');
+  await save('PPTX-Kopie herunterladen','effects-copy.pptx');
+  await open('effects-copy.pptx');
+  assert.equal(await effect.inputValue(),'push-r');
+  await effect.selectOption('none');
+  await slide.selectOption({index:1});
+  assert.equal(await effect.inputValue(),'wipe-u');
+  await effect.selectOption('none');
+  await save('PPTX-Kopie herunterladen','effects-clear.pptx');
+  await effect.selectOption('fade');
+  await label('Text 1').fill('Nächster Halt');
+  await click('Folie nach vorne');
+  await save('PPTX-Kopie herunterladen','effects-moved.pptx');
+  await open('effects-moved.pptx');
+  assert.equal(await effect.inputValue(),'fade');
+  assert.equal(await label('Text 1').inputValue(),'Nächster Halt');
+  await slide.selectOption({index:1});
+  assert.equal(await effect.inputValue(),'none');
+  console.log('PASS PPTX transition change, timing, protected effects, clear, history and reorder');
+ }
  phase='PPTX background';
  {
   const background=label('Folienhintergrund');

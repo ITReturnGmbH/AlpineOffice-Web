@@ -34,7 +34,7 @@ try{
    if(source.files[name].dir)continue;
    if(!(await source.file(name).async('nodebuffer')).equals(await output.file(name).async('nodebuffer')))differences.push(name);
   }
-  assert.deepEqual(differences,changed);
+  assert.deepEqual(differences.sort(),changed.slice().sort());
   return bytes;
  }
  await open(input);
@@ -50,4 +50,18 @@ try{
  await second();
  assert.equal(await color.inputValue(),'#143963');
  console.log('PASS PowerPoint for Mac fixture, local RGB, inherited background, undo, package entries and reload');
+ const effect=page.getByLabel('Folienübergang',{exact:true});
+ await open(input);
+ assert.equal(await effect.inputValue(),'none');
+ await effect.selectOption('fade');
+ await second();
+ await effect.selectOption('push-l');
+ const transitions=await verify(['ppt/slides/slide1.xml','ppt/slides/slide2.xml']);
+ await click('Rückgängig');await click('Rückgängig');
+ await verify([]);
+ await open(transitions);
+ assert.equal(await effect.inputValue(),'fade');
+ await second();
+ assert.equal(await effect.inputValue(),'push-l');
+ console.log('PASS PowerPoint for Mac fixture, fade, push, undo and reload');
 }finally{await browser.close();}

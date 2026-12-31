@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Übergänge in bestehenden PPTX
+
+Überblenden, Schieben und Wischen lassen sich ändern, entfernen und rückgängig machen. Beim Verschieben bleibt der Effekt bei seiner Folie. Tonaktionen, erweiterte Attribute und unbekannte Effekte sperren die Auswahl. Die XML-Prüfung vergleicht Klicksteuerung, Zeit und Geschwindigkeit mit der Vorlage und kontrolliert die Reihenfolge vor dem Animationsblock.
+
+Impress importierte die Effekte. Bei der ODP-Konvertierung wurden sowohl aus der Vorlage als auch aus der bearbeiteten Kopie 4 statt 4,5 Sekunden und die Geschwindigkeit „schnell“ statt „mittel“. In der PPTX bleiben 4500 Millisekunden und die mittlere Geschwindigkeit erhalten. Die Wiedergabe in PowerPoint und Übergänge in der Browserpräsentation bleiben offen.
+
 ### Calc – Uhrzeiten berechnen und auslesen
 
 ZEIT, STUNDE, MINUTE und SEKUNDE arbeiten mit numerischen Tagesbruchteilen ohne lokale Zeitzone. ZEIT verwendet ganze Argumente zwischen 0 und 32767. Stunden über 23 sowie Minuten und Sekunden über 59 werden weitergezählt. Nach Mitternacht beginnt die Uhr wieder bei null. Sekundenbruchteile und lokalisierte Zeittexte bleiben ausgenommen.
