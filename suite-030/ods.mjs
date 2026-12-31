@@ -41,6 +41,15 @@ export async function readOds(file){
  if(!file.size||file.size>25*1024*1024)throw unsupported();
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'content.xml','ods');
  const xml=parseXml(await zip.file('content.xml').async('text'));
+ // Numeric cells and formulas can depend on the origin even without date styles.
+ const origins=xml.getElementsByTagNameNS(table,'null-date');
+ if(origins.length){
+  const origin=origins[0],settings=origin.parentElement,sheet=settings?.parentElement;
+  if(origins.length!==1||origin.getAttributeNS(table,'date-value')!=='1899-12-30'||
+     settings?.namespaceURI!==table||settings.localName!=='calculation-settings'||
+     sheet?.namespaceURI!==office||sheet.localName!=='spreadsheet')
+   throw Error('Das ODS-Bezugsdatum ist uneindeutig oder weicht vom 30.12.1899 ab. Der Import wurde zum Schutz der Datumswerte abgebrochen.');
+ }
  const styles=zip.file('styles.xml');
  const {mask,texts}=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);
  const tables=xml.getElementsByTagNameNS(table,'table');

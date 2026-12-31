@@ -169,6 +169,11 @@ function rgb(node){
 // Resolve sheet identities before the flat reader can merge duplicate names
 // or silently fall back to a sheet with the same ordinal in the archive.
 function worksheetPaths(book,rels){
+ const properties=book.getElementsByTagNameNS(ns,'workbookPr');
+ const epoch=properties[0]?.getAttribute('date1904')?.trim()??'0';
+ if(properties.length>1||properties.length&&properties[0].parentElement!==book.documentElement||
+    !['0','1','false','true'].includes(epoch))throw Error('Das XLSX-Datumssystem ist uneindeutig.');
+ if(epoch==='1'||epoch==='true')throw Error('Das Datumssystem 1904 wird noch nicht unterstützt.');
  const links=new Map(),ids=new Set(),names=new Set(),paths=new Set();
  const invalid=()=>Error('Uneindeutige oder nicht unterstützte XLSX-Blattverknüpfung. Bitte die Arbeitsmappe prüfen.');
  const packageNS='http://schemas.openxmlformats.org/package/2006/relationships';

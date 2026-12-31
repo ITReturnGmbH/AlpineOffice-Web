@@ -488,6 +488,16 @@ if argv[1]=='generate':
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
     linked.save(root/'linked.xlsx')
+    from openpyxl.utils.datetime import CALENDAR_MAC_1904
+    mac=Workbook()
+    mac.epoch=CALENDAR_MAC_1904
+    mac.active['A1']=43889
+    mac.active['A1'].number_format='yyyy-mm-dd'
+    mac.save(root/'mac.xlsx')
+    start=b'<office:spreadsheet>'
+    def origin(day):
+        return b'<table:calculation-settings><table:null-date table:date-value="'+day+b'"/></table:calculation-settings>'
+    default=origin(b'1899-12-30')
     # Keep the payload intact and vary one declaration at a time.
     for original,target,part,old,new in [
         ('partial.pptx','two-lists.pptx','ppt/presentation.xml',b'</p:sldIdLst>',b'</p:sldIdLst><p:sldIdLst/>'),
@@ -502,6 +512,12 @@ if argv[1]=='generate':
         ('rich-writer.docx','template.docx','[Content_Types].xml',b'wordprocessingml.document.main',b'wordprocessingml.template.main'),
         ('rich-writer.docx','wrong-xml.docx','word/document.xml',b'w:document',b'w:other'),
         ('hidden-odf.odt','wrong-manifest.odt','META-INF/manifest.xml',b'opendocument.text',b'opendocument.spreadsheet'),
+        ('calendar.ods','default-origin.ods','content.xml',start,start+default),
+        ('calendar.ods','mac.ods','content.xml',start,start+origin(b'1904-01-01')),
+        ('calendar.ods','two-origins.ods','content.xml',start,start+default*2),
+        ('calendar.xlsx','default-origin.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="false"/>'),
+        ('calendar.xlsx','invalid-origin.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="maybe"/>'),
+        ('calendar.xlsx','two-origins.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="true"/><workbookPr/>'),
         ('literal.ods','orphan.ods','content.xml',b'<text:p>00123</text:p>',b'<![CDATA[00123]]>'),
         ('literal.ods','long-text.ods','content.xml',b'<![CDATA[=1+2]]>',b'<![CDATA['+b'x'*32768+b']]>'),
         ('literal.ods','untyped.ods','content.xml',b'office:value-type="boolean"',b''),

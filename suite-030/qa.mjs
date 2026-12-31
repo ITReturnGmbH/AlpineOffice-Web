@@ -174,6 +174,15 @@ try{
     db.close();
    };
   }));
+ phase='Unsupported calendar origins';
+ for(const [file,reason] of [['mac.xlsx',/Datumssystem 1904/],['invalid-origin.xlsx',/XLSX-Datumssystem/],
+                            ['two-origins.xlsx',/XLSX-Datumssystem/],['mac.ods',/ODS-Bezugsdatum/],['two-origins.ods',/ODS-Bezugsdatum/]]){
+  await open(file);
+  await page.getByText(reason).first().waitFor();
+  assert.equal(await label('A1').count(),0);
+  assert.equal(await projectCount(),0,file+' should not create a partial project');
+ }
+ console.log('PASS invalid and unsupported spreadsheet origins');
  for(const fixture of ['duplicate-cell','duplicate-value','duplicate-sheet-id','duplicate-rel','aliased-sheet','wrong-type']){
   await open(fixture+'.xlsx');
   await page.getByText(/Uneindeutige .*XLSX-/).first().waitFor();
@@ -408,6 +417,12 @@ try{
  assert.equal(await label('B1').inputValue(),'2024-02-29 23:59:59');
  assert.equal(await label('C1').inputValue(),'2024-02-29');
  console.log('PASS 15-digit Excel clock value exported as whole ODS seconds');
+ phase='Explicit default calendar origins';
+ for(const [file,key] of [['default-origin.ods','F1'],['default-origin.xlsx','B1']]){
+  await open(file);
+  assert.equal(await label(key).inputValue(),'2024-02-29');
+ }
+ console.log('PASS explicit default origins retain leap day');
  phase='Independent ODS calendar and column styles';
  await open('calendar.ods');
  assert.equal(await label('A1').evaluate(el=>el.style.borderTopStyle),'solid');

@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Bezugsdatum beim Import von ODS und XLSX
+
+Calc prüft das ODS-Bezugsdatum vor dem Lesen der Zellen und die XLSX-Eigenschaft `date1904` vor der Übergabe an den Excel-Parser. Eine automatische Verschiebung aller Zahlen um 1.462 Tage würde auch Mengen und Preise verändern. Deshalb bleiben abweichende Datumsbasen gesperrt. Die [Browserprobe](qa.mjs) prüft beide Formate mit dem System 1904, doppelten Angaben und einem ungültigen Excel-Schalter. In Chromium entstand bei keinem dieser fünf Importe ein lokales Projekt. Bei expliziter Standardbasis erschien der 29. Februar 2024 sowohl als ODS-Datumswert als auch als Ergebnis einer Excel-Formel.
+
 ### Writer – Absätze vor einem manuellen Seitenanfang kürzen und ersetzen
 
 Bei normalen Absatzwechseln vor einer geschützten Seitengrenze berücksichtigt das Labor auch entfernte und ersetzte Absätze. Das vorherige Verhalten blockierte ein korrektes Zusammenführen, weil sich der Index des folgenden Seitenanfangs änderte. Beim DOCX-Export kann außerdem der letzte Absatz der Seite selbst den Umbruch tragen. Nur die Grenze dahinter bleibt geschützt. Die Browserprobe verbindet „Wien“ mit „Zusatz“, nimmt das Ergebnis zurück, ersetzt den Absatzwechsel durch einen zusätzlichen Absatz und prüft erneut die exakten Ausgangsbytes. Die unabhängige XML-Prüfung und LibreOfficeDev als PDF-Export bestätigen in DOCX und ODT, dass „Graz“ auf der zweiten Seite bleibt. Eine [Dreiseitenprobe](../qa/writer-manual-pages.mjs) bestätigt zusätzlich die Reihenfolge „WienZusatz“, „Graz“, „Linz“ nach Entf, Rücknahme und Wiederholung in beiden Formaten. Wenn LibreOffice bei DOCX den Abstand vor und nach einem Absatz explizit auf null setzt, bleibt die Navigation über die beiden manuellen Seitenanfänge möglich. Listen, Tabellen und komplexe Absatzstile sind weiterhin vom Verbinden ausgenommen.
