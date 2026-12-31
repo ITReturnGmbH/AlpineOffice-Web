@@ -34,6 +34,7 @@ export async function writePresentation(name,pages){
  deck.layout='LAYOUT_WIDE';deck.author='AlpineOffice';
  for(const page of pages){
   const slide=deck.addSlide();
+  slide.hidden=!!page.hidden;
   slide.background={color:page.color.slice(1)};
   const options={x:0.8,w:11.7,color:slideInk(page.color).slice(1),margin:0,fit:'shrink',valign:'top'};
   slide.addText(page.title,{...options,y:0.6,h:1.4,fontSize:38,bold:true});
@@ -65,7 +66,8 @@ export async function writePresentation(name,pages){
  }
  let bytes=await deck.write({outputType:'uint8array'});
  const tables=pages.flatMap((page,i)=>page.table&&(i===0||page.labels?.length)?[i+1]:[]);
- if(tables.length)bytes=await uniqueTableIds(bytes,tables);
+ const hidden=pages.filter(page=>page.hidden).length;
+ if(tables.length||hidden)bytes=await finalizeSlides(bytes,tables,hidden);
  download(name+'.pptx',new Blob([bytes],{type:mime}));
 }
 
@@ -73,12 +75,28 @@ const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
 const children=(node,ns,tag)=>Array.from(node?.children??[]).filter(n=>n.namespaceURI===ns&&n.localName===tag);
 const first=(node,ns,tag)=>children(node,ns,tag)[0];
 
+// The slide's show attribute controls the presentation. Keep the optional
+// extended property in sync without adding new parts to imported files.
+async function updateHiddenCount(zip,count,write){
+ const path='docProps/app.xml';
+ if(!zip.file(path))return;
+ const xml=parseXml(await zip.file(path).async('text'));
+ const node=first(xml.documentElement,'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties','HiddenSlides');
+ if(!node||node.textContent===String(count))return;
+ node.textContent=String(count);
+ write(path,xml);
+}
+
 // PptxGenJS 3.12 assigns the first table slideNumber + 1. This can
 // duplicate a title or text box ID. Only adjust our own generated slides.
-async function uniqueTableIds(bytes,tables){
+async function finalizeSlides(bytes,tables,hidden){
  const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
  const zip=await JSZip.loadAsync(bytes);
  let changed=false;
+ if(hidden)await updateHiddenCount(zip,hidden,(path,xml)=>{
+  zip.file(path,new XMLSerializer().serializeToString(xml),{createFolders:false});
+  changed=true;
+ });
  for(const index of tables){
   const path='ppt/slides/slide'+index+'.xml';
   const xml=parseXml(await zip.file(path).async('text'));
@@ -359,10 +377,14 @@ export async function editPresentation030(file){
   const runs=editableRuns030(xml);
   const notes=await speakerNotes(zip,read,path,usedPaths,template);
   if((total+=runs.length+(notes?notes.runs.length-notes.pending.length:0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
-  slides.push({id,path,xml,runs,notes,dirty:false});
+  const show=xml.documentElement.getAttribute('show')?.trim();
+  if(show!==undefined&&!['1','true','0','false'].includes(show))throw Error('Unbekannte Sichtbarkeit der Folie.');
+  const hidden=show==='0'||show==='false';
+  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
- const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty);
+ const visibilityChanged=slide=>slide.hidden!==slide.initialHidden;
+ const changed=()=>reordered()||slides.some(slide=>slide.dirty||slide.notes?.dirty||visibilityChanged(slide));
  // Edit text nodes and explicit object offsets in place. Keep layouts, pictures,
  // animations and relationship parts outside the replacement model.
  const dialog=document.createElement('dialog');
@@ -375,11 +397,26 @@ export async function editPresentation030(file){
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
  back.textContent='Folie nach vorne';forward.textContent='Folie nach hinten';
- nav.append(select,back,forward);
+ const visibility=document.createElement('button');
+ nav.append(select,back,forward,visibility);
+ help.textContent+=' Ausgeblendete Folien und Notizen bleiben in der PPTX-Datei enthalten.';
+ visibility.onclick=()=>{
+  const index=select.selectedIndex,slide=slides[index];
+  if(save.disabled||visibility.disabled)return;
+  slide.hidden=!slide.hidden;
+  select.selectedOptions[0].textContent=title(slide,index);
+  syncVisibility(slide);
+  status.textContent=slide.hidden?'Folie ausgeblendet. In der Datei bleibt sie enthalten.':'Folie wieder sichtbar.';
+ };
+ function syncVisibility(slide){
+  visibility.textContent=slide.hidden?'Folie einblenden':'Folie ausblenden';
+  visibility.disabled=!slide.hidden&&!slides.some(item=>item!==slide&&!item.hidden);
+  visibility.title=visibility.disabled?'Mindestens eine Folie muss sichtbar bleiben.':'';
+ }
  if(!allowMove)help.textContent+=' Bei Abschnitten oder erweiterten Folienlisten ist die Reihenfolge geschützt.';
  function title(slide,index){
   const first=slide.runs.find(run=>run.textContent.trim());
-  return 'Folie '+(index+1)+' · '+(first?.textContent.trim().slice(0,55)||'Ohne Text');
+  return 'Folie '+(index+1)+(slide.hidden?' · Ausgeblendet':'')+' · '+(first?.textContent.trim().slice(0,55)||'Ohne Text');
  }
  function refresh(index){
   select.replaceChildren();
@@ -401,6 +438,7 @@ export async function editPresentation030(file){
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
  function render(){
   const slide=slides[select.selectedIndex];
+  syncVisibility(slide);
   back.disabled=!allowMove||select.selectedIndex===0;
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
@@ -468,7 +506,7 @@ export async function editPresentation030(file){
    // Empty placeholders are editor controls, not existing text runs.
    const budget={left:5000-total};
    for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
-    if(!part.dirty)continue;
+    if(!part.dirty&&!visibilityChanged(part))continue;
     if(part.pending?.length){
      if(part.runs.length===part.pending.length&&part.pending.every(node=>!node.textContent))continue;
      budget.left-=part.pending.length;
@@ -484,8 +522,14 @@ export async function editPresentation030(file){
      }
      path=attachNote(part,types,used,write);
     }
-    write(path,exportPart(part,budget));
+    let xml=exportPart(part,budget);
+    if(visibilityChanged(part)){
+     if(xml===part.xml)xml=xml.cloneNode(true);
+     xml.documentElement.setAttribute('show',part.hidden?'0':'1');
+    }
+    write(path,xml);
    }
+   if(slides.some(visibilityChanged))await updateHiddenCount(zip,slides.filter(slide=>slide.hidden).length,write);
    if(types)write('[Content_Types].xml',types);
    // Keep slide IDs and relationship targets together. Moving an existing
    // element changes the show order without renaming any media or slide parts.

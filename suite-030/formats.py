@@ -731,6 +731,30 @@ elif argv[1]=='verify':
         assert visible==words,visible
         assert not slide.has_notes_slide or not slide.notes_slide.notes_text_frame.text.strip()
     print('PASS PDF to PPTX editable text, page order, Unicode and no speaker notes')
+    public_pages=check_output(['pdftotext','-enc','UTF-8',root/'audience.pdf','-']).decode().split('\f')
+    assert [page.strip() for page in public_pages]==['Anfang','Ende','']
+    public_html=(root/'audience.html').read_text()
+    assert public_html.count('<section ')==2 and public_html.index('Anfang')<public_html.index('Ende')
+    assert all(value not in public_html for value in ('Reserve','Nur intern','Geheimer Hinweis'))
+    def check_visibility(filename,titles,hidden,changed):
+        deck=Presentation(root/filename)
+        assert [s.shapes[0].text for s in deck.slides]==titles
+        assert [s._element.get('show','1') in ('0','false') for s in deck.slides]==hidden
+        for slide,title in zip(deck.slides,titles,strict=True):
+            expected_note='Geheimer Hinweis' if title.startswith('Reserve') else ''
+            assert slide.notes_slide.notes_text_frame.text.strip()==expected_note
+        with ZipFile(root/filename) as out, ZipFile(root/'hidden-native.pptx') as source:
+            props=ElementTree.fromstring(out.read('docProps/app.xml'))
+            assert int(props.findtext('{*}HiddenSlides'))==sum(hidden)
+            assert set(out.namelist())==set(source.namelist())
+            assert {name for name in out.namelist() if out.read(name)!=source.read(name)}==changed
+    titles=['Anfang','Reserve','Ende']
+    check_visibility('hidden-native.pptx',titles,[False,True,False],set())
+    check_visibility('shown.pptx',titles,[False]*3,{'ppt/slides/slide2.xml','docProps/app.xml'})
+    check_visibility('restored-hidden.pptx',titles,[False,True,False],set())
+    check_visibility('moved-hidden.pptx',['Reserve neu','Anfang','Ende'],[True,True,False],
+                     {'ppt/presentation.xml','ppt/slides/slide1.xml','ppt/slides/slide2.xml','docProps/app.xml'})
+    print('PASS audience exports and hidden PPTX slide references, notes and counts')
     generated=Presentation(root/'new.pptx')
     assert len(generated.slides)==2 and generated.slides[0].shapes[0].text=='Alpine 030'
     assert generated.slides[1].notes_slide.notes_text_frame.text.strip()=='Sprechertext'

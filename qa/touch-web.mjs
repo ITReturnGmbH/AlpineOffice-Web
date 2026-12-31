@@ -41,6 +41,12 @@ try{
   await open('Slides');
   await type('Folientitel','Berg und Tal');await tap('Folie hinzufügen');
   await type('Folientitel','Alpensee');
+  await tap('Folie ausblenden');
+  await tap('Präsentieren');
+  assert.equal(await page.locator('.present-dialog h2').last().innerText(),'Berg und Tal');
+  await tap('Dialog schließen');
+  await tap('Folie einblenden');
+  assert.equal(await field('Folientitel').inputValue(),'Alpensee');
   await tap('Folientabelle');
   await type('Tabellendaten','Ort\tGäste\nGraz\t012');
   await tap('Zellen bearbeiten');
@@ -90,6 +96,10 @@ try{
   const picker=page.waitForEvent('filechooser');
   await page.getByRole('button',{name:/Öffnen/}).first().tap();
   await (await picker).setFiles(fileURLToPath(new URL('../suite-030/results/input.pptx',import.meta.url)));
+  await tap('Folie ausblenden');
+  assert.match(await field('Folie').locator('option:checked').textContent(),/Ausgeblendet/);
+  await tap('Folie einblenden');
+  console.log('PASS',viewport.width,'native and imported slide visibility');
   await field('Ausrichtung auf der Folie').selectOption('center');
   await tap('Ausrichten');
   const box=await button('Bild 1').boundingBox();

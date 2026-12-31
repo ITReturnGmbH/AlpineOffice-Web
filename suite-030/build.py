@@ -203,6 +203,11 @@ present=code[start:end]
 if hashlib.sha256(present.encode()).hexdigest()!='1882d5391e8ee7d5963984f0b2b550e5f40240fd44bfc8e0b9d24d7427c4e2cf':
     raise ValueError('Review slide presentation integration')
 patch(present,'present030(s,c,l,h)')
+# Visibility belongs to the slide, so it travels with copies, moves and history.
+patch('i?``:(e.section||h(`Allgemein`))', 'i?(e.hidden?"Ausgeblendet · ":""):(e.section||h(`Allgemein`))')
+patch('async()=>{await s.confirm(h(i?`Folie löschen?`',
+      'async()=>{if(i&&c.length>1&&!c.some((item,n)=>n!==l&&!item.hidden))return s.notice("Bitte zuerst eine andere Folie einblenden.");await s.confirm(h(i?`Folie löschen?`')
+patch('</style>`+c.map(e=>`<section style="background:', '</style>`+c.filter(page=>!page.hidden).map(e=>`<section style="background:')
 patch('function g(){m();let t=p(),n=(e,n)=>{t[e]=n,s.change(),', 'function g(){m();s.pageSelected?.(l);let t=p(),n=(e,n)=>{t[e]=n,s.change(document.activeElement),')
 patch('g(),{toolbar:y,body:e(`div`,{class:`pages-stage`}', 'g(),{selectPage:index=>{l=index;g()},toolbar:y,body:e(`div`,{class:`pages-stage`}')
 patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work-title", "data-kind":n.kind')
@@ -217,7 +222,7 @@ patch('alpZoomLabel.className="alp-zoom-percent";','alpZoomLabel.className="alp-
 patch('_.replaceChildren(...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)', 'ribbon030(_,...w.map(e=>t(h(e),()=>{E=!0;if(d.pdfFile)')
 patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color),o.style.backgroundColor=t.color)')
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
-patch('i?typeof e.notes==`string`','i?validLabels(e.labels)&&validTable(e)&&validShape(e)&&validPicture(e.picture)&&typeof e.notes==`string`')
+patch('i?typeof e.notes==`string`','i?(e.hidden===undefined||typeof e.hidden==="boolean")&&validLabels(e.labels)&&validTable(e)&&validShape(e)&&validPicture(e.picture)&&typeof e.notes==`string`')
 patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updateTable(updatePicture(o,t),t),o.style.color=slideInk(t.color)')
 patch(':typeof e.section==`string`)),render(s)', ':e.labels===undefined&&e.shape===undefined&&validPicture(e.picture)&&typeof e.section==`string`)),render(s)')
 patch('i&&(updateTable(updatePicture(o,t),t),','updatePicture(o,t),i&&(updateTable(o,t),updateLabels(o,t),')
@@ -229,7 +234,7 @@ patch('section{padding:8vw;min-height:65vh;', 'table{border-collapse:collapse;wi
       'section:has(.image-left){grid-template-columns:1fr 1.2fr}.image-left{grid-area:2/1}h1{grid-column:1/-1}p{overflow-wrap:anywhere}}'
       'section:has(.slide-labels){position:relative;aspect-ratio:16/9}section{padding:8vw;min-height:65vh;')
 patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
-      'c.map(t=>updateLabels(updateTable(updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),t),i?t:{}),i?t:{}))')
+      'c.filter(page=>!i||!page.hidden).map(t=>updateLabels(updateTable(updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),t),i?t:{}),i?t:{}))')
 # Preview may still open damaged sources. A PDF must never silently omit an
 # image that the browser could not decode. Check in document order.
 # Draw retains its existing vector schema with optional presentation fields.

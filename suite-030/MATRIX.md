@@ -231,13 +231,13 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folienmaster|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Übergänge|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Animationen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Präsentationsmodus|Folienwechsel mit Tastatur und ausgeblendete Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Präsentationsmodus|Tastaturnavigation überspringt ausgeblendete Folien, Notizen bleiben privat im Vortrag|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Chromium-Vollbild und Fensteransicht bei Ablehnung mit 390 px geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|PPTX importieren|Separater Dialog für Text, Notizen und Reihenfolge, widersprüchliche Rückverweise abgelehnt. Impress-Datei mit Bild und Titel erneut geöffnet|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|PPTX bearbeiten|Mehrzeiliger Text, leere Notizenseiten und neue Notizen mit vorhandener Vorlage, Reihenfolge, Bildposition und proportionale Skalierung geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
-|Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PPTX exportieren|Kopie und Neuanlage mit Notizen und ausgeblendeten Folien geprüft|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
+|Slides|PDF exportieren|Native Textfolien in Chromium und Poppler geprüft, ausgeblendete Folien ausgelassen|0.3.0|P0|H|H|Seitenmodell, Folien und Medien|
 |Slides|Weitere geeignete Präsentationsformate|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |PDF|PDF öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|PDF anzeigen|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|

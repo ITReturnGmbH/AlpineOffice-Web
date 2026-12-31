@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Sichtbarkeit von Folien
+
+Native Projekte und der separate PPTX-Dialog kennzeichnen ausgeblendete Folien in der Auswahl. Die Sichtbarkeit lässt sich umschalten und im nativen Projekt auch über den Verlauf zurücknehmen. Vortrag und Publikumsformate überspringen diese Folien. PPTX speichert den Zustand in der Folie und aktualisiert den Zähler in den vorhandenen Dokumenteigenschaften. Ein erneuter Download nach Rückkehr zur ursprünglichen Sichtbarkeit übernimmt die ursprünglichen XML-Teile, sofern sie sonst unverändert blieben.
+
+Die Probe prüft Schutz der letzten sichtbaren Folie, Neuladen, Vortrag ab einer ausgeblendeten Folie, Navigation, Druckinhalt, HTML, PDF und vier PPTX-Kopien. Nach dem Verschieben bleibt die Notiz der richtigen Folie zugeordnet. Die PPTX-Kopie enthält weiterhin alle Inhalte. Benutzerdefinierte Bildschirmpräsentationen, Hyperlinks direkt zu ausgeblendeten Folien und die Vorführung in Microsoft PowerPoint bleiben ungeprüft.
+
 ### Calc mit Textergebnissen
 
 Bisher blockierten selbst berechenbare Textformeln die ODS-Ausgabe. XLSX verlor den gespeicherten Ergebniswert bei Texten mit führendem Doppelkreuz. Der Dateiexport unterscheidet jetzt Rechenfehler von Text und unterstützt zusätzlich LINKS, RECHTS, TEIL und LÄNGE. Der ODS-Export prüft das Zahlenformat einer Formel auch dann, wenn ihr aktuelles Ergebnis Text ist.

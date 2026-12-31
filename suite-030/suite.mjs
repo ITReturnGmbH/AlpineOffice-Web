@@ -162,10 +162,13 @@ export function enhance030(module,ctx){
  if(doc.kind==='slides'){
   pageHistory(ctx,view,tool);
   view.output['Folien als PDF (.pdf)']=async()=>{
-   const pages=structuredClone(doc.data.pages);
+   const pages=structuredClone(doc.data.pages.filter(page=>!page.hidden));
    await (await import('./page-pdf.js')).slidesPdf(doc.title,pages);
   };
-  view.output['PowerPoint (.pptx)']=()=>writePresentation(doc.title,structuredClone(doc.data.pages));
+  view.output['PowerPoint (.pptx)']=()=>{
+   if(doc.data.pages.some(page=>page.hidden)&&!confirm('Die PPTX-Datei enthält auch ausgeblendete Folien und Sprechernotizen. Trotzdem herunterladen?'))return;
+   return writePresentation(doc.title,structuredClone(doc.data.pages));
+  };
  }
  if(doc.kind==='notes'){
   const endEdit=pageHistory(ctx,view,tool);
@@ -251,7 +254,11 @@ function pageHistory(ctx,view,tool){
  function sync(){
   back.disabled=!undo.length;forward.disabled=!redo.length;
  }
- ctx.pageSelected=selected=>{index=selected;editing=null;};
+ let visibility;
+ ctx.pageSelected=selected=>{
+  index=selected;editing=null;
+  if(visibility)visibility.textContent=pages[index].hidden?'Folie einblenden':'Folie ausblenden';
+ };
  view.body.addEventListener('focusout',event=>{
   if(editing!==event.target)return;
   editing=null;
@@ -315,7 +322,17 @@ function pageHistory(ctx,view,tool){
    ctx.close();ctx.change();view.selectPage(index);
   });
  });
- view.toolbar.push(picture,shape,labels,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ visibility=tool('Folie ausblenden',()=>{
+  const current=pages[index];
+  if(current.hidden)delete current.hidden;
+  else{
+   if(!pages.some(page=>page!==current&&!page.hidden))return ctx.notice('Mindestens eine Folie muss sichtbar bleiben.');
+   current.hidden=true;
+  }
+  ctx.change();view.selectPage(index);
+  ctx.notice(current.hidden?'Folie ausgeblendet. In der PPTX-Datei bleibt sie enthalten.':'Folie wieder sichtbar.');
+ });
+ view.toolbar.push(picture,shape,labels,table,visibility,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();
 }
 
@@ -697,7 +714,11 @@ export function ribbon030(bar,...buttons){
 
 // Keep the navigation mounted so that changing slides preserves keyboard
 // focus. Only title, body, picture and background enter the audience view.
-export function present030(ctx,pages,start,translate){
+export function present030(ctx,all,start,translate){
+ const pages=all.filter(page=>!page.hidden);
+ if(!pages.length)return ctx.notice('Bitte zuerst eine Folie einblenden.');
+ // From a hidden slide, begin at the next visible slide or the last visible one.
+ start=Math.min(all.slice(0,start).filter(page=>!page.hidden).length,pages.length-1);
  const stage=document.createElement('div'),content=document.createElement('div');
  const title=document.createElement('h2'),body=document.createElement('p');
  const controls=document.createElement('div'),position=document.createElement('span');
