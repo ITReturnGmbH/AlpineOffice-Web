@@ -451,6 +451,24 @@ elif argv[1]=='verify':
             if entry!='ppt/slides/slide1.xml':
                 assert source.read(entry)==output.read(entry),entry
     print('PASS centered PPTX picture, unchanged size and unrelated package parts')
+    from pptx.enum.shapes import MSO_SHAPE
+    for filename,count in [('shapes.pptx',3),('shapes-removed.pptx',2)]:
+        shaped=Presentation(root/filename).slides[0]
+        assert geometry(shaped)[:len(original)]==original
+        assert shaped.shapes.title.text==a.shapes.title.text
+        added=list(shaped.shapes)[len(original):]
+        assert len(added)==count
+        assert len({s.shape_id for s in shaped.shapes})==len(shaped.shapes)
+        assert [s.auto_shape_type for s in added]==[MSO_SHAPE.RECTANGLE,MSO_SHAPE.OVAL,MSO_SHAPE.ISOSCELES_TRIANGLE][:count]
+        assert [str(s.fill.fore_color.rgb) for s in added]==['175AA6','127456','175AA6'][:count]
+        assert geometry(shaped)[len(original):]==[(720000,1080000,1828800,1371600),
+            (3886200,2914650,914400,685800),(4572000,3429000,1828800,1371600)][:count]
+        with ZipFile(root/'input.pptx') as source, ZipFile(root/filename) as output:
+            assert set(source.namelist())==set(output.namelist())
+            for entry in source.namelist():
+                if entry!='ppt/slides/slide1.xml':
+                    assert source.read(entry)==output.read(entry),entry
+    print('PASS PPTX preset shapes, colors, geometry, removal, unique IDs and unchanged parts')
     assert geometry(Presentation(root/'position-reset.pptx').slides[0])==original
     with ZipFile(root/'copy.pptx') as source, ZipFile(root/'position.pptx') as output:
         for entry in source.namelist():

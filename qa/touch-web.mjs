@@ -73,7 +73,13 @@ try{
   await tap('Position und Größe zurücksetzen');
   assert.equal(await field('Links (cm)').inputValue(),'2.54');
   assert.equal(await field('Oben (cm)').inputValue(),'5.08');
-  console.log('PASS',viewport.width,'PPTX object alignment and reset');
+  await field('Neue Form').selectOption('ellipse');
+  await tap('Form einfügen');
+  assert.equal(await field('Folienobjekt').locator('option').count(),2);
+  assert.ok(await page.locator('.office-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await tap('Letzte neue Form entfernen');
+  assert.equal(await field('Folienobjekt').locator('option').count(),1);
+  console.log('PASS',viewport.width,'PPTX alignment, reset, shape insertion and removal');
   await open('Calc');
   await type('A1','=1+2');await field('B1').tap();
   assert.equal(await field('A1').inputValue(),'3');

@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Formen in geöffneten PPTX-Dateien
+
+Slides fügt auf einer importierten Folie Rechtecke, Ellipsen und Dreiecke mit vier Füllfarben ein. Es sind bis zu 20 neue Formen pro Folie und Sitzung möglich. Auf Folien mit mindestens 100 direkten Bild- oder Formobjekten ist das Einfügen gesperrt. Die zuletzt eingefügte Form kann wieder entfernt werden. Vorhandene Formen, Bilddateien und Beziehungen bleiben erhalten. Die Funktion ist auf den PPTX-Dialog beschränkt.
+
+Der Chromium-Test fügte drei Formen ein, verschob das Rechteck und halbierte die Größe der Ellipse. Er speicherte eine Kopie mit allen Formen und eine zweite ohne Dreieck. Beim erneuten Öffnen blieben die Objekte beweglich und vor dem Entfernen geschützt. python-pptx bestätigte Positionen, Größen, Farben und eindeutige Kennungen. Alle Paketteile außerhalb der geänderten Folie stimmten bytegenau mit dem Original überein.
+
+Desktop-Impress übernahm beim Umwandeln beider Dateien in ODP die erwarteten Formen. Das Rechteck blieb bei 2 cm und 3 cm. Die Abmessungen von 5,08 cm und 3,81 cm wurden als 5,079 cm und 3,809 cm gespeichert. Die [Touch-Simulation](../qa/touch-web.mjs) bestätigte Einfügen und Entfernen bei 390 und 1024 Pixel Breite. Echte Touchgeräte und Microsoft PowerPoint bleiben offen.
+
 ### Gemischte Zeichenformatierung im Writer-Labor
 
 Ist nur ein Teil der Auswahl fett, kursiv oder unterstrichen, setzt der entsprechende Befehl das Attribut für die ganze Auswahl. Bei durchgehender Formatierung entfernt er es. Der Vergleich prüft alle drei direkten Attribute je Zeichen, bevor die Arbeitskopie geändert wird.

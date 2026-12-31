@@ -1,7 +1,7 @@
 import {tableRows} from './slide-table.js';
 import {pictureBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
-import {positionPanel} from './slide-position.js';
+import {positionPanel,shapeTools} from './slide-position.js';
 import JSZip from './jszip.min-Brn995oq.js';
 import {readOfficePackage,parseXml} from './archive.js';
 
@@ -275,6 +275,11 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
+  const shapes=shapeTools(manifest,slide,message=>{
+   slide.dirty=true;render();status.textContent=message;
+   fields.querySelector('[aria-pressed="true"]')?.focus();
+  });
+  if(shapes)fields.append(shapes);
   const positions=positionPanel(manifest,slide,()=>{
    slide.dirty=true;status.textContent='Ungesicherte Position';
   });

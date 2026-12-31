@@ -788,6 +788,46 @@ try{
  assert.deepEqual(limits,[false,false,true,true]);
  console.log('PASS PPTX drag, keys, positions, proportions, locks, reset and reopen');
  await click('Schließen');
+ phase='PPTX shape insertion';
+ await open('input.pptx');
+ assert.equal(await button('Letzte neue Form entfernen').isDisabled(),true);
+ await click('Form einfügen');
+ await label('Links (cm)').fill('2');await label('Links (cm)').press('Tab');
+ await label('Oben (cm)').fill('3');await label('Oben (cm)').press('Tab');
+ await label('Neue Form').selectOption('ellipse');
+ await label('Füllfarbe der Form').selectOption('127456');
+ await click('Form einfügen');
+ await label('Größe (%)').fill('50');await label('Größe (%)').press('Tab');
+ assert.equal(await label('Füllfarbe der Form').inputValue(),'127456');
+ await label('Füllfarbe der Form').selectOption('175AA6');
+ await label('Neue Form').selectOption('triangle');await click('Form einfügen');
+ await save('PPTX-Kopie herunterladen','shapes.pptx');
+ await click('Letzte neue Form entfernen');
+ await save('PPTX-Kopie herunterladen','shapes-removed.pptx');
+ await click('Schließen');
+ await open('shapes.pptx');
+ assert.equal(await button('Letzte neue Form entfernen').isDisabled(),true);
+ assert.equal(await label('Folienobjekt').locator('option').count(),4);
+ await label('Folienobjekt').selectOption({index:1});
+ assert.equal(await label('Links (cm)').inputValue(),'2');
+ assert.equal(await label('Oben (cm)').inputValue(),'3');
+ await click('Schließen');
+ const shapeGuards=await page.evaluate(async()=>{
+  const {shapeTools}=await import('./assets/slide-position.js');
+  const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+  const ns='xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+  const manifest=xml('<p:presentation '+ns+'><p:sldSz cx="9000000" cy="5000000"/></p:presentation>');
+  const make=id=>({xml:xml('<p:sld '+ns+'><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1"/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="'+id+'"/></p:nvSpPr></p:sp><p:extLst/></p:spTree></p:cSld></p:sld>')});
+  const slide=make(8),control=shapeTools(manifest,slide,()=>{});
+  document.body.append(control);
+  control.querySelector('button').click();control.remove();
+  return [!!shapeTools(manifest,make(1),()=>{}),!!shapeTools(manifest,make('NaN'),()=>{}),
+   shapeTools(manifest,make('4294967295'),()=>{}).querySelector('button').disabled,
+   slide.inserted[0].nextElementSibling.localName,slide.inserted[0].getElementsByTagNameNS('*','cNvPr')[0].getAttribute('id')];
+ });
+ assert.deepEqual(shapeGuards,[false,false,true,'extLst','9']);
+ console.log('PASS PPTX add, position, resize, remove and reopen shapes');
+
  phase='PPTX character formatting';
  await open('input.pptx');
  const showStyle=()=>page.getByText('Schrift für Text 1',{exact:true}).click();

@@ -1,3 +1,4 @@
+import {slideInk} from './slide-color.js';
 // Edit only explicit offsets and dimensions of top-level objects, in the original OOXML units.
 // Layout/master placeholders, groups, rotation and locked objects stay untouched.
 const p='http://schemas.openxmlformats.org/presentationml/2006/main';
@@ -32,7 +33,7 @@ export function positionPanel(manifest,slide,changed){
   if(!w||!h||!(x+w<=width&&y+h<=height))continue;
   const name=node.getElementsByTagNameNS(p,'cNvPr')[0]?.getAttribute('name');
   const caption=(node.localName==='pic'?'Bild':'Form')+' '+(objects.length+1);
-  objects.push({off,ext,w,h,x,y,resize:!locked('noResize'),caption,name:name?.slice(0,80)||caption});
+  objects.push({node,off,ext,w,h,x,y,resize:!locked('noResize'),caption,name:name?.slice(0,80)||caption});
  }
  if(!objects.length||objects.length>100)return;
  slide.positions??=new WeakMap();
@@ -87,14 +88,17 @@ export function positionPanel(manifest,slide,changed){
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);
- let active=objects[0];
+ let active=objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
  function paint(obj,x,y){
   obj.box.style.width=100*obj.w/width+'%';obj.box.style.height=100*obj.h/height+'%';
   obj.box.style.left=100*x/width+'%';obj.box.style.top=100*y/height+'%';
  }
  function sync(){
   select.selectedIndex=objects.indexOf(active);
-  for(const obj of objects)obj.box.setAttribute('aria-pressed',String(obj===active));
+  for(const obj of objects){
+   obj.box.setAttribute('aria-pressed',String(obj===active));
+   if(obj.box.style.clipPath)obj.box.style.borderBottom=obj===active?'4px solid currentColor':'';
+  }
   inputs.forEach((input,i)=>{
    const limit=i?height-active.h:width-active.w;
    input.max=String(limit/cm);
@@ -124,6 +128,15 @@ export function positionPanel(manifest,slide,changed){
   select.add(new Option(obj.caption+' · '+obj.name));
   const box=element('button',obj.caption);obj.box=box;
   box.title=obj.name;
+  const props=child(obj.node,p,'spPr');
+  const kind=child(props,a,'prstGeom')?.getAttribute('prst');
+  const fill=child(child(props,a,'solidFill'),a,'srgbClr')?.getAttribute('val');
+  if(['rect','triangle','ellipse'].includes(kind)&&/^[0-9a-f]{6}$/i.test(fill)){
+   box.style.backgroundColor='#'+fill;
+   box.style.color=slideInk('#'+fill);
+   if(kind==='ellipse')box.style.borderRadius='50%';
+   if(kind==='triangle')box.style.clipPath='polygon(50% 0,100% 100%,0 100%)';
+  }
   paint(obj,obj.x,obj.y);board.append(box);
   box.onclick=()=>{active=obj;sync();};
   box.onkeydown=e=>{
@@ -152,4 +165,68 @@ export function positionPanel(manifest,slide,changed){
  sync();
  panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Die Größe bezieht sich auf das Original und behält die Proportionen bei.'),board,tools);
  return panel;
+}
+
+// Append simple DrawingML shapes without making new relationships. Only
+// objects inserted in this session may be removed by this control.
+export function shapeTools(manifest,slide,refresh){
+ const size=child(manifest.documentElement,p,'sldSz');
+ const width=integer(size,'cx'),height=integer(size,'cy');
+ const xml=slide.xml,tree=child(child(xml.documentElement,p,'cSld'),p,'spTree');
+ if(!tree||!width||!height||width/height>5||height/width>5||
+    width<cm||height<cm||!child(tree,p,'nvGrpSpPr')||!child(tree,p,'grpSpPr'))return;
+ const ids=new Set();
+ for(const props of xml.getElementsByTagNameNS(p,'cNvPr')){
+  const id=integer(props,'id');
+  if(!id||ids.has(id)||id>4294967295||ids.size>=5000)return;
+  ids.add(id);
+ }
+ if(!ids.size)return;
+ const count=Array.from(tree.children).filter(n=>n.namespaceURI===p&&['sp','pic'].includes(n.localName)).length;
+ const tools=element('div');tools.className='position-tools';
+ const kind=element('select'),color=element('select');
+ kind.setAttribute('aria-label','Neue Form');
+ color.setAttribute('aria-label','Füllfarbe der Form');
+ for(const [key,name] of [['rect','Rechteck'],['ellipse','Ellipse'],['triangle','Dreieck']])kind.add(new Option(name,key));
+ for(const [key,name] of [['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],['872E65','Violett']])color.add(new Option(name,key));
+ if(slide.shapeChoice){
+  kind.value=slide.shapeChoice.kind;
+  color.value=slide.shapeChoice.color;
+ }
+ const add=element('button','Form einfügen'),remove=element('button','Letzte neue Form entfernen');
+ const inserted=slide.inserted??=[];
+ add.disabled=count>=100||inserted.length>=20||ids.size>=5000||ids.has(4294967295);
+ remove.disabled=!inserted.length;
+ add.onclick=()=>{
+  if(add.disabled||!tools.isConnected)return;
+  const id=Math.max(...ids)+1;
+  const shape=xml.createElementNS(p,'p:sp');
+  function append(parent,tag,attrs={}){
+   const el=xml.createElementNS(tag.startsWith('p:')?p:a,tag);
+   for(const [name,value] of Object.entries(attrs))el.setAttribute(name,value);
+   parent.append(el);return el;
+  }
+  const meta=append(shape,'p:nvSpPr');
+  append(meta,'p:cNvPr',{id,name:kind.selectedOptions[0].text+' '+id});
+  append(meta,'p:cNvSpPr');append(meta,'p:nvPr');
+  const props=append(shape,'p:spPr'),transform=append(props,'a:xfrm');
+  const cx=Math.round(width/5),cy=Math.round(height/5);
+  const pos=0.35+inserted.length%5*0.075;
+  append(transform,'a:off',{x:Math.round(width*pos),y:Math.round(height*pos)});
+  append(transform,'a:ext',{cx,cy});
+  append(append(props,'a:prstGeom',{prst:kind.value}),'a:avLst');
+  append(append(props,'a:solidFill'),'a:srgbClr',{val:color.value});
+  append(append(props,'a:ln'),'a:noFill');
+  tree.insertBefore(shape,child(tree,p,'extLst')??null);
+  slide.shapeChoice={kind:kind.value,color:color.value};
+  inserted.push(shape);
+  refresh('Form eingefügt. Position und Größe unter „Objektposition“ anpassen.');
+ };
+ remove.onclick=()=>{
+  if(!inserted.length||!tools.isConnected)return;
+  inserted.pop().remove();
+  refresh('Zuletzt eingefügte Form entfernt.');
+ };
+ tools.append(kind,color,add,remove);
+ return tools;
 }
