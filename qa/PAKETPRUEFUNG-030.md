@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 4114b32
+# Paketquellen im Entwicklungsbuild 2acc93d
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -31,3 +31,10 @@ Die [npm-Metadaten](https://registry.npmjs.org/@arshad-shah%2fqpdf-wasm/0.1.0) v
 Die mitgelieferten Hinweise nennen qpdf 12.2.0 (Apache 2.0), zlib 1.3.1 (zlib), libjpeg-turbo 3.1.0 (BSD/IJG) und die Emscripten-Laufzeit (MIT/NCSA). Der Hinweis auf die Arbeit der Independent JPEG Group ist enthalten. Die genaue Zuordnung aller statisch eingebundenen Komponenten zum WASM-Build bleibt offen.
 
 Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pdf-slides.mjs` gegen den lokalen Entwicklungsserver die elf PDF.js-Texte und beide qpdf-Hinweise in Chromium ohne Verbindung und bei deaktiviertem HTTP-Cache. Alle dreizehn Texte entsprachen dem lokalen Build.
+
+
+## Writer-Laufzeithinweise
+
+Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm acht öffentliche Originaldateien per HTTPS. Das Skript vergleicht die sieben Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
+
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `0bd06fc362c20e2576b1b70bf50b293e652988122fd4d0ddbd97aa869cc01ff4`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
