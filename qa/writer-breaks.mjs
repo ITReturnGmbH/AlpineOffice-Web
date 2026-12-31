@@ -30,6 +30,50 @@ try{
   await page.waitForFunction(()=>document.activeElement?.id==='caret-text');
   return bytes;
  }
+ // Interrupt the disposable position check, after Writer has already
+ // serialized the three-page edit. The copy must never replace the original.
+ {
+  const blank=await save();
+  const first=Array.from({length:12},(_,i)=>'⸻'.repeat(145)+String(101+i)).join('\n');
+  const more=' Ende';
+  await page.evaluate(()=>{
+   const send=Worker.prototype.postMessage;
+   Worker.prototype.postMessage=function(message,...rest){
+    if(message?.editorMethod!=='alpineCaretInsert')return send.call(this,message,...rest);
+    Worker.prototype.postMessage=send;
+    window.stopProbe=()=>this.dispatchEvent(new Event('messageerror'));
+   };
+  });
+  await field.fill(first);
+  await field.press('Control+Enter');
+  await page.waitForFunction(()=>!!window.stopProbe);
+  await field.fill(more);
+  await field.press('Control+Enter');
+  assert.ok(await page.getByText(/^Eingabe vorgemerkt/).isVisible());
+  await page.evaluate(()=>window.stopProbe());
+  const rescue=page.locator('#rescue-draft');
+  await rescue.waitFor({timeout:15000});
+  assert.equal(await field.inputValue(),first+more);
+  assert.equal(await page.locator('#pages').innerText(),'1 / 1');
+  const [backup]=await Promise.all([page.waitForEvent('download'),rescue.click()]);
+  const zip=await JSZip.loadAsync(await readFile(await backup.path()),{checkCRC32:true});
+  assert.equal(await zip.file('Entwurf.txt').async('string'),first+more);
+  assert.ok((await zip.file('Arbeitskopie.odt').async('nodebuffer')).equals(blank));
+  await page.locator('#init').click();
+  await page.waitForFunction(()=>!document.querySelector('#file').disabled);
+  assert.equal(await field.inputValue(),first+more);
+  await press('Control+Enter',/^Native/);
+  assert.equal(await page.locator('#pages').innerText(),'3 / 3');
+  const copy=await JSZip.loadAsync(await save());
+  const stored=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   return Array.from(doc.getElementsByTagNameNS('*','p'),p=>p.textContent).join('\n');
+  },await copy.file('content.xml').async('string'));
+  assert.equal(stored,first+more);
+  await press('Control+z',/^Dokumentstand/);
+  assert.ok(blank.equals(await save()));
+  console.log('PASS interrupted page probe, exact blank backup, combined retry and undo');
+ }
  await field.fill('Wien\n\nGraz');
  await press('Control+Enter',/^Native/);
  const split=await save();
