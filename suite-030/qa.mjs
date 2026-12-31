@@ -2810,56 +2810,70 @@ try{
   console.log('PASS Writer Tab, Shift+Tab, table axes, delete confirmation, ambiguous selection, reload and DOCX/ODT');
   phase='Writer table history';
   await open('rich-writer.docx');
+  const checkCells=async(step,expected)=>{
+   const actual=await matrix();
+   assert.deepEqual(actual,expected,step+' expected '+JSON.stringify(expected)+' received '+JSON.stringify(actual));
+  };
   const original=[['Ort','Meter'],['Innsbruck','574']];
   await cells.nth(3).click();
   await click('Einfügen');
   await action('Spalte löschen');
-  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
+  await checkCells('remove column',[['Ort'],['Innsbruck']]);
   await key('Control+z');
-  assert.deepEqual(await matrix(),original);
+  await checkCells('undo column',original);
   assert.deepEqual(await at(),[1,1]);
   cancelAxis=true;
   await key('Control+y');
-  assert.deepEqual(await matrix(),original);
+  await checkCells('cancel redo',original);
   cancelAxis=false;
   await key('Control+y');
-  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
-  await key('End');await type(' Stadt');
+  await checkCells('redo column',[['Ort'],['Innsbruck']]);
+  await key('End');await page.keyboard.type(' Stadt');
   assert.equal((await matrix())[1][0],'Innsbruck Stadt');
-  await key('Control+z');
-  assert.deepEqual(await matrix(),[['Ort'],['Innsbruck']]);
+  // A browser may record a typing run as one step or as individual keys.
+  // Every undo must shorten the suffix without changing the table.
+  let typed='Innsbruck Stadt';
+  while(typed!=='Innsbruck'){
+   await key('Control+z');
+   // The final space can be a separate undo step and may be nonbreaking.
+   const actual=await matrix(),value=(await cells.nth(1).textContent()).replaceAll('\u00a0',' ');
+   assert.ok(value?.startsWith('Innsbruck')&&typed.startsWith(value)&&value.length<typed.length,
+    'native text undo from '+typed+' received '+JSON.stringify(actual));
+   await checkCells('native text undo',[['Ort'],[value.trimEnd()]]);
+   typed=value;
+  }
   await key('End');await type(' Altstadt');
   await action('Tabellenschritt zurück');
   const edited=[original[0],['Innsbruck Altstadt','574']];
-  assert.deepEqual(await matrix(),edited);
+  await checkCells('restore beside edited cell',edited);
   await action('Zeile löschen');
-  assert.deepEqual(await matrix(),[original[0]]);
+  await checkCells('delete row',[original[0]]);
   await key('Control+z');
-  assert.deepEqual(await matrix(),edited);
+  await checkCells('restore row',edited);
   await action('Tabellenschritt wiederholen');
-  assert.deepEqual(await matrix(),[original[0]]);
+  await checkCells('redo row',[original[0]]);
   await action('Tabellenschritt zurück');
   await action('Spalte links einfügen');
   await type('Tirol');
   await action('Zeile darüber einfügen');
   await type('Land');
   const expanded=[['Ort','','Meter'],['','Land',''],['Innsbruck Altstadt','Tirol','574']];
-  assert.deepEqual(await matrix(),expanded);
+  await checkCells('insert both axes',expanded);
   await action('Tabellenschritt zurück');
   await action('Tabellenschritt zurück');
-  assert.deepEqual(await matrix(),edited);
+  await checkCells('undo both axes',edited);
   assert.deepEqual(await cells.evaluateAll(items=>items.map(c=>c.style.width)),Array(4).fill('7.62cm'));
   await action('Tabellenschritt wiederholen');
   await action('Tabellenschritt wiederholen');
-  assert.deepEqual(await matrix(),expanded);
+  await checkCells('redo both axes',expanded);
   await click('Start');
   await click('Rückgängig');
   assert.equal((await matrix()).length,2);
   await click('Wiederholen');
-  assert.deepEqual(await matrix(),expanded);
+  await checkCells('ribbon redo',expanded);
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
   await page.reload();await page.locator('.file-open').first().click();
-  assert.deepEqual(await matrix(),expanded);
+  await checkCells('reload',expanded);
   await click('Datei');await save(/^Word-Datei/,'writer-table-redone.docx');
   await save(/^LibreOffice-Datei/,'writer-table-redone.odt');
   console.log('PASS Writer table undo, redo, cancellation, surviving cell edits, native text undo and reload');
