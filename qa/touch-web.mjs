@@ -98,8 +98,15 @@ try{
   await (await picker).setFiles(fileURLToPath(new URL('../suite-030/results/input.pptx',import.meta.url)));
   await tap('Folie ausblenden');
   assert.match(await field('Folie').locator('option:checked').textContent(),/Ausgeblendet/);
+  await field('Zielposition').selectOption('2');
+  await tap('An Position verschieben');
+  assert.equal(await field('Folie').inputValue(),'1');
+  assert.match(await field('Folie').locator('option:checked').textContent(),/Ausgeblendet.*Alpen/);
+  await tap('Rückgängig');
+  assert.equal(await field('Folie').inputValue(),'0');
+  assert.ok(await button('An Position verschieben').isDisabled());
   await tap('Folie einblenden');
-  console.log('PASS',viewport.width,'native and imported slide visibility');
+  console.log('PASS',viewport.width,'native and imported slide visibility, direct move and undo');
   await field('Ausrichtung auf der Folie').selectOption('center');
   await tap('Ausrichten');
   const box=await button('Bild 1').boundingBox();

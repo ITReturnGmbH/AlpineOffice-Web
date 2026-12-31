@@ -15,7 +15,10 @@ draw = '{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}'
 presentation = '{urn:oasis:names:tc:opendocument:xmlns:presentation:1.0}'
 style = '{urn:oasis:names:tc:opendocument:xmlns:style:1.0}'
 titles = ['Anfang', 'Reserve', 'Ende']
+visible = ['Alpen & Täler', 'Leer', 'Geschützt', 'Zusatz']
 files = {
+    'jump-first': (['Übersicht', *visible], [True, False, False, False, False]),
+    'jump-last': ([*visible, 'Übersicht'], [False, False, False, False, True]),
     'hidden-native': (titles, [False, True, False]),
     'shown': (titles, [False, False, False]),
     'restored-hidden': (titles, [False, True, False]),
@@ -35,11 +38,14 @@ def verify(target, name, order, hidden):
         contents = [''.join(frame.itertext()) for frame in page if frame.tag.startswith(draw)]
         assert title in contents and 'Geheimer Hinweis' not in ''.join(contents), contents
         notes, = page.findall(presentation+'notes')
-        assert ('Geheimer Hinweis' in ''.join(notes.itertext())) == title.startswith('Reserve')
+        text = ''.join(notes.itertext())
+        assert ('Geheimer Hinweis' in text) == title.startswith('Reserve')
+        assert ('Bestehende Notiz' in text) == (title == 'Übersicht')
+        assert ('Unverändert' in text) == (title == 'Geschützt')
     output = subprocess.check_output(['pdftotext', target/(name+'.pdf'), '-']).decode()
     expected = [title for title, skip in zip(order, hidden) if not skip]
     printed = [page.split() for page in output.split('\f') if page.strip()]
-    assert printed == [['Reserve', 'Nur', 'intern'] if title == 'Reserve' else [title]
+    assert printed == [['Reserve', 'Nur', 'intern'] if title == 'Reserve' else title.split()
                        for title in expected], (name, printed)
     print('PASS Impress ODP visibility, notes and PDF pages', name)
 
