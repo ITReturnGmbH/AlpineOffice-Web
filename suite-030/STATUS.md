@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Ausgeblendete Texte im Writer-Haupteditor
+
+Der frühere Import machte ausgeblendete Wörter in DOCX und ODT sichtbar, auch im PDF. Die neue Prüfung arbeitet vor der HTML-Konvertierung auf einer temporären Kopie des geprüften Archivs. Der Nutzer kann die Übernahme abbrechen. Bei Zustimmung entfallen die erkannten versteckten Texte. Ein ausdrücklich wieder sichtbarer Word-Text bleibt erhalten.
+
+Die beiden Quelldateien zeigen in Desktop-LibreOffice „Talblick“. Die Browserprobe prüft Abbruch, Übernahme, Bearbeitung und Neuladen. Die unabhängige Prüfung sucht nach beiden ausgeblendeten Testwerten in allen XML-Teilen der vier Office-Ausgaben und vergleicht den Text der beiden PDF-Dateien. Die Übernahme verborgener Inhalte als editierbare, wieder einblendbare Elemente ist weiterhin offen.
+
 ### DOCX-Kommentare
 
 Der frühere Export markierte selbst bei einem punktuellen Kommentar den gesamten Absatz. Writer ordnet jetzt einfache, eindeutige Textstellen präzise zu. Eine Probe mit drei Kommentaren prüft Bearbeiten, lokales Neuladen und die Positionen in der Word-Datei. Geprüft sind ein Bereich mit Fettschrift, ein Kommentar mitten im Wort und ein doppeltes Suchwort. Bei mehrdeutigen Zitaten, Zitaten ab 500 UTF-16-Einheiten oder komplexen Zielabsätzen wie Hyperlinks verwendet Writer einen Hinweis ohne Textauswahl. Auch kurze Zitate können bei späteren Änderungen eine andere Bedeutung bekommen. Verschachtelte Diskussionen, mehrere Absätze und Word selbst bleiben offen.

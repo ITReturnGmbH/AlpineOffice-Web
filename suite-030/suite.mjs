@@ -1,3 +1,4 @@
+import {visibleWriterCopy} from './word-visibility.js';
 import {editLabels,updateLabels} from './slide-labels.js';
 import {commonWordPadding,commonOdtPadding} from './word-spacing.js';
 import {editTable,updateTable} from './slide-table.js';
@@ -70,13 +71,15 @@ export async function importWriter030(file,part,parse,sanitize){
  // can share the same source. Avoid counting the fallback of an OOXML choice.
  const xml=parseXml(await zip.file(part).async('text'));
  const odt=part==='content.xml';
+ const filtered=await visibleWriterCopy(zip,part,xml,parseXml);
+ if(filtered&&!confirm('Kopie ohne ausgeblendeten Text öffnen? Erkannte ausgeblendete Texte entfallen auch beim Speichern und Exportieren. Komplexe Formatierungen können weitere Inhalte sichtbar machen. Das Original bleibt unverändert.'))return null;
  const risks=reviewWarning(xml,odt);
  if(risks&&!confirm('Eingeschränkte Writer-Kopie öffnen? '+risks+
     ' können beim Bearbeiten und Exportieren verloren gehen oder als normaler Text erscheinen. Das Original bleibt unverändert.'))return null;
  const pictures=odt?['image']:['blip','imagedata'];
  const expected=pictures.flatMap(tag=>Array.from(xml.getElementsByTagNameNS('*',tag)))
   .filter(node=>!node.closest('Fallback')&&!node.closest('del')).length;
- const data=await parse(bytes);
+ const data=await parse(filtered?await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"}):bytes);
  // Only a single page setup maps unambiguously to the main editor.
  // Preserve Word's distances in twips independently of the body margins.
  data.officeLineSpacing=true;

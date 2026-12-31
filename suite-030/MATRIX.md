@@ -108,9 +108,9 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Druckvorschau|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenlayout|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Papierformate|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|DOCX-Import|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|DOCX-Import|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild, erkannte ausgeblendete Texte nach Bestätigung ausgelassen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|DOCX-Export|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|ODT-Import|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|ODT-Import|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild, erkannte ausgeblendete Texte nach Bestätigung ausgelassen|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|ODT-Export|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|PDF-Export|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Calc|Große bearbeitbare Tabellen|200 × 26 belegte Zellen und Neuladen in Chromium geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

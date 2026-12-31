@@ -18,7 +18,7 @@ try{
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
  page.on('dialog',d=>d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
-  cancelReview&&d.message().startsWith("Eingeschränkte Writer-Kopie")||
+  cancelReview&&/^(Eingeschränkte Writer-Kopie|Kopie ohne ausgeblendeten Text)/.test(d.message())||
   cancelPicture&&d.message().startsWith(pictureWarning)||
   cancelSheet&&/^(XLSX|ODS) als Datenkopie/.test(d.message())?d.dismiss():d.accept());
  page.setDefaultTimeout(16000);
@@ -1954,6 +1954,31 @@ try{
   assert.match(text,/Grüße aus Österreich/);
  }
  console.log('PASS Writer DOCX and ODT imports');
+ phase='Writer hidden';
+ for(const file of ['hidden-odf.odt','hidden-word.docx']){
+  for(const cancel of [true,false]){
+   cancelReview=cancel;
+   const pending=page.waitForEvent('dialog',d=>d.message().startsWith('Kopie ohne ausgeblendeten Text'));
+   await open(file);
+   await pending;
+   if(cancel){
+    await page.reload();
+    assert.equal(await page.getByText(file.split('.')[0],{exact:true}).count(),0);
+   }
+  }
+  const body=page.locator('article.paper[contenteditable]').first();
+  assert.equal((await body.innerText()).replaceAll('\u00ad','').trim(),'Talblick');
+  await body.click();await page.keyboard.press('Control+End');await page.keyboard.insertText(' geprüft');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal((await body.innerText()).replaceAll('\u00ad','').trim(),'Talblick geprüft');
+  await click('Datei');
+  const prefix='visible-'+file.split('.')[1];
+  await save(/^Word-Datei/,prefix+'.docx');
+  await save(/^LibreOffice-Datei/,prefix+'.odt');
+  await save(/^PDF-Datei/,prefix+'.pdf');
+ }
+ console.log('PASS hidden text excluded from Writer after confirmation, edit and local reload');
  phase='Writer comment anchors';
  {
   const warning=page.waitForEvent('dialog',d=>d.message().includes('Kommentare'));

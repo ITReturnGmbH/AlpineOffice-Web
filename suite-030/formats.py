@@ -81,6 +81,32 @@ if argv[1]=='generate':
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
     document.save(root/'input.docx')
+    from docx.enum.style import WD_STYLE_TYPE
+    hidden_word=Document()
+    secret=hidden_word.styles.add_style('Intern',WD_STYLE_TYPE.CHARACTER)
+    secret.font.hidden=True
+    inherited=hidden_word.styles.add_style('InternKind',WD_STYLE_TYPE.CHARACTER)
+    inherited.base_style=secret
+    line=hidden_word.add_paragraph('Tal')
+    line.add_run('InternDirekt').font.hidden=True
+    line.add_run('InternVorlage',inherited)
+    line.add_run('blick',secret).font.hidden=False
+    hidden_word.save(root/'hidden-word.docx')
+    from odf.opendocument import OpenDocumentText
+    from odf.style import TextProperties
+    from odf.text import Span
+    hidden_odt=OpenDocumentText()
+    secret_style=Style(name='Intern',family='text')
+    secret_style.addElement(TextProperties(display='none'))
+    hidden_odt.styles.addElement(secret_style)
+    inherited_style=Style(name='InternKind',family='text',parentstylename=secret_style)
+    hidden_odt.automaticstyles.addElement(inherited_style)
+    line=P(text='Tal')
+    line.addElement(Span(stylename=secret_style,text='InternDirekt'))
+    line.addElement(Span(stylename=inherited_style,text='InternVorlage'))
+    line.addText('blick')
+    hidden_odt.text.addElement(line)
+    hidden_odt.save(str(root/'hidden-odf.odt'))
     from docx.shared import Inches as WordInches, Twips
     doc=Document()
     doc.add_paragraph('Grüße aus Österreich')
@@ -754,18 +780,20 @@ elif argv[1]=='verify':
     assert marks==[(0,0,'commentReference','2'),(0,3,'commentRangeStart','0'),
                    (0,14,'commentRangeEnd','0'),(0,14,'commentReference','0'),
                    (1,4,'commentReference','1')],marks
-    for original in ['odt','docx']:
-        prefix='review-'+original
+    def verify_visible(prefix,visible,omitted):
         for ext,part in [('docx','word/document.xml'),('odt','content.xml')]:
             with ZipFile(root/(prefix+'.'+ext)) as archive:
                 xml=ElementTree.fromstring(archive.read(part))
-                assert 'Bergland geprüft' in ''.join(xml.itertext())
+                assert visible in ''.join(xml.itertext())
                 for name in archive.namelist():
                     if name.endswith('.xml'):
                         data=archive.read(name)
-                        assert b'InternerKommentar' not in data and b'Verworfen' not in data
+                        assert all(marker not in data for marker in omitted),(prefix,name)
         review_pdf=check_output(['pdftotext',root/(prefix+'.pdf'),'-']).decode()
-        assert review_pdf.strip()=='Bergland geprüft',review_pdf
+        assert review_pdf.strip()==visible,review_pdf
+    for original in ['odt','docx']:
+        verify_visible('review-'+original,'Bergland geprüft',[b'InternerKommentar',b'Verworfen'])
+        verify_visible('visible-'+original,'Talblick geprüft',[b'InternDirekt',b'InternVorlage'])
     rich=Document(root/'writer-output.docx')
     assert rich.sections[0].header_distance.twips==0
     assert rich.sections[0].footer_distance.twips==815
