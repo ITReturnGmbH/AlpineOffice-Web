@@ -77,14 +77,18 @@ const first=(node,ns,tag)=>children(node,ns,tag)[0];
 
 // The slide's show attribute controls the presentation. Keep the optional
 // extended property in sync without adding new parts to imported files.
-async function updateHiddenCount(zip,count,write){
+async function updateCounts(zip,counts,write){
  const path='docProps/app.xml';
  if(!zip.file(path))return;
  const xml=parseXml(await zip.file(path).async('text'));
- const node=first(xml.documentElement,'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties','HiddenSlides');
- if(!node||node.textContent===String(count))return;
- node.textContent=String(count);
- write(path,xml);
+ let changed=false;
+ for(const [key,count] of Object.entries(counts)){
+  const node=first(xml.documentElement,'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties',key);
+  if(!node||node.textContent===String(count))continue;
+  node.textContent=String(count);
+  changed=true;
+ }
+ if(changed)write(path,xml);
 }
 
 // PptxGenJS 3.12 assigns the first table slideNumber + 1. This can
@@ -93,7 +97,7 @@ async function finalizeSlides(bytes,tables,hidden){
  const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
  const zip=await JSZip.loadAsync(bytes);
  let changed=false;
- if(hidden)await updateHiddenCount(zip,hidden,(path,xml)=>{
+ if(hidden)await updateCounts(zip,{HiddenSlides:hidden},(path,xml)=>{
   zip.file(path,new XMLSerializer().serializeToString(xml),{createFolders:false});
   changed=true;
  });
@@ -167,20 +171,83 @@ function blankNote(template,slidePath,links){
  return {xml,runs,pending:runs,dirty:false,links,backlinks,slidePath};
 }
 
+// Only bootstrap a clean presentation. Do not repair dangling references or
+// choose between multiple themes. Existing notes masters use noteTemplate.
+async function firstNoteTemplate(zip,read,rels,manifest){
+ const root=manifest.documentElement;
+ if(related(rels,'notesMaster').length||first(root,presentation,'notesMasterIdLst')||
+    Object.keys(zip.files).some(name=>/^ppt\/notes(?:Masters|Slides)\/.+/i.test(name)))return;
+ const themes=related(rels,'theme');
+ if(themes.length!==1)return;
+ const theme=/^(?:\/ppt\/)?(theme\/theme\d+\.xml)$/.exec(themes[0].getAttribute('Target'))?.[1];
+ if(!theme||!zip.file('ppt/'+theme))return;
+ const size=first(root,presentation,'notesSz');
+ const width=Number(size?.getAttribute('cx')),height=Number(size?.getAttribute('cy'));
+ if(![width,height].every(n=>Number.isSafeInteger(n)&&n>=914400&&n<=51206400))return;
+ const themeRoot=(await read('ppt/'+theme)).documentElement;
+ if(themeRoot.namespaceURI!==drawing||themeRoot.localName!=='theme')return;
+ const types=await read('[Content_Types].xml');
+ if(children(types.documentElement,contentTypes,'Override').some(node=>
+  /^\/ppt\/notes(?:Masters|Slides)\//i.test(node.getAttribute('PartName'))))return;
+ return {master:'notesMasters/notesMaster1.xml',indices:new Map([['sldImg','1'],['body','2']]),theme,width,height};
+}
+
+// Build the master, its theme relationship and the two package declarations
+// on export only. Work on copies so clearing all new notes removes every part.
+function attachMaster(template,manifest,rels,types,write){
+ const {width,height,theme,master}=template;
+ const shape=(type,id,top)=>`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${type}"/>
+  <p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr>
+  <p:ph type="${type}" idx="${template.indices.get(type)}"/></p:nvPr></p:nvSpPr>
+  <p:spPr><a:xfrm><a:off x="${Math.round(width*.1)}" y="${Math.round(height*top)}"/>
+  <a:ext cx="${Math.round(width*.8)}" cy="${Math.round(height*.4)}"/></a:xfrm>
+  <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+  ${type==='body'?'<p:txBody><a:bodyPr/><a:lstStyle/><a:p/></p:txBody>':''}</p:sp>`;
+ const xml=parseXml(`<p:notesMaster xmlns:p="${presentation}" xmlns:a="${drawing}"><p:cSld><p:spTree>
+  <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+  ${shape('sldImg',2,.06)}${shape('body',3,.52)}</p:spTree></p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2"
+   accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+  <p:notesStyle><a:lvl1pPr><a:defRPr sz="1200"/></a:lvl1pPr></p:notesStyle></p:notesMaster>`);
+ const path='ppt/'+master;
+ write(path,xml);
+ write(relPart(path),parseXml(`<Relationships xmlns="${packageRels}">
+  <Relationship Id="rId1" Type="${relations}/theme" Target="../${theme}"/></Relationships>`));
+ const override=types.createElementNS(contentTypes,'Override');
+ override.setAttribute('PartName','/'+path);
+ override.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml');
+ types.documentElement.append(override);
+ const links=rels.cloneNode(true);
+ const id=addRelationship(links,'notesMaster',master);
+ write('ppt/_rels/presentation.xml.rels',links);
+ const root=manifest.documentElement;
+ const list=manifest.createElementNS(presentation,'p:notesMasterIdLst');
+ const ref=manifest.createElementNS(presentation,'p:notesMasterId');
+ ref.setAttributeNS(relations,'r:id',id);
+ list.append(ref);
+ root.insertBefore(list,first(root,presentation,'handoutMasterIdLst')??first(root,presentation,'sldIdLst'));
+
+}
+
+function addRelationship(links,type,target){
+ const ids=new Set(Array.from(links.documentElement.children,el=>el.getAttribute('Id')));
+ let id=1;
+ while(ids.has('rId'+id))id++;
+ const link=links.createElementNS(packageRels,'Relationship');
+ link.setAttribute('Id','rId'+id);
+ link.setAttribute('Type',relations+'/'+type);
+ link.setAttribute('Target',target);
+ links.documentElement.append(link);
+ return 'rId'+id;
+}
+
 function attachNote(part,types,used,write){
  let n=1,path;
  do{path='ppt/notesSlides/notesSlide'+(n++)+'.xml';}
  while(used.has(path.toLowerCase())||used.has(relPart(path).toLowerCase()));
  used.add(path.toLowerCase());
  const links=part.links.cloneNode(true);
- const ids=new Set(Array.from(links.documentElement.children,el=>el.getAttribute('Id')));
- let id=1;
- while(ids.has('rId'+id))id++;
- const link=links.createElementNS(packageRels,'Relationship');
- link.setAttribute('Id','rId'+id);
- link.setAttribute('Type',relations+'/notesSlide');
- link.setAttribute('Target','../'+path.slice(4));
- links.documentElement.append(link);
+ addRelationship(links,'notesSlide','../'+path.slice(4));
  const override=types.createElementNS(contentTypes,'Override');
  override.setAttribute('PartName','/'+path);
  override.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml');
@@ -369,7 +436,7 @@ export async function editPresentation030(file){
  const sections=manifest.getElementsByTagNameNS('*','sectionLst').length>0;
  const allowMove=!sections&&ids.length===list?.children.length;
  if(!ids.length||ids.length>200)throw Error('Unterstützt werden 1 bis 200 Folien.');
- const template=await noteTemplate(read,rels,manifest);
+ const template=await noteTemplate(read,rels,manifest)??await firstNoteTemplate(zip,read,rels,manifest);
  const slides=[],usedPaths=new Set(),slideIds=new Set();
  let total=0;
  for(const id of ids){
@@ -403,7 +470,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Neue Notizenseiten brauchen eine passende Notizenvorlage. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Bilder und Layoutvorlagen bleiben im Paket. Längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -620,7 +687,7 @@ export async function editPresentation030(file){
     parseXml(source);output.file(path,source,{createFolders:false});
    };
    const used=new Set(Object.keys(zip.files).map(name=>name.toLowerCase()));
-   let types;
+   let types,addedNotes=0;
    // Empty placeholders are editor controls, not existing text runs.
    const budget={left:5000-total};
    for(const part of slides.flatMap(s=>s.notes?[s,s.notes]:[s])){
@@ -638,7 +705,7 @@ export async function editPresentation030(file){
       for(const node of children(types.documentElement,contentTypes,'Override'))
        used.add((node.getAttribute('PartName')??'').slice(1).toLowerCase());
      }
-     path=attachNote(part,types,used,write);
+     path=attachNote(part,types,used,write);addedNotes++;
     }
     let xml=exportPart(part,budget);
     if(visibilityChanged(part)){
@@ -647,14 +714,26 @@ export async function editPresentation030(file){
     }
     write(path,xml);
    }
-   if(slides.some(visibilityChanged))await updateHiddenCount(zip,slides.filter(slide=>slide.hidden).length,write);
-   if(types)write('[Content_Types].xml',types);
+   const counts={};
+   if(slides.some(visibilityChanged))counts.HiddenSlides=slides.filter(slide=>slide.hidden).length;
+   if(addedNotes)counts.Notes=slides.filter(slide=>slide.notes?.path).length+addedNotes;
+   if(Object.keys(counts).length)await updateCounts(zip,counts,write);
+
    // Keep slide IDs and relationship targets together. Moving an existing
    // element changes the show order without renaming any media or slide parts.
-   if(reordered()){
-    for(const slide of slides)list.appendChild(slide.id);
-    write('ppt/presentation.xml',manifest);
+   const addMaster=types&&template?.theme;
+   if(reordered()||addMaster){
+    // A previous download may have had a different order. Never mutate the
+    // source manifest, including when a later download adds only the master.
+    const copy=manifest.cloneNode(true);
+    if(reordered()){
+     const order=first(copy.documentElement,presentation,'sldIdLst');
+     order.replaceChildren(...slides.map(slide=>copy.importNode(slide.id,true)));
+    }
+    if(addMaster)attachMaster(template,copy,rels,types,write);
+    write('ppt/presentation.xml',copy);
    }
+   if(types)write('[Content_Types].xml',types);
    const result=await output.generateAsync({type:'uint8array',compression:'DEFLATE'});
    checkOfficeZipSizes(result,'ppt/presentation.xml');
    download(file.name.replace(/\.pptx$/i,'-Kopie.pptx'),new Blob([result],{type:mime}));

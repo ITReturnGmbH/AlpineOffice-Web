@@ -1430,6 +1430,29 @@ try{
   }
   console.log('PASS direct PPTX positioning, undo, redo, hidden notes and ambiguous links');
  }
+ phase='PPTX first notes master';
+ await open('input.pptx');
+ await label('Notiz 1').fill('Vertraulich <Team> & Gäste\nZweite Zeile');
+ await click('Folie nach hinten');
+ await label('Folie').selectOption('0');
+ await label('Notiz 1').fill('Nur Übersicht');
+ await save('PPTX-Kopie herunterladen','first-notes.pptx');
+ await label('Notiz 1').fill('');
+ await label('Folie').selectOption('1');
+ await click('Folie nach vorne');
+ await save('PPTX-Kopie herunterladen','first-notes-one.pptx');
+ await label('Notiz 1').fill('');
+ await save('PPTX-Kopie herunterladen','first-notes-reset.pptx');
+ await click('Schließen');
+ await open('first-notes.pptx');
+ assert.equal(await label('Notiz 1').inputValue(),'Nur Übersicht');
+ await label('Folie').selectOption('1');
+ assert.equal(await label('Notiz 1').inputValue(),'Vertraulich <Team> & Gäste');
+ assert.equal(await label('Notiz 2').inputValue(),'Zweite Zeile');
+ await label('Notiz 2').fill('Korrektur');
+ await save('PPTX-Kopie herunterladen','first-notes-edited.pptx');
+ await click('Schließen');
+ console.log('PASS first PPTX notes master, reordered notes, clean reset and reopened edit');
  phase='PPTX new notes';
  await open('partial.pptx');
  await page.getByText('Sprechernotizen · neue Seite bei Eingabe').waitFor();

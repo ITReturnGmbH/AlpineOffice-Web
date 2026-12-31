@@ -787,6 +787,29 @@ elif argv[1]=='verify':
             props=ElementTree.fromstring(output.read('docProps/app.xml'))
             assert props.findtext('{*}HiddenSlides')=='1'
     print('PASS direct PPTX moves preserve IDs, order, hidden slide, notes, other parts and media')
+    with ZipFile(root/'input.pptx') as source,ZipFile(root/'first-notes-reset.pptx') as reset:
+        assert set(source.namelist())==set(reset.namelist())
+        assert all(source.read(path)==reset.read(path) for path in source.namelist())
+        one=Presentation(root/'first-notes-one.pptx')
+        assert [s.shapes.title.text for s in one.slides]==['Alpen & Täler','Übersicht']
+        assert one.slides[0].has_notes_slide and not one.slides[1].has_notes_slide
+        assert one.slides[0].notes_slide.notes_text_frame.text=='Vertraulich <Team> & Gäste\vZweite Zeile'
+        for filename,last in [('first-notes','Zweite Zeile'),('first-notes-edited','Korrektur')]:
+            restored=Presentation(root/(filename+'.pptx'))
+            assert [s.shapes.title.text for s in restored.slides]==['Übersicht','Alpen & Täler']
+            assert all(s.has_notes_slide for s in restored.slides)
+            assert [s.notes_slide.notes_text_frame.text for s in restored.slides]==[
+                'Nur Übersicht','Vertraulich <Team> & Gäste\v'+last]
+            with ZipFile(root/(filename+'.pptx')) as output:
+                changed={name for name in source.namelist() if source.read(name)!=output.read(name)}
+                assert changed=={'[Content_Types].xml','docProps/app.xml','ppt/presentation.xml',
+                    'ppt/_rels/presentation.xml.rels','ppt/slides/_rels/slide1.xml.rels',
+                    'ppt/slides/_rels/slide2.xml.rels'},changed
+                assert ElementTree.fromstring(output.read('docProps/app.xml')).findtext('{*}Notes')=='2'
+                master='ppt/notesMasters/notesMaster1.xml'
+                assert [node.get('type') for node in ElementTree.fromstring(output.read(master)).findall('.//{*}ph')]==['sldImg','body']
+                assert len(output.namelist())==len(source.namelist())+6
+    print('PASS first notes master, slide assignments, second edit, metadata, clean reset and unchanged media')
     for name in ['added-notes','cleared-notes']:
         added=name=='added-notes'
         restored=Presentation(root/(name+'.pptx'))
@@ -798,7 +821,7 @@ elif argv[1]=='verify':
             changed={'ppt/presentation.xml','ppt/notesSlides/notesSlide2.xml'}
             extra=set()
             if added:
-                changed.add('[Content_Types].xml')
+                changed.update(['[Content_Types].xml','docProps/app.xml'])
                 for num in (1,5):
                     changed.add(f'ppt/slides/_rels/slide{num}.xml.rels')
                 for num in (4,5):

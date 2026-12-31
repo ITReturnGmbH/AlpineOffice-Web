@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – erste Sprechernotizen in importierten PPTX-Dateien
+
+Bei Präsentationen ohne Notizenteile legt Slides auf Wunsch eine einfache Vorlage mit Folienbild und Textplatzhalter an. Sie nutzt das verknüpfte Design und die vorgegebene Seitengröße. Erst eine nicht leere Notiz erzeugt beim Download die benötigten Paketbestandteile. Vorhandene Vorlagen werden weiterverwendet, sofern sie eindeutig und geeignet sind. Das Anpassen der Vorlage bleibt offen.
+
+Die [Browserprobe](qa.mjs) verschiebt zwei Folien, speichert zwei Notizen, stellt die Reihenfolge wieder her und lädt weitere Kopien mit einer und keiner Notiz herunter. Die [Dateiprüfung](formats.py) vergleicht Zuordnung, Notizenzahl, erneute Bearbeitung und die unveränderten Bestandteile einschließlich der Bilder. Nach vollständigem Zurücksetzen stimmen alle einzelnen Paketdateien mit dem Original überein. Die [Impress-Probe](impress_check.py) prüft die Notizen in ODP und schließt ihre Sichtbarkeit im exportierten Präsentations-PDF aus. Die bearbeitbare PPTX enthält den Notiztext. Eine Prüfung in Microsoft PowerPoint steht aus.
+
 ### Calc – eindeutige XLSX-Zuordnung
 
 Bei zwei Einträgen für A1 las der bisherige Import den letzten Wert 99 und verlor den ersten Wert 3. Zeigten zwei Blattverweise auf dieselbe XML-Datei, stand in beiden Blättern 3, obwohl die zweite Blattdatei „Graz“ enthielt. Calc prüft jetzt die Blattverweise und gleicht die XML-Zellen vor dem Öffnen des Projekts mit der eingelesenen Datenkopie ab. Die Layoutkopie verwendet dieselbe Prüfung der Blattverweise.

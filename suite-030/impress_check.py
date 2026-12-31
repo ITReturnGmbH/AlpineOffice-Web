@@ -21,7 +21,7 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'pdf', '--outdir', target,
                     *(results / (key+'.pptx') for key in expected), results/'notes-copy.pptx',
-                    results/'styled.pptx', results/'styled-off.pptx'],
+                    results/'styled.pptx', results/'styled-off.pptx', results/'first-notes.pptx'],
                    check=True, timeout=240, env=env)
     for key,styled in [('styled',True),('styled-off',False)]:
         with pymupdf.open(target / (key+'.pdf')) as pdf:
@@ -54,7 +54,17 @@ with TemporaryDirectory(prefix='alpineoffice-slides-') as name:
         assert not any(term in ''.join(text) for term in ('Zweiter Vortrag', 'Grüße', 'Nur intern'))
     subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                     '--headless', '--convert-to', 'odp', '--outdir', target,
-                    results/'notes-copy.pptx', results/'breaks.pptx'], check=True, timeout=240, env=env)
+                    results/'notes-copy.pptx', results/'breaks.pptx', results/'first-notes.pptx'], check=True, timeout=240, env=env)
+    with pymupdf.open(target/'first-notes.pdf') as pdf:
+        text=[page.get_text() for page in pdf]
+        assert len(text)==2 and 'Übersicht' in text[0] and 'Alpen & Täler' in text[1],text
+        assert not any(term in ''.join(text) for term in ('Nur Übersicht','Vertraulich','Zweite Zeile'))
+    with ZipFile(target/'first-notes.odp') as odp:
+        document=ET.fromstring(odp.read('content.xml'))
+        notes=[''.join(node.itertext()) for node in document.findall('.//{*}page/{*}notes')]
+        assert len(notes)==2 and 'Nur Übersicht' in notes[0] and 'Vertraulich' not in notes[0],notes
+        assert 'Vertraulich <Team> & Gäste' in notes[1] and 'Zweite Zeile' in notes[1] and 'Nur Übersicht' not in notes[1],notes
+    print('PASS Impress keeps first speaker notes private in PDF and associated in ODP')
     with ZipFile(target/'notes-copy.odp') as odp:
         document = ET.fromstring(odp.read('content.xml'))
     pages = document.findall('.//{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}page')
