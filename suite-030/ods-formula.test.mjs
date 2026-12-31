@@ -25,3 +25,10 @@ test('quoted criteria stay opaque to OpenFormula reference and number translatio
   assert.throws(()=>formula('of:='+token,false));
  }
 });
+
+test('text functions keep one-based arguments and text branches in OpenFormula',()=>{
+ const calc='=WENN(LÄNGE(A1)=8;TEIL(LINKS(A1;4);2;3);RECHTS(A1;3))';
+ const ods='of:=IF(LEN([.A1])=8;MID(LEFT([.A1];4);2;3);RIGHT([.A1];3))';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+});

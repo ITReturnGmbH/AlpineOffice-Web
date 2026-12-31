@@ -295,6 +295,12 @@ if argv[1]=='generate':
     inline.active['A1']='Innsbruck'
     inline.active['A1'].style='Headline 1'
     inline.save(root/'inline.xlsx')
+    strings=Workbook()
+    strings.active.append(['Büro-042','=LEFT(A1,4)','=RIGHT(A1,3)','=MID(A1,2,3)','=LEN(A1)'])
+    strings.active.append(['=IF(B1="Büro","#Intern","=1+2")','=IFERROR(1/0,"Grüße & <Ö>")','=IF(E1=8,"","Neu")'])
+    strings.active['D2']='=IF(E1=8,"offen",7.5)'
+    strings.active['D2'].number_format='0.00'
+    strings.save(root/'text-results.xlsx')
     conditions=Workbook()
     sheet=conditions.active
     sheet.append(['Büro!A1, "Q"; <&>',3,'=IF(A1="Büro!A1, ""Q""; <&>",B1,0)','=IFERROR(12/B2,17)'])
@@ -484,6 +490,25 @@ elif argv[1]=='verify':
     assert [c.getAttribute('currency') for c in masks[-14:]]==['EUR']*7+['USD']*7
     assert masks[4].getAttribute('datevalue')=='2024-01-01T12:00:00'
     print('PASS 40 ODS number formats with native values')
+    text_results=load(str(root/'text-results.ods')).spreadsheet.getElementsByType(TableCell)
+    text_formulas=[c for c in text_results if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in text_formulas]==[
+        'of:=LEFT([.A1];4)','of:=RIGHT([.A1];3)','of:=MID([.A1];2;3)','of:=LEN([.A1])',
+        'of:=IF([.B1]="Büro";"#Intern";"=1+2")','of:=IFERROR(1/0;"Grüße & <Ö>")',
+        'of:=IF([.E1]=8;"";"Neu")','of:=IF([.E1]=8;"offen";7.5)']
+    assert [c.getAttribute('valuetype') for c in text_formulas]==['string']*3+['float']+['string']*4
+    assert [teletype.extractText(c) for c in text_formulas]==['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen']
+    text_source=load_workbook(root/'text-results.xlsx').active
+    for filename,values in [
+        ('text-first.xlsx',['Büro','042','üro',8,'#Intern','Grüße & <Ö>',None,'offen']),
+        ('text-copy.xlsx',['Seil','270','eil',9,'=1+2','Grüße & <Ö>','Neu',7.5])]:
+        saved_formulas=load_workbook(root/filename).active
+        saved_values=load_workbook(root/filename,data_only=True).active
+        assert saved_values['D2'].number_format=='0.00'
+        for key,result in zip(['B1','C1','D1','E1','A2','B2','C2','D2'],values):
+            assert saved_formulas[key].value==text_source[key].value,(filename,key)
+            assert saved_values[key].value==result,(filename,key,saved_values[key].value)
+    print('PASS text formula results, leading zeros and switch to formatted number')
     conditions=load(str(root/'conditions.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in conditions if c.getAttribute('formula')]
     assert [c.getAttribute('formula') for c in expr]==[

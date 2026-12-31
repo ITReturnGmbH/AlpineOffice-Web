@@ -140,7 +140,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|MITTELWERT / AVERAGE|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|WENN / IF|Textvergleich mit Anführungszeichen und Sonderzeichen in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|WENN / IF|Textvergleich, leere Ergebnisse und Wechsel von Text zur formatierten Zahl in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|UND / AND|Verschachtelte Vergleiche, leere Zellen und Text in Bereichen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODER / OR|Wahrheitswerte und Formeln in ODS und XLSX, Fehlerweitergabe geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ZÄHLENWENN / COUNTIF|Numerisches Kriterium in XLSX und ODS geprüft, Platzhalter nur im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -150,7 +150,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|INDEX|Einzelwerte aus Bereichen, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|VERGLEICH / MATCH|Exakte Suche im Vektor, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Datumsfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Textfunktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Textfunktionen|LINKS, RECHTS, TEIL und LÄNGE mit XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mathematische Funktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Statistische Funktionen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Relative Zellbezüge|Beide Bereichsenden auf einem benannten Blatt beim Kopieren geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

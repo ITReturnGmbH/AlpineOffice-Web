@@ -412,6 +412,28 @@ try{
   await writeOds({title:'Masken',data:{sheets:[sheet]}},(cells,key)=>Number(cells[key]));
  });
  await (await masksDownload).saveAs(root+'masks.ods');
+ phase='Calc text results';
+ {
+  const values=async changed=>{
+   const expected=changed?['Seil','270','eil','9','=1+2','Grüße & <Ö>','Neu','7,50']:['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen'];
+   for(const [i,key] of ['B1','C1','D1','E1','A2','B2','C2','D2'].entries())
+    assert.equal(await label(key).inputValue(),expected[i],key);
+  };
+  await open('text-results.xlsx');
+  await values(false);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'text-results.ods');
+  await save(/Excel-Arbeitsmappe/,'text-first.xlsx');
+  await open('text-results.ods');
+  await values(false);
+  await label('A1').fill('Seil-1270');await label('A3').click();
+  await values(true);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'text-copy.xlsx');
+  await open('text-copy.xlsx');await values(true);
+  await label('A3').fill('=1/0');await label('A3').press('Tab');
+  await click('Datei');await click(/OpenDocument-Tabelle/);
+  await page.getByText(/A3 – Formel konnte nicht berechnet werden/).waitFor();
+  console.log('PASS text formula results, leading zeros and error detection in XLSX and ODS');
+ }
  phase='Calc conditions';
  {
   const values=async expected=>{

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc mit Textergebnissen
+
+Bisher blockierten selbst berechenbare Textformeln die ODS-Ausgabe. XLSX verlor den gespeicherten Ergebniswert bei Texten mit führendem Doppelkreuz. Der Dateiexport unterscheidet jetzt Rechenfehler von Text und unterstützt zusätzlich LINKS, RECHTS, TEIL und LÄNGE. Der ODS-Export prüft das Zahlenformat einer Formel auch dann, wenn ihr aktuelles Ergebnis Text ist.
+
+Die Browserprobe öffnet XLSX, speichert ODS und XLSX, ändert nach ODS-Import die Quelle und öffnet die neue XLSX-Kopie. Geprüft sind acht Formeln, führende Nullen, XML-Sonderzeichen, leere Ergebnisse, „#Intern“, „=1+2“ als Text sowie der Wechsel von „offen“ zu 7,50. Eine Division durch null verhindert den ODS-Export. Unterschiedliche Regeln anderer Programme für Unicode und sprachabhängige Umwandlungen bleiben offen.
+
 ### Ausgeblendete Texte im Writer-Haupteditor
 
 Der frühere Import machte ausgeblendete Wörter in DOCX und ODT sichtbar, auch im PDF. Die neue Prüfung arbeitet vor der HTML-Konvertierung auf einer temporären Kopie des geprüften Archivs. Der Nutzer kann die Übernahme abbrechen. Bei Zustimmung entfallen die erkannten versteckten Texte. Ein ausdrücklich wieder sichtbarer Word-Text bleibt erhalten.

@@ -80,7 +80,7 @@ export function qualified030(tokens,index,read,range){
  return {length:4,value:()=>range(start,b.replaceAll('$',''),name)};
 }
 
-export function calculate030(sheets,cells,address,parse,numeric){
+export function calculate030(sheets,cells,address,parse,numeric,forExport=false){
  const memo=new Map(),active=new Set(),indices=new Map();
  const start=sheets.findIndex(s=>s.cells===cells);
  function evaluate(index,key){
@@ -111,7 +111,32 @@ export function calculate030(sheets,cells,address,parse,numeric){
   }finally{active.delete(id);}
  }
  try{return evaluate(start,address);}
- catch(e){return /^#/.test(e.message)?e.message:'#FORMEL!';}
+ // The display label of a calculation error can itself be legitimate text.
+ // File writers need to distinguish those cases before caching the result.
+ catch(e){return forExport?undefined:/^#/.test(e.message)?e.message:'#FORMEL!';}
+}
+
+export function text030(name,args){
+ const mid=name==='TEIL',size=name==='LÄNGE';
+ if(args.length<(mid?3:1)||args.length>(mid?3:size?1:2))throw Error('#FORMEL!');
+ const [input,first,last]=args;
+ if(Array.isArray(input))throw Error('#WERT!');
+ const string=typeof input==='boolean'?(input?'WAHR':'FALSCH'):
+  typeof input==='number'?String(input).replace('.',','):input;
+ // Work in code points so that extracting text cannot leave a lone surrogate.
+ const chars=Array.from(string);
+ if(size)return chars.length;
+ function count(value,min){
+  if(typeof value==='string'&&/^[-+]?\d+(?:[.,]\d+)?$/.test(value.trim()))value=Number(value.trim().replace(',','.'));
+  if(!Number.isFinite(value)||value<min)throw Error('#WERT!');
+  return Math.trunc(value);
+ }
+ if(mid){
+  const start=count(first,1)-1;
+  return chars.slice(start,start+count(last,0)).join('');
+ }
+ const length=first===undefined?1:count(first,0);
+ return (name==='LINKS'?chars.slice(0,length):chars.slice(Math.max(0,chars.length-length))).join('');
 }
 
 // Range values are in row-major order. Preserve the width without changing

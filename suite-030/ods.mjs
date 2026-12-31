@@ -142,9 +142,9 @@ function tableXml(sheet,calculate,sheets,formats){
    const key=address(x,y),raw=cells[key];
    if(raw===undefined){xml+='<table:table-cell '+formats.empty(sheet.typography?.[key])+'/>';continue;}
    if(raw.length>32767)throw unsupported();
-   const value=calculate(cells,key,textCells,sheets);
+   const value=calculate(cells,key,textCells,sheets,true);
    const expr=!textCells?.[key]&&raw.startsWith('=');
-   if(expr&&typeof value!=='number'&&typeof value!=='boolean')throw Error(name+' · '+key+' – nur Formeln mit Zahl oder Wahrheitswert als Ergebnis werden als ODS gespeichert.');
+   if(expr&&value===undefined)throw Error(name+' · '+key+' – Formel konnte nicht berechnet werden. Bitte vor dem ODS-Export korrigieren.');
    const {attributes,label}=formats.cell(sheet,key,value);
    const f=expr?' table:formula="'+escape(formula(raw,true))+'"':'';
    const body=escape(label).replace(/ +/g,s=>'<text:s text:c="'+s.length+'"/>').replaceAll('\t','<text:tab/>').replace(/\r\n?|\n/g,'<text:line-break/>');
@@ -174,9 +174,9 @@ export async function writeOds(doc,calculate){
     throw Error(sheet.name+' · '+key+' – Schriftgestaltung beim ODS-Export verändert. Export abgebrochen.');
   }
   for(const key of Object.keys(sheet.cells)){
-   const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets);
-   const restored=calculate(saved.cells,key,saved.textCells,copy.sheets);
-   if(typeof original==='number'&&saved.formats?.[key]!==sheet.formats?.[key])
+   const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets,true);
+   const restored=calculate(saved.cells,key,saved.textCells,copy.sheets,true);
+   if((typeof original==='number'||!sheet.textCells?.[key]&&sheet.cells[key].startsWith('='))&&saved.formats?.[key]!==sheet.formats?.[key])
     throw Error(sheet.name+' · '+key+' – Zahlenformat beim ODS-Export verändert. Export abgebrochen.');
    const expected=typeof original==='string'?original.replace(/\r\n?/g,'\n'):original;
    if(expected!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');

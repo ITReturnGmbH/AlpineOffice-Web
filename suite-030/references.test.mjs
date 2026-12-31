@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {text030,logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('logical030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(logical030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('text030','logical030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(text030,logical030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -224,4 +224,37 @@ test('copy aborts the whole batch for unresolved, dynamic or out-of-bounds refer
  const entries=[{key:'B2',value:'=$Z$200'},{key:'C2',value:'=Z200',literal:true},{key:'D2',value:undefined}];
  assert.deepEqual(copiedFormulas(sheets,1,rectangle('A1:C1'),rectangle('B2'),entries).map(e=>e.value),
   ['=$Z$200','=Z200',undefined]);
+});
+
+test('text formulas preserve zeros, empty results and whole Unicode code points',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells.A1='Büro-042';
+ assert.equal(read('=LINKS(A1;4)'),'Büro');
+ assert.equal(read('=RECHTS(A1;3)'),'042');
+ assert.equal(read('=TEIL(A1;2;3)'),'üro');
+ assert.equal(read('=LÄNGE(A1)'),8);
+ assert.equal(read('=RECHTS("Berg";0)'),'');
+ assert.equal(read('=TEIL(A1;15;2)'),'');
+ assert.equal(read('=LINKS("🏔Gipfel")'),'🏔');
+ assert.equal(read('=LÄNGE("🏔Gipfel")'),7);
+ assert.equal(read('=RECHTS("Berg")'),'g');
+ assert.equal(read('=LINKS(A1;2,8)'),'Bü');
+ assert.equal(read('=TEIL(A1;0;1)'),'#WERT!');
+ assert.equal(read('=RECHTS(A1;-1)'),'#WERT!');
+ assert.equal(read('=LÄNGE(A1:A2)'),'#WERT!');
+ assert.equal(read('=TEIL(A1;1)'),'#FORMEL!');
+ assert.equal(read('=WENNFEHLER(LINKS(A1;-2);"leer")'),'leer');
+});
+
+test('export distinguishes genuine calculation failures from the same label as text',()=>{
+ const {read,sheets}=sample();
+ const saved=()=>evaluate(sheets[0].cells,'D1',{},sheets,true);
+ assert.equal(read('=1/0'),'#DIV/0!');
+ assert.equal(saved(),undefined);
+ assert.equal(read('="#DIV/0!"'),'#DIV/0!');
+ assert.equal(saved(),'#DIV/0!');
+ assert.equal(read('=WENN(1;"=1+2";1/0)'),'=1+2');
+ assert.equal(saved(),'=1+2');
+ assert.equal(read('=""'),'');
+ assert.equal(saved(),'');
 });
