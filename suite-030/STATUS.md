@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – gespeicherte Excel-Ergebnisse und gemeinsame Formeln
+
+Bei einer Matrixformel blieb B2 nach der Änderung von A2 von 3 auf 9 auf dem gespeicherten Wert 6 stehen. Eine gemeinsame Formel ohne Ausgangsformel wurde zum Festwert. SUMME ignorierte einen importierten Fehlerwert als Text. Der XLSX-Import stoppt jetzt vor dem Anlegen des Projekts bei Matrixformeln, Excel-Datentabellen, nicht auflösbaren gemeinsamen Formeln und Fehlerwerten ohne Formel. Diese Fälle bleiben funktionale Einschränkungen.
+
+Die [Browserprobe](qa.mjs) prüft zusätzlich eine gültige gemeinsame Formel, den Text „#DIV/0!“ und eine Formel mit veraltetem Fehlerergebnis. Beide Exportvarianten zeigen nach Bearbeitung und erneutem Öffnen 18 statt 6 in B2 sowie 5 in D1. Die [Dateiprüfung](formats.py) liest beide Kopien mit openpyxl und prüft Formeltexte, Zelltyp und gespeicherte Ergebnisse.
+
 ### Writer – native Textpositionen bei DOCX-Tabstopps
 
 Die Positionsberechnung zählte früher auch Tabstopps aus den Absatzeinstellungen als Text. In der Probe verweigerte Writer die Titeländerung und markierte vom Suchwort „Ziel“ nur „el“. Die Auswahlprüfung verhinderte das Speichern. Der native Editor zählt jetzt nur einen Tabulator im Textlauf. Die [Browserprobe](../libreoffice-lab/qa.mjs) ersetzt den Titel und ein Wort nach einem echten Tabulator. Die [XML-Prüfung](../libreoffice-lab/verify.py) kontrolliert den Text, den eingegebenen Tabulator und beide Tabstopps bei 1440 und 2880 Twips. Diese Probe deckt keine neuen Tabstopps über das Lineal ab.

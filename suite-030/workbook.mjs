@@ -230,6 +230,34 @@ async function typographyFormats(zip){
  return formats;
 }
 
+// A cached value is not a substitute for an editable formula. SheetJS
+// expands shared followers, but an orphan can look like an ordinary number.
+function checkFormula(cell,sheet,address,groups){
+ const formula=first(cell,'f');
+ const fail=reason=>{throw Error('XLSX-Import gestoppt bei '+sheet.name+'!'+address+'. '+reason);};
+ if(!formula){
+  if(cell.getAttribute('t')==='e')fail('Excel-Fehlerwert ohne Formel. Bitte den Fehler in der Quelldatei korrigieren.');
+  return;
+ }
+ const kind=formula.getAttribute('t')??'normal';
+ if(kind==='array'||kind==='dataTable')
+  fail('Matrixformeln und Excel-Datentabellen können noch nicht zuverlässig neu berechnet werden.');
+ const invalid=()=>fail('Formel fehlt oder ist nicht eindeutig auflösbar. Bitte die Quelldatei prüfen.');
+ if(kind==='shared'){
+  const id=formula.getAttribute('si');
+  if(!/^\d+$/.test(id))invalid();
+  if(formula.textContent.trim()){
+   const range=/^([A-Z])([1-9]\d{0,2})(?::([A-Z])([1-9]\d{0,2}))?$/.exec(formula.getAttribute('ref'));
+   if(!range||groups.has(id))invalid();
+   const [,left,top,right=left,bottom=top]=range;
+   groups.set(id,{left,right,top:+top,bottom:+bottom});
+  }
+  const group=groups.get(id),row=Number(address.slice(1));
+  if(!group||address[0]<group.left||address[0]>group.right||row<group.top||row>group.bottom)invalid();
+ }else if(kind!=='normal'||!formula.textContent.trim())invalid();
+ if(sheet.textCells?.[address]||!sheet.cells[address]?.startsWith('=')||sheet.cells[address].length<2)invalid();
+}
+
 // Validate even when no styles are present. SheetJS keeps only one of
 // several cells at the same address, so checking the parsed map alone loses data.
 export async function readWorkbook(zip,bytes,parse){
@@ -241,7 +269,7 @@ export async function readWorkbook(zip,bytes,parse){
   const sheet=data.sheets[index],xml=await part(zip,path);
   if(sheet.name!==name||xml.documentElement.localName!=='worksheet'||xml.documentElement.namespaceURI!==ns||
      xml.getElementsByTagNameNS(ns,'sheetData').length!==1)throw Error('Ungültiges XLSX-Arbeitsblatt.');
-  const seen=new Set();
+  const seen=new Set(),groups=new Map();
   for(const cell of xml.getElementsByTagNameNS(ns,'c')){
    const address=cell.getAttribute('r'),row=cell.parentElement;
    const invalid=()=>Error('Uneindeutige XLSX-Zelle in Blatt '+(index+1)+'. Bitte Zelladressen und Werte prüfen.');
@@ -256,6 +284,7 @@ export async function readWorkbook(zip,bytes,parse){
     fields.add(node.localName);
    }
    if(fields.has('is')&&(fields.has('v')||fields.has('f')))throw invalid();
+   checkFormula(cell,sheet,address,groups);
    if((fields.has('f')||first(cell,'v')?.textContent||first(cell,'is')?.textContent)&&
       !Object.hasOwn(sheet.cells,address))throw invalid();
    const props=formats[styleIndex(cell.getAttribute('s'))];

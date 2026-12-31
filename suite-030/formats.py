@@ -333,6 +333,37 @@ if argv[1]=='generate':
     # Shared strings span sheets. Editing one reference must leave the
     # others alone. Rich text must never silently become plain text.
     import xlsxwriter
+    with xlsxwriter.Workbook(root/'matrix-results.xlsx') as matrix:
+        ws=matrix.add_worksheet()
+        ws.write_column('A1',[2,3])
+        ws.write_array_formula('B1:B2','{=A1:A2*2}',None,4)
+        ws.write_number('B2',6)
+    errors=Workbook()
+    errors.active.append([2,'#DIV/0!','=SUM(A1:B1)'])
+    errors.save(root/'constant-error.xlsx')
+    from openpyxl.worksheet.formula import DataTableFormula
+    table=Workbook()
+    table.active.append([2,DataTableFormula(ref='B1:B2',r1='A1')])
+    table.active['B2']=6
+    table.save(root/'what-if.xlsx')
+    with ZipFile(root/'matrix-results.xlsx') as src, ZipFile(root/'missing-master.xlsx','w',compression=ZIP_DEFLATED) as out:
+        for path in src.namelist():
+            part=src.read(path)
+            if path=='xl/worksheets/sheet1.xml':
+                part=part.replace(b'<f t="array" ref="B1:B2">A1:A2*2</f>',b'<f t="shared" si="7"/>')
+                assert b'si="7"' in part
+            out.writestr(path,part)
+    # Valid shared group with cached results, a literal error string and an
+    # outdated Excel error cache whose underlying formula must still run.
+    with ZipFile(root/'matrix-results.xlsx') as src, ZipFile(root/'grouped.xlsx','w',compression=ZIP_DEFLATED) as out:
+        for path in src.namelist():
+            part=src.read(path)
+            if path=='xl/worksheets/sheet1.xml':
+                part=part.replace(b'A1:B2',b'A1:D2').replace(
+                    b'<f t="array" ref="B1:B2">A1:A2*2</f>',b'<f t="shared" ref="B1:B2" si="7">A1*2</f>').replace(
+                    b'<v>6</v>',b'<f t="shared" si="7"/><v>6</v>').replace(
+                    b'</row>',b'<c r="C1" t="inlineStr"><is><t>#DIV/0!</t></is></c><c r="D1" t="e"><f>10/A1</f><v>#DIV/0!</v></c></row>',1)
+            out.writestr(path,part)
     with xlsxwriter.Workbook(root/'shared.xlsx') as shared:
         source=shared.add_worksheet('Filialen')
         mirror=shared.add_worksheet('Archiv')
@@ -722,6 +753,15 @@ elif argv[1]=='verify':
         assert float(ods_cell.getAttribute('value'))==value
     print('PASS VLOOKUP, MATCH and INDEX through XLSX and ODS')
     print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
+    for mode in ('copy','layout'):
+        path=root/('grouped-'+mode+'.xlsx')
+        sheet=load_workbook(path).active
+        assert sheet['A2'].value==9
+        keys=['B1','B2','D1']
+        assert [sheet[k].value for k in keys]==['=A1*2','=A2*2','=10/A1']
+        assert sheet['C1'].data_type=='s' and sheet['C1'].value=='#DIV/0!'
+        cached=load_workbook(path,data_only=True).active
+        assert [cached[k].value for k in keys]==([4,18,5] if mode=='copy' else [None]*3)
     shared=load_workbook(root/'shared-layout.xlsx',rich_text=True)
     edited=shared['Filialen']
     assert [str(c.value) for c in edited[1]]==['Linz & <Süd>','Wien','Erste','Zweite','Nordost','=1+1','Änderung']

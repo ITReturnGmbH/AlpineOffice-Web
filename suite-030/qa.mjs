@@ -181,6 +181,14 @@ try{
   assert.equal(await projectCount(),0,'ambiguous input must not persist a project');
  }
  console.log('PASS ambiguous XLSX cells, values, sheet IDs, relationships, targets and types');
+ for(const [fixture,reason] of [['matrix-results',/Matrixformeln/],['what-if',/Excel-Datentabellen/],
+                              ['missing-master',/Formel fehlt/],['constant-error',/Excel-Fehlerwert/]]){
+  await open(fixture+'.xlsx');
+  await page.getByText(reason).first().waitFor();
+  assert.equal(await label('A1').count(),0);
+  assert.equal(await projectCount(),0,fixture+' must not persist cached results as data');
+ }
+ console.log('PASS unsafe Excel formula caches and error constants refused');
  phase='Office package identity';
  for(const file of ['wrong-root.xlsx','two-roots.pptx','template.docx','wrong-xml.docx',
                     'wrong-manifest.odt','wrong-body.ods','two-bodies.ods']){
@@ -298,6 +306,22 @@ try{
  await open('copy.xlsx');
  assert.equal(await label('A1').inputValue(),'Graz');
  console.log('PASS Calc import, edit, move and export');
+ phase='Shared XLSX formulas';
+ await open('grouped.xlsx');
+ assert.equal(await label('B1').inputValue(),'4');
+ assert.equal(await label('B2').inputValue(),'6');
+ assert.equal(await label('C1').inputValue(),'#DIV/0!');
+ assert.equal(await label('D1').inputValue(),'5');
+ await label('A2').fill('9');await label('A2').press('Enter');
+ assert.equal(await label('B2').inputValue(),'18');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'grouped-copy.xlsx');
+ await save(/XLSX mit Originallayout/,'grouped-layout.xlsx');
+ for(const file of ['grouped-copy.xlsx','grouped-layout.xlsx']){
+  await open(file);
+  assert.equal(await label('B2').inputValue(),'18');
+  assert.equal(await label('D1').inputValue(),'5');
+ }
+ console.log('PASS shared formulas recalculate in XLSX data and layout copies');
  phase='XLSX layout with text cells';
  await open('shared.xlsx');
  const editCell=async(key,value)=>{
