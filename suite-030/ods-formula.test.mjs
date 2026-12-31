@@ -15,3 +15,13 @@ test('unsupported references and syntax fail without silently losing qualifiers'
  for(const bad of ['=X!A201',"='[Book.xlsx]Sheet'!B1",'=SUMME([.A1])'])
   assert.throws(()=>formula(bad,true));
 });
+test('quoted criteria stay opaque to OpenFormula reference and number translation',()=>{
+ const calc='=WENNFEHLER(SUMMEWENN(A1:A3;"Büro!A1, ""1,2""; [.B2]";B1:B3);ZÄHLENWENN(A1:A3;""))';
+ const odf='of:=IFERROR(SUMIF([.A1:.A3];"Büro!A1, ""1,2""; [.B2]";[.B1:.B3]);COUNTIF([.A1:.A3];""))';
+ assert.equal(formula(calc,true),odf);
+ assert.equal(formula(odf,false),calc);
+ for(const token of ['"open','"a""','"a\tb"','"a\nb"','"a\rb"','""+WEBSERVICE("url")']){
+  assert.throws(()=>formula('='+token,true));
+  assert.throws(()=>formula('of:='+token,false));
+ }
+});

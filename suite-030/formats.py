@@ -211,6 +211,12 @@ if argv[1]=='generate':
     inline.active['A1']='Innsbruck'
     inline.active['A1'].style='Headline 1'
     inline.save(root/'inline.xlsx')
+    conditions=Workbook()
+    sheet=conditions.active
+    sheet.append(['Büro!A1, "Q"; <&>',3,'=IF(A1="Büro!A1, ""Q""; <&>",B1,0)','=IFERROR(12/B2,17)'])
+    sheet.append(['Wien',0,'=COUNTIF(B1:B3,">=3")','=SUMIF(A1:A3,"Wien",B1:B3)'])
+    sheet.append(['Wien',5])
+    conditions.save(root/'conditions.xlsx')
     linked=Workbook()
     overview=linked.active
     overview.title='Bericht'
@@ -380,6 +386,20 @@ elif argv[1]=='verify':
     assert [c.getAttribute('currency') for c in masks[-14:]]==['EUR']*7+['USD']*7
     assert masks[4].getAttribute('datevalue')=='2024-01-01T12:00:00'
     print('PASS 40 ODS number formats with native values')
+    conditions=load(str(root/'conditions.ods')).spreadsheet.getElementsByType(TableCell)
+    expr=[c for c in conditions if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in expr]==[
+        'of:=IF([.A1]="Büro!A1, ""Q""; <&>";[.B1];0)','of:=IFERROR(12/[.B2];17)',
+        'of:=COUNTIF([.B1:.B3];">=3")','of:=SUMIF([.A1:.A3];"Wien";[.B1:.B3])']
+    assert [float(c.getAttribute('value')) for c in expr]==[3,17,2,5]
+    original=load_workbook(root/'conditions.xlsx').active
+    edited=load_workbook(root/'conditions-copy.xlsx').active
+    results=load_workbook(root/'conditions-copy.xlsx',data_only=True).active
+    for key,expected in zip(['C1','D1','C2','D2'],[0,3,3,12]):
+        assert edited[key].value==original[key].value
+        assert results[key].value==expected
+    print('PASS conditional formulas, quotes and cached values')
+
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"

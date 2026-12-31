@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Bedingungen im ODS-Austausch
+
+AlpineCalc überträgt WENNFEHLER, SUMMEWENN und ZÄHLENWENN sowie einzeilige Textkonstanten. Die Browserprobe öffnet XLSX, speichert ODS, ändert zwei Zellen und öffnet die daraus erzeugte XLSX erneut. Die unabhängige Prüfung vergleicht die vier Formeln und ihre gespeicherten Ergebnisse. Textausgaben von Formeln und allgemeine Kompatibilität der Suchmuster bleiben offen.
+
 ### Textfelder im nativen Slides-Projekt
 
 Bis zu zwölf einzeilige Textfelder ergänzen den Folieninhalt. Sie lassen sich über die Positionsvorschau, Tasten und Punktwerte verschieben. Bearbeitung, Entfernen, Duplizieren und Rücknahme verwenden den gemeinsamen Folienverlauf. Der PPTX-Export erzeugt eigenständige Textfelder und prüft auch Tabellen auf späteren Folien auf doppelte Objektnummern. PDF enthält durchsuchbaren Text und lehnt zu breite Felder sowie unbekannte Schriftzeichen ab. HTML nutzt eine lokale SVG-Ebene.

@@ -411,6 +411,24 @@ try{
   await writeOds({title:'Masken',data:{sheets:[sheet]}},(cells,key)=>Number(cells[key]));
  });
  await (await masksDownload).saveAs(root+'masks.ods');
+ phase='Calc conditions';
+ {
+  const values=async expected=>{
+   for(const [i,key] of ['C1','D1','C2','D2'].entries())assert.equal(await label(key).inputValue(),String(expected[i]),key);
+  };
+  await open('conditions.xlsx');
+  await values([3,17,2,5]);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'conditions.ods');
+  await open('conditions.ods');
+  await values([3,17,2,5]);
+  await label('B2').fill('4');await label('B2').press('Tab');
+  await label('A1').fill('Wien');await label('A1').press('Tab');
+  await values([0,3,3,12]);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'conditions-copy.xlsx');
+  await open('conditions-copy.xlsx');
+  await values([0,3,3,12]);
+  console.log('PASS quoted criteria, IFERROR, COUNTIF and SUMIF via ODS and XLSX');
+ }
  phase='Calc cross-sheet references';
  await open('linked.xlsx');
  const checkLookups=async()=>{

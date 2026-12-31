@@ -1,4 +1,4 @@
-const functions={TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',AND:'UND',OR:'ODER'};
+const functions={TRUE:'WAHR',FALSE:'FALSCH',NOT:'NICHT',INDEX:'INDEX',MATCH:'VERGLEICH',VLOOKUP:'SVERWEIS',SUM:'SUMME',AVERAGE:'MITTELWERT',MIN:'MIN',MAX:'MAX',COUNT:'ANZAHL',PRODUCT:'PRODUKT',ABS:'ABS',ROUND:'RUNDEN',IF:'WENN',IFERROR:'WENNFEHLER',COUNTIF:'ZÄHLENWENN',SUMIF:'SUMMEWENN',AND:'UND',OR:'ODER'};
 const english=Object.fromEntries(Object.entries(functions).map(([k,v])=>[v,k]));
 const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und ODS übertragen werden.');
 
@@ -6,6 +6,9 @@ const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und OD
 // inside a sheet name. OpenFormula uses a dot before each cell address.
 const calc=/(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_.]*))!)?(\$?[A-Z]\$?[1-9]\d*)(?::(\$?[A-Z]\$?[1-9]\d*))?/iuy;
 const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-Z]\$?[1-9]\d*)(?::\.(\$?[A-Z]\$?[1-9]\d*))?\]/iuy;
+// Attribute whitespace is normalised by XML. Reject line breaks and tabs
+// instead of silently changing a criterion when saving to content.xml.
+const literal=/"(?:[^"\x00-\x1f]|"")*"/y;
 const other=/[A-ZÄ]+(?=\s*\()|\d+(?:[.,]\d+)?|[\s()+*/;=<>-]/iy;
 
 function reference([,quoted,bare,first,last],writing){
@@ -25,6 +28,14 @@ export function formula(value,writing){
  const cell=writing?calc:ods;
  let result=writing?'of:=':'=';
  for(let i=prefix.length;i<value.length;){
+  if(value[i]==='"'){
+   literal.lastIndex=i;
+   const match=literal.exec(value);
+   if(!match)throw unsupported();
+   result+=match[0];
+   i=literal.lastIndex;
+   continue;
+  }
   cell.lastIndex=i;
   const ref=cell.exec(value);
   if(ref){
