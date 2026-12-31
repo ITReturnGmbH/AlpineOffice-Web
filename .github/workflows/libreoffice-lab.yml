@@ -42,8 +42,20 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-          npm test
-          node interrupted-edit.mjs
+          set -o pipefail
+          if ! (npm test && node interrupted-edit.mjs) 2>&1 | tee writer-check.log; then
+            # Keep the failing assertion and the last passing check available
+            # in the check summary even when job logs require authentication.
+            python - <<'PY'
+          from pathlib import Path
+          lines = Path("writer-check.log").read_text(errors="replace").splitlines()
+          passed = next((line for line in reversed(lines) if line.startswith("PASS ")), "No completed check")
+          details = [line for line in lines if line and not line.startswith(("Browser error", "npm notice", "PASS "))]
+          message = passed + "\n" + "\n".join(details[-28:])[-3000:]
+          print("::error title=Writer browser check::" + message.replace("%", "%25").replace("\n", "%0A"))
+          PY
+            exit 1
+          fi
       - name: Independently verify document and table structures
         if: success()
         run: |
