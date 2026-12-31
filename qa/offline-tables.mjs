@@ -98,6 +98,14 @@ try{
    assert.equal(await output.locator('section .slide-labels text').textContent(),'Alpen offline');
    await output.close();
    console.log('PASS offline native triangle in editable PPTX and standalone HTML');
+   await click('Start');await click('Folie ausblenden');
+   await click('Datei');
+   const publicFile=page.waitForEvent('download');
+   await click('Folien (.html)');
+   const audience=await readFile(await (await publicFile).path(),'utf8');
+   assert.match(audience,/Wien/);
+   assert.doesNotMatch(audience,/Alpen offline|Dreieck · Violett/);
+   console.log('PASS offline HTML omits hidden shape and label');
    // Reopen the generated deck in a fresh offline tab. No PPTX editor
    // assets should depend on opening a presentation while online.
    const edit=await ctx.newPage();
@@ -114,10 +122,13 @@ try{
    await edit.getByRole('button',{name:'Textfeld einfügen'}).click();
    await edit.keyboard.insertText('Österreich & Tirol');
    await edit.getByLabel('Notiz 1',{exact:true}).fill('Intern & vertraulich');
+   await edit.getByRole('button',{name:'Folie ausblenden',exact:true}).click();
    const copy=edit.waitForEvent('download');
    await edit.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
    const edited=await JSZip.loadAsync(await readFile(await (await copy).path()),{checkCRC32:true});
    const first=await edited.file('ppt/slides/slide1.xml').async('text');
+   assert.match(first,/<p:sld\b[^>]* show="0"/);
+   assert.match(await edited.file('docProps/app.xml').async('text'),/<HiddenSlides>1<\/HiddenSlides>/);
    assert.match(first,/Österreich &amp; Tirol/);
    assert.doesNotMatch(first,/Intern|vertraulich/);
    assert.match(await edited.file('ppt/notesSlides/notesSlide1.xml').async('text'),/Intern &amp; vertraulich/);
