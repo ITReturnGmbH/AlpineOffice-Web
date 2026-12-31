@@ -64,7 +64,28 @@ try{
   await field('Formtyp').selectOption('ellipse');await tap('Form übernehmen');
   assert.equal(await page.locator('.editor-stage .slide-shape').getAttribute('alt'),'Ellipse · Blau');
   await tap('Rückgängig');assert.equal(await page.locator('.editor-stage .slide-shape').count(),0);
-  console.log('PASS',viewport.width,'Slides insert, table, present and return to text');
+  await tap('Textfelder');
+  await field('Text im Feld').fill('Alpen');
+  const board=page.locator('.label-board');
+  await board.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const bounds=await board.boundingBox();
+  const client=await page.context().newCDPSession(page);
+  const x=bounds.x+bounds.width/4,y=bounds.y+bounds.height*490/540;
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  // Model a drag that comes to rest before lift-off. An instantaneous
+  // 40px flick suppresses the next click in Chromium's gesture recognizer.
+  await page.waitForTimeout(90);
+  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+40,y:y-40}]});
+  await page.waitForTimeout(140);
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await client.detach();
+  assert.ok(Number(await field('Links (pt)').inputValue())>60);
+  assert.ok(Number(await field('Oben (pt)').inputValue())<470);
+  await tap('Textfeld übernehmen');
+  assert.equal(await page.locator('.editor-stage .slide-labels text').textContent(),'Alpen');
+  await tap('Rückgängig');
+  assert.equal(await page.locator('.editor-stage .slide-labels').count(),0);
+  console.log('PASS',viewport.width,'Slides insert, table, present, drag text field and undo');
   await page.goto(url.href);
   const picker=page.waitForEvent('filechooser');
   await page.getByRole('button',{name:/Öffnen/}).first().tap();

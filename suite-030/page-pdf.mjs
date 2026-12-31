@@ -1,3 +1,4 @@
+import {labelHeight} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
@@ -56,7 +57,7 @@ export async function slidesPdf(title,slides){
  for(const [index,slide] of slides.entries()){
   try{
    if(slide.title.length+slide.text.length>20000)throw Error('Zu viel Text für eine Folie.');
-   for(const char of slide.title+slide.text){
+   for(const char of slide.title+slide.text+(slide.labels??[]).map(item=>item.text).join('')){
     if(!/[\r\n\t]/.test(char)&&!supported.has(char.codePointAt(0)))
      throw Error('Zeichen „'+char+'“ fehlt in der PDF-Schrift.');
    }
@@ -84,6 +85,12 @@ export async function slidesPdf(title,slides){
     const {x,y,width,height}=pictureBox(slide.picture);
     const image=await pdf.embedPng(slide.picture.data);
     page.drawImage(image,{x,y:540-y-height,width,height});
+   }
+   for(const {text,x,y,width,size,color} of slide.labels??[]){
+    const advance=font.widthOfTextAtSize(text,size),height=labelHeight(size);
+    if(advance>width-8)throw Error('Textfeld zu schmal. Bitte das Feld verbreitern oder den Text kürzen.');
+    page.drawRectangle({x,y:540-y-height,width,height,color:rgb(...color.match(/../g).map(pair=>parseInt(pair,16)/255))});
+    page.drawText(text,{font,size,x:x+(width-advance)/2,y:540-y-size*1.35,color:rgb(1,1,1)});
    }
   }catch(error){throw Error('Folie '+(index+1)+' – '+error.message);}
  }

@@ -578,6 +578,25 @@ elif argv[1]=='verify':
     assert text[1].split()==['Zweite','Grüße','aus','Österreich','Budget','50','€'], text[1]
     def render(file,page=1):
         return Image.open(BytesIO(check_output(['pdftoppm','-png','-r','72','-f',str(page),'-singlefile',root/file]))).convert('RGB')
+    labels=Presentation(root/'labels.pptx')
+    assert len(labels.slides)==3
+    for i,slide in enumerate(labels.slides):
+        boxes=[shape for shape in slide.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+        assert [box.text for box in boxes]==(['Zweite Zeile'] if i else ['Grüße <Tirol> & Wien','Zweite Zeile'])
+        assert len({shape.shape_id for shape in slide.shapes})==len(slide.shapes)
+        assert slide.notes_slide.notes_text_frame.text=='Internes Textfeld'
+        if i:
+            assert slide.shapes[1].table.cell(1,1).text=='012'
+        for box in boxes:
+            x,y,color=(60,470,'127456') if box.text=='Zweite Zeile' else (110,400,'175AA6')
+            assert (box.left,box.top,box.width,box.height)==tuple(n*12700 for n in (x,y,360,40))
+            assert str(box.fill.fore_color.rgb)==color
+    assert Presentation(root/'labels-edited.pptx').slides[0].shapes[-1].text=='Nachtrag'
+    label_text=check_output(['pdftotext','-enc','UTF-8',root/'labels.pdf','-']).decode()
+    assert label_text.count('Zweite Zeile')==3 and label_text.count('Grüße <Tirol> & Wien')==1
+    assert 'Internes Textfeld' not in label_text
+    assert render('labels.pdf').getpixel((114,404))==(23,90,166)
+    print('PASS native text box geometry, editable PPTX, tables, PDF ink and private notes')
     native_shapes=Presentation(root/'native-shapes.pptx')
     assert len(native_shapes.slides)==3
     shape_text=check_output(['pdftotext','-enc','UTF-8',root/'native-shapes.pdf','-']).decode()

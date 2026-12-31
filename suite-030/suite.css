@@ -243,3 +243,13 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 #modal .draw-properties :is(label:has(select), p, button) { grid-column: 1 / -1; }
 #modal .draw-properties p { margin: 0; }
 #modal .draw-properties p:empty { display: none; }
+
+.has-labels {position:relative;aspect-ratio:16/9}
+.slide-label-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.slide-label-form :is(label:nth-child(-n+2),.label-board,p) {grid-column:1/-1}
+.slide-label-form label {display:grid;min-width:0;gap:.25rem}
+#modal .slide-label-form :is(input,select) {width:100%;margin:0;box-sizing:border-box;min-width:0}
+.label-board {position:relative;aspect-ratio:16/9;touch-action:none;cursor:move;outline:1px solid #879bb7}
+.label-board:focus-visible {outline:3px solid Highlight}
+.present-dialog .presentation:has(.has-labels) {aspect-ratio:auto}
+.label-board .slide-labels .current-label {stroke:white;stroke-width:3;stroke-dasharray:8 4}

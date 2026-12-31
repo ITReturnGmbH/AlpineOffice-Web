@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Textfelder im nativen Slides-Projekt
+
+Bis zu zwölf einzeilige Textfelder ergänzen den Folieninhalt. Sie lassen sich über die Positionsvorschau, Tasten und Punktwerte verschieben. Bearbeitung, Entfernen, Duplizieren und Rücknahme verwenden den gemeinsamen Folienverlauf. Der PPTX-Export erzeugt eigenständige Textfelder und prüft auch Tabellen auf späteren Folien auf doppelte Objektnummern. PDF enthält durchsuchbaren Text und lehnt zu breite Felder sowie unbekannte Schriftzeichen ab. HTML nutzt eine lokale SVG-Ebene.
+
+Die Vorschau zeigt nur Textfelder. Überdeckungen mit dem übrigen Inhalt werden nicht automatisch verhindert. Schriftmetriken und die Darstellung im flexiblen Browserlayout können vom Export abweichen. Mehrzeilige Felder und die freie Platzierung der übrigen nativen Elemente bleiben offen.
+
 ### Eindeutige Objektnummern auf der ersten Tabellenfolie
 
 Der Offline-Test mit einer in AlpineSlides erstellten Präsentation deckte eine doppelte ID für Titel und Tabelle auf. PptxGenJS 3.12 vergibt für die erste Tabelle die Foliennummer plus eins. Auf der ersten Folie entsprach das der ID des Titels. Der Export korrigiert diese Kollision ausschließlich in der gerade erzeugten ersten Tabellenfolie und behält die Lesereihenfolge bei. Fremde Dateien werden nicht umnummeriert. Bei doppelten IDs bleibt das Einfügen gesperrt. Die Browserprobe öffnet den eigenen Export und fügt ein Textfeld hinzu. Die unabhängige Prüfung erfasst die IDs, den Zellwert „012“ und die Sprechernotizen.
@@ -12,7 +18,7 @@ Der Offline-Test mit einer in AlpineSlides erstellten Präsentation deckte eine 
 
 Der Dialog erzeugt bearbeitbare DrawingML-Textfelder mit expliziter Position und Größe. Die Positionsansicht zeigt die ersten 100 Zeichen als Orientierung. Der separate Texteditor unterstützt Zeilenumbrüche und Schriftgestaltung. Das zuletzt eingefügte Objekt der aktuellen Folie kann bis zum Schließen wieder entfernt werden. Gesperrte Seitenverhältnisse und Bewegungen bleiben geschützt. Textfelder zählen zu den bestehenden Grenzen von 20 neuen Objekten pro Folie und 5000 Textabschnitten insgesamt.
 
-Der Browserlauf prüft Einfügen, Positionieren, Speichern, Entfernen, erneutes Öffnen und Ändern. Ein unabhängiger PPTX-Leser prüft die Maße, beide fett gesetzten Zeilen und die unveränderten Paketbestandteile außerhalb der bearbeiteten Folie. Impress übernahm beide Zeilen, Position und Größe. Das native Slides-Projekt hat weiterhin feste Layouts. Die schematische Ansicht prüft weder Textüberlauf noch Kontrast zum Folienhintergrund.
+Der Browserlauf prüft Einfügen, Positionieren, Speichern, Entfernen, erneutes Öffnen und Ändern. Ein unabhängiger PPTX-Leser prüft die Maße, beide fett gesetzten Zeilen und die unveränderten Paketbestandteile außerhalb der bearbeiteten Folie. Impress übernahm beide Zeilen, Position und Größe. Im nativen Projekt bleiben Titel und Grundlayout fest. Die schematische Ansicht prüft weder Textüberlauf noch Kontrast zum Folienhintergrund.
 
 ### Schnelle Pfeiltasten im Writer-Labor
 

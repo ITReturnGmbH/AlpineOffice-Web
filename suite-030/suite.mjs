@@ -1,3 +1,4 @@
+import {editLabels,updateLabels} from './slide-labels.js';
 import {commonWordPadding,commonOdtPadding} from './word-spacing.js';
 import {editTable,updateTable} from './slide-table.js';
 import {chartDialog,series} from './charts.js';
@@ -277,7 +278,16 @@ function pageHistory(ctx,view,tool){
    ctx.close();ctx.change();view.selectPage(index);
   });
  });
- view.toolbar.push(picture,shape,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
+ const labels=tool('Textfelder',()=>{
+  const current=pages[index];
+  editLabels(ctx,current,next=>{
+   if(current!==pages[index]||!view.body.isConnected)return;
+   if(next.length)current.labels=next;
+   else delete current.labels;
+   ctx.close();ctx.change();view.selectPage(index);
+  });
+ });
+ view.toolbar.push(picture,shape,labels,table,tool('Folienfarben',()=>slideColors(ctx,view,pages,index)),back,forward);
  sync();
 }
 
@@ -670,7 +680,7 @@ export function present030(ctx,pages,start,translate){
   index=target;
   const page=pages[index];
   title.textContent=page.title;body.textContent=page.text;
-  updateTable(updatePicture(content,page),page);
+  updateLabels(updateTable(updatePicture(content,page),page),page);
   content.scrollTop=0;
   stage.style.backgroundColor=page.color;
   stage.style.color=slideInk(page.color);

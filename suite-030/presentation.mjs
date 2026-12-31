@@ -1,3 +1,4 @@
+import {labelHeight} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
@@ -56,10 +57,15 @@ export async function writePresentation(name,pages){
     color:options.color,fill:{color:page.color.slice(1)},border:{type:'solid',pt:1,color:options.color}
    });
   }else slide.addText(page.text,{...options,y:2.25,h:4.7,fontSize:22});
+  for(const {text,x,y,width,size,color} of page.labels??[]){
+   slide.addText(text,{isTextBox:true,x:x/72,y:y/72,w:width/72,h:labelHeight(size)/72,
+    margin:0,fontSize:size,align:'center',valign:'middle',fit:'shrink',color:'FFFFFF',fill:{color}});
+  }
   if(page.notes)slide.addNotes(page.notes);
  }
  let bytes=await deck.write({outputType:'uint8array'});
- if(pages[0]?.table)bytes=await uniqueTableId(bytes);
+ const tables=pages.flatMap((page,i)=>page.table&&(i===0||page.labels?.length)?[i+1]:[]);
+ if(tables.length)bytes=await uniqueTableIds(bytes,tables);
  download(name+'.pptx',new Blob([bytes],{type:mime}));
 }
 
@@ -67,21 +73,26 @@ const presentation='http://schemas.openxmlformats.org/presentationml/2006/main';
 const children=(node,ns,tag)=>Array.from(node?.children??[]).filter(n=>n.namespaceURI===ns&&n.localName===tag);
 const first=(node,ns,tag)=>children(node,ns,tag)[0];
 
-// PptxGenJS 3.12 assigns the first table slideNumber + 1 and the
-// title 2. Repair only our own freshly generated first slide, preserving
-// title-first reading order. Never renumber objects in imported files.
-async function uniqueTableId(bytes){
+// PptxGenJS 3.12 assigns the first table slideNumber + 1. This can
+// duplicate a title or text box ID. Only adjust our own generated slides.
+async function uniqueTableIds(bytes,tables){
  const {default:JSZip}=await import('./jszip.min-Brn995oq.js');
- const zip=await JSZip.loadAsync(bytes),path='ppt/slides/slide1.xml';
- const xml=parseXml(await zip.file(path).async('text'));
- const ids=Array.from(xml.getElementsByTagNameNS(presentation,'cNvPr'));
- const table=ids.find(node=>node.parentElement.localName==='nvGraphicFramePr');
- const used=new Set(ids.filter(node=>node!==table).map(node=>Number(node.getAttribute('id'))));
- if(!table||used.size!==ids.length-1)throw Error('Objekte der Tabellenfolie nicht eindeutig.');
- if(!used.has(Number(table.getAttribute('id'))))return bytes;
- table.setAttribute('id',String(Math.max(...used)+1));
- zip.file(path,new XMLSerializer().serializeToString(xml),{createFolders:false});
- return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+ const zip=await JSZip.loadAsync(bytes);
+ let changed=false;
+ for(const index of tables){
+  const path='ppt/slides/slide'+index+'.xml';
+  const xml=parseXml(await zip.file(path).async('text'));
+  const ids=Array.from(xml.getElementsByTagNameNS(presentation,'cNvPr'));
+  const table=ids.find(node=>node.parentElement.localName==='nvGraphicFramePr');
+  const used=new Set(ids.filter(node=>node!==table).map(node=>Number(node.getAttribute('id'))));
+  if(!table||used.size!==ids.length-1)throw Error('Objekte der Tabellenfolie nicht eindeutig.');
+  if(used.has(Number(table.getAttribute('id')))){
+   table.setAttribute('id',String(Math.max(...used)+1));
+   zip.file(path,new XMLSerializer().serializeToString(xml),{createFolders:false});
+   changed=true;
+  }
+ }
+ return changed?zip.generateAsync({type:'uint8array',compression:'DEFLATE'}):bytes;
 }
 
 // Follow each slide's own relationship, independent of file numbering or

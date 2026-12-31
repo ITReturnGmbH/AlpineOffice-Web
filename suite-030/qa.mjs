@@ -1242,6 +1242,50 @@ try{
  assert.match(pdfErrors[0],/Folie 1 .*passt nicht/);
  assert.match(pdfErrors[1],/Folie 1 .*PDF-Schrift/);
  console.log('PASS Slides edit, copy, new presentation and PDF export limits');
+ phase='Native slide labels';
+ {
+  await start('Slides');
+  await label('Folientitel').fill('Regionen');await label('Inhalt').fill('Sommer');
+  await label('Sprechernotizen').fill('Internes Textfeld');
+  const overlay=page.locator('.editor-stage .slide-labels text');
+  await click('Textfelder');
+  await label('Text im Feld').fill('Grüße <Tirol> & Wien');
+  await label('Links (pt)').fill('850');await click('Textfeld übernehmen');
+  await page.getByText(/Das Feld muss auf die Folie/).waitFor();
+  await label('Links (pt)').fill('100');await label('Oben (pt)').fill('400');
+  await page.locator('.label-board').press('Shift+ArrowRight');
+  await click('Textfeld übernehmen');
+  assert.equal(await overlay.textContent(),'Grüße <Tirol> & Wien');
+  assert.equal(await page.locator('.editor-stage .slide-labels g').getAttribute('transform'),'translate(110 400)');
+  await click('Rückgängig');assert.equal(await overlay.count(),0);
+  await click('Wiederholen');assert.equal(await overlay.count(),1);
+  await click('Textfelder');await label('Textfeld auswählen').selectOption('new');
+  await label('Text im Feld').fill('Zweite Zeile');await label('Oben (pt)').fill('470');
+  await label('Feldfarbe').selectOption('127456');await click('Textfeld übernehmen');
+  assert.equal(await overlay.count(),2);
+  await click('Duplizieren');
+  await click('Textfelder');await click('Textfeld entfernen');
+  assert.equal(await overlay.count(),1);
+  await click('Folientabelle');await label('Tabellendaten').fill('Ort\tGäste\nGraz\t012');await click('Tabelle übernehmen');
+  await click('Duplizieren'); // A third-slide table would otherwise collide with text box ID 4.
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await overlay.count(),2);
+  await click('Präsentieren');
+  assert.equal(await page.locator('.slide-content .slide-labels text').count(),2);
+  await click('Weiter');assert.equal(await page.locator('.slide-content .slide-labels text').count(),1);
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'labels.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','labels.pdf');
+  await click('Datei');await save('Folien (.html)','labels.html');
+  const html=await readFile(root+'labels.html','utf8');
+  assert.ok(html.includes('Grüße &lt;Tirol&gt; &amp; Wien')&&!html.includes('Internes Textfeld'));
+  await open('labels.pptx');await button('Textfeld 3').first().waitFor();
+  await click('Textfeld einfügen');await page.keyboard.insertText('Nachtrag');
+  await save('PPTX-Kopie herunterladen','labels-edited.pptx');
+  await click('Schließen');
+  console.log('PASS native text fields, history, copy, table, presentation, reload and editable exports');
+ }
  phase='Native slide shapes';
  {
   await start('Slides');

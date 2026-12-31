@@ -87,6 +87,9 @@ try{
      await page.getByLabel('Formtyp',{exact:true}).selectOption('triangle');
      await page.getByRole('button',{name:'Form übernehmen',exact:true}).click();
      await page.locator('.editor-stage .slide-shape').waitFor();
+     await page.getByRole('button',{name:'Textfelder',exact:true}).click();
+     await page.getByLabel('Text im Feld',{exact:true}).fill('Wien 030');
+     await page.getByRole('button',{name:'Textfeld übernehmen',exact:true}).click();
     }
    }else if(name==='Draw'){
     await page.getByRole('button',{name:'Rechteck',exact:true}).first().click();
@@ -176,6 +179,7 @@ try{
   {weight:'bold',fill:'#fef3c7',border:'1px solid #475569'});
  const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');
  assert.equal(slides.data.pages[1].table,true);
+ assert.equal(slides.data.pages[2].labels[0].text,'Wien 030');
  assert.deepEqual(slides.data.pages[2].shape,{kind:'triangle',color:'175AA6',side:'right',percent:75});
  assert.equal(slides.data.pages[1].text,'Ort\tGäste\nGraz\t012');
  assert.ok(both.some(d=>d.kind==='draw'&&d.data.captions?.[0]?.text==='Test Ä'&&d.data.shapes.map(s=>s.tool).join(',')==='line,rect'&&

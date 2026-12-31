@@ -39,6 +39,8 @@ try{
    await click('Folienform');await field('Formtyp').selectOption('triangle');
    await field('Füllfarbe').selectOption('872E65');await click('Form übernehmen');
    await page.locator('.editor-stage .slide-shape').evaluate(img=>img.decode());
+   await click('Textfelder');await field('Text im Feld').fill('Alpen offline');
+   await click('Textfeld übernehmen');
    await click('Datei');
   }
   const download=page.waitForEvent('download');
@@ -52,6 +54,7 @@ try{
   else{
    assert.match(xml,/<a:tbl>/);
    const second=await archive.file('ppt/slides/slide2.xml').async('text');
+   assert.match(second,/>Alpen offline</);
    assert.match(second,/<a:prstGeom prst="triangle"/);
    assert.match(second,/<a:srgbClr val="872E65"/);
    await click('Datei');
@@ -63,6 +66,7 @@ try{
    await shape.evaluate(img=>img.decode());
    assert.equal(await shape.getAttribute('alt'),'Dreieck · Violett');
    assert.equal(await output.locator('table td').last().innerText(),'42');
+   assert.equal(await output.locator('section .slide-labels text').textContent(),'Alpen offline');
    await output.close();
    console.log('PASS offline native triangle in editable PPTX and standalone HTML');
    // Reopen the generated deck in a fresh offline tab. No PPTX editor

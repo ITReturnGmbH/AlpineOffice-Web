@@ -1,0 +1,132 @@
+// Coordinates are points on the same widescreen page as the PDF and PPTX.
+export const labelHeight=size=>size*2;
+const palette=new Map([['175AA6','Blau'],['127456','Grün'],['872E65','Violett'],['222222','Anthrazit']]);
+const limit=12;
+export function validLabels(items){
+ return items===undefined||Array.isArray(items)&&items.length<=limit&&items.every(item=>
+  !!item&&typeof item.text==='string'&&item.text.length<=80&&!!item.text.trim()&&
+  !/[\x00-\x1f\x7f\u2028\u2029]/.test(item.text)&&palette.has(item.color)&&
+  [16,20,24,32].includes(item.size)&&[item.x,item.y,item.width].every(Number.isInteger)&&
+  item.x>=0&&item.y>=0&&item.width>=60&&item.x+item.width<=960&&item.y+labelHeight(item.size)<=540);
+}
+
+function svg(tag,attrs){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+ return node;
+}
+function layer(items){
+ if(!validLabels(items))throw Error('Ungültiges Textfeld.');
+ const root=svg('svg',{viewBox:'0 0 960 540',preserveAspectRatio:'xMidYMid meet',class:'slide-labels',role:'img',
+  'aria-label':items.map(item=>item.text).join(' · ')});
+ root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+ for(const {text,x,y,width,size,color} of items){
+  const height=labelHeight(size);
+  const group=svg('g',{transform:'translate('+x+' '+y+')'});
+  const label=svg('text',{x:width/2,y:size*1.35,'text-anchor':'middle',fill:'white','font-size':size,'font-family':'sans-serif'});
+  label.textContent=text;label.style.whiteSpace='pre';
+  group.append(svg('rect',{width,height,fill:'#'+color}),label);
+  root.append(group);
+ }
+ return root;
+}
+export function labelMarkup(page){
+ return page.labels?.length?layer(page.labels).outerHTML:'';
+}
+export function updateLabels(element,page){
+ element.querySelector('.slide-labels')?.remove();
+ element.classList.toggle('has-labels',!!page.labels?.length);
+ if(page.labels?.length)element.append(layer(page.labels));
+ return element;
+}
+
+export function editLabels(ctx,page,apply){
+ const items=page.labels??[];
+ const form=document.createElement('form');form.className='slide-label-form';
+ function field(title,node){
+  const label=document.createElement('label');
+  label.textContent=title;node.setAttribute('aria-label',title);
+  label.append(node);form.append(label);return node;
+ }
+ function select(title,options){
+  const node=field(title,document.createElement('select'));
+  for(const [key,name] of options)node.add(new Option(name,key));
+  return node;
+ }
+ const list=select('Textfeld auswählen',items.map((item,i)=>[i,(i+1)+' · '+item.text.slice(0,30)]));
+ if(items.length<limit)list.add(new Option('Neues Textfeld','new'));
+ const text=field('Text im Feld',document.createElement('input'));
+ text.maxLength=80;text.required=true;
+ const board=document.createElement('div');
+ board.className='label-board';board.style.backgroundColor=page.color;
+ board.tabIndex=0;board.setAttribute('aria-label','Position mit Pfeiltasten ändern');
+ form.append(board);
+ function number(title,min,max){
+  const input=field(title,document.createElement('input'));
+  input.type='number';input.required=true;input.min=min;input.max=max;return input;
+ }
+ const x=number('Links (pt)',0,900),y=number('Oben (pt)',0,508),width=number('Breite (pt)',60,960);
+ const size=select('Schriftgröße (pt)',[16,20,24,32].map(n=>[n,n]));
+ const color=select('Feldfarbe',palette);
+ const status=document.createElement('p');status.role='alert';
+ const save=document.createElement('button'),remove=document.createElement('button');
+ save.textContent='Textfeld übernehmen';remove.type='button';remove.textContent='Textfeld entfernen';
+ form.append(status,save,remove);
+ const read=()=>({text:text.value,x:x.valueAsNumber,y:y.valueAsNumber,width:width.valueAsNumber,size:Number(size.value),color:color.value});
+ const measure=document.createElement('canvas').getContext('2d');
+ function preview(){
+  const draft=read(),next=items.slice();
+  measure.font=draft.size+'px sans-serif';
+  const geometry=validLabels([{...draft,text:'A'}]);
+  const fits=measure.measureText(draft.text).width<=draft.width-20;
+  if(geometry)next[list.selectedIndex]={...draft,text:fits&&validLabels([draft])?draft.text:'…'};
+  board.replaceChildren(layer(next));
+  board.querySelectorAll('rect')[list.selectedIndex]?.classList.add('current-label');
+  status.textContent=!geometry?'Das Feld muss auf die Folie von 960 × 540 pt passen.':
+   !fits?'Bitte das Feld verbreitern oder den Text kürzen.':
+   'Feld ziehen oder mit Pfeiltasten verschieben. Die Vorschau zeigt nur Textfelder.';
+  return geometry&&fits&&validLabels(next)&&validLabels([draft])?next:null;
+ }
+ let selected,initial;
+ function load(){
+  selected=list.selectedIndex;
+  const item=items[list.selectedIndex]??{text:'',x:60,y:470-items.length*38,width:360,size:20,color:'175AA6'};
+  text.value=item.text;x.value=item.x;y.value=item.y;width.value=item.width;size.value=item.size;color.value=item.color;
+  initial=JSON.stringify(read());
+  remove.disabled=list.value==='new';preview();
+ }
+ list.onchange=()=>{
+  if(initial!==JSON.stringify(read())&&!confirm('Änderungen an diesem Textfeld verwerfen?')){
+   list.selectedIndex=selected;preview();return;
+  }
+  load();
+ };
+ form.oninput=event=>{if(event.target!==list)preview();};
+ function move(left,top){
+  if(!Number.isFinite(width.valueAsNumber))return;
+  x.value=Math.max(0,Math.min(960-width.valueAsNumber,Math.round(left)));
+  y.value=Math.max(0,Math.min(540-labelHeight(Number(size.value)),Math.round(top)));
+  preview();
+ }
+ board.onkeydown=event=>{
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!delta)return;
+  event.preventDefault();
+  const step=event.shiftKey?10:1;
+  move(Number(x.value)+step*delta[0],Number(y.value)+step*delta[1]);
+ };
+ let drag;
+ board.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary||!validLabels([{...read(),text:'A'}]))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:Number(x.value),top:Number(y.value)};
+  board.setPointerCapture(e.pointerId);
+ };
+ board.onpointermove=e=>{
+  if(drag?.id===e.pointerId)move(drag.left+(e.clientX-drag.x)*960/board.clientWidth,drag.top+(e.clientY-drag.y)*540/board.clientHeight);
+ };
+ board.onpointercancel=()=>{if(drag)move(drag.left,drag.top);drag=null;};
+ board.onlostpointercapture=board.onpointerup=()=>{drag=null;};
+ remove.onclick=()=>{if(items[list.selectedIndex])apply(items.filter((_,i)=>i!==list.selectedIndex));};
+ form.onsubmit=event=>{event.preventDefault();const next=preview();if(next)apply(next);};
+ load();ctx.show('Textfelder',form);
+}

@@ -50,6 +50,23 @@ def verify_textbox(path, left, last):
     print('PASS desktop Impress text box contents and geometry', path.name)
 
 
+def verify_native_labels(path):
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    pages = list(root.iter(draw+'page'))
+    assert len(pages) == 3
+    for i, page in enumerate(pages):
+        expected_labels = [('Zweite Zeile', 60, 470)]
+        if not i:
+            expected_labels.insert(0, ('Grüße <Tirol> & Wien', 110, 400))
+        for text, x, y in expected_labels:
+            box, = [node for node in page if ''.join(node.itertext()) == text]
+            for key, pt in zip(('x', 'y', 'width', 'height'), (x, y, 360, 40)):
+                actual = box.get(svg+key)
+                assert actual.endswith('cm') and abs(float(actual[:-2])-pt*2.54/72) < 0.002, (key, actual, pt)
+    print('PASS desktop Impress native text box geometry across three slides', path.name)
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='slides-shapes-') as name:
         target = Path(name)
@@ -57,8 +74,11 @@ if __name__ == '__main__':
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                         '--headless', '--convert-to', 'odp', '--outdir', target,
                         source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx',
-                        source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx'],
+                        source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx',
+                        source/'labels.pptx', source/'labels-edited.pptx'],
                        check=True, env=env, timeout=330)
+        verify_native_labels(target/'labels.odp')
+        verify_native_labels(target/'labels-edited.odp')
         verify_textbox(target/'textbox.odp', 2, 'Grüße')
         verify_textbox(target/'textbox-edited.odp', 3, 'Grüße aus Wien')
         verify_textbox(target/'textbox-removed.odp', None, None)
