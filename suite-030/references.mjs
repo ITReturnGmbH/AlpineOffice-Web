@@ -61,8 +61,14 @@ export function renameReferences(sheets,index,name){
 export function checkRemoval(sheets,index){
  dependencies(sheets,index);
 }
-export function nextName030(sheets,prefix){
- let n=sheets.length+1;
+export function duplicateSheet(sheets,index){
+ const copy=structuredClone(sheets[index]);
+ // Rebind explicit local references only inside the detached copy. A failed
+ // translation (e.g. formula length) must leave the entire workbook intact.
+ renameReferences([copy],0,nextName030(sheets,'Kopie ',1));
+ return copy;
+}
+export function nextName030(sheets,prefix,n=sheets.length+1){
  const used=new Set(sheets.map(s=>fold(s.name)));
  while(used.has(fold(prefix+n)))n++;
  return prefix+n;

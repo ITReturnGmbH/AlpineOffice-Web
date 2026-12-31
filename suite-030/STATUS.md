@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – unabhängige Blattkopien und Blattauswahl
+
+Beim Duplizieren verweisen ausdrücklich mit dem eigenen Blattnamen versehene Zell- und Bereichsbezüge jetzt auf die Kopie. Bezüge auf andere Blätter, Formeln im Original, Textzellen und Zeichenketten bleiben erhalten. Die Anpassung erfolgt vor dem Einfügen. Würde die neue Formel länger als 2000 Zeichen ohne Gleichheitszeichen, bleibt die Arbeitsmappe unverändert. Beim Hinzufügen eines leeren Blatts merkt sich der Verlauf das zuvor aktive Blatt.
+
+Die Browserprobe dupliziert „Büro“, verwirft „bÜRO“ als doppelten Namen und benennt die Kopie in „Tabelle 6“ um. Das nächste Blatt heißt „Tabelle 7“. Rückgängig führt zu „Büro“, Wiederholen zum neuen Blatt. Die unabhängige Dateiprüfung liest Formeln, gespeicherte Werte und Blattreihenfolge in XLSX und ODS. Das Original ergibt 49, die Kopie erst 57 und nach einer weiteren Änderung 62. Das gilt für unterstützte Zellbezüge im Datenmodell. Externe Arbeitsmappen und benannte Bereiche sind nicht abgedeckt.
+
 ### Writer – manuelle Sicherung in mehreren Tabs
 
 Das LibreOffice-Labor schützt auch die manuelle Sicherung. Jeder Tab merkt sich getrennt für beide Plätze den zuletzt gespeicherten oder geöffneten Stand. Erst der Abschluss einer IndexedDB-Transaktion aktualisiert diese Zuordnung. Wenn sich der manuelle Platz geändert hat, fragt Writer vor dem Überschreiben oder Löschen nach. Eine Änderung während der Rückfrage führt zum Abbruch.

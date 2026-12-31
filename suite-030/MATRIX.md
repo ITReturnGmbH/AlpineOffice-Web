@@ -115,9 +115,10 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|PDF-Export|Labor und Haupteditor mit Tabelle, Bild und Unicode geprüft, Warnung bei fehlendem Bild im Haupteditor|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Calc|Große bearbeitbare Tabellen|200 × 26 belegte Zellen und Neuladen in Chromium geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellenblätter erstellen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter erstellen|Freie Nummer bei Namenskollision und aktives Blatt nach Rückgängig und Wiederholen geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter löschen|Mit Bestätigung implementiert|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellenblätter umbenennen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter umbenennen|Doppelte Namen abgewiesen, Apostroph und Bezüge nach XLSX und ODS geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter duplizieren|Eigene und fremde Bezüge, Text, Blattreihenfolge und Ergebnisse nach XLSX und ODS geprüft|0.3.0|P1|M|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter verschieben|Verschieben und Export geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilen einfügen|Im Raster mit Formeln, Rückgängig und Datenkopie geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilen löschen|Mit Bestätigung und Schutz direkter Bezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

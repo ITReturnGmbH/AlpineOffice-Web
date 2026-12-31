@@ -166,7 +166,9 @@ patch('if(e===`XVERWEIS`){n(3,5);','if(["LINKS","RECHTS","TEIL","LÄNGE"].includ
 patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){const ref=qualified030(n,r,t,c);r+=ref.length;return Object.assign(ref.value,{reference:true})}let e=n[r++];if(o(e))return Object.assign(()=>t(s(e)),{reference:true});')
 patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);if(e===`ODER`)return r.some(Boolean);',
       'if(e===`UND`||e===`ODER`)return logical030(e,t);let r=t.flatMap(e=>e());')
-patch('name:h(`Tabelle `)+(i.sheets.length+1),cells:{}','name:nextName030(i.sheets,h(`Tabelle `)),cells:{}')
+# Record the previously active sheet before moving focus to the new one.
+patch('name:h(`Tabelle `)+(i.sheets.length+1),cells:{}}),a=i.sheets.length-1,o=`A1`,r.change(),_()',
+      'name:nextName030(i.sheets,h(`Tabelle `)),cells:{}}),r.change(),a=i.sheets.length-1,o=`A1`,_()')
 patch('let i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]', 'let visibleRows=24,i=r.doc.data,a=0,o=`A1`,s=()=>i.sheets[a]')
 patch('t<=tn(s().cells);t++', 't<=Math.max(visibleRows,tn(s().cells));t++')
 # Single-line inputs silently discard imported line breaks on focus.

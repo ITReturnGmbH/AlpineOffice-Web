@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {text030,logical030,lookup030,calculate030,tokens030,qualified030,translate030,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {text030,logical030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -257,4 +257,25 @@ test('export distinguishes genuine calculation failures from the same label as t
  assert.equal(saved(),'=1+2');
  assert.equal(read('=""'),'');
  assert.equal(saved(),'');
+});
+
+test('sheet duplication rebinds local ranges, keeps foreign links, literals and independent metadata',()=>{
+ const sheets=[{name:"Büro's",cells:{A1:'2',A2:'3',B1:"=SUMME('BÜRO''S'!$A$1:A2)+Daten!A1",
+  C1:'="Büro!A1"',D1:"='Büro''s'!A1",E1:'=A1'},textCells:{D1:true},formats:{A1:'0.00'}},
+  {name:'Daten',cells:{A1:'5',B1:"='Büro''s'!A1"}},{name:'KOPIE 1',cells:{}}];
+ const prior=structuredClone(sheets);
+ const copy=duplicateSheet(sheets,0);
+ assert.equal(copy.name,'Kopie 2');
+ assert.equal(copy.cells.B1,"=SUMME('Kopie 2'!$A$1:A2)+Daten!A1");
+ for(const key of ['C1','D1','E1'])assert.equal(copy.cells[key],sheets[0].cells[key]);
+ copy.cells.A1='9';copy.formats.A1='0%';
+ assert.equal(evaluate(copy.cells,'B1',copy.textCells,[...sheets,copy]),17);
+ assert.deepEqual(sheets,prior);
+});
+
+test('sheet duplication fails atomically on oversized rewritten formulas',()=>{
+ const sheets=[{name:'A',cells:{A1:'1',B1:'=A!A1',C1:'='+Array(300).fill('A!A1').join('+')}}];
+ const prior=structuredClone(sheets);
+ assert.throws(()=>duplicateSheet(sheets,0),/Formellänge/);
+ assert.deepEqual(sheets,prior);
 });

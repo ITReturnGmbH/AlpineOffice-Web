@@ -543,6 +543,23 @@ elif argv[1]=='verify':
         assert results[key].value==expected
     print('PASS conditional formulas, quotes and cached values')
 
+    duplicate=load_workbook(root/'duplicated.xlsx')
+    cached=load_workbook(root/'duplicated.xlsx',data_only=True)
+    tables=load(str(root/'duplicated.ods')).spreadsheet.getElementsByType(Table)
+    names=['Bericht',"O'Brien & Co",'Büro','Tabelle 6','History (2)','Tabelle 7']
+    assert duplicate.sheetnames==[t.getAttribute('name') for t in tables]==names
+    assert duplicate['Tabelle 7']['A1'].value=='Start'
+    assert duplicate['Bericht']['B1'].value=="=IF(1=1,'Büro'!A1,0)"
+    for index,xlsx_value,ods_value in [(2,49,49),(3,57,62)]:
+        name=names[index]
+        assert duplicate[name]['B1'].value==f"='{name}'!$A$1+'History (2)'!A1"
+        assert duplicate[name]['C1'].value=='="Büro!A1"'
+        assert cached[name]['B1'].value==xlsx_value and cached[name]['C1'].value=='Büro!A1'
+        cells=tables[index].getElementsByType(TableCell)
+        assert cells[1].getAttribute('formula')==f"of:=[$'{name}'.$A$1]+[$'History (2)'.A1]"
+        assert float(cells[1].getAttribute('value'))==ods_value
+        assert cells[2].getAttribute('formula')=='of:="Büro!A1"'
+    print('PASS independent duplicated sheet formulas, cached values, text and sheet order')
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"

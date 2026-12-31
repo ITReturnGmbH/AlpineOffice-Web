@@ -8,7 +8,7 @@ import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk} from './slide-color.js';
 import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
-import {renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
+import {duplicateSheet,renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readTypography} from './workbook.js';
 import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
@@ -128,9 +128,7 @@ function sheetTools(ctx,view,tool){
  }
  view.toolbar.push(tool('Blatt nach links',()=>move(-1)),tool('Blatt nach rechts',()=>move(1)),
   tool('Blatt duplizieren',()=>{
-   const i=view.sheetIndex(),copy=structuredClone(sheets[i]);
-   let suffix=1;
-   do{copy.name='Kopie '+suffix++;}while(sheets.some(s=>s.name.toLowerCase()===copy.name.toLowerCase()));
+   const i=view.sheetIndex(),copy=duplicateSheet(sheets,i);
    sheets.splice(i+1,0,copy);ctx.change();view.showSheet(i+1);
   }),tool('Blatt löschen',async()=>{
    if(sheets.length===1)return ctx.notice('Eine Arbeitsmappe braucht mindestens ein Blatt.');
