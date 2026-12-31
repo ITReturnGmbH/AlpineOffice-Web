@@ -56,9 +56,14 @@ try{
   assert.equal(await label('C1').inputValue(),'12');
   console.log('PASS Calc file edited and reopened with updated formula result');
   await open('timestamp.xlsx');
-  const times=[['H1','00:00:00'],['I1','12:34:56'],['J1','23:59:59']];
+  const times=[['F1','2024-02-29'],['G1','2024-02-29 23:59:59'],['H1','00:00:00'],['I1','12:34:56'],['J1','23:59:59']];
   for(const [key,time] of times)assert.equal(await label(key).inputValue(),time);
-  console.log('PASS desktop Calc clock values, including 15-digit fraction for 12:34:56');
+  // Exclude the fixture's historical serial 60, which has no ODF calendar day.
+  await label('D1').fill('');await label('D1').press('Tab');
+  await click('Datei');await save(/OpenDocument-Tabelle/,'reopened.ods');
+  await open('reopened.ods');
+  for(const [key,time] of times)assert.equal(await label(key).inputValue(),time);
+  console.log('PASS desktop Calc ISO date, timestamp and clocks through XLSX and ODS');
   assert.deepEqual(errors,[]);
  }catch(e){console.error(errors,(await page.locator('body').innerText()).slice(-450));throw e;}
 }finally{await browser.close();}
