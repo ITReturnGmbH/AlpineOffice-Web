@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc und ISO-Zeitstempel aus LibreOffice
+
+Die über Desktop-Calc nach XLSX umgewandelte Kalenderprobe verlor beim Wiederöffnen die Anzeige von Datum und Zeitstempel. AlpineCalc erkennt jetzt die beiden von Calc geschriebenen ISO-Masken mit maskierten Trennzeichen. Nur bei exakter Übereinstimmung mit der 15-stelligen Darstellung einer ganzen Sekunde stellt der Import den entsprechenden Zeitwert wieder her. Der Browser prüft den Schalttag 2024 um 23:59:59 einschließlich ODS-Ausgabe und erneutem Öffnen. Tests prüfen jede Sekunde an drei Tagen. Zeitspannen, abweichende Masken, das System 1904 und die Kalenderabweichung vor März 1900 bleiben gesonderte Grenzen.
+
 ### Wiederholte Zeichen bei der ersten Writer-Eingabe
 
 Beim Einfügen von „Ö“ vor „Österreich“ schloss das Labor bisher nach der bestätigten Eingabe die Einfügemarke. Aus „ÖÖsterreich“ allein lässt sich der genaue Einfügeort nicht ableiten. Bei einer mehrdeutigen einzeiligen Eingabe prüft die Engine jetzt auf getrennten Kopien die ursprüngliche und die neue Position. Der Test in ODT und DOCX merkt während der Prüfung „X“ vor und liest „ÖXÖsterreich“ aus der exportierten Datei. Zwei Rücknahmen stellen die ursprünglichen Bytes wieder her. Eine simulierte Kollision der zweiten Prüfmarke lässt „ÖX“ als Entwurf stehen. Das Verfahren setzt gültige Cursorinformationen voraus und kann bei komplexem Layout abbrechen.

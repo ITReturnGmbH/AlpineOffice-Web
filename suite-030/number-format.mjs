@@ -24,11 +24,16 @@ export function clockSerial(duration){
 }
 
 // Desktop Calc serializes Excel doubles to 15 significant decimal digits.
-// Restore only that exact representation of a whole second in a clock cell.
+// Only restore that exact representation, never round arbitrary fractions.
 export function excelNumber(value,code){
- if(code!==clockFormat||!Number.isFinite(value)||value<0||value>=1)return value;
- const canonical=Math.round(value*86400)/86400;
- return canonical<1&&Number(canonical.toPrecision(15))===value?canonical:value;
+ if(!Number.isFinite(value)||value<0)return value;
+ const day=Math.floor(value);
+ if(code===clockFormat){
+  if(day!==0)return value;
+ }else if(code!==timestampFormat||day<1||day===60||day>2958465)return value;
+ const seconds=Math.round((value-day)*86400);
+ const canonical=day+seconds/86400;
+ return seconds<86400&&Number(canonical.toPrecision(15))===value?canonical:value;
 }
 
 export function clockText(value,ods=false){
@@ -41,6 +46,13 @@ export function clockText(value,ods=false){
 
 export const timestampFormat='yyyy-mm-dd hh:mm:ss';
 formats.set(timestampFormat,{kind:'date',time:true});
+
+// Calc escapes the literal separators when writing ISO masks to XLSX.
+export function importedFormat(code){
+ if(code==='yyyy\\-mm\\-dd')return 'yyyy-mm-dd';
+ if(code==='yyyy\\-mm\\-dd\\ hh:mm:ss')return timestampFormat;
+ return excelFormat(code);
+}
 
 export function excelFormat(code){
  return formats.has(code)?code:undefined;

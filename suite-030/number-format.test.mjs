@@ -168,3 +168,19 @@ test('desktop XLSX precision is restored only for whole-second clock values',asy
  for(const v of [0.524259259259258,1.5,0.5/86400,-0.01,1-Number.EPSILON])
   assert.equal(excelNumber(v,clockFormat),v);
 });
+
+test('desktop ISO masks and timestamp seconds survive XLSX precision without rounding other values',async()=>{
+ const {timestampFormat,importedFormat,excelNumber}=await import('./number-format.mjs');
+ assert.equal(importedFormat('yyyy\\-mm\\-dd'),'yyyy-mm-dd');
+ assert.equal(importedFormat('yyyy\\-mm\\-dd\\ hh:mm:ss'),timestampFormat);
+ assert.equal(importedFormat('yyyy\\-mm\\-dd\\ hh:mm:ss.000'),undefined);
+ for(const day of [1,45351,2958465]){
+  for(let i=0;i<86400;i++){
+   const value=day+i/86400,stored=Number(value.toPrecision(15));
+   assert.equal(excelNumber(stored,timestampFormat),value);
+   assert.equal(excelNumber(stored,'yyyy-mm-dd'),stored);
+  }
+ }
+ for(const v of [60.123456789,45351.9999884258,45351+0.5/86400,45351.99999999999,2958466.5])
+  assert.equal(excelNumber(v,timestampFormat),v);
+});

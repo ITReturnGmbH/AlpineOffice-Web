@@ -73,6 +73,10 @@ if argv[1]=='generate':
     clock_book=Workbook()
     clock_book.active['A1']=0.524259259259259
     clock_book.active['A1'].number_format='hh:mm:ss'
+    clock_book.active['B1']=45351.9999884259
+    clock_book.active['B1'].number_format=r'yyyy\-mm\-dd\ hh:mm:ss'
+    clock_book.active['C1']=45351
+    clock_book.active['C1'].number_format=r'yyyy\-mm\-dd'
     clock_book.save(root/'desktop-clock.xlsx')
     document=Document()
     document.add_paragraph('Grüße aus Österreich')
@@ -353,6 +357,8 @@ elif argv[1]=='verify':
     assert via['C1'].value=='=SUM(A1:B1)' and via['D1'].value==formatted['D1'].value
     assert load_workbook(root/'formatted-via-ods.xlsx',data_only=True)['Mengen']['C1'].value==9
     print('PASS ODS native number types, calendar date, masks and edited formula cache')
+    desktop=load(str(root/'desktop-clock.ods')).spreadsheet.getElementsByType(TableCell)
+    assert [c.getAttribute('datevalue') for c in desktop[1:3]]==['2024-02-29T23:59:59','2024-02-29']
     calendar=load_workbook(root/'timestamp.xlsx')['Kalender']
     assert calendar['D1'].value.date().isoformat()=='1900-02-28'
     stamp=calendar['G1']

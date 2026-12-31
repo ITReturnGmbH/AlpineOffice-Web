@@ -170,7 +170,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Währungen|Euro und USD in ODS geprüft, Euro-Formel über XLSX und ODS|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Prozentwerte|ODS und XLSX mit unskaliertem Zahlenwert geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Datumsformate|Kalendertage, Zeitstempel und reine Uhrzeiten mit ganzen Sekunden in ODS und XLSX, System 1904 und Zeitspannen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Datumsformate|Kalendertage, Zeitstempel und reine Uhrzeiten mit ganzen Sekunden in ODS und XLSX inklusive ISO-Masken aus Desktop-Calc, System 1904 und Zeitspannen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Dezimalstellen|0 bis 6 für einfache Zahlenmasken|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textausrichtung|Links, zentriert und rechts im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textumbruch|Automatischer Umbruch im Bereich, XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

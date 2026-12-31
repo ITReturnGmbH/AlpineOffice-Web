@@ -328,9 +328,13 @@ try{
  phase='Desktop Calc clock precision';
  await open('desktop-clock.xlsx');
  assert.equal(await label('A1').inputValue(),'12:34:56');
+ assert.equal(await label('B1').inputValue(),'2024-02-29 23:59:59');
+ assert.equal(await label('C1').inputValue(),'2024-02-29');
  await click('Datei');await save(/OpenDocument-Tabelle/,'desktop-clock.ods');
  await open('desktop-clock.ods');
  assert.equal(await label('A1').inputValue(),'12:34:56');
+ assert.equal(await label('B1').inputValue(),'2024-02-29 23:59:59');
+ assert.equal(await label('C1').inputValue(),'2024-02-29');
  console.log('PASS 15-digit Excel clock value exported as whole ODS seconds');
  phase='Independent ODS calendar and column styles';
  await open('calendar.ods');
