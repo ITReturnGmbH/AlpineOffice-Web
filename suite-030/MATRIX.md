@@ -316,7 +316,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Öffnen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Speichern|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Speichern unter|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
-|Dateien|Importieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Importieren|Gemeinsame Grenze für native Projekte geprüft, Writer-Notkopie mit sechs PNGs erneut geöffnet. Weitere große Moduldateien offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Exportieren|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Drucken|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Zuletzt verwendete Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|

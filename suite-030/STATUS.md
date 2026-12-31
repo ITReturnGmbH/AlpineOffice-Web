@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – große Notkopie wieder öffnen
+
+Eine DOCX mit 21.861.706 Byte und sechs Bildern wurde als Projektdatei mit 29.091.939 Byte gespeichert. Die bisherige Grenze für `.awriter` von 25 MiB verhinderte das Öffnen. Alle sechs nativen Dateiendungen teilen sich jetzt die 85-MiB-Grenze des allgemeinen Projektformats. Die Prüfung des Dokumenttyps bleibt erhalten. Reguläre Office-Dateien bleiben auf 25 MiB und PDF auf 60 MiB begrenzt.
+
+`python3 qa/writer-media.py --rescue` erzeugt einen simulierten Speicherfehler nach der Texteingabe und öffnet die Notkopie in einem getrennten Chromium-Profil. Der Vergleich von DOCX und ODT nach dem Öffnen prüft alle Pixel, Bildreihenfolge, Beschriftungen und die abschließende Eingabe. Die Einzeltests prüfen die Größenwerte an der Grenze und ein Byte darüber. `node qa/writer-size-boundary.mjs` öffnete in Chromium eine mit einem ungenutzten JSON-Feld aufgefüllte Datei mit genau 85 MiB. Ein weiteres Byte führte zur Ablehnung. Nach einer Änderung und dem Abbrechen der zu großen Notkopie blieb der Entwurf offen. Eine Prüfung mit 85 MiB tatsächlich gerenderten Inhalten und auf Mobilgeräten steht aus.
+
 ### Projekte – Download bei erschöpftem Browser-Speicher
 
 Bei einem QuotaExceededError zeigt die gemeinsame Statusleiste die Ursache an. Ein eigener Download speichert eine unverschlüsselte Projektkopie mit dem Namenszusatz „Notkopie“. Der Download verwendet keinen vorhandenen Dateizugriff und lässt den ungesicherten Status bis zum erfolgreichen lokalen Speichern bestehen. Andere Speicherfehler und Konflikte behalten ihre bisherige Behandlung.

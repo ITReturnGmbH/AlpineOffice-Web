@@ -1,6 +1,6 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
-import {copyFile,readFile,writeFile} from 'node:fs/promises';
+import {copyFile,readFile,stat,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
 const root=process.argv[2];
@@ -8,7 +8,7 @@ const url=new URL(process.env.SUITE_URL||'http://127.0.0.1:4181/');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
- const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
+ let page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
  page.on('dialog',async dialog=>{console.log(dialog.message());errors.push(dialog.message());await dialog.accept();});
@@ -127,7 +127,8 @@ try{
   await click(/Öffnen/);
   const start=Date.now();
   await (await chooser).setFiles(join(root,'media.docx'));
-  const paper=page.locator('article.paper[contenteditable]').first();
+  const rescue=process.argv.includes('--rescue');
+  let paper=page.locator('article.paper[contenteditable]').first();
   async function verify(){
    await paper.waitFor();
    assert.deepEqual(errors,[]);
@@ -135,7 +136,7 @@ try{
    assert.deepEqual(await paper.locator('img').evaluateAll(async images=>Promise.all(images.map(async image=>{
     await image.decode();
     return image.naturalWidth;
-   }))),Array(6).fill(1024));
+   }))),Array(6).fill(rescue?1100:1024));
    assert.deepEqual((await paper.innerText()).match(/Motiv \d/g),Array.from({length:6},(_,i)=>'Motiv '+(i+1)));
   }
   await verify();
@@ -146,6 +147,16 @@ try{
    await saved();
    initial=await interruptNext();
   }
+  if(rescue){
+   await saved();
+   await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+     if(this.name==='documents')throw new DOMException('Test quota','QuotaExceededError');
+     return put.apply(this,args);
+    };
+   });
+  }
   await paper.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.insertText(' – geprüft');
@@ -154,13 +165,38 @@ try{
    assert.match((await paper.innerText()).trim(),/Schluss – geprüft$/);
    await retry(initial,'#retry-save');
   }
-  await saved();
-  if(interrupt){
-   assert.equal(await warnsOnLeave(),false);
-   assert.notDeepEqual(await snapshot(),initial);
+  if(rescue){
+   const download=page.waitForEvent('download');
+   await click(/^Projektkopie herunterladen/);
+   const file=await download;
+   assert.match(file.suggestedFilename(),/\.awriter$/);
+   const path=join(root,'rescue.awriter');
+   await file.saveAs(path);
+   const size=(await stat(path)).size;
+   console.log('Rescue project bytes',size);
+   assert.ok(size>25*1024*1024);
+   assert.equal(await warnsOnLeave(),true);
+   await page.close();
+   page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
+   page.setDefaultTimeout(90000);
+   page.on('pageerror',err=>errors.push(err.message));
+   await page.goto(url.href);
+   const open=page.waitForEvent('filechooser');
+   await click(/Öffnen/);
+   await (await open).setFiles(path);
+   paper=page.locator('article.paper[contenteditable]').first();
+   await page.waitForFunction(()=>document.querySelector('article.paper[contenteditable]')||
+    document.querySelector('#notice')?.textContent.includes('überschreitet'));
+   assert.ok(await paper.count(),await page.locator('#notice').innerText());
+  }else{
+   await saved();
+   if(interrupt){
+    assert.equal(await warnsOnLeave(),false);
+    assert.notDeepEqual(await snapshot(),initial);
+   }
+   await page.reload();
+   await page.locator('.file-open').first().click();
   }
-  await page.reload();
-  await page.locator('.file-open').first().click();
   await verify();
   assert.match((await paper.innerText()).trim(),/Schluss – geprüft$/);
   await click('Datei');

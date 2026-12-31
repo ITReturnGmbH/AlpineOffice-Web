@@ -15,14 +15,18 @@ from PIL import Image
 
 def check_pixels(data):
     with Image.open(BytesIO(data)) as image:
-        assert image.size == (1024, 1024)
+        assert image.size == (side, side)
         return image.convert("RGB").tobytes()
 
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--lab", action="store_true", help="test LibreOffice on port 4173 instead of the main editor")
 parser.add_argument("--interrupt", action="store_true", help="abort a pending save, retry and restore")
+parser.add_argument("--rescue", action="store_true", help="reopen a large Writer project after a quota failure")
 args = parser.parse_args()
+if args.rescue and (args.interrupt or args.lab):
+    parser.error("--rescue tests the main editor separately")
+side = 1100 if args.rescue else 1024
 with TemporaryDirectory(prefix="alpine-media-") as folder:
     root = Path(folder)
     source = root / "media.docx"
@@ -31,10 +35,10 @@ with TemporaryDirectory(prefix="alpine-media-") as folder:
     expected = []
     for i in range(6):
         doc.add_paragraph(f"Motiv {i+1}")
-        pixels = rng.randbytes(1024 * 1024 * 3)
+        pixels = rng.randbytes(side * side * 3)
         expected.append(pixels)
         buf = BytesIO()
-        Image.frombytes("RGB", (1024, 1024), pixels).save(buf, "PNG")
+        Image.frombytes("RGB", (side, side), pixels).save(buf, "PNG")
         doc.add_picture(buf, width=Inches(2))
     doc.add_paragraph("Schluss")
     doc.save(source)
@@ -44,6 +48,8 @@ with TemporaryDirectory(prefix="alpine-media-") as folder:
         command.append("--lab")
     if args.interrupt:
         command.append("--interrupt")
+    if args.rescue:
+        command.append("--rescue")
     run(command, check=True, timeout=500)
     word = Document(root / "copy.docx")
     labels = [f"Motiv {i+1}" for i in range(6)] + ["Schluss – geprüft"]

@@ -81,3 +81,14 @@ export async function fork030(db,doc,pending,docs,tabs,handles,refresh){
   refresh(copy.id);
  }finally{state.copying=false;}
 }
+
+// Both the generic .alpine container and each module's native extension
+// carry the same project JSON. Embedded images grow when encoded as text.
+export const projectLimit030=85*1024*1024;
+export function checkImportSize030(file,nativeKind){
+ if(nativeKind||/\.alpine$/i.test(file.name)){
+  if(file.size>projectLimit030)throw Error('Projektdatei überschreitet 85 MiB.');
+ }else if(/\.pdf$/i.test(file.name)){
+  if(file.size>60*1024*1024)throw Error('PDF überschreitet 60 MiB.');
+ }else if(file.size>25*1024*1024)throw Error('Datei überschreitet 25 MiB.');
+}
