@@ -4,7 +4,7 @@
 
 ## Umfang und Aussagekraft
 
-Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 467 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 92 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
+Der lokale Probelauf erfasste 89 Installationen einschließlich Mehrfachinstallationen, Entwicklungswerkzeugen und den beiden Laboren. Er listete 471 Dateien im Build mit relativen Pfaden, Größen und SHA-256 sowie 92 mögliche Lizenz- oder Hinweisdateien. Paketversionen werden mit dem installierten npm-Verzeichnis abgeglichen. Die Liste der Pakete enthält auch Werkzeuge, die nicht an Browser ausgeliefert werden. Umgekehrt fehlen im npm-Bestand Abhängigkeiten aus alten vorgefertigten Bündeln und Teile innerhalb von WASM-Binärdateien. Die Ausgabe ist keine vollständige Stückliste der ausgelieferten Software.
 
 `identicalWebFiles` weist bytegleiche Hinweistexte nach. Leere Listen erfordern eine inhaltliche Zuordnung, etwa bei kombinierten Lizenzdateien. Für zwölf Paketversionen fehlt im Probelauf eine separate Datei mit erkanntem Namen im Paketstamm. Das allein sagt nichts über eine mögliche Pflichtverletzung aus.
 
@@ -69,7 +69,15 @@ Das [Buildskript des Herstellers](https://github.com/matbeedotcom/libreoffice-do
 
 Der Build entnimmt den beiden npm-Quellkarten `browser.js.map` und `browser.worker.global.js.map` zwölf unterschiedliche TypeScript-Dateien. Ihre Git-Blob-IDs stimmten jeweils mit dem [Quellbaum des npm-Commits](https://api.github.com/repos/matbeedotcom/libreoffice-document-converter/git/trees/b72a3d584bc28c5111afafcf25def7a24fb5fcb0?recursive=1) überein. Das Manifest enthält für zukünftige Builds die SHA-256-Werte der unveränderten Inhalte. Ein Test mit verändertem Prüfwert bestätigt den Abbruch.
 
-Das Writer-Labor bietet `converter-sources.zip` über einen Download im Seitenfuß an. Darin liegen die zwölf Originaldateien, die beiden lokalen Buildskripte mit den Änderungen an der Engine, das Quellenmanifest und der MPL-Text. Die unabhängige ZIP-Prüfung in `engine_inventory.py` kontrolliert Inhalt und Prüfsummen. Zwei Builds in unterschiedlichen Zeitzonen ergaben dasselbe ZIP mit SHA-256 `0148c14a45358eb186d728d10baf611202f036699a8112726416ed2da62fe728`. Das Archiv deckt die beiden Quellkarten ab. Der Nachweis für die vollständige WASM-Übersetzung und ihre Abhängigkeiten bleibt offen.
+Das Writer-Labor bietet `converter-sources.zip` über einen Download im Seitenfuß an. Darin liegen die zwölf Originaldateien, die beiden lokalen Buildskripte mit den Änderungen an der Engine, das Quellenmanifest und der MPL-Text. Die unabhängige ZIP-Prüfung in `engine_inventory.py` kontrolliert Inhalt und Prüfsummen. Zwei Builds in unterschiedlichen Zeitzonen ergaben dasselbe ZIP mit SHA-256 `c09ba64bd0a475bce306255b62dea37f2067e05bed13bf051a2ffeea102e9633`. Das Archiv deckt die beiden Quellkarten ab. Der Nachweis für die vollständige WASM-Übersetzung und ihre Abhängigkeiten bleibt offen.
+
+### Herstellerpatch und Schnittstellen
+
+Unter `upstream/build/` enthält das ZIP zusätzlich das Dockerfile, die Compose-Datei, das Buildskript, `autogen.input` und den Patch `wasm-build-fixes.patch`. Ihre vollständigen Git-Blob-IDs stimmen mit dem oben verlinkten Quellbaum überein. Alle fünf Dateien werden beim Build mit SHA-256 geprüft. Patch und WASM-Datei wurden zuletzt im selben [Herstellercommit](https://github.com/matbeedotcom/libreoffice-document-converter/commit/6fffed534edc4e306585c8227959ba07f0e20416) geändert.
+
+Mit `python3 qa/engine-patch.py /pfad/zum/core` lässt sich der Abgleich auf einem unveränderten Checkout der unten genannten Build-ID wiederholen. Die Prüfung kopiert nur die benötigten Dateien in ein temporäres Verzeichnis. Alle 29 Ausgangsdateien und 34 Ergebnisse einschließlich fünf neuer Dateien passen zu den neunstelligen Git-Blob-Präfixen des Patches. Das separat mitgelieferte `autogen.input` ist bytegleich mit dem Patch-Ergebnis. Die Herstellerskripte wurden dabei nicht ausgeführt.
+
+`engine_inventory.py` liest die Funktionsnamen aus dem kompilierten WASM-Modul ohne Instanziierung aus. Alle 56 im Patch aufgeführten Funktionen mit Präfix `lok_` sind exportiert. Das mitgelieferte JavaScript stellt 52 davon über `createExportWrapper` bereit. Für `lok_abortOperation`, `lok_setOperationTimeout`, `lok_getOperationState` und `lok_resetAbort` fehlen diese Aufrufe bereits im npm-Original. Der Abgleich belegt weder eine funktionsfähige Abbruchsteuerung noch die tatsächlich verwendeten Compileroptionen. Das Herstellerskript kann bei einem Patchfehler mit einer Warnung fortfahren.
 
 ## Eingebettete LibreOffice-Daten
 

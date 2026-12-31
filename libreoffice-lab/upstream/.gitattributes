@@ -1,0 +1,1 @@
+build/** -text whitespace=-trailing-space,-space-before-tab

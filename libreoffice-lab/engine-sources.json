@@ -22,5 +22,12 @@
     "src/font-loader.browser.ts": "c11de28ed77f5fb6b03bdf1f134bc51a8066d468caece4542396d5e176fd6558",
     "src/lok-bindings.ts": "f12a498c29c1bd4a4179952c964ee035e0949579ba7de80672df09cbc023f436",
     "src/types.ts": "98fb2cc39ddc15f4f786c4623a54716e74ef93be0f2f9bc5d3dfabab1aaafa88"
+  },
+  "upstreamBuildSha256": {
+    "build/Dockerfile.build": "4160507976b5ce76955c8c020002fc675fe9ad0e3f2f9eb8f6b027fe62d4bce5",
+    "build/autogen.input": "ea33392c4f3e0b0586aa7d783f152f40b7385559dd6d8040e254ccefb77032a7",
+    "build/build-wasm.sh": "5f0b5d16ff31fd381d0008b5fc6fc83f9e90c13a51b4cc8ce4a5504428d3787d",
+    "build/docker-compose.yml": "d490de34cfbe89b89094953f091ac54815c04eefd7da8521f88c511d6b78970d",
+    "build/patches/wasm-build-fixes.patch": "ca60837d08f8b1485e94fc004744b4467afd50abaa20c73b2d0d3f51fe71eb37"
   }
 }

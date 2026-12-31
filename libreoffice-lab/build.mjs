@@ -292,7 +292,7 @@ await writeFile(dest+'/ENGINE-NOTICE.txt',`Experimental AlpineWriter integration
 ${pkg.name} ${pkg.version} • Mozilla Public License 2.0
 License text: LICENSE-MPL-2.0.txt
 Converter source: ${sources.source}
-Browser and worker TypeScript sources and local changes: converter-sources.zip
+Browser and worker TypeScript, local changes and upstream/build/ (including the Core patch): converter-sources.zip
 Local modifications: engine-changes.mjs.txt (Kit-only startup, thread pool and editor bridge)
 Original engine file hashes: engine-sources.json
 Core build ID from program/versionrc: https://github.com/LibreOffice/core/tree/${sources.coreBuildId}

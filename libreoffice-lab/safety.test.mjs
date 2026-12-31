@@ -426,3 +426,16 @@ test('replacement preserves untouched paragraph boundaries and empty inserted li
  assert.deepEqual(plan(6,'en','rt'),['A\nB','Wirt','Graz','Ende']);
  assert.deepEqual(lines,['A\nB','Wien','Graz','Ende']);
 });
+
+test('converter source pack rejects missing inputs and an altered patch digest',async()=>{
+ const {writeSources}=await import('./converter-sources.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const manifest=JSON.parse(await readFile(new URL('engine-sources.json',import.meta.url)));
+ const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
+ const build=()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js');
+ const patch='build/patches/wasm-build-fixes.patch';
+ manifest.upstreamBuildSha256[patch]='0'.repeat(64);
+ await assert.rejects(build,{message:'Review build source '+patch});
+ delete manifest.upstreamBuildSha256[patch];
+ await assert.rejects(build,{message:'Incomplete build sources'});
+});

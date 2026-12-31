@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from fontTools.ttLib import TTFont
 
@@ -15,7 +16,16 @@ original=here.parent/'libreoffice-lab'
 with ZipFile(engine/'converter-sources.zip') as archive:
     checks=manifest['typescriptSha256']
     local={'build.mjs','converter-sources.mjs','engine-sources.json','LICENSE-MPL-2.0.txt'}
-    names=set(checks)|local|{'README.txt'}
+    inputs=manifest['upstreamBuildSha256']
+    if set(inputs)!={'build/Dockerfile.build','build/autogen.input','build/build-wasm.sh',
+                     'build/docker-compose.yml','build/patches/wasm-build-fixes.patch'}:
+        raise ValueError('Review converter build files')
+    for path,digest in inputs.items():
+        data=archive.read('upstream/'+path)
+        if data!=(original/'upstream'/path).read_bytes() or hashlib.sha256(data).hexdigest()!=digest:
+            raise ValueError('Unexpected converter build source '+path)
+    patch=archive.read('upstream/build/patches/wasm-build-fixes.patch').decode()
+    names=set(checks)|local|{'README.txt'}|{'upstream/'+path for path in inputs}
     if len(checks)!=12 or sorted(archive.namelist())!=sorted(names):
         raise ValueError('Unexpected converter source archive contents')
     for path,digest in checks.items():
@@ -26,7 +36,26 @@ with ZipFile(engine/'converter-sources.zip') as archive:
             raise ValueError('Stale local file in converter sources '+path)
     if manifest['source'] not in archive.read('README.txt').decode():
         raise ValueError('Missing source reference')
-print('PASS converter TypeScript sources, local changes and licence')
+print('PASS converter TypeScript sources, build inputs, local changes and licence')
+
+# Compile only for static inspection. Never instantiate the module or run its startup code.
+inspect_js='''
+import {readFileSync} from 'node:fs';
+const mod=await WebAssembly.compile(readFileSync(process.argv[1]));
+console.log(JSON.stringify(WebAssembly.Module.exports(mod).filter(e=>e.kind==='function').map(e=>e.name)));
+'''
+exports=json.loads(subprocess.check_output(['node','--input-type=module','-e',inspect_js,
+                                          str(engine/'wasm/soffice.wasm')],timeout=120))
+actual={name for name in exports if name.startswith('lok_')}
+line,=[s for s in patch.splitlines() if s.startswith('+') and 'EXPORTED_FUNCTIONS=[' in s]
+expected=set(re.findall(r'"_(lok_\w+)"',line))
+if len(expected)!=56 or actual!=expected:
+    raise ValueError('Review LibreOfficeKit exports '+str(sorted(actual^expected)))
+wrappers=set(re.findall(r'createExportWrapper\("(lok_\w+)"',(engine/'wasm/soffice.js').read_text()))
+missing={'lok_abortOperation','lok_setOperationTimeout','lok_getOperationState','lok_resetAbort'}
+if wrappers!=expected-missing:
+    raise ValueError('Review LibreOfficeKit JavaScript wrappers')
+print('PASS 56 LibreOfficeKit exports, 52 JS wrappers, 4 known omissions')
 script=(engine/'wasm'/'soffice.js').read_text()
 # Check the archived notices against the two upstream Git blob IDs.
 for filename,blob in [('LibreOffice-NOTICE.txt','15a5e5ad4101b933fa5ba9a697dac29e7fb12561'),

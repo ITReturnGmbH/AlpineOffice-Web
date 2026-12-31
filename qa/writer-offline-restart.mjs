@@ -8,6 +8,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
 const profile=await mkdtemp(join(tmpdir(),'alpineoffice-offline-'));
 const launch=()=>chromium.launchPersistentContext(profile,{
  executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',acceptDownloads:true,locale:'de-AT'
@@ -53,6 +54,19 @@ try{
   return readFile(await file.path());
  }
  await startOffline();
+ const [response,bytes]=await Promise.all([
+  page.waitForResponse(r=>r.url().endsWith('/converter-sources.zip')),
+  page.evaluate(async()=>Array.from(new Uint8Array(await (await fetch('./converter-sources.zip')).arrayBuffer())))
+ ]);
+ assert.ok(response.fromServiceWorker());
+ const source=await JSZip.loadAsync(Uint8Array.from(bytes),{checkCRC32:true});
+ const manifest=JSON.parse(await source.file('engine-sources.json').async('string'));
+ assert.equal(Object.keys(manifest.upstreamBuildSha256).length,5);
+ for(const path of Object.keys(manifest.upstreamBuildSha256)){
+  assert.deepEqual(await source.file('upstream/'+path).async('nodebuffer'),
+   await readFile(new URL('../libreoffice-lab/upstream/'+path,import.meta.url)));
+ }
+ console.log('PASS offline converter build inputs and Core patch');
  await page.locator('#autosave-toggle').check();
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await page.getByText(/^Neues Textdokument erstellt/).waitFor();
@@ -70,7 +84,6 @@ try{
  await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/);
  await step('Backspace',/^Absätze verbunden/);
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
- const JSZip=createRequire(new URL('../libreoffice-lab/package.json',import.meta.url))('jszip');
  const download=page.waitForEvent('download');
  await field.press('Control+s');
  const joined=await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});

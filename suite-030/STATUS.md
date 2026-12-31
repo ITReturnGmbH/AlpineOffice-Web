@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### LibreOffice – Quellen und Schnittstellen
+
+Das Quellarchiv im Writer-Labor enthält jetzt auch den Herstellerpatch und vier Builddateien. Der Offline-Test liest die fünf Dateien nach dem Browserneustart bei abgeschaltetem Server und vergleicht sie byteweise. Die [Lizenzprüfung](LICENSE-REVIEW.md) beschreibt den Abgleich mit 29 Core-Dateien und 56 WASM-Funktionen. Vier dieser Funktionen haben keinen JavaScript-Aufruf im Paket. Der Nachweis der vollständigen Übersetzungskette bleibt offen.
+
 ### Writer – Auswahl durch mehrere Absätze ersetzen
 
 Im LibreOffice-Labor ersetzt Strg+Enter eine geprüfte Auswahl in einfachen Standardabsätzen auch durch mehrzeiligen Text. Vor und nach dem Ersetzen prüft Writer die Position auf einer separaten Kopie. Die Arbeitskopie ändert sich erst nach dem Vergleich sämtlicher Absatztexte sowie der erfassten Tabellen und Objekte. Neue Absatzgrenzen in Tabellenzellen, Listen und komplexen Formatierungen bleiben beim Ersetzen gesperrt.

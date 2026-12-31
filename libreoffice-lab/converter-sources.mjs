@@ -19,6 +19,15 @@ export async function writeSources(root,dest,sources,worker){
   });
  }
  if(files.size!==Object.keys(sources.typescriptSha256).length)throw Error('Incomplete converter sources');
+ const inputs=['build/Dockerfile.build','build/autogen.input','build/build-wasm.sh',
+  'build/docker-compose.yml','build/patches/wasm-build-fixes.patch'];
+ if(Object.keys(sources.upstreamBuildSha256).length!==inputs.length)throw Error('Incomplete build sources');
+ for(const path of inputs){
+  const content=await readFile(new URL('upstream/'+path,import.meta.url));
+  if(createHash('sha256').update(content).digest('hex')!==sources.upstreamBuildSha256[path])
+   throw Error('Review build source '+path);
+  files.set('upstream/'+path,content);
+ }
  const archive=new JSZip();
  const add=(name,content)=>archive.file(name,content,{date:new Date('1980-01-01T00:00:00Z'),createFolders:false});
  for(const path of [...files.keys()].sort())add(path,files.get(path));
@@ -28,6 +37,9 @@ export async function writeSources(root,dest,sources,worker){
   sources.package+' '+sources.version+' (MPL-2.0)',sources.source,
   'src/ contains the original TypeScript files embedded in the npm browser and worker source maps.',
   'build.mjs contains the AlpineOffice startup, thread pool and editor changes.',
+  'upstream/build/ contains the converter project build scripts, configuration and LibreOffice patch.',
+  'Core revision identified by soffice.data: https://github.com/LibreOffice/core/tree/'+sources.coreBuildId,
+  'These inputs alone do not establish that the exact binary can be reproduced.',
   'Use the upstream repository for its full project, dependencies and build instructions.',
   'This archive does not include the LibreOffice core or the WebAssembly toolchain.',''
  ].join('\n'));
