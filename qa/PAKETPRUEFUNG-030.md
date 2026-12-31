@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild a476d67
+# Paketquellen im Entwicklungsbuild bc5163a
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -45,4 +45,6 @@ Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `583171a87b65ccc69
 Der [Inventarbericht](../suite-030/LICENSE-REVIEW.md#eingebettete-libreoffice-daten) deckt das Datenpaket vollständig nach Bytebereichen ab. Nach dem Build prüft `python3 suite-030/engine_inventory.py` lokal die gespeicherten Zuordnungen. Anschließend gleicht `python3 qa/core-resources.py` die Git-Blob-IDs der zugeordneten Dateien mit den veröffentlichten Git-Bäumen des Core-Commits ab. Der Vergleich mit GitHub bestätigte 1.677 direkte Treffer und 4.526 Treffer innerhalb von Colibre. Das ist eine Inhaltsprüfung. Die Herkunft der übrigen Daten, Markenrechte und die Übersetzung der ausführbaren WASM-Datei sind damit nicht geklärt.
 
 
-Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei weiteren Hinweise mit den durch Core festgelegten Quellarchiven. Das Skript bestätigte außerdem 41 Fontconfig-Dateien und 14 XML-Dateien aus liblangtag bytegenau. Es reproduzierte zwei weitere Konfigurationen aus Vorlagen. Für 33 Einträge einschließlich des Symbolarchivs bleibt die vollständige Zuordnung offen. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
+Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei weiteren Hinweise mit den durch Core festgelegten Quellarchiven. Das Skript bestätigte außerdem 41 Fontconfig-Dateien und 14 XML-Dateien aus liblangtag bytegenau. Es reproduzierte zwei weitere Konfigurationen aus Vorlagen. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
+
+Die [Prüfung erzeugter Dateien](generated-resources.py) ergänzt die Zuordnung für die übrigen 33 Einträge. Nach dem Inventarlauf prüft `python3 qa/generated-resources.py` 24 Quelldateien gegen festgelegte Prüfsummen, bevor GNU Make und Perl die sieben Startdateien und zwei Formattabellen erzeugen. Diese neun Dateien entsprachen dem Datenpaket. Zwei ZIP-Vergleiche stimmten unter Übernahme der Zeitstempel und bei Colibre auch der Bilddaten und Reihenfolge überein. Für die 22 Register steht der Nachweis über die [Strukturprüfung](../suite-030/LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) hinaus noch aus.
