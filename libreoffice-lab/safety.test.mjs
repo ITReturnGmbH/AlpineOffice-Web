@@ -737,3 +737,19 @@ test('cursor navigation uses only the requested adjacent page and rejects ambigu
  assert.equal(stepPosition({...cursor,box:'700, 2400, 0, 200'},0,2,1),null);
  assert.equal(stepPosition({...cursor,box:'700, 4700, 0, 200'},0,3,1),null);
 });
+
+test('inline formatting permits navigation only, without fields or hidden runs',()=>{
+ const body={ownerDocument:{getElementsByTagNameNS:()=>[]}};
+ for(const word of [true,false]){
+  const namespaceURI=word?'http://schemas.openxmlformats.org/wordprocessingml/2006/main':'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+  const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children,getAttributeNS:()=>null});
+  const run=word?node('rPr',node('b'),node('i'),node('u')):node('span',node('s'));
+  const a=node('p',word?node('r',run,node('t')):run),b=node('p');
+  a.nextElementSibling=b;
+  const breaks=navigationOnly=>bodyBreaks(body,[a,b],['Wien','Graz'],{navigationOnly});
+  assert.deepEqual([...breaks(true)],[4]);
+  assert.equal(breaks(false).size,0);
+  run.children.push(node(word?'vanish':'page-number'));
+  assert.equal(breaks(true).size,0);
+ }
+});

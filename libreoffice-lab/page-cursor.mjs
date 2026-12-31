@@ -236,6 +236,34 @@ try{
   await step('Control+z',/^Dokumentstand/,1);
   assert.ok(original.equals(await save()));
   await field.press('Escape');
+  // The first paragraph ends in bold. Move both ways, but never merge runs.
+  const mixed=word?
+   '<w:p><w:r><w:t>Wi</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>en</w:t></w:r></w:p><w:p><w:r><w:t>Graz</w:t></w:r></w:p>':
+   '<text:p>Wi<text:span text:style-name="B">en</text:span></text:p><text:p>Graz</text:p>';
+  zip.file(path,xml.slice(0,first)+mixed+xml.slice(last));
+  const formatted=await zip.generateAsync({type:'nodebuffer'});
+  await load('Fett.'+ext,formatted);
+  const second=await lastLine();
+  await canvas.click({position:{x:second.x+16,y:second.y}});
+  await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/,1);
+  await step('Backspace',/^Fehler: Absatzgrenze/,1);
+  await step('ArrowLeft',/^Einfügemarke im benachbarten Absatz/,1);
+  await step('Shift+ArrowRight',/^Fehler: Absatzgrenze/,1);
+  await step('Delete',/^Fehler: Absatzgrenze/,1);
+  await step('ArrowRight',/^Einfügemarke im benachbarten Absatz/,1);
+  assert.ok(formatted.equals(await save()));
+  await field.fill('Neu ');
+  await step('Control+Enter',/^Native/,1);
+  const changed=await checkText(['Wien','Neu Graz']);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.ok(formatted.equals(await save()));
+  await field.press('Escape');
+  await load('Geprüft.'+ext,changed);
+  const reopened=await lastLine();
+  await canvas.click({position:{x:reopened.x+16,y:reopened.y}});
+  await writeFile('qa-output/styled-boundary.'+ext,await checkText(['Wien','Neu Graz']));
+  await field.press('Escape');
+  console.log('PASS mixed formatting navigation and exact undo',ext);
   // The second paragraph starts on a new page by explicit formatting.
   const body=word?
    '<w:p><w:r><w:t>Wien</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Graz</w:t></w:r></w:p>':

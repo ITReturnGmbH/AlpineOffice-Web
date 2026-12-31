@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Pfeiltasten zwischen Absätzen mit formatierten Zeichen
+
+Das Writer-Labor erlaubt den Wechsel über eine Absatzgrenze bei einfachen ODT-Textspannen und direkten DOCX-Auszeichnungen für Fett, Kursiv und Unterstreichung. Die Engine prüft die Zielposition an einer Kopie. Absatzübergreifendes Markieren und Verbinden bleibt in diesem Fall gesperrt. Die [Chromium-Probe](../libreoffice-lab/page-cursor.mjs) navigiert in beide Richtungen, ergänzt „Neu “ vor „Graz“ und prüft nach Rücknahme die vollständige Eingabedatei. Nach dem Wiederöffnen der bearbeiteten Kopie bestätigt die [XML-Prüfung](../libreoffice-lab/verify.py) in beiden Formaten die erhaltene Fettschrift auf „en“ in „Wien“.
+
 ### Calc – Bezugsdatum beim Import von ODS und XLSX
 
 Calc prüft das ODS-Bezugsdatum vor dem Lesen der Zellen und die XLSX-Eigenschaft `date1904` vor der Übergabe an den Excel-Parser. Eine automatische Verschiebung aller Zahlen um 1.462 Tage würde auch Mengen und Preise verändern. Deshalb bleiben abweichende Datumsbasen gesperrt. Die [Browserprobe](qa.mjs) prüft beide Formate mit dem System 1904, doppelten Angaben und einem ungültigen Excel-Schalter. In Chromium entstand bei keinem dieser fünf Importe ein lokales Projekt. Bei expliziter Standardbasis erschien der 29. Februar 2024 sowohl als ODS-Datumswert als auch als Ergebnis einer Excel-Formel.

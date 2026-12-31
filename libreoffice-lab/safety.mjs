@@ -310,14 +310,20 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
   if(p.parentElement!==body||p.localName!=='p')return false;
   if(p.namespaceURI===textNS){
    if(!standard.has(p.getAttributeNS(textNS,'style-name')))return false;
-   return Array.from(p.children).every(n=>n.namespaceURI===textNS&&n.localName==='s');
+   // Navigation probes the destination offset in a disposable copy.
+   // Keep styled runs excluded from selections and destructive joins.
+   const space=n=>n.namespaceURI===textNS&&n.localName==='s';
+   return Array.from(p.children).every(n=>space(n)||navigationOnly&&
+    n.namespaceURI===textNS&&n.localName==='span'&&Array.from(n.children).every(space));
   }
   if(p.namespaceURI!==wordNS)return false;
   for(const node of p.children){
    if(node.namespaceURI!==wordNS||!['r','pPr'].includes(node.localName))return false;
    for(const prop of node.children){
     if(prop.namespaceURI!==wordNS)return false;
-    if(prop.localName==='rPr'&&!prop.children.length)continue;
+    if(prop.localName==='rPr'&&(!prop.children.length||
+       navigationOnly&&node.localName==='r'&&Array.from(prop.children).every(attr=>
+        attr.namespaceURI===wordNS&&!attr.children.length&&['b','i','u','bCs','iCs'].includes(attr.localName))))continue;
     if(node.localName==='r'&&(prop.localName==='t'||terminalPageBreak(prop)))continue;
     if(node.localName==='pPr'&&(
        navigationOnly&&pageBefore(prop)||

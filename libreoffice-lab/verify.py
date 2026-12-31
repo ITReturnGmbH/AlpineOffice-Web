@@ -381,3 +381,19 @@ note_pdf=check_output(['pdftotext',p/'notes-edited.pdf','-']).decode()
 for token in ['Neuer Titel','Quelle Österreich','Seite 42','Anhang Süd']:
  assert token in note_pdf,note_pdf
 print('PASS DOCX title, footnote and endnote bindings and PDF text')
+
+with ZipFile(p/'styled-boundary.docx') as source:
+ root=ET.fromstring(source.read('word/document.xml'))
+ first,second=root.iter(w+'p')
+ assert run_flags(first)==[(ch,i>=2,False,False) for i,ch in enumerate('Wien')]
+ assert run_flags(second)==[(ch,False,False,False) for ch in 'Neu Graz']
+with ZipFile(p/'styled-boundary.odt') as source:
+ root=ET.fromstring(source.read('content.xml'))
+ first,second=root.iter(text_ns+'p')
+ span,=first.iter(text_ns+'span')
+ assert first.text=='Wi' and span.text=='en' and not span.tail
+ assert second.text=='Neu Graz' and not len(second)
+ name=span.get(text_ns+'style-name')
+ ref,=[node for node in root.iter(style_ns+'style') if node.get(style_ns+'name')==name and node.get(style_ns+'family')=='text']
+ assert ref.find(style_ns+'text-properties').get(fo_ns+'font-weight')=='bold'
+print('PASS bold suffix retained after navigation, insertion and reopening DOCX and ODT')
