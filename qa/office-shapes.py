@@ -67,6 +67,17 @@ def verify_native_labels(path):
     print('PASS desktop Impress native text box geometry across three slides', path.name)
 
 
+def verify_free_picture(path):
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    page, = root.iter(draw+'page')
+    frame, = [node for node in page if node.find(draw+'image') is not None]
+    for key, pt in zip(('x', 'y', 'width', 'height'), (10, 438, 184, 92)):
+        actual = frame.get(svg+key)
+        assert actual.endswith('cm') and abs(float(actual[:-2])-pt*2.54/72) < 0.002, (key, actual, pt)
+    print('PASS desktop Impress free picture placement', path.name)
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='slides-shapes-') as name:
         target = Path(name)
@@ -75,8 +86,9 @@ if __name__ == '__main__':
                         '--headless', '--convert-to', 'odp', '--outdir', target,
                         source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx',
                         source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx',
-                        source/'labels.pptx', source/'labels-edited.pptx'],
+                        source/'labels.pptx', source/'labels-edited.pptx', source/'picture-free.pptx'],
                        check=True, env=env, timeout=330)
+        verify_free_picture(target/'picture-free.odp')
         verify_native_labels(target/'labels.odp')
         verify_native_labels(target/'labels-edited.odp')
         verify_textbox(target/'textbox.odp', 2, 'Grüße')

@@ -124,8 +124,15 @@ try{
   await field('Form links (pt)').fill('250');await field('Form oben (pt)').fill('175');
   await tap('Form übernehmen');
   await dragObject(page.locator('.editor-stage .free-shape g'));
+  await tap('Rückgängig');
+  await tap('Folienbild');
+  await page.locator('#modal input[type=file]').setInputFiles(fileURLToPath(new URL('../suite-030/results/landscape.png',import.meta.url)));
+  await field('Bild frei positionieren').tap();
+  await field('Bild links (pt)').fill('200');await field('Bild oben (pt)').fill('170');
+  await tap('Bild übernehmen');
+  await dragObject(page.locator('.editor-stage .free-picture g'));
   await client.detach();
-  console.log('PASS',viewport.width,'Slides insert, table, present, drag text field and ellipse, cancel and undo');
+  console.log('PASS',viewport.width,'Slides insert, table, present, drag text field, ellipse and picture, cancel and undo');
   await page.goto(url.href);
   const picker=page.waitForEvent('filechooser');
   await page.getByRole('button',{name:/Öffnen/}).first().tap();

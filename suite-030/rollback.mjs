@@ -75,8 +75,11 @@ try{
      const data=await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
      await page.locator('#modal input[type=file]').setInputFiles({name:'probe.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
      await page.getByLabel('Alternativtext',{exact:true}).fill('Testbild');
+     await page.getByLabel('Bild frei positionieren',{exact:true}).check();
+     await page.getByLabel('Bild links (pt)',{exact:true}).fill('435');
+     await page.getByLabel('Bild oben (pt)',{exact:true}).fill('210');
      await page.getByRole('button',{name:'Bild übernehmen',exact:true}).click();
-     await page.locator('.editor-stage img.slide-image').waitFor();
+     await page.locator('.editor-stage .free-picture image').waitFor();
      await page.getByRole('button',{name:'Folie hinzufügen',exact:true}).click();
      await page.getByRole('button',{name:'Folientabelle',exact:true}).click();
      await page.getByLabel('Tabellendaten',{exact:true}).fill('Ort\tGäste\nGraz\t012');
@@ -181,6 +184,8 @@ try{
  assert.deepEqual(both.find(d=>d.kind==='calc'&&d.data.sheets[0].typography?.A1)?.data.sheets[0].typography.A1,
   {weight:'bold',fill:'#fef3c7',border:'1px solid #475569'});
  const slides=both.find(d=>d.kind==='slides'&&d.data.pages[0].picture?.alt==='Testbild');
+ assert.equal(slides.data.pages[0].picture.x,435);
+ assert.equal(slides.data.pages[0].picture.y,210);
  assert.equal(slides.data.pages[1].table,true);
  assert.equal(slides.data.pages[2].labels[0].text,'Wien 030');
  assert.deepEqual(slides.data.pages[2].shape,{kind:'triangle',color:'175AA6',side:'right',percent:75,x:520,y:175});

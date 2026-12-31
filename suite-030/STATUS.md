@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### AlpineSlides – freie Bildposition
+
+Die Option „Bild frei positionieren“ im Dialog „Folienbild“ aktiviert Koordinaten und direkte Bewegung auf der Folie. Die Bildgröße bleibt proportional. Bei einem Wechsel des Bildes oder der Größe muss der neue Bildrahmen vollständig auf die Folie passen. Die bisherige Kopie bleibt bei einem Fehler erhalten. Während der Bildverarbeitung sind die Eingaben gegen parallele Änderungen gesperrt.
+
+Die Browserprobe platziert ein Panorama, verwirft eine Bewegung, prüft die Rücknahme, lehnt ein zu hohes Ersatzbild ab und vergleicht Präsentation und HTML nach dem Neuladen. Die unabhängige Prüfung vergleicht Bilddaten und Alternativtext in PPTX sowie die tatsächliche Farbfläche im PDF. Die Rückkehrprobe kontrolliert beide Bildkoordinaten. AlpineNotes behält sein eigenes Layout ohne freie Koordinaten. Auf kleinen Bildschirmen können sich Text und frei angeordnete Bilder überdecken.
+
 ### AlpineSlides – freie Position einer Folienform
 
 Rechteck, Ellipse und Dreieck können ihre linke obere Ecke als ganzzahlige Punktkoordinaten speichern. Bestehende Formen ohne Koordinaten behalten die Aufteilung links oder rechts. Beide Koordinaten müssen zusammen vorliegen und die ganze Form muss auf 960 × 540 Punkte passen. Eine größere Form benötigt gegebenenfalls angepasste Koordinaten. Die Folie unterstützt weiterhin eine Form, ein Bild oder eine Tabelle sowie bis zu zwölf Textfelder.
@@ -14,7 +20,7 @@ Die Browserprobe prüft eine ungültige Position, Ziehen mit Abbruch, Rücknahme
 
 Native Textfelder lassen sich mit der Maus oder einem Finger direkt verschieben. Der Editor rechnet die Bildschirmposition in Folienpunkte um und hält das ganze Feld innerhalb der 960 × 540 Punkte. Das Loslassen speichert eine Bewegung als einen Schritt. Escape, abgebrochene Zeigerereignisse und Fokusverlust des Fensters verwerfen die Vorschau. Die Pfeiltasten bewegen das fokussierte Feld um einen Punkt, mit Umschalt um zehn. Für überdeckte Felder bleiben die Auswahlliste und die Koordinateneingabe erhalten.
 
-Die Präsentation und der HTML-Export enthalten keine Bedienelemente für die Bewegung. Die Dateiprüfung vergleicht die Position nach Rücknahme, Wiederholung, Tastatureingabe und Neuladen mit PPTX und PDF. Der Desktop-Test vergleicht zusätzlich die Geometrie in Impress nach ODP-Konvertierung. Die Touch-Prüfung in Chromium ersetzt keinen Test auf einem Mobilgerät. Bilder in nativen Folien bleiben an die vorhandenen Layouts gebunden.
+Die Präsentation und der HTML-Export enthalten keine Bedienelemente für die Bewegung. Die Dateiprüfung vergleicht die Position nach Rücknahme, Wiederholung, Tastatureingabe und Neuladen mit PPTX und PDF. Der Desktop-Test vergleicht zusätzlich die Geometrie in Impress nach ODP-Konvertierung. Die Touch-Prüfung in Chromium ersetzt keinen Test auf einem Mobilgerät.
 
 ### AlpineCalc – mehrere Kriterien und Form der Zellbereiche
 

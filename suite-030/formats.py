@@ -1099,6 +1099,17 @@ elif argv[1]=='verify':
     assert [word.text for word in words]==visible
     assert min(float(word.get('xMin')) for word in words[1:])>=455
     print('PASS scaled left picture and separate right text in PPTX and rendered PDF')
+    free=Presentation(root/'picture-free.pptx').slides[0]
+    image,=[s for s in free.shapes if s.shape_type==MSO_SHAPE_TYPE.PICTURE]
+    assert [image.left.pt,image.top.pt,image.width.pt,image.height.pt]==[10,438,184,92]
+    assert image.image.blob==photo.image.blob
+    assert image.element.nvPicPr.cNvPr.get('descr')=='Der Berg "Blau" & See'
+    assert free.notes_slide.notes_text_frame.text=='Geheime Bildnotiz'
+    assert check_output(['pdftotext','-enc','UTF-8',root/'picture-free.pdf','-']).decode().split()==visible
+    channels=render('picture-free.pdf').split()
+    mask=ImageChops.multiply(channels[0].point(lambda x:255 if x<5 else 0),channels[2].point(lambda x:255 if abs(x-128)<5 else 0))
+    assert all(abs(a-b)<=2 for a,b in zip(mask.getbbox(),(10,438,194,530))),mask.getbbox()
+    print('PASS freely placed Slides picture in PPTX and rendered PDF')
     slide=render('slides.pdf')
     assert slide.size==(960,540) and slide.getpixel((1,1))!=(255,255,255)
     assert slide.crop((40,20,900,150)).convert('L').getextrema()[1]==255

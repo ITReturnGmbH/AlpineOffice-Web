@@ -27,11 +27,20 @@ export function rasterSize(bytes){
  throw Error(message);
 }
 
-export function validPicture(pic){
+function pictureSize(pic){
+ const scale=Math.min(368/pic.width,334/pic.height)*(pic.percent??100)/100;
+ return {width:pic.width*scale,height:pic.height*scale};
+}
+function fits({x,y},{width,height}){
+ return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+width<=960&&y+height<=540;
+}
+export function validPicture(pic,allowPosition=true){
  if(pic===undefined)return true;
  if(!pic||!['left','right',undefined].includes(pic.side)||![50,75,100,undefined].includes(pic.percent)||
+    !Number.isInteger(pic.width)||!Number.isInteger(pic.height)||
     typeof pic.alt!=='string'||pic.alt.length>250||typeof pic.data!=='string'||
     pic.data.length>maxEncoded||!pic.data.startsWith(prefix))return false;
+ if((pic.x!==undefined||pic.y!==undefined)&&(!allowPosition||!fits(pic,pictureSize(pic))))return false;
  const raw=pic.data.slice(prefix.length);
  if(raw.length<44||raw.length%4||!/^[a-z0-9+/]+={0,2}$/i.test(raw))return false;
  try{
@@ -42,9 +51,8 @@ export function validPicture(pic){
 }
 export function pictureBox(pic){
  if(!pic||!validPicture(pic))throw Error('Ungültiges Folienbild.');
- const scale=Math.min(368/pic.width,334/pic.height)*(pic.percent??100)/100;
- const width=pic.width*scale,height=pic.height*scale;
- return {x:(pic.side==='left'?244:716)-width/2,y:330-height/2,width,height};
+ const {width,height}=pictureSize(pic);
+ return {x:pic.x??((pic.side==='left'?244:716)-width/2),y:pic.y??(330-height/2),width,height};
 }
 const shapes=new Map([['rect','Rechteck'],['ellipse','Ellipse'],['triangle','Dreieck']]);
 const palette=new Map([['175AA6','Blau'],['127456','Grün'],['B54708','Orange'],['872E65','Violett']]);
@@ -53,8 +61,7 @@ export function validShape(page){
  const s=page.shape;
  return s===undefined||!!(s&&!page.picture&&!page.table&&shapes.has(s.kind)&&
   palette.has(s.color)&&['left','right'].includes(s.side)&&[50,75,100].includes(s.percent)&&
-  (s.x===undefined&&s.y===undefined||Number.isInteger(s.x)&&Number.isInteger(s.y)&&
-   s.x>=0&&s.y>=0&&s.x+368*s.percent/100<=960&&s.y+276*s.percent/100<=540));
+  (s.x===undefined&&s.y===undefined||fits(s,{width:368*s.percent/100,height:276*s.percent/100})));
 }
 
 export function shapeBox(page){
@@ -64,28 +71,32 @@ export function shapeBox(page){
  return {x:x??((side==='left'?244:716)-width/2),y:y??(330-height/2),width,height};
 }
 
+const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+function freeObject(item,box,content,classes,name,enableMovement,change){
+ const root=svgNode('svg'),group=svgNode('g');
+ root.setAttribute('viewBox','0 0 960 540');
+ root.setAttribute('role','img');root.setAttribute('aria-label',name);
+ root.setAttribute('class','free-object '+classes+(item.side==='left'?' free-left':''));
+ root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+ group.setAttribute('transform','translate('+box.x+' '+box.y+')');
+ group.append(content);root.append(group);
+ if(enableMovement)enableMovement(root,[item],change,(item,dx,dy)=>({
+  x:Math.max(0,Math.min(Math.floor(960-box.width),Math.round(item.x+dx))),
+  y:Math.max(0,Math.min(Math.floor(540-box.height),Math.round(item.y+dy)))
+ }),()=>name);
+ return root;
+}
+
 // Use only fixed paths and palette colors, never external image data.
 function shapeNode(page,enableMovement,change){
  const box=shapeBox(page);
  const {kind,color,side,percent}=page.shape;
  const paths={rect:'M0 0H368V276H0Z',ellipse:'M0 138A184 138 0 1 0 368 138A184 138 0 1 0 0 138Z',triangle:'M184 0L368 276H0Z'};
  if(page.shape.x!==undefined){
-  const node=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
-  const root=node('svg'),group=node('g'),path=node('path');
-  const name=shapes.get(kind)+' · '+palette.get(color);
-  root.setAttribute('viewBox','0 0 960 540');
-  root.setAttribute('role','img');root.setAttribute('aria-label',name);
-  root.setAttribute('class','slide-shape free-shape'+(side==='left'?' free-left':''));
-  root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-  group.setAttribute('transform','translate('+box.x+' '+box.y+')');
+  const path=svgNode('path');
   path.setAttribute('d',paths[kind]);path.setAttribute('fill','#'+color);
   path.setAttribute('transform','scale('+(percent/100)+')');
-  group.append(path);root.append(group);
-  if(enableMovement)enableMovement(root,[page.shape],change,(item,dx,dy)=>({
-   x:Math.max(0,Math.min(960-box.width,Math.round(item.x+dx))),
-   y:Math.max(0,Math.min(540-box.height,Math.round(item.y+dy)))
-  }),()=>name);
-  return root;
+  return freeObject(page.shape,box,path,'slide-shape free-shape',shapes.get(kind)+' · '+palette.get(color),enableMovement,change);
  }
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="368" height="276"><path fill="#'+color+'" d="'+paths[kind]+'"/></svg>';
  const image=document.createElement('img');
@@ -94,6 +105,24 @@ function shapeNode(page,enableMovement,change){
  image.src='data:image/svg+xml,'+encodeURIComponent(svg);
  image.style.width=percent+'%';
  return image;
+}
+
+function coordinates(name,current){
+ const free=document.createElement('input'),toggle=document.createElement('label');
+ free.type='checkbox';free.checked=current?.x!==undefined;
+ toggle.append(free,name+' frei positionieren');
+ const fields=document.createElement('div');
+ fields.className='shape-coordinates';
+ function coordinate(name){
+  const field=document.createElement('input'),label=document.createElement('label');
+  field.type='number';field.min='0';field.required=true;
+  label.append(name,field);fields.append(label);return field;
+ }
+ const x=coordinate(name+' links (pt)'),y=coordinate(name+' oben (pt)');
+ const hint=document.createElement('p');
+ hint.textContent='Folie mit 960 × 540 pt. Nach dem Übernehmen das Objekt ziehen oder mit Pfeiltasten bewegen. Es kann Text verdecken.';
+ fields.append(hint);
+ return {free,toggle,fields,x,y};
 }
 
 export function editShape(ctx,page,ink,apply){
@@ -105,20 +134,7 @@ export function editShape(ctx,page,ink,apply){
  preview.className='shape-preview';
  preview.style.backgroundColor=page.color;
  preview.style.color=ink;
- const free=document.createElement('input'),toggle=document.createElement('label');
- free.type='checkbox';free.checked=draft.x!==undefined;
- toggle.append(free,'Form frei positionieren');
- const fields=document.createElement('div');
- fields.className='shape-coordinates';
- function coordinate(name){
-  const field=document.createElement('input'),label=document.createElement('label');
-  field.type='number';field.min='0';field.required=true;
-  label.append(name,field);fields.append(label);return field;
- }
- const x=coordinate('Form links (pt)'),y=coordinate('Form oben (pt)');
- const hint=document.createElement('p');
- hint.textContent='Folie mit 960 × 540 pt. Nach dem Übernehmen die Form ziehen oder mit Pfeiltasten bewegen. Sie kann Text verdecken.';
- fields.append(hint);
+ const {free,toggle,fields,x,y}=coordinates('Form',draft);
  function defaults(){
   const {x:left,y:top}=shapeBox({shape:draft});
   x.value=Math.round(left);y.value=Math.round(top);
@@ -160,8 +176,14 @@ export function editShape(ctx,page,ink,apply){
  ctx.show('Folienform',form);
 }
 
-function pictureNode(pic){
- pictureBox(pic);
+function pictureNode(pic,enableMovement,change){
+ const box=pictureBox(pic);
+ if(pic.x!==undefined){
+  const image=svgNode('image');
+  image.setAttribute('width',box.width);image.setAttribute('height',box.height);
+  image.setAttribute('href',pic.data);
+  return freeObject(pic,box,image,'free-picture',pic.alt||'Folienbild',enableMovement,change);
+ }
  const image=document.createElement('img');
  image.alt=pic.alt;image.src=pic.data;image.className='slide-image';
  if(pic.side==='left')image.classList.add('image-left');
@@ -169,11 +191,11 @@ function pictureNode(pic){
  return image;
 }
 export function updatePicture(element,page,enableMovement,change){
- element.querySelector('.slide-image,.free-shape')?.remove();
- element.classList.toggle('has-free-shape',page.shape?.x!==undefined);
+ element.querySelector('.slide-image,.free-object')?.remove();
+ element.classList.toggle('has-free-object',page.shape?.x!==undefined||page.picture?.x!==undefined);
  element.classList.toggle('has-picture',!!(page.picture||page.shape));
  if(page.shape)element.append(shapeNode(page,enableMovement,change));
- if(page.picture)element.append(pictureNode(page.picture));
+ if(page.picture)element.append(pictureNode(page.picture,enableMovement,change));
  return element;
 }
 export function pictureMarkup(page){
@@ -219,6 +241,16 @@ export function editPicture(ctx,page,apply){
   const label=document.createElement('label');
   input.setAttribute('aria-label',text);label.append(text,input);form.append(label);
  }
+ const placement=note?null:coordinates('Bild',page.picture);
+ if(placement){
+  const {free,toggle,fields,x,y}=placement;
+  const initial=page.picture?pictureBox(page.picture):{x:60,y:160};
+  x.value=Math.round(initial.x);y.value=Math.round(initial.y);
+  x.max=959;y.max=539;
+  free.onchange=()=>{fields.hidden=x.disabled=y.disabled=!free.checked;};
+  free.onchange();
+  form.append(toggle,fields);
+ }
  info.textContent='Die Größe bezieht sich auf den Bildbereich. Die Kopie wird auf höchstens 1024 Pixel je Seite verkleinert.';
  info.setAttribute('role','status');
  save.textContent='Bild übernehmen';save.className='primary';save.type='submit';
@@ -230,22 +262,29 @@ export function editPicture(ctx,page,apply){
  }
  form.onsubmit=async event=>{
   event.preventDefault();
-  save.disabled=remove.disabled=true;
+  if(save.disabled)return;
   const fileToUse=file.files[0];
+  const controls=Array.from(form.elements).filter(field=>!field.disabled);
+  for(const field of controls)field.disabled=true;
   try{
    const next=fileToUse?await normalize(fileToUse,alt.value.trim()):{...page.picture,alt:alt.value.trim()};
    next.side=side.value;next.percent=Number(size.value);
+   if(placement?.free.checked){
+    next.x=placement.x.valueAsNumber;next.y=placement.y.valueAsNumber;
+    const box=pictureSize(next);
+    if(!fits(next,box))throw Error('Das Bild passt nicht auf die Folie. Maximal '+Math.floor(960-box.width)+' pt von links und '+Math.floor(540-box.height)+' pt von oben.');
+   }else{delete next.x;delete next.y;}
    if(!validPicture(next))throw Error('Ungültige Bildposition oder Größe.');
    if(form.isConnected&&form.closest('dialog')?.open)apply(next);
   }catch(error){info.textContent=error.message||message;}
-  finally{save.disabled=remove.disabled=false;}
+  finally{for(const field of controls)field.disabled=false;}
  };
  ctx.show(note?'Notizbild':'Folienbild',form);
 }
 
 export function noteImageMarkup(page){
  if(!page.picture)return '';
- if(!validPicture(page.picture))throw Error('Ungültiges Notizbild.');
+ if(!validPicture(page.picture,false))throw Error('Ungültiges Notizbild.');
  // Encode punctuation as entities so labels cannot terminate the image
  // syntax or add HTML, links or new Markdown blocks.
  const alt=page.picture.alt.replace(/[\x00-\x1f!-\/:-@\[-`{-~]/g,c=>'&#'+c.charCodeAt(0)+';');

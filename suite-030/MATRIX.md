@@ -223,7 +223,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Schriftformatierung|Fett, Kursiv, Unterstreichung und Vererbung in PPTX sowie Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder einfügen|Ein PNG oder JPEG je nativer Folie, Rücknahme, PDF, PPTX und HTML geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bilder skalieren|Nativ 50, 75 und 100 Prozent, PPTX proportional mit Impress geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
-|Slides|Bilder verschieben|Nativ links oder rechts, PPTX mit Maus, Tasten, Koordinaten, Folienrändern und Zentrierung geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Bilder verschieben|Nativ feste Anordnung oder freie Position mit Maus, Touch-Simulation, Koordinaten und Pfeiltasten, PPTX mit Maus, Tasten, Koordinaten, Folienrändern und Zentrierung geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Formen|Eine Form je nativer Folie neben Text, drei Typen und vier Farben, PPTX, PDF und HTML geprüft. Nach PPTX-Import getrennte Maße und RGB-Füllung. Freie Positionierung per Koordinaten, Ziehen und Pfeiltasten im nativen Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Tabellen|Zellraster, TSV, gemeinsame Rücknahme, PPTX-Zellen, Präsentation, HTML und PDF geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Diagramme|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|

@@ -229,15 +229,15 @@ patch('i&&(o.style.backgroundColor=t.color)','i&&(o.style.color=slideInk(t.color
 patch('`<section style="background:`+e.color','`<section style="color:`+slideInk(e.color)+`;background:`+e.color')
 patch('i?typeof e.notes==`string`','i?(e.hidden===undefined||typeof e.hidden==="boolean")&&validLabels(e.labels)&&validTable(e)&&validShape(e)&&validPicture(e.picture)&&typeof e.notes==`string`')
 patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updateTable(updatePicture(o,t),t),o.style.color=slideInk(t.color)')
-patch(':typeof e.section==`string`)),render(s)', ':e.labels===undefined&&e.shape===undefined&&validPicture(e.picture)&&typeof e.section==`string`)),render(s)')
+patch(':typeof e.section==`string`)),render(s)', ':e.labels===undefined&&e.shape===undefined&&validPicture(e.picture,false)&&typeof e.section==`string`)),render(s)')
 patch('i&&(updateTable(updatePicture(o,t),t),','updatePicture(o,t,i?enableMovement:null,()=>s.change()),i&&(updateTable(o,t),updateLabels(o,t,()=>s.change()),')
 patch('e.section+`\n\n`+e.text).join(', 'e.section+`\n\n`+e.text+noteImageMarkup(e)).join(')
 patch('function _(e){c.splice(++l,0,e)', 'function _(e){if(e.picture&&JSON.stringify([...c,e]).length>3900000)return s.notice("Zu viele Bilddaten für eine weitere Kopie.");c.splice(++l,0,e)')
 patch('`</h1><p>`+an(e.text)+`</p></section>`','`</h1>`+(e.table?tableElement(e).outerHTML:`<p>`+an(e.text)+`</p>`)+pictureMarkup(e)+labelMarkup(e)+`</section>`')
 patch('section{padding:8vw;min-height:65vh;', 'table{border-collapse:collapse;width:100%}td,th{padding:.35em;border:1px solid currentColor;overflow-wrap:anywhere}section img{max-width:100%;max-height:55vh;object-fit:contain;place-self:center}'
-      '@media(min-width:601px),print{section:has(img,.free-shape){display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}'
+      '@media(min-width:601px),print{section:has(img,.free-object){display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}'
       'section:has(.image-left,.free-left){grid-template-columns:1fr 1.2fr}section:has(.free-left) p{grid-column:2}.image-left{grid-area:2/1}h1{grid-column:1/-1}p{overflow-wrap:anywhere}}'
-      'section:has(.slide-labels,.free-shape){position:relative;aspect-ratio:16/9}section{padding:8vw;min-height:65vh;')
+      'section:has(.slide-labels,.free-object){position:relative;aspect-ratio:16/9}section{padding:8vw;min-height:65vh;')
 patch('c.map(t=>e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)))',
       'c.filter(page=>!i||!page.hidden).map(t=>updateLabels(updateTable(updatePicture(e(`section`,{},e(`h2`,{},t.title),e(`p`,{},t.text)),t),i?t:{}),i?t:{}))')
 # Preview may still open damaged sources. A PDF must never silently omit an

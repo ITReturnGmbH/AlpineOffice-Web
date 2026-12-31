@@ -1903,6 +1903,62 @@ try{
   await leftOfText(htmlPage.locator('img'),htmlPage.locator('p'));
   await htmlPage.close();
   console.log('PASS Slides left image at half size in editor, presentation and HTML');
+  await click('Start');await click('Folienbild');
+  await label('Bild frei positionieren').check();
+  await label('Bild links (pt)').fill('777');
+  await click('Bild übernehmen');
+  await page.getByText(/Maximal 776 pt von links/).waitFor();
+  await label('Bild links (pt)').fill('280');await label('Bild oben (pt)').fill('200');
+  await click('Bild übernehmen');
+  const free=page.locator('.editor-stage .free-picture g');
+  const at=()=>free.getAttribute('transform');
+  assert.equal(await at(),'translate(280 200)');
+  for(const cancel of [true,false]){
+   const target=await free.evaluate(el=>{
+    const svg=el.ownerSVGElement;
+    svg.scrollIntoView({block:'center'});
+    const {x,y}=new DOMPoint(12,527).matrixTransform(svg.getScreenCTM());
+    return {x,y};
+   });
+   const bounds=await free.boundingBox();
+   assert.ok(Math.abs(bounds.width/bounds.height-2)<0.02);
+   await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+   await page.mouse.down();await page.mouse.move(target.x,target.y,{steps:5});
+   await page.locator('.free-picture g.moving').waitFor();
+   assert.equal(await at(),'translate(0 448)');
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+   assert.equal(await at(),cancel?'translate(280 200)':'translate(0 448)');
+  }
+  await click('Rückgängig');assert.equal(await at(),'translate(280 200)');
+  await click('Wiederholen');assert.equal(await at(),'translate(0 448)');
+  await free.press('Shift+ArrowRight');await free.press('Shift+ArrowUp');
+  assert.equal(await at(),'translate(10 438)');
+  await click('Folienbild');
+  await fileField.setInputFiles(root+'portrait.jpg');await click('Bild übernehmen');
+  await page.getByText(/373 pt von oben/).waitFor();
+  await click('Dialog schließen');
+  assert.equal(await at(),'translate(10 438)');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await at(),'translate(10 438)');
+  await click('Präsentieren');
+  assert.equal(await audience.locator('.free-picture').getAttribute('aria-label'),alt);
+  assert.equal(await audience.locator('.free-picture g').getAttribute('transform'),'translate(10 438)');
+  await click('Dialog schließen');
+  await click('Datei');await save(/PowerPoint/,'picture-free.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','picture-free.pdf');
+  await click('Datei');await save('Folien (.html)','picture-free.html');
+  const html=await readFile(root+'picture-free.html','utf8');
+  assert.ok(!html.includes('Geheime Bildnotiz')&&!html.includes('movable-labels'));
+  const viewer=await browser.newPage();
+  await viewer.setContent(html);
+  const object=viewer.locator('.free-picture');
+  assert.equal(await object.getAttribute('aria-label'),alt);
+  assert.equal(await object.locator('g').getAttribute('transform'),'translate(10 438)');
+  assert.equal(await object.locator('image').getAttribute('href'),await free.locator('image').getAttribute('href'));
+  await viewer.close();
+  console.log('PASS free slide image placement, rejected portrait replacement and three exports');
  }
  phase='Slide table';
  {
@@ -2132,6 +2188,7 @@ try{
   await start('Notes');
   await label('Inhalt').fill('See am Berg');
   await click('Notizbild');
+  assert.equal(await label('Bild frei positionieren').count(),0);
   await page.locator('#modal input[type=file]').setInputFiles(root+'landscape.png');
   const alt='See ](link) <a>';
   await label('Alternativtext').fill(alt);

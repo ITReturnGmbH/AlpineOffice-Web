@@ -24,6 +24,11 @@ test('fit slide image without distortion to the right of text',()=>{
  assert.throws(()=>noteImageMarkup({picture:{...pic,data:'https://example.invalid'}}));
  assert.deepEqual(pictureBox(pic),{x:549,y:163,width:334,height:334});
  assert.deepEqual(pictureBox({...pic,side:'left',percent:50}),{x:160.5,y:246.5,width:167,height:167});
+ assert.deepEqual(pictureBox({...pic,x:626,y:206}),{x:626,y:206,width:334,height:334});
+ assert.equal(validPicture({...pic,x:0,y:0},false),false);
+ for(const position of [{x:627,y:0},{x:0,y:207},{x:10},{y:10},{x:1.5,y:1},{x:0,y:-1},{x:null,y:0}]){
+  assert.throws(()=>pictureBox({...pic,...position}));
+ }
  assert.throws(()=>pictureBox({...pic,percent:'50'}));
  assert.throws(()=>pictureBox({...pic,side:'center'}));
  assert.throws(()=>pictureBox({...pic,width:2}));
@@ -49,4 +54,12 @@ test('free shape coordinates must fit both dimensions at the chosen size',async(
  for(const change of [{x:777},{y:403},{x:-1},{y:0.1},{y:null},{x:'0'},{x:undefined},{percent:75}]){
   assert.equal(validShape({shape:{...shape,...change}}),false);
  }
+});
+
+test('free portrait pictures preserve fractional height and reject coordinates beyond the slide',()=>{
+ const png=Buffer.from('89504e470d0a1a0a0000000d494844520000000100000002','hex');
+ const pic={data:'data:image/png;base64,'+Buffer.concat([png,Buffer.alloc(16)]).toString('base64'),
+  width:1,height:2,percent:75,alt:'Hochformat',x:834,y:289};
+ assert.deepEqual(pictureBox(pic),{x:834,y:289,width:125.25,height:250.5});
+ for(const change of [{x:835},{y:290},{width:{}},{height:'2'}])assert.equal(validPicture({...pic,...change}),false);
 });
