@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### AlpineCalc – mehrere Kriterien und Form der Zellbereiche
+
+SUMMEWENNS und ZÄHLENWENNS prüfen mehrere Bedingungen an derselben Position. SUMMEWENN prüft jetzt auch die Form der beteiligten Bereiche. Eine Zeile und eine Spalte mit gleicher Zellzahl werden nicht mehr stillschweigend paarweise verrechnet. Die Eingabe und das ODS- und XLSX-Dateiformat verwenden dieselben Rechenregeln. Andere Programme können ungleich große Bereiche automatisch erweitern. Diese Variante unterstützt AlpineCalc nicht.
+
+Die Browserprobe dupliziert ein Blatt mit einem ausdrücklich benannten Summenbereich, ändert die erste Zahl und benennt die Kopie um. Nach dem XLSX-Import wird die Zahl erneut geändert und die Arbeitsmappe in ODS übertragen. Der unabhängige Test prüft Funktionsnamen, Blattbezüge und gespeicherte Ergebnisse. Für einen Desktop-Vergleich entfernt `python3 qa/office-sheet-copy.py` in temporären Kopien die gespeicherten Ergebnisse vor der Neuberechnung.
+
 ### Writer-Labor – laufende Zeicheneingabe und Bildschirmtastatur
 
 Während einer laufenden Umwandlung übernimmt Writer keine provisorische Schreibweise über das Formular. Die Tastenkürzel des Editors warten bis zum Ende der Umwandlung, auch wenn ein einzelnes Tastaturereignis das Kennzeichen für die laufende Eingabe nicht trägt. Damit kann die Eingabemethode Escape selbst behandeln.

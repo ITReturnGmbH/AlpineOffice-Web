@@ -518,10 +518,20 @@ try{
   };
   await put('B1',"='Büro'!$A$1+History!A1");
   await put('C1','="Büro!A1"');
+  await put('A2','16');await put('A3','40');
+  await put('F1','Wien');await put('F2','Wien');await put('F3','Graz');
+  await put('D1',`=SUMMEWENNS('Büro'!$A$1:A3;F1:F3;"Wien";A1:A3;">=15")`);
+  await put('E1','=ZÄHLENWENNS(F1:F3;"Wien";A1:A3;">=15")');
+  const totals=async(sum,count)=>{
+   assert.equal(await label('D1').inputValue(),String(sum));
+   assert.equal(await label('E1').inputValue(),String(count));
+  };
+  await totals(16,1);
   await click('Blatt duplizieren');
   await button('Kopie 1').waitFor();
   await put('A1','15');
-  await label('D1').click();
+  await label('G1').click();
+  await totals(31,2);
   assert.equal(await label('B1').inputValue(),'57');
   await rename('bÜRO');
   await page.getByText(/eindeutigen gültigen Blattnamen/).waitFor();
@@ -542,12 +552,16 @@ try{
   await click('Tabelle 6');
   assert.equal(await label('B1').inputValue(),'57');
   assert.equal(await label('C1').inputValue(),'Büro!A1');
+  await totals(31,2);
   await put('A1','20');
+  await totals(36,2);
   await click('Datei');await save(/OpenDocument-Tabelle/,'duplicated.ods');
   await open('duplicated.ods');
   await click('Tabelle 6');
   assert.equal(await label('B1').inputValue(),'62');
+  await totals(36,2);
   await click('Büro');
+  await totals(16,1);
   assert.equal(await label('B1').inputValue(),'49');
   await click('Tabelle 7');
   assert.equal(await label('A1').inputValue(),'Start');

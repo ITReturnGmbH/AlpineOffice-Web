@@ -146,6 +146,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|ODER / OR|Wahrheitswerte und Formeln in ODS und XLSX, Fehlerweitergabe geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ZÄHLENWENN / COUNTIF|Numerisches Kriterium in XLSX und ODS geprüft, Platzhalter nur im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SUMMEWENN / SUMIF|Textkriterium mit getrennter Summenspalte in XLSX und ODS geprüft|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SUMMEWENNS / SUMIFS|Zwei Kriterien und Blattverweis nach Duplizieren und Umbenennen in XLSX und ODS geprüft|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ZÄHLENWENNS / COUNTIFS|Text und Zahl mit Vergleichsoperator in XLSX und ODS geprüft|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SVERWEIS / VLOOKUP|Exakte Suche mit erstem Treffer, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XVERWEIS / XLOOKUP|Erster exakter Treffer und Ersatzwert im Rechentest|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|INDEX|Einzelwerte aus Bereichen, XLSX und ODS|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|

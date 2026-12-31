@@ -570,6 +570,14 @@ elif argv[1]=='verify':
         assert cells[1].getAttribute('formula')==f"of:=[$'{name}'.$A$1]+[$'History (2)'.A1]"
         assert float(cells[1].getAttribute('value'))==ods_value
         assert cells[2].getAttribute('formula')=='of:="Büro!A1"'
+        assert duplicate[name]['D1'].value==f'''=SUMIFS('{name}'!$A$1:A3,F1:F3,"Wien",A1:A3,">=15")'''
+        assert duplicate[name]['E1'].value=='=COUNTIFS(F1:F3,"Wien",A1:A3,">=15")'
+        assert cached[name]['D1'].value==(16 if index==2 else 31)
+        assert cached[name]['E1'].value==index-1
+        assert cells[3].getAttribute('formula')==f'''of:=SUMIFS([$'{name}'.$A$1:.A3];[.F1:.F3];"Wien";[.A1:.A3];">=15")'''
+        assert cells[4].getAttribute('formula')=='of:=COUNTIFS([.F1:.F3];"Wien";[.A1:.A3];">=15")'
+        assert float(cells[3].getAttribute('value'))==(16 if index==2 else 36)
+        assert float(cells[4].getAttribute('value'))==index-1
     print('PASS independent duplicated sheet formulas, cached values, text and sheet order')
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)

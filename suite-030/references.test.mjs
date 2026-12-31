@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {text030,logical030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('text030','logical030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(text030,logical030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -278,4 +278,22 @@ test('sheet duplication fails atomically on oversized rewritten formulas',()=>{
  const prior=structuredClone(sheets);
  assert.throws(()=>duplicateSheet(sheets,0),/Formellänge/);
  assert.deepEqual(sheets,prior);
+});
+
+test('conditional totals compare both dimensions before matching corresponding cells',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'Graz',A2:'Wien',A3:'Graz',B1:'3',B2:'4',B3:'8',C1:'17'});
+ assert.equal(read('=SUMMEWENN(A1:A3;"Graz";A1:C1)'),'#WERT!');
+ assert.equal(read('=SUMMEWENNS(B1:B3;A1:A3;"G*";B1:B3;">3")'),8);
+ assert.equal(read('=ZÄHLENWENNS(A1:A3;"graz";B1:B3;"<=8")'),2);
+ assert.equal(read('=SUMMEWENNS(B1:B3;A1:A3;"Linz")'),0);
+ assert.equal(read('=ZÄHLENWENNS(B1:C1;">2";A1:A2;"Graz")'),'#WERT!');
+ assert.equal(read('=SUMMEWENNS(A1:A3;B1:B3;">0")'),0);
+ assert.equal(read('=ZÄHLENWENNS(B1:C1;">3";B1:C1;"<18")'),1);
+ assert.equal(read('=SUMMEWENNS(B1;A1;"Graz")'),3);
+ assert.equal(read('=ZÄHLENWENNS(A1:A2;B1:B2)'),'#WERT!');
+ assert.equal(read('=ZÄHLENWENNS(A1:A2;">0";B1:B2)'),'#FORMEL!');
+ assert.equal(read('=SUMMEWENNS(A1:A2)'),'#FORMEL!');
+ assert.equal(read('=ZÄHLENWENNS(1;1)'),'#WERT!');
+ assert.equal(read('=ZÄHLENWENNS(A1:A3;"Wien";B1:B3;1/0)'),'#DIV/0!');
 });

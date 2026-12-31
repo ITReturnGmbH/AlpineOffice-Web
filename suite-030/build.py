@@ -162,6 +162,9 @@ patch('let n=(e.match(/"(?:[^"]|"")*"|','let n=tokens030(e,e=>(e.match(/"(?:[^"]
 patch('e:e.toUpperCase()),r=0,i=e=>n[r]', 'e:e.toUpperCase())),r=0,i=e=>n[r]')
 patch('function c(e,n){let[r,i]=ee(e)', 'function c(e,n,sheetName){let[r,i]=ee(e)')
 patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));s.width=Math.abs(r-a)+1;return s')
+begin=code.index('if(e===`ZÄHLENWENN`||e===`SUMMEWENN`)')
+end=code.index('if(Object.hasOwn(E,e))',begin)
+patch(code[begin:end],'if(["ZÄHLENWENN","SUMMEWENN","ZÄHLENWENNS","SUMMEWENNS"].includes(e))return conditional030(e,t,re);')
 patch('if(e===`XVERWEIS`){n(3,5);','if(["LINKS","RECHTS","TEIL","LÄNGE"].includes(e))return text030(e,t.map(f=>f()));if(["INDEX","SVERWEIS","VERGLEICH"].includes(e))return lookup030(e,t.map(f=>f()),re);if(e===`XVERWEIS`){n(3,5);')
 patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){const ref=qualified030(n,r,t,c);r+=ref.length;return Object.assign(ref.value,{reference:true})}let e=n[r++];if(o(e))return Object.assign(()=>t(s(e)),{reference:true});')
 patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);if(e===`ODER`)return r.some(Boolean);',
@@ -320,7 +323,7 @@ patch('t.innerHTML=e;alpStripGeneratedHyphens(t.content);',
 patch('headerY=Math.max(15,flow.top*.65)', 'headerY=bandInset(data.headerDistanceTwips,flow.top,hf.size*4/3,true)')
 patch('zoneY=flow.height-Math.max(12,flow.bottom*.35)', 'zoneY=flow.height-bandInset(data.footerDistanceTwips,flow.bottom,12,false)')
 patch('ctx.fillText(footer,x,flow.height-Math.max(12,flow.bottom*.35))', 'ctx.fillText(footer,x,zoneY)')
-code='import {validLabels,updateLabels,labelMarkup} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {text030,logical030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {validLabels,updateLabels,labelMarkup} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -386,7 +389,7 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 # Excel reserves HISTORY. Resolve every exported sheet name before writing
 # formulas so forward references also follow any necessary renaming.
 for anchor, replacement in [
-    ('XLOOKUP:`XVERWEIS`','LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
+    ('XLOOKUP:`XVERWEIS`','COUNTIFS:`ZÄHLENWENNS`,SUMIFS:`SUMMEWENNS`,LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,XLOOKUP:`XVERWEIS`'),
     ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
     ('n.t===`n`?t[e]=String(n.v)', 'n.t===`n`?t[e]=String(excelNumber(n.v,formats[e]))'),
     ('n.f?t[e]=', 'const mask=importedFormat(n.z);if(mask)formats[e]=mask;n.f?t[e]='),
