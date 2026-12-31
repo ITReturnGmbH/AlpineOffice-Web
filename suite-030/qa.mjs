@@ -952,6 +952,72 @@ try{
   assert.equal(await label('B1').inputValue(),'20');
  }
  console.log('PASS cut, cancellation, move, undo, dependent formula and XLSX/ODS reload');
+ phase='Calc cross-sheet cut and move';
+ {
+  await open('input.xlsx');
+  const put=async(key,value)=>{await label(key).fill(value);await label(key).press('Tab');};
+  await put('A2','7');
+  await put('D1','=C1+$A$2');
+  await put('B2','=D1*2');
+  await click('Büro');
+  await put('B1','=Mengen!D1*3');
+  await click('Mengen');
+  await label('A1').click();await label('D1').click({modifiers:['Shift']});
+  await click('Bearbeiten');await click('Bereich ausschneiden');
+  await click('Büro');
+  await label('A1').click();await click('Hierher verschieben');
+  await page.getByText(/Zielzelle A1 enthält bereits/).last().waitFor();
+  await label('B3').click();await click('Hierher verschieben');
+  await page.getByText(/„Mengen“ · A1:D1 nach „Büro“ · B3:E3 verschieben/).last().waitFor();
+  await click('Abbrechen');
+  assert.equal(await label('E3').inputValue(),'');
+  if(engine==='chromium'){
+   await click('Mengen');
+   await label('A1').click();await label('D1').click({modifiers:['Shift']});
+   await page.keyboard.press('Control+x');
+   await click('Büro');await label('B3').click();
+   await page.keyboard.press('Control+v');
+  }else await click('Hierher verschieben');
+  await click('Bestätigen');
+  await label('A4').click();
+  assert.equal(await label('B3').inputValue(),'3,00');
+  assert.equal(await label('E3').inputValue(),'15');
+  assert.equal(await label('A1').inputValue(),'Graz');
+  assert.equal(await label('B1').inputValue(),'45');
+  await click('Rückgängig');
+  assert.equal(await label('A1').inputValue(),'Graz');
+  assert.equal(await label('E3').inputValue(),'');
+  await click('Mengen');
+  assert.equal(await label('D1').inputValue(),'15');
+  await click('Wiederholen');
+  assert.equal(await label('E3').inputValue(),'15');
+  await click('Mengen');
+  assert.equal(await label('D1').inputValue(),'');
+  assert.equal(await label('B2').inputValue(),'30');
+  await put('A2','9');
+  await label('B2').click();
+  assert.equal(await label('B2').inputValue(),"='Büro'!E3*2");
+  await label('A4').click();
+  assert.equal(await label('B2').inputValue(),'34');
+  await click('Büro');
+  assert.equal(await label('E3').inputValue(),'17');
+  assert.equal(await label('B1').inputValue(),'51');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'cross-move.xlsx');
+  await save(/OpenDocument-Tabelle/,'cross-move.ods');
+  for(const path of ['cross-move.xlsx','cross-move.ods']){
+   await open(path);
+   assert.equal(await label('A1').inputValue(),'');
+   assert.equal(await label('B2').inputValue(),'34');
+   await click('Büro');
+   assert.equal(await label('B3').inputValue(),'3,00');
+   assert.equal(await label('B1').inputValue(),'51');
+   await put('C3','6');
+   assert.equal(await label('E3').inputValue(),'18');
+   await click('Mengen');
+   assert.equal(await label('B2').inputValue(),'36');
+  }
+  console.log('PASS cross-sheet move, occupied target, cancel, undo, redo, XLSX and ODS recalculation');
+ }
  phase='Calc text replacement';
  await start('Calc');
  for(const [key,value] of [['A1','Öl'],['B1','Öl und Öl'],['C1','öl'],['D1','7'],['E1','=D1+7']]){

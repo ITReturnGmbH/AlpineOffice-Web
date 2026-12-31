@@ -1,4 +1,4 @@
-"""Recalculate the duplicate-sheet fixtures in desktop Calc without cached results."""
+"""Recalculate sheet duplication and cross-sheet moves in desktop Calc without cached results."""
 import os
 from pathlib import Path
 import re
@@ -17,18 +17,21 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
     book.save(root / 'excel.xlsx')
     assert load_workbook(root / 'excel.xlsx', data_only=True)['Tabelle 6']['B1'].value is None
     # Keep the exported OpenFormula strings and XML namespace prefixes intact.
-    with ZipFile(fixtures / 'duplicated.ods') as source, ZipFile(root / 'open.ods', 'w') as target:
-        for info in source.infolist():
-            data = source.read(info)
-            if info.filename == 'content.xml':
-                data, count = re.subn(
-                    rb' office:value-type="(?:float|string)"(?: office:value="[^"]+")? (table:formula="[^"]+")><text:p>[^<]*</text:p>',
-                    rb' \1>', data)
-                assert count == data.count(b'table:formula=') == 14
-            target.writestr(info, data)
+    load_workbook(fixtures / 'cross-move.xlsx').save(root / 'moved.xlsx')
+    assert load_workbook(root / 'moved.xlsx', data_only=True)['Mengen']['B2'].value is None
+    for source_name,output_name,expected in [('duplicated.ods','open.ods',14),('cross-move.ods','moved-ods.ods',4)]:
+        with ZipFile(fixtures / source_name) as source, ZipFile(root / output_name, 'w') as target:
+            for info in source.infolist():
+                data = source.read(info)
+                if info.filename == 'content.xml':
+                    data, count = re.subn(
+                        rb' office:value-type="(?:float|string)"(?: office:value="[^"]+")? (table:formula="[^"]+")><text:p>[^<]*</text:p>',
+                        rb' \1>', data)
+                    assert count == data.count(b'table:formula=') == expected
+                target.writestr(info, data)
     subprocess.run(['soffice', '-env:UserInstallation=' + (root / 'profile').as_uri(),
                     '--headless', '--convert-to', 'xlsx', '--outdir', out,
-                    root / 'excel.xlsx', root / 'open.ods'],
+                    root / 'excel.xlsx', root / 'open.ods', root / 'moved.xlsx', root / 'moved-ods.ods'],
                    check=True, timeout=300, env={**os.environ, 'XDG_CACHE_HOME': str(root / 'cache')})
     for file, result in [('excel.xlsx', 57), ('open.xlsx', 62)]:
         values = load_workbook(out / file, data_only=True)
@@ -43,3 +46,10 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
             assert actual == (total,count), (file,sheet,actual)
             print('PASS desktop Calc SUMIFS and COUNTIFS', file, sheet, actual)
         print('PASS desktop Calc recalculated', file, 'original 49, copy', result)
+    for file in ['moved.xlsx','moved-ods.xlsx']:
+        values = load_workbook(out / file, data_only=True)
+        assert values.sheetnames == ['Mengen','Büro']
+        assert all(values['Mengen'][key].value is None for key in ['A1','B1','C1','D1'])
+        assert values['Mengen']['B2'].value == 34
+        assert [values['Büro'][key].value for key in ['D3','E3','B1']] == [8,17,51]
+        print('PASS desktop Calc recalculated cross-sheet move', file)

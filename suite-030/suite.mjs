@@ -446,26 +446,27 @@ function workbookHistory(ctx,view,tool){
   if(text===null)cellField(view.activeCell())?.focus();
   block=null;
   cut={range,index:view.sheetIndex(),before:prior,text};
-  ctx.notice(range+' zum Verschieben vorgemerkt. Ziel auf demselben Blatt wählen und „Hierher verschieben“ anklicken. Esc bricht ab.');
+  ctx.notice(range+' zum Verschieben vorgemerkt. Ziel in dieser Arbeitsmappe wählen und „Hierher verschieben“ anklicken. Esc bricht ab.');
  }
  async function finishMove(){
   const pending=cut,index=view.sheetIndex(),address=view.activeCell();
   if(!pending)return ctx.notice('Zuerst einen Bereich ausschneiden.');
-  if(index!==pending.index)return ctx.notice('Bitte ein Ziel auf dem Ausgangsblatt wählen.');
   if(snapshot()!==pending.before)return ctx.notice('Die Tabelle hat sich geändert. Bitte erneut ausschneiden.');
   if(prior.length>historyLimit)return ctx.notice('Arbeitsmappe zu groß für den Verlauf.');
   const source=rectangle(pending.range),destination=rectangle(address);
-  const next=movedCells(sheets,index,source,destination);
+  const next=movedCells(sheets,pending.index,source,destination,index);
   if(JSON.stringify(next).length>historyLimit)return ctx.notice('Arbeitsmappe zu groß für den Verlauf.');
   const last=String.fromCharCode(destination.left+source.width-1)+(destination.top+source.height-1);
   const range=address===last?address:address+':'+last;
-  if(!await ctx.confirm(pending.range+' nach '+range+' verschieben? Formeln, Bezüge und Zellformate werden angepasst.'))return;
+  const from=pending.index===index?pending.range:'„'+sheets[pending.index].name+'“ · '+pending.range;
+  const to=pending.index===index?range:'„'+sheets[index].name+'“ · '+range;
+  if(!await ctx.confirm(from+' nach '+to+' verschieben? Formeln, Bezüge und Zellformate werden angepasst.'))return;
   if(!view.body.isConnected||pending!==cut||view.sheetIndex()!==index||snapshot()!==pending.before)
    return ctx.notice('Die Tabelle hat sich geändert. Bitte erneut ausschneiden.');
   cut=null;
   sheets.splice(0,sheets.length,...next);
   ctx.change();view.showSheet(index);mark(range);
-  ctx.notice(pending.range+' nach '+range+' verschoben.');
+  ctx.notice(from+' nach '+to+' verschoben.');
  }
  for(const type of ['copy','cut'])view.body.addEventListener(type,event=>{
   if(!selected?.first.isConnected||event.target!==selected.first)return;
@@ -505,6 +506,9 @@ function workbookHistory(ctx,view,tool){
   const text=event.clipboardData?.getData('text/plain');
   if(text&&cut?.text&&text.replace(/\r\n?/g,'\n')===cut.text.replace(/\r\n?/g,'\n')){
    event.preventDefault();
+   // Close the old editor before the dialog can restore focus to it.
+   // Its blur handler would otherwise edit A1 during showSheet().
+   field.blur();
    try{await finishMove();}catch(error){ctx.notice(error.message);}
    return;
   }

@@ -467,6 +467,21 @@ elif argv[1]=='verify':
     assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
         ('of:=SUM([.B3:.C3])','10'),("of:=[$'Mengen'.D3]*2",'20')]
     print('PASS moved XLSX and ODS formulas, references and cached results')
+    crossed=load_workbook(root/'cross-move.xlsx')
+    assert all(crossed['Mengen'][key].value is None for key in ['A1','B1','C1','D1'])
+    assert crossed['Mengen']['B2'].value=="='Büro'!E3*2"
+    sheet=crossed['Büro']
+    assert (sheet['B3'].value,sheet['B3'].number_format,sheet['C3'].value)==(3,'0.00',5)
+    assert sheet['D3'].value=='=SUM(B3:C3)' and sheet['E3'].value=="=D3+'Mengen'!$A$2"
+    assert sheet['B1'].value=="='Büro'!E3*3"
+    cached=load_workbook(root/'cross-move.xlsx',data_only=True)
+    assert cached['Mengen']['B2'].value==34 and cached['Büro']['B1'].value==51
+    with ZipFile(root/'cross-move.ods') as archive:
+        content=ElementTree.fromstring(archive.read('content.xml'))
+    assert [(cell.get(formula),cell.get(number)) for cell in content.iter() if formula in cell.attrib]==[
+        ("of:=[$'Büro'.E3]*2",'34'),("of:=[$'Büro'.E3]*3",'51'),
+        ('of:=SUM([.B3:.C3])','8'),("of:=[.D3]+[$'Mengen'.$A$2]",'17')]
+    print('PASS cross-sheet move, local and remote formulas, cached values and preserved number format')
     copied=load_workbook(root/'formula-copy.xlsx')
     results_copy=load_workbook(root/'formula-copy.xlsx',data_only=True)
     for name,key,expected,value in [

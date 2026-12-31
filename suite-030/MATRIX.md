@@ -129,8 +129,8 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Spaltenbreiten ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbereiche markieren|Umschalt+Klick und Bereichseingabe bis Z200 geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen kopieren|Werte und Formeln zwischen Blättern sowie überlappende Bereiche geprüft, Strg+C als TSV|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellen ausschneiden|Innerhalb eines Blatts mit Bestätigung und direkter Bezugsanpassung, blattübergreifendes Verschieben offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, Formatübernahme beim Verschieben im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen ausschneiden|Innerhalb eines Blatts und zwischen Blättern mit Bestätigung, Bezugsanpassung und Rücknahme geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, Formatübernahme auch zwischen Blättern|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rückgängig und Wiederholen|Fortlaufende Eingabe, Zellbereiche und Strukturänderungen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Suchen und Ersetzen|Blattübergreifende Suche, wörtlicher Textersatz im aktiven Blatt mit Vorschau und Rücknahme, Formeln und Zahlen ausgenommen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formelleiste|Mehrzeilige Eingabe und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

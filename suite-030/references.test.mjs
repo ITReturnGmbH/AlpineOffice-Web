@@ -297,3 +297,46 @@ test('conditional totals compare both dimensions before matching corresponding c
  assert.equal(read('=ZÄHLENWENNS(1;1)'),'#WERT!');
  assert.equal(read('=ZÄHLENWENNS(A1:A3;"Wien";B1:B3;1/0)'),'#DIV/0!');
 });
+
+test('cross-sheet moves preserve external dependencies and move all cell properties',()=>{
+ const sheets=[
+  {name:"Nord's",cells:{A1:'7',A2:'3',B1:'=SUMME($A1:A$2)+D1+West!F1',B2:'=A1',D1:'2',E1:'=$B$1'},
+   formats:{A1:'0.00'},typography:{A1:{weight:'bold'}},textCells:{B2:true}},
+  {name:'West',cells:{F1:'4',B1:"='Nord''s'!A1"}},
+  {name:"Süd's",cells:{A1:'90',A2:'100'}},
+  {name:'Bericht',cells:{A1:"=SUMME('Nord''s'!A2:A1)",A2:'="A1"'}}];
+ const before=structuredClone(sheets);
+ const next=movedCells(sheets,0,rectangle('A1:B2'),rectangle('C4'),2);
+ assert.deepEqual(sheets,before);
+ assert.deepEqual(next[0].cells,{D1:'2',E1:"='Süd''s'!$D$4"});
+ assert.deepEqual(next[2].cells,{A1:'90',A2:'100',C4:'7',C5:'3',D4:"=SUMME($C4:C$5)+'Nord''s'!D1+West!F1",D5:'=A1'});
+ assert.deepEqual(next[2].textCells,{D5:true});
+ assert.deepEqual(next[2].formats,{C4:'0.00'});
+ assert.deepEqual(next[2].typography,{C4:{weight:'bold'}});
+ assert.deepEqual(next[3].cells,{A1:"=SUMME('Süd''s'!C5:C4)",A2:'="A1"'});
+ assert.equal(next[1].cells.B1,"='Süd''s'!C4");
+ assert.equal(evaluate(next[0].cells,'E1',{},next),16);
+ assert.equal(evaluate(next[3].cells,'A1',{},next),10);
+ assert.throws(()=>checkRemoval(next,0),/D4/);
+});
+
+test('same coordinates can move to another sheet in either tab order',()=>{
+ for(const index of [0,1]){
+  const sheets=[{name:'Ost',cells:{}},{name:'West',cells:{}}];
+  sheets[index].cells={A1:'12',B1:'=A1'};
+  const next=movedCells(sheets,index,rectangle('A1'),rectangle('A1'),1-index);
+  assert.equal(next[1-index].cells.A1,'12');
+  assert.equal(next[index].cells.A1,undefined);
+  assert.equal(evaluate(next[index].cells,'B1',{},next),12);
+ }
+});
+
+test('cross-sheet moves refuse occupied or referenced targets and partial or ambiguous ranges',()=>{
+ for(const extra of [{formats:{E4:'0.00'}},{typography:{D3:{weight:'bold'}}},{cells:{E4:'7'}},
+  ...['=D3','=SUMME(C3:F8)','=SUMME(Ost!A1:A3)','=SUMME(Ost!A1:Ost!B2)','=INDIREKT("A1")'].map(f=>({cells:{F2:f}}))]){
+  const sheets=[{name:'Ost',cells:{A1:'4'}},{name:'West',cells:{},...extra}];
+  const before=structuredClone(sheets);
+  assert.throws(()=>movedCells(sheets,0,rectangle('A1:B2'),rectangle('D3'),1));
+  assert.deepEqual(sheets,before);
+ }
+});

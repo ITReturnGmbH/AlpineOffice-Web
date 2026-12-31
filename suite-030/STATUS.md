@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Bereiche zwischen Blättern verschieben
+
+Calc prüft die komplette Arbeitsmappe vor der Bestätigung. Formeln im verschobenen Bereich behalten Verbindungen zum Quellblatt. Direkte Verweise auf die verschobenen Zellen folgen zum Ziel, auch mit festen Spalten oder Zeilen. Unklare Bereiche, dynamische Adressen, belegte oder bereits referenzierte Ziele verhindern die Änderung. Grenzen bleiben A1 bis Z200 und direkte unterstützte Bezüge innerhalb einer Arbeitsmappe.
+
+Die Browserprobe in `qa.mjs` verschiebt Mengen A1:D1 nach Büro B3:E3, prüft Abbruch, Rücknahme, Wiederholung, Neuberechnung und erneutes Öffnen von XLSX und ODS. Nach Strg+V konnte das alte Eingabefeld beim Neuaufbau des Rasters seinen Inhalt nach A1 schreiben. Das Feld verliert jetzt vor dem Bestätigungsdialog den Fokus. Der Test kontrolliert zusätzlich den vorhandenen Text in A1 und die Rücknahme in genau einem Schritt.
+
+`references.test.mjs` prüft auch zitierte Blattnamen, Bereichsgrenzen und die unveränderte Mappe bei Fehlern. `formats.py` liest die Exporte unabhängig aus. `../qa/office-sheet-copy.py` entfernt gespeicherte Ergebnisse vor der Neuberechnung in LibreOffice Calc. Beide Formate ergaben auf Mengen B2 den Wert 34 und auf Büro D3, E3 und B1 die Werte 8, 17 und 51.
+
 ### Writer – Abbruch einer blockierten Engine-Anfrage
 
 Bei einem unbekannten Antworttyp mit gültiger Kennung entfernte der Konverter die Anfrage aus seiner Liste, ohne sie abzuschließen. Selbst nach Beenden des Workers blieb die Bedienung gesperrt. Die Überwachung hält jetzt eigene Verweise auf alle wartenden Anfragen und beendet bei einem Fehler auch diese Wartevorgänge. Eine verspätete Antwort des alten Workers darf kein Dokument verändern.
