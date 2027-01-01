@@ -816,11 +816,12 @@ $('caret-text').addEventListener('beforeinput',event=>{
  const field=event.currentTarget;
  if(!event.cancelable||event.defaultPrevented||event.isComposing||composingDraft||
     field!==document.activeElement||field.value||!pendingCaret||state.busy||!state.engine)return;
- const direction=event.inputType==='deleteContentBackward'?-1:
-  event.inputType==='deleteContentForward'?1:0;
+ const type=event.inputType;
+ const direction=type==='deleteContentBackward'||type==='deleteWordBackward'?-1:
+  type==='deleteContentForward'||type==='deleteWordForward'?1:0;
  if(!direction)return;
  event.preventDefault();
- stepCaret(pendingCaret,direction,true,'character');
+ stepCaret(pendingCaret,direction,true,type.startsWith('deleteWord')?'word':'character');
 });
 caretForm.addEventListener('keydown',event=>{
  if(composingDraft||event.isComposing||event.keyCode===229)return;

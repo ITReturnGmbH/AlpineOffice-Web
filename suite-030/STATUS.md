@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Wörter mit der Bildschirmtastatur löschen
+
+Bei leerem, fokussiertem Eingabefeld verarbeitet Writer abbrechbare `beforeinput`-Ereignisse für wortweises Löschen in beiden Richtungen. Es gelten dieselben Absatzgrenzen und Positionsprüfungen wie für Strg+Rücktaste und Strg+Entf. Während einer Eingabeumwandlung, bei vorhandenen Entwürfen und während laufender Änderungen bleiben diese Ereignisse ohne Wirkung auf die Datei.
+
+Der Chromium-Test löscht in „Mit Grüßen“ aus beiden Richtungen „Grüßen“, prüft das verbleibende „Mit“ im ODT-Export und vergleicht nach der Rücknahme die vollständigen Dateibytes. Die Löschereignisse sind simuliert. Tests mit echten Gerätetastaturen stehen aus.
+
+### Writer – Unicode-Sprachdaten
+
 Writer enthält den Lizenztext von Unicode CLDR 41. Das Inventar prüft alle 13 eingebetteten CLDR-Dateien. Der separate Abgleich mit dem Unicode-Repository ist in der [Lizenzprüfung](LICENSE-REVIEW.md) beschrieben. Die Bedingungen des IANA-Sprachregisters und der vollständige WASM-Build bleiben offen.
 
 ### Writer-Labor – Entwurf bei verzögerter Cursorbewegung
