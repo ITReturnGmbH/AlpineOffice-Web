@@ -57,6 +57,19 @@ try{
  await field.press('Control+Shift+End');
  await status('Textauswahl geprüft');
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien\nMit Grüßen“');
+ // Deleting the replacement draft must not delete the underlying selection.
+ await field.focus();
+ await page.keyboard.insertText('Ersatz');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ assert.equal(await field.inputValue(),'');
+ await field.press('Delete');
+ await status('Entwurf geleert');
+ await erase('deleteWordBackward');
+ await status('Entwurf geleert');
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien\nMit Grüßen“');
+ assert.deepEqual(await snapshot(),original);
+ console.log('PASS DOCX selection intact after repeated deletion of a replacement draft');
  await field.press('Control+Shift+Home');
  await status('Auswahl aufgehoben');
  assert.ok(await page.locator('#caret-selection').isHidden());

@@ -69,6 +69,17 @@ try{
  await field.press('Backspace');
  assert.equal(await field.inputValue(),'');
  assert.equal(await input(undo),true,'Even a cleared draft has a local history');
+ // Long-press keyboards may emit repeated beforeinput without keydown.
+ // Clearing the last draft character must not expose the document below.
+ for(const type of [back,forward,wordBack,wordForward,toStart,toEnd]){
+  assert.equal(await input(type),false,type);
+  assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/,type);
+ }
+ for(const key of ['Backspace','Delete','Control+Backspace','Control+Delete']){
+  await field.press(key);
+  assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/,key);
+ }
+ assert.equal(await input(undo),true);
  await field.press('Control+z');
  assert.equal(await field.inputValue(),'Entwurf');
  await field.press('Control+a');

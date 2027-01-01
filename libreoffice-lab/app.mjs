@@ -957,6 +957,13 @@ function caretCommand(event){
  return [['ArrowLeft','ArrowUp','Backspace'].includes(key)?-1:1,erase,
   paragraph?'paragraph':event.ctrlKey?'word':'character',event.shiftKey];
 }
+// A held key can generate several independently cancelable deletions.
+// Keep the empty draft's undo history until the user moves the caret.
+function protectClearedDraft(){
+ if(!draftEdited)return false;
+ status('Entwurf geleert. Mit Strg+Z wiederherstellen oder vor dem Löschen im Dokument die Einfügemarke neu setzen.');
+ return true;
+}
 // Some virtual keyboards send only beforeinput. Hardware deletion is
 // handled at keydown and preventDefault suppresses its beforeinput.
 // Never promote a draft edit, IME correction or queued delete to a file edit.
@@ -978,6 +985,7 @@ $('caret-text').addEventListener('beforeinput',event=>{
  const deletion=/^delete(Content|Word|HardLine)(Backward|Forward)$/.exec(type);
  if(!deletion)return;
  event.preventDefault();
+ if(protectClearedDraft())return;
  const unit=deletion[1]==='HardLine'?'paragraph':deletion[1]==='Word'?'word':'character';
  stepCaret(pendingCaret,deletion[2]==='Backward'?-1:1,true,unit);
 });
@@ -1038,6 +1046,7 @@ caretForm.addEventListener('keydown',event=>{
  }
  if(command){
   event.preventDefault();
+  if(command[1]&&protectClearedDraft())return;
   if(!event.repeat)stepCaret(pendingCaret,...command);
   return;
  }
