@@ -110,7 +110,8 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
  await press('Control+Enter',/^Native/);
  const tooLong=await save();
  assert.equal(content(tooLong),'Österreich'+text);
- await press('Control+Home',/^Fehler: Dokumentrand/);
+ await press('Control+Home',/^Einfügemarke am Dokumentanfang/);
+ await press('Control+End',/^Einfügemarke am Dokumentende/);
  await press('Control+Shift+Home',/^Fehler: Dokumentrand/);
  await press('Control+Shift+ArrowUp',/^Fehler: Absatzsprung/);
  assert.equal(await page.locator('#caret-selection').isVisible(),false);

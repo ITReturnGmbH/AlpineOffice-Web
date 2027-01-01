@@ -713,6 +713,24 @@ async function revealCaret(position){
  beginCaret(position);
  if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
 }
+// Absolute navigation does not require selecting all intervening text.
+// Verify the reported coordinates by re-clicking them in the same disposable
+// editor and checking the entire serialized document before showing the caret.
+async function documentPosition(pkg,text,direction){
+ const page=direction<0?0:state.count-1,offset=direction<0?0:text.length;
+ const marker=crypto.randomUUID();
+ if(text.includes(marker))return null;
+ const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ const send=(op,args)=>state.engine._sendEditorOperation(editor.sessionId,op,args);
+ let position,probe,temporary;
+ try{
+  const result=await send('alpineDocumentEdge',[page,direction]);
+  position=result?.success&&cursorPosition(result.data?.cursor,page);
+  if(position)probe=await send('alpineCaretInsert',[...position.point,marker,true]);
+ }finally{temporary=await editor.close();}
+ if(!probe?.success||!temporary?.length||await markerOffset(pkg,text,temporary,marker)!==offset)return null;
+ return {...position,offset};
+}
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
  await caretTask(snapshot,replacement,()=>applyCaretStep(snapshot,direction,erase,unit,extend,replacement));
 }
@@ -733,14 +751,28 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
   const lines=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=lines.join('\n');
-  if(snapshot.offset===undefined){
+  const word=unit==='word',paragraph=unit==='paragraph',documentEdge=unit==='document';
+  const edge=direction<0?0:text.length;
+  const edgeStatus=direction<0?'Einfügemarke am Dokumentanfang.':'Einfügemarke am Dokumentende.';
+  if(snapshot.offset===undefined&&(!documentEdge||extend)){
    status('Einfügeposition wird geprüft …');
    const position=await resolveClick(pkg,text,snapshot.point,direction);
    if(!position)throw Error('Position nicht eindeutig. Bitte direkt in den Text klicken.');
    Object.assign(snapshot,position);
    layoutCaret();
   }
-  const word=unit==='word',paragraph=unit==='paragraph',documentEdge=unit==='document';
+  if(documentEdge&&snapshot.offset===edge){
+   if(snapshot.selection&&!extend)await revealCaret({point:snapshot.point,height:snapshot.height,offset:edge});
+   status(snapshot.selection&&extend?'Textauswahl unverändert.':edgeStatus);
+   return;
+  }
+  if(documentEdge&&!extend){
+   const position=await documentPosition(pkg,text,direction);
+   if(!position)throw Error('Dokumentrand nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
+   await revealCaret(position);
+   status(edgeStatus);
+   return;
+  }
   const editing=erase&&snapshot.selection;
   const anchor=snapshot.selection?.anchor??{point:snapshot.point,height:snapshot.height,offset:snapshot.offset};
   if(!extend&&!erase&&snapshot.selection&&unit==='character'){
@@ -754,13 +786,6 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   // Explicit page starts are safe to visit, never to merge or select.
   const breaks=documentEdge||atBreak||snapshot.selection?.value.includes('\n')?
    bodyBreaks(pkg.body,pkg.paragraphs,lines,{navigationOnly:!erase&&!extend,selectionOnly:extend}):undefined;
-  const edge=direction<0?0:text.length;
-  const edgeStatus=direction<0?'Einfügemarke am Dokumentanfang.':'Einfügemarke am Dokumentende.';
-  if(documentEdge&&snapshot.offset===edge){
-   if(snapshot.selection&&!extend)await revealCaret({point:snapshot.point,height:snapshot.height,offset:edge});
-   status(snapshot.selection&&extend?'Textauswahl unverändert.':edgeStatus);
-   return;
-  }
   // Validate every intervening paragraph before asking LibreOffice to move.
   // Never substitute a partial jump for an unreachable document boundary.
   let target;
@@ -795,7 +820,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   let result,modified;
   try{
    result=await state.engine._sendEditorOperation(editor.sessionId,'alpineCaretStep',
-    [...origin.point,direction,target.value,erase,target.steps??1,replacement,'',firstPage]);
+    [...origin.point,direction,target.value,erase,target.steps??1,replacement,'',firstPage,documentEdge]);
   }finally{modified=await editor.close();}
   const cursor=result?.data?.cursor;
   const position=replacement?insertionPosition(cursor,firstPage):
@@ -829,7 +854,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    else status(crossed?'Absätze verbunden und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
    await revealCaret({...position,offset:target.offset});
-   status(documentEdge?edgeStatus:pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
+   status(pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
   }
 }
 function caretCommand(event){

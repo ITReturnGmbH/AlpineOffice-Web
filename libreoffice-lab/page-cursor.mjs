@@ -129,6 +129,25 @@ try{
   const {x,y,count}=await lastLine();
   assert.ok(count>10&&count<lines.length);
   console.log(ext,count,'lines on first page');
+  const lastPage=Number((await page.locator('#pages').innerText()).split('/')[1]);
+  assert.ok(lastPage>=3);
+  await canvas.click({position:{x,y}});
+  await step('Control+End',/^Einfügemarke am Dokumentende/,lastPage);
+  await visibleMarker();
+  await field.fill(' Ende');
+  await step('Control+Enter',/^Native/,lastPage);
+  await checkText([...lines.slice(0,-1),lines.at(-1)+' Ende']);
+  await step('Control+z',/^Dokumentstand/,lastPage);
+  assert.deepEqual(await save(),source);
+  await step('Control+Home',/^Einfügemarke am Dokumentanfang/,1);
+  await visibleMarker();
+  await field.fill('Start ');
+  await step('Control+Enter',/^Native/,1);
+  await checkText(['Start '+lines[0],...lines.slice(1)]);
+  await step('Control+z',/^Dokumentstand/,1);
+  assert.deepEqual(await save(),source);
+  console.log('PASS direct document edges, insertion, full paragraph check and exact undo',ext,lastPage);
+  await load('Rand.'+ext,source);
   // Select exactly the last digit, the separator and the next line's Z.
   // Compute the boundary from Kit's actual layout, not a fixed page size.
   for(const key of ['b','i','u']){

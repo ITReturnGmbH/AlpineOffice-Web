@@ -6,7 +6,9 @@
 
 ### Writer-Labor – Dokumentanfang und Dokumentende
 
-Bei leerem Eingabefeld navigieren Strg+Pos1 und Strg+Ende an die Dokumentränder. Umschalt erweitert die Auswahl. Die DOCX-Probe enthält zwei einfache Absätze. Das ODT-Beispiel prüft die Auswahl bei 500 UTF-16-Codeeinheiten und den Abbruch oberhalb der Grenze. Ein Sprung über beliebig viele Seiten und die Abnahme auf Mobilgeräten bleiben offen.
+Strg+Pos1 und Strg+Ende nutzen bei leerem Eingabefeld die direkten LibreOffice-Befehle. Vor dem Anzeigen des Cursors wird die gemeldete Position in einer temporären Kopie erneut angeklickt. Ein zufälliger Prüftext muss dort genau am erwarteten Rand erscheinen. Die Arbeitskopie bleibt unberührt.
+
+ODT und DOCX mit 130 Absätzen über drei Seiten bestanden den Sprung an beide Ränder, die Eingabe, den Vergleich aller Absätze und die bytegenaue Rücknahme. Bei der Auswahl mit Umschalt prüft Writer weiterhin den vollständigen ausgewählten Text und die Absatzübergänge. Die Grenze von 500 UTF-16-Codeeinheiten gilt für die Auswahl. Abweichende Seitenlayouts, komplexe Dokumente und Mobilgeräte sind weiter zu prüfen.
 
 ### Calc – Zahlenformate vor der ersten Eingabe
 

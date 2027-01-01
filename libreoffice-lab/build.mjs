@@ -113,7 +113,23 @@ alpineCursor(page,direction=0,insertion=false){
   return box&&pageBox?{box,pageBox,selection,neighbor,following}:null;
  }catch{return null;}
 }
-alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format="",firstPage=page){
+alpineDocumentEdge(page,direction){
+ try{
+  if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||![-1,1].includes(direction))
+   return {success:false,error:"Invalid document boundary"};
+  const l=this.lok,p=this.docPtr;
+  l.setEditMode(p,1);l.resetSelection(p);
+  // A fresh editor can start at the requested edge. Force a new cursor
+  // event and discard all callbacks from the opposite end.
+  l.postUnoCommand(p,direction<0?".uno:GoToEndOfDoc":".uno:GoToStartOfDoc");
+  l.flushCallbacks(p);l.clearCallbackQueue();
+  l.postUnoCommand(p,direction<0?".uno:GoToStartOfDoc":".uno:GoToEndOfDoc");
+  l.flushCallbacks(p);
+  const cursor=this.alpineCursor(page);
+  return {success:!!cursor,data:{cursor}};
+ }catch(e){return {success:false,error:"Native document boundary: "+String(e)}}
+}
+alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format="",firstPage=page,documentEdge=false){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
@@ -130,7 +146,9 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
   l.setEditMode(p,1);l.resetSelection(p);l.setTextSelection(p,2,x,y);
   l.flushCallbacks(p);l.clearCallbackQueue();
-  for(let i=0;i<steps;i++)l.postUnoCommand(p,direction<0?".uno:CharLeftSel":".uno:CharRightSel");
+  if(documentEdge===true&&!erase&&!format&&!replacement)
+   l.postUnoCommand(p,direction<0?".uno:StartOfDocumentSel":".uno:EndOfDocumentSel");
+  else for(let i=0;i<steps;i++)l.postUnoCommand(p,direction<0?".uno:CharLeftSel":".uno:CharRightSel");
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(selected!==expected)return {success:false,error:"Character mismatch"};
