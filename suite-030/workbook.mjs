@@ -1,4 +1,4 @@
-import {borderSides,borderValue,cellEdges,validTypography,earlyExcelDate} from './number-format.js';
+import {borderSides,borderValue,cellEdges,validTypography,validFormats,importedFormat,earlyExcelDate} from './number-format.js';
 import {download,officeArchive,parseXml} from './presentation.js';
 
 // Keep the original file only for this open document and browser session.
@@ -195,7 +195,17 @@ function worksheetPaths(book,rels){
  });
 }
 
-async function typographyFormats(zip){
+// SheetJS skips empty cells. Read their explicit number formats from cellXfs.
+function numberCodes(styles){
+ const codes=new Map([[1,'0'],[2,'0.00'],[3,'#,##0'],[4,'#,##0.00'],[9,'0%'],[10,'0.00%'],[14,'m/d/yy']]);
+ for(const node of first(styles,'numFmts')?.children??[]){
+  const id=styleIndex(node.getAttribute('numFmtId'));
+  if(id)codes.set(id,importedFormat(node.getAttribute('formatCode')));
+ }
+ return codes;
+}
+
+async function workbookStyles(zip){
  if(!zip.file('xl/styles.xml'))return [];
  const styles=await part(zip,'xl/styles.xml');
  const fonts=Array.from(first(styles,'fonts')?.children??[],font=>{
@@ -220,6 +230,7 @@ async function typographyFormats(zip){
   const edge=first(border,side);
   return edge?.getAttribute('style')==='thin'&&rgb(first(edge,'color'))==='#475569';
  })));
+ const codes=numberCodes(styles);
  const formats=Array.from(first(styles,'cellXfs')?.children??[],xf=>{
   const id=styleIndex(xf.getAttribute('fontId'));
   const props=id&&xf.getAttribute('applyFont')!=='0'?{...fonts[id]}:{};
@@ -230,7 +241,8 @@ async function typographyFormats(zip){
   if(xf.getAttribute('applyAlignment')!=='0'&&['1','true'].includes(first(xf,'alignment')?.getAttribute('wrapText')))props.wrap='pre-wrap';
   const align=first(xf,'alignment')?.getAttribute('horizontal');
   if(['left','center','right'].includes(align)&&xf.getAttribute('applyAlignment')!=='0')props.align=align;
-  if(Object.keys(props).length)return props;
+  const code=['0','false'].includes(xf.getAttribute('applyNumberFormat'))?undefined:codes.get(styleIndex(xf.getAttribute('numFmtId')));
+  return {props:Object.keys(props).length?props:undefined,code};
  });
  return formats;
 }
@@ -292,7 +304,7 @@ export async function readWorkbook(zip,bytes,parse){
  const sheets=worksheetPaths(await part(zip,'xl/workbook.xml'),await part(zip,'xl/_rels/workbook.xml.rels'));
  const data=parse(await readerBytes(zip,bytes,sheets));
  if(!sheets.length||sheets.length!==data.sheets.length)throw Error('Abweichende XLSX-Blattanzahl.');
- const formats=await typographyFormats(zip);
+ const formats=await workbookStyles(zip);
  for(const [index,{name,path}] of sheets.entries()){
   const sheet=data.sheets[index],xml=await part(zip,path);
   if(sheet.name!==name||xml.documentElement.localName!=='worksheet'||xml.documentElement.namespaceURI!==ns||
@@ -315,7 +327,8 @@ export async function readWorkbook(zip,bytes,parse){
    checkFormula(cell,sheet,address,groups);
    if((fields.has('f')||first(cell,'v')?.textContent||first(cell,'is')?.textContent)&&
       !Object.hasOwn(sheet.cells,address))throw invalid();
-   const props=formats[styleIndex(cell.getAttribute('s'))];
+   const {props,code}=formats[styleIndex(cell.getAttribute('s'))]??{};
+   if(code&&!Object.hasOwn(sheet.cells,address)&&validFormats({[address]:code}))(sheet.formats??={})[address]=code;
    if(props&&validTypography({[address]:props}))(sheet.typography??={})[address]={...props};
   }
  }
@@ -323,10 +336,14 @@ export async function readWorkbook(zip,bytes,parse){
 }
 
 // Only modify fresh SheetJS output. Cell values, cached formula results,
-// references and number formats stay under the existing exporter's control.
+// references and formats on populated cells stay under the existing exporter’s control.
+function needsStyles(sheet){
+ return sheet.typography||Object.keys(sheet.formats??{}).some(key=>!sheet.cells[key]);
+}
+
 export async function styledXlsx(data,encode){
  const bytes=encode(data);
- if(!data.sheets.some(s=>s.typography))return bytes;
+ if(!data.sheets.some(needsStyles))return bytes;
  const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
  const styles=await part(zip,'xl/styles.xml');
  const fonts=first(styles,'fonts'),formats=first(styles,'cellXfs');
@@ -339,7 +356,24 @@ export async function styledXlsx(data,encode){
   for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
   return node;
  }
- function styleId(base,props){
+ const codes=numberCodes(styles),ids=new Map();
+ for(const [id,code] of codes)if(code)ids.set(code,id);
+ let next=164;
+ function numberId(code){
+  if(ids.has(code))return ids.get(code);
+  let group=first(styles,'numFmts');
+  if(!group){
+   group=element(styles.documentElement,'numFmts');
+   styles.documentElement.prepend(group);
+  }
+  while(codes.has(next))next++;
+  const id=next++;
+  group.append(element(group,'numFmt',{numFmtId:id,formatCode:code}));
+  group.setAttribute('count',group.childElementCount);
+  ids.set(code,id);
+  return id;
+ }
+ function styleId(base,props,code){
   const {weight,slant,underline,size,family,align,color,fill,border,wrap}=props;
   let fontId=0;
   if(weight||slant||underline||size||family||color){
@@ -370,9 +404,10 @@ export async function styledXlsx(data,encode){
    }
    borderIds.set(border,borders.childElementCount);borders.append(node);
   }
-  const key=JSON.stringify([base,fontId,align,fill,border,wrap]);
+  const key=JSON.stringify([base,fontId,align,fill,border,wrap,code]);
   if(!formatIds.has(key)){
    const xf=formats.children[base].cloneNode(true);
+   if(code){xf.setAttribute('numFmtId',numberId(code));xf.setAttribute('applyNumberFormat','1');}
    if(fill){xf.setAttribute('fillId',fillIds.get(fill));xf.setAttribute('applyFill','1');}
    if(border){xf.setAttribute('borderId',borderIds.get(border));xf.setAttribute('applyBorder','1');}
    if(fontId){xf.setAttribute('fontId',fontId);xf.setAttribute('applyFont','1');}
@@ -390,15 +425,19 @@ export async function styledXlsx(data,encode){
  }
  const write=(path,xml)=>zip.file(path,new XMLSerializer().serializeToString(xml));
  for(const [index,sheet] of data.sheets.entries()){
-  if(!sheet.typography)continue;
-  if(!validTypography(sheet.typography))throw Error('Ungültige Zellgestaltung.');
+  if(!needsStyles(sheet))continue;
+  if(!validTypography(sheet.typography)||!validFormats(sheet.formats))throw Error('Ungültige Zellgestaltung.');
   const path='xl/worksheets/sheet'+(index+1)+'.xml',xml=await part(zip,path);
   const body=first(xml,'sheetData'),rows=new Map(),cells=new Map();
   for(const row of body.children){
    rows.set(Number(row.getAttribute('r')),row);
    for(const cell of row.children)cells.set(cell.getAttribute('r'),cell);
   }
-  for(const [address,props] of Object.entries(sheet.typography)){
+  const targets=new Set(Object.keys(sheet.typography??{}));
+  for(const key of Object.keys(sheet.formats??{}))if(!cells.has(key))targets.add(key);
+  for(const address of targets){
+   const props=sheet.typography?.[address]??{};
+   const code=cells.has(address)?undefined:sheet.formats?.[address];
    let cell=cells.get(address);
    if(!cell){
     const y=Number(address.slice(1));
@@ -410,7 +449,7 @@ export async function styledXlsx(data,encode){
     cell=element(row,'c',{r:address});cells.set(address,cell);
     row.insertBefore(cell,Array.from(row.children).find(c=>c.getAttribute('r')[0]>address[0])??null);
    }
-   cell.setAttribute('s',styleId(styleIndex(cell.getAttribute('s')),props));
+   cell.setAttribute('s',styleId(styleIndex(cell.getAttribute('s')),props,code));
   }
   let x=65,y=1;
   for(const key of cells.keys()){x=Math.max(x,key.charCodeAt(0));y=Math.max(y,Number(key.slice(1)));}

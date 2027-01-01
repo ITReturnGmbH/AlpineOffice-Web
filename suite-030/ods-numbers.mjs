@@ -109,15 +109,14 @@ export function odsFormats(){
   return 'table:style-name="'+styles.get(key).id+'" ';
  }
  return {
-  empty(data){return cellStyle(data);},
+  empty:cellStyle,
   faces(){
    if(!families.size)return '';
    return '<office:font-face-decls xmlns:svg="'+svg+'">'+[...families].map(f=>
     '<style:font-face style:name="'+f+'" svg:font-family="'+f+'"/>').join('')+'</office:font-face-decls>';
   },
   cell(sheet,key,value){
-   const formula=!sheet.textCells?.[key]&&sheet.cells?.[key]?.startsWith('=');
-   const code=typeof value==='number'||formula?sheet.formats?.[key]:undefined,spec=formatSpec(code);
+   const code=sheet.formats?.[key],spec=formatSpec(code);
    const prefix=cellStyle(sheet.typography?.[key],code);
    if(typeof value==='boolean')return {attributes:prefix+'office:value-type="boolean" office:boolean-value="'+value+'"',label:value?'WAHR':'FALSCH'};
    if(typeof value!=='number')return {attributes:prefix+'office:value-type="string"',label:String(value)};
@@ -199,6 +198,6 @@ export function readFormats(...documents){
    if(!kind)return;
    return spec?.kind===kind?mask:formatCode(kind,spec?.digits??2);
   }
-  if(type==='string'||type==='boolean'||type==='float'&&spec?.kind!=='date')return mask;
+  if(type===undefined||type==='string'||type==='boolean'||type==='float'&&spec?.kind!=='date')return mask;
  }};
 }

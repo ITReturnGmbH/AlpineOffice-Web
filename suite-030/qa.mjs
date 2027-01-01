@@ -394,6 +394,24 @@ try{
  await editCell('A1','Kärnten & Tirol');
  await click('Datei');await save(/XLSX mit Originallayout/,'inline-layout.xlsx');
  console.log('PASS XLSX text layout, shared strings, rejected rich text and inline cells');
+ phase='Calc blank formats';
+ for(const file of ['blank-input.xlsx','blank-formats.ods','blank-formats.xlsx']){
+  await open(file);
+  await click('Format');
+  for(const [key,kind] of [['B2','percent'],['D4','yyyy-mm-dd']]){
+   await label(key).click();
+   assert.equal(await label(key).inputValue(),'');
+   assert.equal(await label('Zahlenformat').inputValue(),kind,file+' '+key);
+  }
+  if(file==='blank-input.xlsx'){
+   await click('Datei');await save(/OpenDocument-Tabelle/,'blank-formats.ods');
+  }else if(file==='blank-formats.ods'){
+   await click('Datei');await save(/Excel-Arbeitsmappe/,'blank-formats.xlsx');
+  }
+  await label('B2').fill('0.125');await label('D4').fill('45292');await label('A1').click();
+  assert.match(await label('B2').inputValue(),/12,50\s*%/);
+  assert.equal(await label('D4').inputValue(),'2024-01-01');
+ }
  phase='Calc number formats';
  await open('input.xlsx');
  assert.equal(await label('A1').inputValue(),'3,00');

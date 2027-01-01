@@ -79,10 +79,13 @@ export async function readOds(file){
     if(expr===''||type===''||(!type&&!expr&&typedValues.some(key=>cell.hasAttributeNS(office,key))))throw unsupported();
     if(!expr&&!type&&!cell.childElementCount){
      if(cell.textContent.trim())throw unsupported();
-     const properties=texts.get(cell.getAttributeNS(table,'style-name'));
-     if(properties){
-      for(let y=row;y<Math.min(200,row+height);y++)for(let x=col;x<Math.min(26,col+width);x++)
-       typography[address(x,y)]={...properties};
+     const name=cell.getAttributeNS(table,'style-name'),properties=texts.get(name),code=mask(name);
+     if(properties||code){
+      for(let y=row;y<Math.min(200,row+height);y++)for(let x=col;x<Math.min(26,col+width);x++){
+       const key=address(x,y);
+       if(properties)typography[key]={...properties};
+       if(code)formats[key]=code;
+      }
      }
      col+=width;
      continue;
@@ -115,10 +118,8 @@ export async function readOds(file){
      const name=cell.getAttributeNS(table,'style-name')??tr.getAttributeNS(table,'default-cell-style-name')??columns[x];
      if(texts.get(name))typography[key]={...texts.get(name)};
      if(literal)textCells[key]=true;
-     else{
-      const code=type==='date'&&!expr&&!Number.isInteger(Number(value))?timestampFormat:mask(name,type,cell.getAttributeNS(office,'currency'));
-      if(code)formats[key]=code;
-     }
+     const code=type==='date'&&!expr&&!Number.isInteger(Number(value))?timestampFormat:mask(name,type??'string',cell.getAttributeNS(office,'currency'));
+     if(code)formats[key]=code;
     }
     col+=width;
    }
@@ -142,7 +143,7 @@ function escape(value){
 function tableXml(sheet,calculate,sheets,formats){
  const {name,cells,textCells}=sheet;
  let width=1,height=1;
- for(const key of new Set([...Object.keys(cells),...Object.keys(sheet.typography??{})])){
+ for(const key of new Set([...Object.keys(cells),...Object.keys(sheet.formats??{}),...Object.keys(sheet.typography??{})])){
   if(!/^[A-Z][1-9]\d{0,2}$/.test(key)||Number(key.slice(1))>200)throw unsupported();
   width=Math.max(width,key.charCodeAt(0)-64);
   height=Math.max(height,Number(key.slice(1)));
@@ -152,7 +153,7 @@ function tableXml(sheet,calculate,sheets,formats){
   xml+='<table:table-row>';
   for(let x=0;x<width;x++){
    const key=address(x,y),raw=cells[key];
-   if(raw===undefined){xml+='<table:table-cell '+formats.empty(sheet.typography?.[key])+'/>';continue;}
+   if(raw===undefined){xml+='<table:table-cell '+formats.empty(sheet.typography?.[key],sheet.formats?.[key])+'/>';continue;}
    if(raw.length>32767)throw unsupported();
    const value=calculate(cells,key,textCells,sheets,true);
    const expr=!textCells?.[key]&&raw.startsWith('=');
@@ -185,11 +186,13 @@ export async function writeOds(doc,calculate){
    if(Object.entries(properties).some(([field,value])=>saved.typography?.[key]?.[field]!==value))
     throw Error(sheet.name+' · '+key+' – Schriftgestaltung beim ODS-Export verändert. Export abgebrochen.');
   }
+  for(const key of new Set([...Object.keys(sheet.formats??{}),...Object.keys(saved.formats??{})])){
+   if(saved.formats?.[key]!==sheet.formats?.[key])
+    throw Error(sheet.name+' · '+key+' – Zahlenformat beim ODS-Export verändert. Export abgebrochen.');
+  }
   for(const key of Object.keys(sheet.cells)){
    const original=calculate(sheet.cells,key,sheet.textCells,doc.data.sheets,true);
    const restored=calculate(saved.cells,key,saved.textCells,copy.sheets,true);
-   if((typeof original==='number'||!sheet.textCells?.[key]&&sheet.cells[key].startsWith('='))&&saved.formats?.[key]!==sheet.formats?.[key])
-    throw Error(sheet.name+' · '+key+' – Zahlenformat beim ODS-Export verändert. Export abgebrochen.');
    const expected=typeof original==='string'?original.replace(/\r\n?/g,'\n'):original;
    if(expected!==restored)throw Error(sheet.name+' · '+key+' – Zellwert beim ODS-Export verändert. Export abgebrochen.');
   }

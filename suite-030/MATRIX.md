@@ -173,7 +173,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Schriftfarben|Fünf Farben, Datenkopien in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellhintergründe|Fünf Hintergrundfarben, 25 Kontrastpaare geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rahmen|Alle 15 Kombinationen dünner Kanten im Raster, in der Druckansicht, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, leere Zellen bis Z200 über XLSX und ODS mit openpyxl geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Währungen|Euro und USD in ODS geprüft, Euro-Formel über XLSX und ODS|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Prozentwerte|ODS und XLSX mit unskaliertem Zahlenwert geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Datumsformate|Kalendertage, Zeitstempel und reine Uhrzeiten mit ganzen Sekunden in ODS und XLSX inklusive ISO-Masken aus Desktop-Calc, abweichende oder doppelte Datumsbasis beim Import abgewiesen. Umrechnung aus System 1904 und Zeitspannen offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -209,7 +209,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Arithmetik, Logik, Suche und Blattbezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellformatierungen|Zahlenformate, Schrift, Farben und Rahmen im Bereich geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, leere Zellen bis Z200 über XLSX und ODS mit openpyxl geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellen|Auswahl als eigene XLSX-Tabelle mit Filtern und Werten, Bearbeitung der Tabellenstruktur offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Diagramme|Eigenständige SVG-Ausgabe und Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

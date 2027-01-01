@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Zahlenformate vor der ersten Eingabe
+
+Eine unabhängige XLSX-Vorlage verlor beim Öffnen das Prozentformat einer leeren Zelle. Calc übernimmt jetzt direkt gesetzte, unterstützte Zahlenformate auch ohne Zellwert. Der ODS-Export liest alle Formate vor dem Download zum Vergleich zurück.
+
+Chromium prüft den Weg XLSX → ODS → XLSX mit Eingaben nach jedem Öffnen. openpyxl bestätigt leere Werte in B2, D4 und Z200, die Datumsmaske mit Fettschrift sowie den unveränderten Text mit Zahlenformat in A1. Die Probe erfasst keine über ganze Spalten vererbten Formate und keine freie Excel-Formatierung.
+
 ### Writer-Labor – Klick in einen leeren Absatz
 
 In einem leeren Absatz konnte die Wortauswahl von LibreOfficeKit ein Wort aus dem Nachbarabsatz melden. Writer lehnte dann die Eingabe ab. Das Labor erfasst jetzt die Cursorposition vor der Wortauswahl und kann den leeren Standardabsatz mit zwei temporären Kopien bestätigen. Maßgeblich sind der Abstand zum Klick, die tatsächliche Absatzposition und der vollständige Text nach der Änderung.

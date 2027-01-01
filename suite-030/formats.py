@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from docx import Document
 from io import BytesIO
 from PIL import Image
+from openpyxl.styles import Font
 from openpyxl.chart import BarChart,Reference
 from openpyxl import Workbook,load_workbook
 from pptx import Presentation
@@ -528,6 +529,14 @@ if argv[1]=='generate':
     ranks.active.append(['Text',None,None,'=LARGE(A1:B4,5)'])
     ranks.active.append([3,None,None,'=SMALL(A1:B4,5)'])
     ranks.save(root/'rank.xlsx')
+    blankBook=Workbook()
+    blankBook.active['A1']='Angebot'
+    blankBook.active['A1'].number_format='0.000'
+    blankBook.active['D4'].font=Font(bold=True)
+    blankBook.active['B2'].number_format='0.00%'
+    blankBook.active['D4'].number_format='yyyy-mm-dd'
+    blankBook.active['Z200'].number_format='0.0000'
+    blankBook.save(root/'blank-input.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
     arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
@@ -810,6 +819,11 @@ elif argv[1]=='verify':
     assert cache['Bericht']['C1'].value==42
     assert cache['Bericht']['A1'].value==19 and cache['Bericht']['B1'].value==11
     print('PASS cross-sheet ranges, renamed references and recalculated XLSX caches')
+    blank=load_workbook(root/'blank-formats.xlsx').active
+    assert blank['A1'].value=='Angebot' and blank['A1'].number_format=='0.000'
+    assert blank['D4'].font.bold
+    for key,code in [('B2','0.00%'),('D4','yyyy-mm-dd'),('Z200','0.0000')]:
+        assert blank[key].value is None and blank[key].number_format==code,key
     formatted=load_workbook(root/'formatted.xlsx')['Mengen']
     assert formatted['A1'].number_format=='0.000' and formatted['A1'].value==3
     assert formatted['B1'].number_format=='0.00%' and formatted['B1'].value==5
