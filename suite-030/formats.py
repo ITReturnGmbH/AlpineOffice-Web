@@ -620,6 +620,8 @@ if argv[1]=='generate':
     overview["H1"]="=_xlfn.XLOOKUP(5,'O''Brien & Co'!A1:A2,'O''Brien & Co'!B1:B2,99,0,-1)"
     for cell,key,mode,order in [('I1','Graz',0,-1),('J1','G*',2,1),('K1','G*',0,1)]:
         overview[cell]=f"""=_xlfn.XLOOKUP("{key}",'O''Brien & Co'!C1:E1,'O''Brien & Co'!C2:E2,99,{mode},{order})"""
+    for cell,key,mode,order in [('L1',4,-1,1),('M1',4,1,-1),('N1',2,-1,1),('O1',5,-1,1)]:
+        overview[cell]=f"=_xlfn.XLOOKUP({key},'O''Brien & Co'!A1:A2,'O''Brien & Co'!B1:B2,99,{mode},{order})"
     linked.create_sheet('Büro')['A1']=7
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
@@ -800,7 +802,7 @@ elif argv[1]=='verify':
         assert report['G1'].value==f"=HLOOKUP(30,'O''Brien & Co'!{lookup},MATCH(5,'O''Brien & Co'!{column},0),0)"
         assert book["O'Brien & Co"][coord].value==5
         cached=load_workbook(root/output,data_only=True)
-        assert [c.value for c in cached['Bericht'][1][:11]]==[15,7,42,50,1,30,50,50,36,12,99]
+        assert [c.value for c in cached['Bericht'][1][:15]]==[15,7,42,50,1,30,50,50,36,12,99,30,50,99,50]
     print('PASS row and column changes, mixed references, protected deletion and ODS return')
     moved=load_workbook(root/'moved.xlsx')
     sheet=moved['Mengen']
@@ -1091,12 +1093,12 @@ elif argv[1]=='verify':
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
-    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30,50,50,36,12,99]
+    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30,50,50,36,12,99,30,50,99,50]
     after=load_workbook(root/'linked-via-ods.xlsx')
     assert after['Bericht']['A1'].value==linked['Bericht']['A1'].value
     assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
-    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30),('G1','HLOOKUP',50)]+[(cell,'COM.MICROSOFT.XLOOKUP',value) for cell,value in zip(('H1','I1','J1','K1'),(50,36,12,99))]:
+    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30),('G1','HLOOKUP',50)]+[(cell,'COM.MICROSOFT.XLOOKUP',value) for cell,value in zip(('H1','I1','J1','K1','L1','M1','N1','O1'),(50,36,12,99,30,50,99,50))]:
         assert linked['Bericht'][address].value==load_workbook(root/'linked.xlsx')['Bericht'][address].value
         assert after['Bericht'][address].value==linked['Bericht'][address].value
         assert cache['Bericht'][address].value==value

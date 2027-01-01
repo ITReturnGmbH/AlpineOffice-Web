@@ -331,13 +331,23 @@ export function xlookup030(args,criterion){
  const keys=vector(args[1]),values=vector(args[2]);
  const mode=args[4]?args[4]():0,direction=args[5]?args[5]():1;
  if(Array.isArray(key)||keys.width!==values.width||keys.length!==values.length||
-    ![0,2].includes(mode)||![1,-1].includes(direction))throw Error('#WERT!');
+    ![-1,0,1,2].includes(mode)||![1,-1].includes(direction))throw Error('#WERT!');
+ const approximate=mode===-1||mode===1;
+ // Mixed data needs an ordering contract across spreadsheet applications.
+ if(approximate&&(!Number.isFinite(key)||keys.some(item=>item!==''&&!Number.isFinite(item))))throw Error('#WERT!');
  const pattern=mode===2&&typeof key==='string'&&/[*?~]/.test(key)?criterion('='+key):null;
  const normalize=value=>typeof value==='string'?fold(value):value;
  const wanted=normalize(key);
+ let nearest=-1;
  for(let i=direction===1?0:keys.length-1;i>=0&&i<keys.length;i+=direction){
-  if(pattern?pattern(keys[i]):normalize(keys[i])===wanted)return values[i];
+  const item=keys[i];
+  if(approximate&&item==='')continue;
+  if(pattern?pattern(item):normalize(item)===wanted)return values[i];
+  // Keep the first tie in search order. A later exact hit takes precedence.
+  if(approximate&&(mode<0?item<key:item>key)&&
+     (nearest<0||(mode<0?item>keys[nearest]:item<keys[nearest])))nearest=i;
  }
+ if(nearest>=0)return values[nearest];
  if(args[3])return args[3]();
  throw Error('#NV');
 }

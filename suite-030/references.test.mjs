@@ -718,3 +718,28 @@ test('XVERWEIS distinguishes literal keys, lazy fallback, wildcard and search di
  for(const args of ['A1:B2;A2:B3','A1:B1;B1:B2','A1:A3;B1:B2','A1:A3;B1:B3;77;1','A1:A3;B1:B3;77;0;-2'])
   assert.equal(read('=XVERWEIS("Graz";'+args+')'),'#WERT!',args);
 });
+
+test('numeric XVERWEIS finds either neighbor in unsorted data and respects search order',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'9',A2:'-2',A3:'5',A4:'5',A5:'8',
+  B1:'90',B2:'20',B3:'51',B4:'52',B5:'80'});
+ const find=(key,mode,order=1,missing='1/0')=>
+  read('=XVERWEIS('+key+';A1:A5;B1:B5;'+missing+';'+mode+';'+order+')');
+ assert.equal(find(6,-1),51);
+ assert.equal(find(6,-1,-1),52);
+ assert.equal(find(6,1),80);
+ assert.equal(find(0,1,-1),52);
+ assert.equal(find(0,-1),20);
+ assert.equal(find(5,1),51);
+ assert.equal(find(5,-1,-1),52);
+ assert.equal(find(-3,-1,1,'77'),77);
+ assert.equal(find(10,1,1,'77'),77);
+ assert.equal(find(10,1),'#DIV/0!');
+ assert.equal(find(5,3),'#WERT!');
+ delete sheets[0].cells.A2;
+ assert.equal(find(0,-1,1,'77'),77);
+ sheets[0].cells.A2='0';
+ assert.equal(find(0,-1,1,'77'),20);
+ sheets[0].cells.A1='Text';
+ assert.equal(find(6,-1),'#WERT!');
+});

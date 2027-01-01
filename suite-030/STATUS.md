@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Numerische Preisstaffeln mit XVERWEIS
+
+Die Vergleichsmodi −1 und 1 bevorzugen exakte Treffer und suchen sonst den nächsten kleineren oder größeren Zahlenwert. Bei gleichen Zahlen entscheidet die Suchrichtung. Der Ersatzwert wird erst bei fehlendem Treffer ausgewertet. Text im Suchbereich führt bei diesen Modi zu `#WERT!`. Leere Suchzellen werden übersprungen. In LibreOfficeDev ergaben sich bei einer Lücke in einem unsortierten Bereich abweichende Ergebnisse. Für den Austausch nur lückenlose Zahlenbereiche verwenden. Die Suche mit Textmustern bleibt ein eigener Modus.
+
 ### Writer-Labor – Bildschirmtastatur und Absatzgrenzen
 
 Bei leerem Eingabefeld verarbeitet Writer die abbrechbaren Eingabeereignisse `deleteHardLineBackward` und `deleteHardLineForward`. Ohne Auswahl reicht die Löschung höchstens bis zum nächsten festen Umbruch in der gewählten Richtung. Direkt an der Grenze bleibt der Text unverändert. Die Einschränkungen für die Auswahl gelten weiterhin, darunter maximal 500 UTF-16-Codeeinheiten. Bei laufender Zeicheneingabe, offenem Entwurf und während einer anderen Operation übernimmt Writer diese Befehle nicht. Automatische Zeilenumbrüche und physische Mobilgeräte bleiben offen.
