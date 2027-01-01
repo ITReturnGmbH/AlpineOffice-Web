@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import tarfile
+import xml.etree.ElementTree as ET
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -52,7 +53,7 @@ with ZipFile(writer/'converter-sources.zip') as archive:
         with tarfile.open(fileobj=io.BytesIO(data)) as package:
             for entry in package:
                 if entry.isfile() and entry.name.startswith(prefix) and (
-                        entry.name[len(prefix):] in names or entry.name.endswith(('.conf','.xml','fonts.conf.in'))):
+                        entry.name[len(prefix):] in names or entry.name.endswith(('.conf','.xml','fonts.conf.in','/language-subtag-registry'))):
                     check(entry.name not in sources, entry.name)
                     sources[entry.name] = package.extractfile(entry).read()
         for name in names:
@@ -129,3 +130,39 @@ for directory, count in [('bcp47', 11), ('supplemental', 2)]:
         verified[member.removeprefix(prefix)] = hashlib.sha256(raw).hexdigest()
 check(len(verified)==13 and verified==cldr['files'], 'CLDR file inventory')
 print('PASS CLDR 41 licence and 13 embedded data files')
+
+
+def registry_records(text):
+    # The converter unfolds wrapped fields without a space after a hyphen.
+    text = re.sub(r'-\n +', '-', text)
+    header, *rows = re.sub(r'\n +', ' ', text).strip().split('\n%%\n')
+    check(header=='File-Date: 2023-10-16' and len(rows)==9245, 'registry source')
+    # Enumerate just the four private-use ranges in this snapshot.
+    alphabet = 'abcdefghijklmnopqrstuvwxyz'
+    ranges = {
+        'qaa..qtz': ['q'+x+y for x in alphabet[:20] for y in alphabet],
+        'Qaaa..Qabx': ['Qaa'+x for x in alphabet]+['Qab'+x for x in alphabet[:24]],
+        'QM..QZ': ['Q'+x.upper() for x in alphabet[12:]],
+        'XA..XZ': ['X'+x.upper() for x in alphabet],
+    }
+    for row in rows:
+        fields = [(key.lower(), value) for key, value in
+                  (line.split(': ', 1) for line in row.splitlines())]
+        subtag = dict(fields).get('subtag', '')
+        if '..' in subtag:
+            for code in ranges.pop(subtag):
+                yield sorted((key, code if key=='subtag' else value) for key, value in fields)
+        else:
+            yield sorted(fields)
+    check(not ranges, 'registry ranges')
+
+
+registry = 'liblangtag-0.6.7/data/language-subtag-registry'
+check(any(r.get('archiveMember')==registry+'.xml' for r in report['resources']), 'embedded registry')
+xml = ET.fromstring(sources[registry+'.xml'])
+check(xml.tag=='registry' and xml.attrib=={'date': '2023-10-16'} and len(xml)==9851, 'registry XML')
+for index, (entry, expected) in enumerate(zip(xml, registry_records(sources[registry].decode()), strict=True)):
+    # The generated subtag can move to the end of a record. Preserve duplicate fields.
+    actual = [('type', entry.tag)]+[(field.tag, field.text) for field in entry]
+    check(sorted(actual)==expected, f'registry record {index+1}')
+print('PASS liblangtag registry 2023-10-16, 9245 source records, 9851 XML records')

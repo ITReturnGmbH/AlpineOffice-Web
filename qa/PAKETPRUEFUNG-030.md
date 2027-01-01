@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 102e85a
+# Paketquellen im Entwicklungsbuild 249628b
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -35,9 +35,9 @@ Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pd
 
 ## Writer-Laufzeithinweise
 
-Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm acht öffentliche Originaldateien per HTTPS. Das Skript vergleicht sieben der zehn Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
+Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm neun öffentliche Originaldateien per HTTPS. Das Skript vergleicht acht der elf Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, Unicode CLDR, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `c5a66c7981555b961ea777cb899f27d2523edbd796d0439f62cdf9b32aea71ac`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `598643cc800d1c773a89f705dfdba89a7c308754c5e99637395bef06e411d193`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice
@@ -45,6 +45,8 @@ Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `c5a66c7981555b961
 Der [Inventarbericht](../suite-030/LICENSE-REVIEW.md#eingebettete-libreoffice-daten) deckt das Datenpaket vollständig nach Bytebereichen ab. Nach dem Build prüft `python3 suite-030/engine_inventory.py` lokal die gespeicherten Zuordnungen. Anschließend gleicht `python3 qa/core-resources.py` die Git-Blob-IDs der zugeordneten Dateien mit den veröffentlichten Git-Bäumen des Core-Commits ab. Der Vergleich mit GitHub bestätigte 1.677 direkte Treffer und 4.526 Treffer innerhalb von Colibre. Das ist eine Inhaltsprüfung. Die Herkunft der übrigen Daten, Markenrechte und die Übersetzung der ausführbaren WASM-Datei sind damit nicht geklärt.
 
 
-Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei weiteren Hinweise mit den durch Core festgelegten Quellarchiven. Das Skript bestätigte außerdem 41 Fontconfig-Dateien und 14 XML-Dateien aus liblangtag bytegenau. Es reproduzierte zwei weitere Konfigurationen aus Vorlagen. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
+Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei weiteren Hinweise mit den durch Core festgelegten Quellarchiven. Das Skript bestätigte außerdem 41 Fontconfig-Dateien und 14 XML-Dateien aus liblangtag bytegenau. Es reproduzierte zwei weitere Konfigurationen aus Vorlagen.
+
+13 XML-Dateien und der zugehörige Lizenztext stimmen mit Unicode CLDR 41 überein. Das vierzehnte XML enthält das Sprachregister vom 16. Oktober 2023. Das Skript vergleicht es mit der Textfassung im selben liblangtag-Archiv. Es löst vier reservierte Bereiche auf und prüft je Eintrag Typ und alle Feldwerte einschließlich Wiederholungen. Aus 9.245 Einträgen entstehen so 9.851 passende Datensätze. Dieser Vergleich belegt weder die Herkunft aus einer unabhängigen IANA-Quelle noch die Nutzungsbedingungen des Registers. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
 
 Die [Prüfung erzeugter Dateien](generated-resources.py) ergänzt die Zuordnung für die übrigen 33 Einträge. Nach dem Inventarlauf prüft `python3 qa/generated-resources.py` 24 Quelldateien gegen festgelegte Prüfsummen, bevor GNU Make und Perl die sieben Startdateien und zwei Formattabellen erzeugen. Diese neun Dateien entsprachen dem Datenpaket. Zwei ZIP-Vergleiche stimmten unter Übernahme der Zeitstempel und bei Colibre auch der Bilddaten und Reihenfolge überein. Für die 22 Register steht der Nachweis über die [Strukturprüfung](../suite-030/LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) hinaus noch aus.
