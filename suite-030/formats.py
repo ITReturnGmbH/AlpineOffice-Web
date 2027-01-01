@@ -92,6 +92,41 @@ if argv[1]=='generate':
     tab.addElement(row)
     calendar.spreadsheet.addElement(tab)
     calendar.save(str(root/'calendar-masks.ods'))
+    # Blank cells inherit a row default before a column default. The
+    # repeated runs cross a column style boundary and include an override.
+    from odf.style import TextProperties
+    from odf.number import PercentageStyle, Text
+    defaults=OpenDocumentSpreadsheet()
+    grouped=NumberStyle(name='Grouped')
+    grouped.addElement(Number(decimalplaces='4',minintegerdigits='1',grouping='true'))
+    percent=PercentageStyle(name='Percent')
+    percent.addElement(Number(decimalplaces='2',minintegerdigits='1'))
+    percent.addElement(Text(text='%'))
+    defaults.styles.addElement(grouped)
+    defaults.styles.addElement(percent)
+    columnStyle=Style(name='ColumnStyle',family='table-cell',datastylename='Grouped')
+    columnStyle.addElement(TextProperties(fontweight='bold'))
+    rowStyle=Style(name='RowStyle',family='table-cell',datastylename='Percent')
+    rowStyle.addElement(TextProperties(fontstyle='italic'))
+    for style in [columnStyle,rowStyle,Style(name='Plain',family='table-cell')]:
+        defaults.automaticstyles.addElement(style)
+    tab=Table(name='Vorlage')
+    tab.addElement(TableColumn(defaultcellstylename='ColumnStyle',numbercolumnsrepeated=2))
+    tab.addElement(TableColumn(defaultcellstylename='RowStyle'))
+    tab.addElement(TableColumn())
+    row=TableRow(numberrowsrepeated=2)
+    row.addElement(TableCell(numbercolumnsrepeated=4))
+    tab.addElement(row)
+    row=TableRow(defaultcellstylename='RowStyle',numberrowsrepeated=2)
+    row.addElement(TableCell(numbercolumnsrepeated=2))
+    row.addElement(TableCell(stylename='ColumnStyle'))
+    row.addElement(TableCell(stylename='Plain'))
+    tab.addElement(row)
+    row=TableRow()
+    row.addElement(TableCell(valuetype='float',value='1234.5'))
+    tab.addElement(row)
+    defaults.spreadsheet.addElement(tab)
+    defaults.save(str(root/'blank-defaults.ods'))
     clock_book=Workbook()
     clock_book.active['A1']=0.524259259259259
     clock_book.active['A1'].number_format='hh:mm:ss'
@@ -831,6 +866,18 @@ elif argv[1]=='verify':
     assert cache['Bericht']['C1'].value==42
     assert cache['Bericht']['A1'].value==19 and cache['Bericht']['B1'].value==11
     print('PASS cross-sheet ranges, renamed references and recalculated XLSX caches')
+    inherited=load_workbook(root/'inherited.xlsx')['Vorlage']
+    for row in inherited['A1:D4']:
+        for cell in row:
+            assert cell.value is None,cell.coordinate
+            if cell.column==4:
+                assert cell.number_format=='General' and not cell.font.bold and not cell.font.italic
+            else:
+                grouped=(cell.row<=2)==(cell.column<=2)
+                assert cell.number_format==('#,##0.0000' if grouped else '0.00%'),cell.coordinate
+                assert cell.font.bold==grouped and cell.font.italic!=grouped,cell.coordinate
+    assert inherited['A5'].value==1234.5 and inherited['A5'].number_format=='#,##0.0000'
+    print('PASS 16 blanks with column, row and explicit defaults after ODS and XLSX export')
     blank=load_workbook(root/'blank-formats.xlsx').active
     assert blank['A1'].value=='Angebot' and blank['A1'].number_format=='0.000'
     assert blank['D4'].font.bold

@@ -394,6 +394,42 @@ try{
  await editCell('A1','Kärnten & Tirol');
  await click('Datei');await save(/XLSX mit Originallayout/,'inline-layout.xlsx');
  console.log('PASS XLSX text layout, shared strings, rejected rich text and inline cells');
+ phase='Calc ODS blank defaults';
+ for(const file of ['blank-defaults.ods','inherited.ods','inherited.xlsx']){
+  await open(file);
+  await click('Format');
+  for(const [key,kind] of [['A1','group'],['B2','group'],['C2','percent'],['A3','percent'],['B4','percent'],['C4','group']]){
+   await label(key).click();
+   assert.equal(await label(key).inputValue(),'');
+   assert.equal(await label('Zahlenformat').inputValue(),kind,file+' '+key);
+  }
+  if(file==='blank-defaults.ods'){
+   await click('Datei');await save(/OpenDocument-Tabelle/,'inherited.ods');
+  }else if(file==='inherited.ods'){
+   await click('Datei');await save(/Excel-Arbeitsmappe/,'inherited.xlsx');
+  }
+  await label('A1').fill('1234.5');await label('A3').fill('0.125');
+  await label('D4').fill('0.125');await label('B2').click();
+  assert.match(await label('A1').inputValue(),/1[.\s]234,5000/);
+  assert.match(await label('A3').inputValue(),/12,50\s*%/);
+  assert.doesNotMatch(await label('D4').inputValue(),/%/);
+ }
+ {
+  const limits=await page.evaluate(async base64=>{
+   const {readOds}=await import('./assets/ods.js');
+   const {default:JSZip}=await import('./assets/jszip.min-Brn995oq.js');
+   const zip=await JSZip.loadAsync(base64,{base64:true});
+   const xml=await zip.file('content.xml').async('string');
+   const row='<table:table-row table:default-cell-style-name="RowStyle" table:number-rows-repeated="1048576">'+
+    '<table:table-cell table:number-columns-repeated="16384"/></table:table-row>';
+   zip.file('content.xml',xml.slice(0,xml.indexOf('<table:table-row'))+row+xml.slice(xml.indexOf('</table:table>')));
+   const {sheets:[sheet]}=await readOds(await zip.generateAsync({type:'blob'}));
+   return [Object.keys(sheet.cells).length,Object.keys(sheet.formats).length,
+    Object.keys(sheet.typography).length,sheet.formats.Z200,sheet.typography.Z200.slant];
+  },await readFile(root+'blank-defaults.ods','base64'));
+  assert.deepEqual(limits,[0,5200,5200,'0.00%','italic']);
+ }
+ console.log('PASS ODS blank cell, row and column defaults after editing and export');
  phase='Calc blank formats';
  for(const file of ['blank-input.xlsx','blank-formats.ods','blank-formats.xlsx']){
   await open(file);

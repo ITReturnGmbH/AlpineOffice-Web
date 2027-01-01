@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – ODS-Vorlagen mit leeren Zellen
+
+Auch leere Zellen im ODS-Dokument übernehmen die unterstützten Zahlen- und Schriftformate ihrer Zeile oder Spalte. Wiederholte Zellen können dabei mehrere Spalten mit unterschiedlichen Vorgaben überspannen. Ein eigener Zellstil geht vor, auch wenn er keine Formatierung enthält. Die Datenkopie schreibt die aufgelösten Zellformate einzeln. Fehlende Zellen und später neu angelegte Zeilen erhalten keine dynamischen Vorgaben.
+
+Die Browserprobe prüft die erste Eingabe, ODS- und XLSX-Datenkopien und das erneute Öffnen. Bei 1.048.576 wiederholten Leerzeilen mit je 16.384 Spalten werden nur die 5.200 Formatierungen bis Z200 angelegt. Die Leerzellen erhalten keine Werte.
+
 ### Writer-Labor – Manuelle Sicherung bei laufender Eingabeprüfung
 
 Bei einer noch ungeprüften Cursoränderung öffnet Strg+S die ZIP-Sicherung für den abgeschickten Text und die weitere Eingabe. Der Download benötigt keine Antwort von LibreOffice. Die Arbeitskopie bleibt vom Entwurf getrennt. Hinweise kennzeichnen unbestätigte Zielpositionen und den Beginn von Folgetext nach vorgemerkten Cursorbewegungen. Die unverschlüsselte ZIP-Datei erfordert einen manuellen Abgleich mit dem aktuellen Dokumentstand. Die Funktion deckt weder einen Browserabsturz vor dem Download noch unbestätigte Eingabemethoden ab.

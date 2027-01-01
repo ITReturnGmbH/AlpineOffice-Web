@@ -70,18 +70,23 @@ export async function readOds(file){
   let row=0;
   for(const tr of sheet.getElementsByTagNameNS(table,'table-row')){
    const height=repeat(tr,table,'number-rows-repeated',1048576);
+   const rowStyle=tr.getAttributeNS(table,'default-cell-style-name');
    let col=0;
    for(const cell of tr.children){
     if(cell.namespaceURI!==table||!['covered-table-cell','table-cell'].includes(cell.localName))throw unsupported();
     const width=repeat(cell,table,'number-columns-repeated',16384);
+    // A repeated cell can cross column defaults. A named cell or row
+    // style overrides the entire column style, even for empty cells.
+    const styleName=cell.getAttributeNS(table,'style-name')??rowStyle;
     const type=cell.getAttributeNS(office,'value-type'),expr=cell.getAttributeNS(table,'formula');
     // Never turn untyped data into a blank or substitute a formula's cached label.
     if(expr===''||type===''||(!type&&!expr&&typedValues.some(key=>cell.hasAttributeNS(office,key))))throw unsupported();
     if(!expr&&!type&&!cell.childElementCount){
      if(cell.textContent.trim())throw unsupported();
-     const name=cell.getAttributeNS(table,'style-name'),properties=texts.get(name),code=mask(name);
-     if(properties||code){
-      for(let y=row;y<Math.min(200,row+height);y++)for(let x=col;x<Math.min(26,col+width);x++){
+     for(let x=col;row<200&&x<Math.min(26,col+width);x++){
+      const name=styleName??columns[x],properties=texts.get(name),code=mask(name);
+      if(!properties&&!code)continue;
+      for(let y=row;y<Math.min(200,row+height);y++){
        const key=address(x,y);
        if(properties)typography[key]={...properties};
        if(code)formats[key]=code;
@@ -115,7 +120,7 @@ export async function readOds(file){
     for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++){
      const key=address(x,y);
      cells[key]=value;
-     const name=cell.getAttributeNS(table,'style-name')??tr.getAttributeNS(table,'default-cell-style-name')??columns[x];
+     const name=styleName??columns[x];
      if(texts.get(name))typography[key]={...texts.get(name)};
      if(literal)textCells[key]=true;
      const code=type==='date'&&!expr&&!Number.isInteger(Number(value))?timestampFormat:mask(name,type??'string',cell.getAttributeNS(office,'currency'));
