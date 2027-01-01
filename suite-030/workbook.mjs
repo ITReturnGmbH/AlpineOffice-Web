@@ -197,7 +197,9 @@ function worksheetPaths(book,rels){
 
 // SheetJS skips empty cells. Read their explicit number formats from cellXfs.
 function numberCodes(styles){
- const codes=new Map([[1,'0'],[2,'0.00'],[3,'#,##0'],[4,'#,##0.00'],[9,'0%'],[10,'0.00%'],[14,'m/d/yy']]);
+ // Match openpyxl's spelling of the locale-dependent built-in 14.
+ // Keep an explicit m/d/yy mask separate by assigning it a custom ID.
+ const codes=new Map([[1,'0'],[2,'0.00'],[3,'#,##0'],[4,'#,##0.00'],[9,'0%'],[10,'0.00%'],[14,'mm-dd-yy']]);
  for(const node of first(styles,'numFmts')?.children??[]){
   const id=styleIndex(node.getAttribute('numFmtId'));
   if(id)codes.set(id,importedFormat(node.getAttribute('formatCode')));

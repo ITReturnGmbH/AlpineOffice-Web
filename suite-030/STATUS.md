@@ -8,7 +8,7 @@
 
 Eine unabhängige XLSX-Vorlage verlor beim Öffnen das Prozentformat einer leeren Zelle. Calc übernimmt jetzt direkt gesetzte, unterstützte Zahlenformate auch ohne Zellwert. Der ODS-Export liest alle Formate vor dem Download zum Vergleich zurück.
 
-Chromium prüft den Weg XLSX → ODS → XLSX mit Eingaben nach jedem Öffnen. openpyxl bestätigt leere Werte in B2, D4 und Z200, die Datumsmaske mit Fettschrift sowie den unveränderten Text mit Zahlenformat in A1. Die Probe erfasst keine über ganze Spalten vererbten Formate und keine freie Excel-Formatierung.
+Chromium prüft den Weg XLSX → ODS → XLSX mit Eingaben nach jedem Öffnen. openpyxl vergleicht 41 verschiedene Formate in leeren Zellen mit der Vorlage. Das eingebaute lokalisierte XLSX-Datumsformat 14 wird dabei als `mm-dd-yy` behandelt, die explizite Maske `m/d/yy` bleibt separat. Der Test bestätigt außerdem leere Werte in B2, D4 und Z200, die Datumsmaske mit Fettschrift sowie den unveränderten Text mit Zahlenformat in A1. Die Probe erfasst keine über ganze Spalten vererbten Formate und keine freie Excel-Formatierung.
 
 ### Writer-Labor – Klick in einen leeren Absatz
 

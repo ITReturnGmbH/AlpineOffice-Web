@@ -536,6 +536,12 @@ if argv[1]=='generate':
     blankBook.active['B2'].number_format='0.00%'
     blankBook.active['D4'].number_format='yyyy-mm-dd'
     blankBook.active['Z200'].number_format='0.0000'
+    blankCodes=['dd.mm.yyyy','yyyy-mm-dd','m/d/yy','mm-dd-yy','yyyy-mm-dd hh:mm:ss','hh:mm:ss']
+    for digits in range(7):
+        base='0'+('.'+'0'*digits if digits else '')
+        blankCodes.extend([base,'#,##'+base,base+'%','#,##'+base+' "€"','"$"#,##'+base])
+    for row,code in enumerate(blankCodes,10):
+        blankBook.active[f'A{row}'].number_format=code
     blankBook.save(root/'blank-input.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
@@ -824,6 +830,12 @@ elif argv[1]=='verify':
     assert blank['D4'].font.bold
     for key,code in [('B2','0.00%'),('D4','yyyy-mm-dd'),('Z200','0.0000')]:
         assert blank[key].value is None and blank[key].number_format==code,key
+    template=load_workbook(root/'blank-input.xlsx').active
+    assert len({template[f'A{row}'].number_format for row in range(10,51)})==41
+    for row in range(10,51):
+        cell=blank[f'A{row}']
+        assert cell.value is None and cell.number_format==template[cell.coordinate].number_format,cell.coordinate
+    print('PASS 41 blank formats via XLSX, ODS and XLSX, bold date and formatted text')
     formatted=load_workbook(root/'formatted.xlsx')['Mengen']
     assert formatted['A1'].number_format=='0.000' and formatted['A1'].value==3
     assert formatted['B1'].number_format=='0.00%' and formatted['B1'].value==5
