@@ -517,14 +517,19 @@ $('canvas').addEventListener('pointerup',event=>{
    // from a cell boundary, a manual page start or a soft line break.
    const breaks=typeof value==='string'&&value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,lines):undefined;
    let selected=hit?.success&&dragRange(text,state.page,hit.data,undefined,breaks);
-   if(!selected&&typeof value==='string'&&value.length<=selectionLimit&&!/[\t\r\n]/.test(value)&&
+   if(!selected&&typeof value==='string'&&value.length<=selectionLimit&&!/[\t\r]/.test(value)&&
       text.indexOf(value)!==text.lastIndexOf(value)){
     const anchor=cursorPosition(hit.data.anchor,state.page);
     const marker=crypto.randomUUID();
     if(anchor&&!text.includes(marker)){
      const probe=await send('alpineCaretInsert',[...anchor.point,marker,true]);
      const temporary=await editor.close();editor=null;
-     if(probe?.success&&temporary?.length)selected=dragRange(text,state.page,hit.data,await markerOffset(pkg,text,temporary,marker));
+     if(probe?.success&&temporary?.length){
+      const offset=await markerOffset(pkg,text,temporary,marker);
+      // The marker identifies an occurrence, never an exception to the
+      // physical paragraph boundaries checked in the original document.
+      selected=dragRange(text,state.page,hit.data,offset,breaks);
+     }
      if(selected)editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
     }
    }

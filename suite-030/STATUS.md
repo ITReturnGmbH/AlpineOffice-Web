@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Wiederholte Absätze mit der Maus auswählen
+
+Writer bestimmt bei mehrfach vorkommenden Absatzfolgen die Position mit einer temporären Einfügung in einer separaten Kopie. Nur ein bestätigter Treffer mit zulässigen Absatzgrenzen im Original und übereinstimmender nativer Markierung lässt sich bearbeiten. Die bisherige Einschränkung für wiederholte mehrzeilige Treffer entfällt damit für überprüfbare Bereiche auf derselben Seite.
+
+Die Chromium-Probe ersetzt in ODT und DOCX das erste Absatzpaar „Wien“ und „Graz“ vorwärts und das zweite rückwärts jeweils durch „Linz“. Der andere Treffer bleibt erhalten. Vor der Übernahme und nach Rücknahme sind die Dateibytes unverändert. Bei einem nicht bestätigten Treffer bleibt die Auswahl gesperrt.
+
 ### Writer-Labor – Mit der Maus über Absatzgrenzen markieren
 
 Auf derselben Seite kann eine eindeutige Auswahl direkt benachbarte einfache Textabsätze umfassen. Writer prüft jede Absatzgrenze anhand der Dokumentstruktur. Die native Auswahl muss in beiden Richtungen denselben Text liefern. Zusätzlich müssen Endpunkt und Markierungsflächen beim Nachvollziehen mit Tastaturschritten übereinstimmen.

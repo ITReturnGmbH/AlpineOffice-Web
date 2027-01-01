@@ -442,6 +442,32 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    assert.ok((await save()).equals(repeated));
   }
   console.log('PASS repeated words, both drag directions, replacement and exact undo',ext);
+  await field.press('Escape');
+  await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+  await drag(line.x,line.end);
+  const pair='Wien\nGraz',both=pair+'\n'+pair;
+  await field.fill(both);await step('Control+Enter',/^Auswahl ersetzt/);
+  const pairs=await save();
+  assert.equal(exportedText(pairs),both);
+  for(const second of [false,true]){
+   await field.press('Escape');
+   await page.evaluate(()=>window.scrollTo(0,0));
+   const lines=await renderedLines(canvas);
+   assert.equal(lines.length,4);
+   const from=lines[second?2:0],last=lines[second?3:1];
+   const to={x:last.end,y:last.y};
+   const [a,b]=second?[to,from]:[from,to];
+   await page.mouse.move(a.x,a.y);await page.mouse.down();
+   await page.mouse.move(b.x,b.y,{steps:5});await page.mouse.up();await ready();
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „'+pair+'“');
+   assert.ok((await save()).equals(pairs));
+   await field.fill('Linz');await step('Control+Enter',/^Auswahl ersetzt/);
+   assert.equal(exportedText(await save()),second?pair+'\nLinz':'Linz\n'+pair);
+   await step('Control+z');
+   assert.ok((await save()).equals(pairs));
+  }
+  console.log('PASS repeated paragraph pairs, isolated replacement and exact undo',ext);
  }
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await ready();

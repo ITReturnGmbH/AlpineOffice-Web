@@ -778,3 +778,21 @@ test('drag across paragraphs needs a verified body break at every separator',()=
   assert.equal(dragRange(text+'\n'+text,0,hit,undefined,new Set([2,5])),null);
  }
 });
+
+test('a repeated paragraph selection cannot borrow a valid break from another occurrence',()=>{
+ const box=y=>({box:'20, '+y+', 0, 20',pageBox:'0, 0, 1000, 1000',selection:'20, 50, 50, 20;20, 90, 50, 20'});
+ const text='Wien\nGraz\nWien\nGraz';
+ for(const reverse of [false,true]){
+  const hit={text:'Wien\nGraz',anchor:box(reverse?90:50),cursor:box(reverse?50:90)};
+  for(const start of [0,10]){
+   const anchor=reverse?start+9:start;
+   const breaks=new Set([start+4]);
+   const selected=dragRange(text,0,hit,anchor,breaks);
+   assert.equal(selected.range.start,start);
+   assert.equal(selected.range.offset,reverse?start:start+9);
+   assert.equal(dragRange(text,0,hit,anchor,new Set([14-start])),null);
+   assert.equal(dragRange(text,0,hit,anchor+1,breaks),null);
+   assert.equal(dragRange(text,0,hit,null,breaks),null);
+  }
+ }
+});
