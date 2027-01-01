@@ -178,3 +178,81 @@ test('failed save exports a detached draft alongside the newer committed version
  assert.deepEqual(documents[1].data,original.data);
  assert.equal(original.title,'Kopie');
 });
+
+test('rotating a damaged history retains older verified and legacy snapshots',()=>{
+ const {records,queue}=harness();
+ const key='writer-recovery:1';
+ queue(note('B')).oncomplete();
+ queue(note('C')).oncomplete();
+ const [broken,good]=records.get(key).versions;
+ broken.doc.data.text='unreadable';
+ const legacy={saved:good.saved-1,doc:note('A')};
+ records.get(key).versions.push(legacy);
+ queue(note('D')).oncomplete();
+ const result=recoveryList([records.get(key)],'writer-recovery:',()=>{});
+ assert.deepEqual(result.versions.map(v=>v.doc.data.text),['D','B','A']);
+ assert.equal(result.skipped,0);
+ assert.deepEqual(records.get(key).versions.slice(1),[good,legacy]);
+});
+
+test('damaged timestamp match does not suppress an automatic replacement',()=>{
+ const {records,queue,clock}=harness();
+ const key='writer-recovery:1';
+ queue(note('A')).oncomplete();
+ records.get(key).versions[0].crc32=-1;
+ clock.clear();
+ queue(note('A'),false).oncomplete();
+ const result=recoveryList([records.get(key)],'writer-recovery:',()=>{});
+ assert.equal(result.versions.length,1);
+ assert.equal(result.skipped,0);
+ assert.equal(result.versions[0].doc.data.text,'A');
+});
+
+test('a malformed newest PDF does not prevent the next checkpoint',()=>{
+ for(const bad of [null,{saved:1,doc:{id:'1',kind:'pdf',data:{}}},{saved:1,doc:note('foreign kind')}]){
+  const {records,queue,messages}=harness();
+  const pdf=data=>({id:'1',kind:'pdf',data:{pdf:data}});
+  queue(pdf('AA==')).oncomplete();
+  const key='writer-recovery:1';
+  records.get(key).versions.unshift(bad);
+  queue(pdf('AQ=='));
+  assert.equal(messages.length,1);
+  assert.deepEqual(records.get(key).versions.map(v=>v.doc.data.pdf),['AQ==','AA==']);
+ }
+});
+
+test('automatic snapshots distinguish changes sharing the same update time',()=>{
+ const {records,queue,clock}=harness();
+ const key='writer-recovery:1';
+ for(const value of ['A','A','B']){
+  clock.clear();
+  queue(note(value),false).oncomplete();
+ }
+ assert.deepEqual(records.get(key).versions.map(v=>v.doc.data.text),['B','A']);
+});
+
+test('unexpected history containers and newer formats are not overwritten',()=>{
+ const key='writer-recovery:1';
+ for(const record of [null,{key,versions:null},{key:'different',versions:[]},{key,versions:[{version:2}]}]){
+  const {records,queue,clock,messages}=harness();
+  records.set(key,record);
+  queue(note('A'));
+  assert.equal(records.get(key),record);
+  assert.match(messages.at(-1),/nicht gespeichert/);
+  assert.equal(clock.size,0);
+ }
+});
+
+test('PDF snapshot equality covers metadata and content without relying on timestamps',()=>{
+ const {records,queue,clock}=harness();
+ const key='writer-recovery:1';
+ const save=(pdf,zoom)=>{
+  clock.clear();
+  queue({id:'1',kind:'pdf',updated:1,data:{pdf,zoom}},false).oncomplete();
+  return records.get(key).versions.map(v=>v.doc.data);
+ };
+ save('AA==',100);
+ assert.deepEqual(save('AA==',100),[{pdf:'AA==',zoom:100}]);
+ assert.deepEqual(save('AA==',125),[{pdf:'AA==',zoom:125},{pdf:'AA==',zoom:100}]);
+ assert.deepEqual(save('AQ==',125),[{pdf:'AQ==',zoom:125},{pdf:'AA==',zoom:125}]);
+});

@@ -3762,10 +3762,11 @@ try{
    req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
   });
   try{
-   const notes=docs=>docs.filter(d=>d?.kind==='notes').map(d=>d.data.pages[0].text);
+   const notes=docs=>docs.filter(d=>d?.kind==='notes').map(d=>d.data?.pages?.[0]?.text);
    const current=notes(await read('documents'));
-   const history=notes((await read('settings')).flatMap(s=>s?.versions?.map(v=>v.doc)??[]));
-   return {current,history};
+   const histories=(await read('settings')).filter(s=>Array.isArray(s?.versions))
+    .map(s=>notes(s.versions.map(v=>v?.doc)));
+   return {current,history:histories.flat(),histories};
   }finally{db.close();}
  });
  await recoveryMenu();
@@ -3822,10 +3823,19 @@ try{
  assert.equal(await page.locator('#modal').getByText('Unlesbar').count(),0);
  assert.equal(await page.locator('#modal').getByText('Falscher Stand').count(),0);
  await page.locator('#modal').getByText(/Prüfsumme geprüft/).first().waitFor();
- await page.locator('#modal').getByText('Als Kopie öffnen',{exact:true}).first().click();
+ await click('Dialog schließen');
+ await label('Inhalt').fill('Neuer manueller Stand');
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ await click('Sicherungsstand');
+ await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ const retained=(await recoveryValues()).histories.find(row=>row[0]==='Neuer manueller Stand');
+ assert.deepEqual(retained,['Neuer manueller Stand','Mit automatischem Stand','Nur aktuelles Projekt']);
+ await recoveryMenu();
+ assert.match(await page.locator('#modal [role=alert]').innerText(),/übersprungen \(2\)/);
+ await page.locator('#modal').getByText('Als Kopie öffnen',{exact:true}).nth(1).click();
  await label('Inhalt').waitFor();
  assert.equal(await label('Inhalt').inputValue(),'Mit automatischem Stand');
- console.log('PASS invalid recovery entries skipped and latest valid copy opened');
+ console.log('PASS corrupt entry skipped, older snapshots retained after rotation and reopened as a separate copy');
  phase='Writer composition';
  {
   await start('Writer');

@@ -1152,6 +1152,12 @@ Der Verlauf merkt sich Dokumentbytes, Seite und die zuletzt bestätigte Einfüge
 
 Bei drei Seiten mit demselben Wort wurde nur die dritte Seite bearbeitet. Nach dem Wechsel zur ersten Seite brachte Rückgängig die dritte Seite der Ausgangsdatei zurück. Wiederholen öffnete die erste Seite der bearbeiteten Fassung. Beide Dateien stimmten bytegenau mit dem jeweiligen Vergleichsstand überein. Die Zoomstufe blieb bei 75 Prozent. Betriebssystemübergreifende Tastaturtests und nicht bestätigte Positionen bleiben offen.
 
+### Lokale Sicherung bei beschädigten Einträgen
+
+Beim Schreiben eines neuen Stands prüft die Suite die zur Übernahme vorgesehenen Einträge des jeweiligen Projekts. Beschädigte Prüfsummen, unpassende Projektkennungen, falsche Module und fehlende PDF-Daten belegen keinen Platz im neuen Verlauf. Die Obergrenzen von drei Ständen beziehungsweise zwei bei PDF und die Größenbeschränkungen bleiben bestehen. Erst der erfolgreiche Abschluss der gemeinsamen Transaktion ersetzt den Verlauf. Eine unbekannte höhere Versionsnummer oder ein beschädigter Verlaufscontainer verhindert das Überschreiben.
+
+Auch bei identischem Änderungszeitpunkt vergleicht die automatische Sicherung den Inhalt. Bei PDF werden die Dateidaten getrennt von den Metadaten verglichen. Die Anwendung prüft beim Öffnen weiterhin die modulspezifische Struktur. Ältere Stände ohne Prüfsumme bieten keine Gewähr für unveränderten Inhalt.
+
 ### Integrität der gemeinsamen Wiederherstellungspunkte
 
 Neue Einträge enthalten die Version 1 und eine CRC-32-Prüfsumme. Sie umfasst den Speicherzeitpunkt und alle serialisierten Projektdaten. Bei PDF-Projekten fließt der Base64-Inhalt mit Längenangabe separat in die Prüfsumme ein. Das vermeidet eine zusätzliche vollständige JSON-Kopie der PDF-Daten. Die Prüfung erfolgt synchron und kann bei großen Dateien das Öffnen des Dialogs verzögern. Die Sicherungen sind weder verschlüsselt noch signiert.

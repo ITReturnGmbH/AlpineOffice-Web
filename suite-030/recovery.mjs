@@ -42,6 +42,24 @@ function intact(entry){
  return entry.version===1&&Number.isInteger(entry.crc32)&&entry.crc32===checksum(entry);
 }
 
+function usable(entry,prefix,key){
+ try{
+  const doc=entry?.doc;
+  return Number.isSafeInteger(entry?.saved)&&Number.isFinite(new Date(entry.saved).getTime())&&
+   typeof doc?.id==='string'&&prefix+doc.id===key&&!!doc.data&&typeof doc.data==='object'&&
+   (doc.kind!=='pdf'||typeof doc.data.pdf==='string'&&doc.data.pdf.length>0)&&intact(entry);
+ }catch{return false;}
+}
+
+function sameSnapshot(previous,current){
+ if(previous.updated!==current.updated)return false;
+ if(current.kind!=='pdf')return JSON.stringify(previous)===JSON.stringify(current);
+ // Compare the large immutable strings directly, then the remaining fields.
+ const {pdf:before,...oldData}=previous.data;
+ const {pdf:after,...newData}=current.data;
+ return before===after&&JSON.stringify({...previous,data:oldData})===JSON.stringify({...current,data:newData});
+}
+
 export function queueRecovery(db,clock,prefix,report,doc,force=false){
  const pdf=doc.kind==='pdf';
  if(pdf&&!doc.data?.pdf){
@@ -79,12 +97,23 @@ export function queueRecovery(db,clock,prefix,report,doc,force=false){
    const request=store.get(key);
    request.onsuccess=()=>{
     try{
-     const old=request.result?.versions??[];
-     if(!Array.isArray(old))throw Error('Ungültiger Sicherungsverlauf');
-     if(!force&&old[0]?.doc?.updated===snapshot.updated)return;
+     const record=request.result;
+     const old=record===undefined?[]:record?.versions;
+     if(!Array.isArray(old)||(record!==undefined&&record.key!==key)||
+        old.some(v=>Number.isSafeInteger(v?.version)&&v.version>1))
+      throw Error('Unbekannter Sicherungsverlauf');
+     // A broken newest entry must neither suppress a fresh save nor evict
+     // a readable older entry. Check only candidates for the remaining slots.
+     const retained=[];
+     for(const prior of old){
+      if(prior?.doc?.kind!==snapshot.kind||!usable(prior,prefix,key))continue;
+      if(!force&&prior===old[0]&&prior.version===1&&sameSnapshot(prior.doc,snapshot))return;
+      retained.push(prior);
+      if(retained.length===(pdf?1:2))break;
+     }
      const entry={saved:now,doc:snapshot,version:1};
      entry.crc32=checksum(entry);
-     const versions=[entry,...old].slice(0,pdf?2:3);
+     const versions=[entry,...retained];
      const total=()=>pdf?versions.reduce((n,v)=>n+weight(v.doc,true),0):JSON.stringify(versions).length;
      while(versions.length>1&&total()>(pdf?100*MiB:8000000))versions.pop();
      store.put({key,versions},key);
@@ -152,10 +181,7 @@ export function recoveryList(settings,prefix,validate){
   if(!Array.isArray(item.versions)){skipped++;continue;}
   for(const entry of item.versions){
    try{
-    if(!Number.isSafeInteger(entry?.saved)||!Number.isFinite(new Date(entry.saved).getTime())||
-       typeof entry.doc?.id!=='string'||prefix+entry.doc.id!==item.key||!intact(entry)){
-     skipped++;continue;
-    }
+    if(!usable(entry,prefix,item.key)){skipped++;continue;}
     validate(entry.doc);
     versions.push(entry);
    }catch{skipped++;}

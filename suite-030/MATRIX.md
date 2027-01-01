@@ -323,7 +323,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Dateien|Drucken|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Zuletzt verwendete Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Lokale Sicherungen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
-|Dateien|Automatische Wiederherstellung|Vorhanden, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
+|Dateien|Automatische Wiederherstellung|Beschädigte Einträge blockieren bei gleicher Änderungszeit keine neue Sicherung. Erhalt älterer Kopien in Notes und PDF geprüft, Teilumfang|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Drag-and-drop|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
 |Dateien|Dateityperkennung|DOCX, DOTX, ODT, XLSX, ODS und PPTX mit Prüfung der Paketangaben, sieben widersprüchliche Dateien abgewiesen. Weitere Formate offen|0.3.0|P0|H|H|Dateidialoge, Originaldateien|
 |Dateien|Klare Fehlermeldungen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Dateidialoge, Originaldateien|
