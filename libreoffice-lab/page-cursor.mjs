@@ -132,6 +132,18 @@ try{
   const lastPage=Number((await page.locator('#pages').innerText()).split('/')[1]);
   assert.ok(lastPage>=3);
   await canvas.click({position:{x,y}});
+  // The initial click has no trusted offset. Undo must refocus the
+  // original point and revalidate it before accepting a new insertion.
+  for(const prefix of ['Österreich ','Wien ']){
+   await page.keyboard.insertText(prefix);
+   await step('Control+Enter',/^Native/,1);
+   const edited=lines.slice();
+   edited[count-1]=prefix+edited[count-1];
+   await checkText(edited);
+   await step('Control+z',/^Dokumentstand/,1);
+   assert.deepEqual(await save(),source);
+  }
+  console.log('PASS initial click restored after undo and rechecked for subsequent typing',ext);
   await step('Control+End',/^Einfügemarke am Dokumentende/,lastPage);
   await visibleMarker();
   await field.fill(' Ende');

@@ -19,8 +19,8 @@ function checkpoint(){
  // additional document buffer for every stored insertion position.
  // Undo a range edit at the original anchor, with no active selection.
  const origin=pendingCaret?.selection?.anchor??pendingCaret;
- const caret=pendingCaret?.source===bytes&&(origin?.offset!==undefined||origin?.blank)?
-  {point:[...origin.point],height:origin.height,offset:origin.offset,blank:origin.blank}:null;
+ const caret=pendingCaret?.source===bytes&&(origin?.offset!==undefined||origin?.restoreClick)?
+  {point:[...origin.point],height:origin.height,offset:origin.offset,restoreClick:origin.restoreClick}:null;
  return {bytes:copy(bytes),page:caret?.point[0]??page,caret};
 }
 function remember(){undoStack.push(checkpoint());if(undoStack.length>10)undoStack.shift();redoStack.length=0;}
@@ -473,6 +473,10 @@ function commitCaret(modified,next,position,offset){
  // Keep the entire batch editable if we cannot attach its continuation.
  if(!position&&(composingDraft||$('caret-text').value||pendingMoves.length))
   throw Error('Neue Position nicht eindeutig. Beide Eingaben bleiben gemeinsam im Entwurf.');
+ // Undo restores the original click after an accepted insertion. Keep its
+ // offset unknown so the next edit verifies the target again, even on a
+ // nonempty page. Never derive this offset from the new document layout.
+ if(pendingCaret&&pendingCaret.offset===undefined)pendingCaret.restoreClick=true;
  remember();state.bytes=copy(modified);show(next);
  if(position){
   beginCaret({...position,offset});
@@ -635,9 +639,6 @@ caretForm.onsubmit=async event=>{
    const body=before.xml.getElementsByTagNameNS(state.format==='docx'?WORD:OFFICE,state.format==='docx'?'body':'text')[0];
    if(state.format==='docx'?blankDocxBody(body,paragraph):
       paragraph.parentElement===body&&!paragraph.children.length&&paragraph.localName==='p'){
-    // Restore the initial click on undo without treating it as a tested
-    // text offset. Recheck the blank document on the next insertion.
-    snapshot.blank=true;
     const multi=lines.length>1;
     await nativeTransform(multi?'alpineAppendParagraphs':'alpineAppendText',[multi?lines:value,true],
      value,(_,after)=>after.paragraphs.length===lines.length);
