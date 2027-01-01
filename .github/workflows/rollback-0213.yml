@@ -2,7 +2,7 @@ name: Rehearse rollback to the verified 0.2.13 web artifact (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['.github/workflows/rollback-0213.yml', 'suite-030/rollback.mjs']
+    paths: ['.github/workflows/rollback-0213.yml', 'suite-030/rollback.mjs', 'qa/compare-0213.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,6 +44,8 @@ jobs:
           npm ci --prefix office-modules-lab --no-audit --no-fund
           python -m pip install fonttools==4.61.1
           bash suite-030/base.sh
+      - name: Compare original and rebuilt web files
+        run: python qa/compare-0213.py "$RUNNER_TEMP/verified-web-0213" "$SUITE_PREVIOUS_DIST"
       - name: Interrupt both installations and restart Chromium offline
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
