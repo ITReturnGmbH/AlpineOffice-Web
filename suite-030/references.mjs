@@ -314,8 +314,35 @@ export function text030(name,args){
  return (name==='LINKS'?chars.slice(0,length):chars.slice(Math.max(0,chars.length-length))).join('');
 }
 
-// Range values are in row-major order. Preserve the width without changing
-// Array.flat(), which is used by existing aggregations and XVERWEIS.
+// Keep the fallback lazy. Flattening rectangles or mixing a row with a
+// column would silently pair unrelated cells instead of returning an error.
+export function xlookup030(args,criterion){
+ if(args.length<3||args.length>6)throw Error('#FORMEL!');
+ const key=args[0]();
+ const vector=read=>{
+  const value=read();
+  if(!Array.isArray(value)){
+   if(!read.reference)throw Error('#WERT!');
+   return Object.assign([value],{width:1});
+  }
+  if(!value.length||value.width!==1&&value.width!==value.length)throw Error('#WERT!');
+  return value;
+ };
+ const keys=vector(args[1]),values=vector(args[2]);
+ const mode=args[4]?args[4]():0,direction=args[5]?args[5]():1;
+ if(Array.isArray(key)||keys.width!==values.width||keys.length!==values.length||
+    ![0,2].includes(mode)||![1,-1].includes(direction))throw Error('#WERT!');
+ const pattern=mode===2&&typeof key==='string'&&/[*?~]/.test(key)?criterion('='+key):null;
+ const normalize=value=>typeof value==='string'?fold(value):value;
+ const wanted=normalize(key);
+ for(let i=direction===1?0:keys.length-1;i>=0&&i<keys.length;i+=direction){
+  if(pattern?pattern(keys[i]):normalize(keys[i])===wanted)return values[i];
+ }
+ if(args[3])return args[3]();
+ throw Error('#NV');
+}
+
+// Range values are in row-major order with width stored on the array.
 export function lookup030(name,args,criterion){
  const values=args[1];
  const vector=(v)=>Array.isArray(v)&&v.width>0;

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('aggregate030','directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('aggregate030','directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','xlookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -701,4 +701,20 @@ test('WVERWEIS searches only the first row and returns the first matching column
  assert.equal(read('=WVERWEIS("Graz";A1:C2;3;0)'),'#BEZUG!');
  for(const args of ['2','2;1','0;0','1,5;0'])assert.equal(read('=WVERWEIS("Graz";A1:C2;'+args+')'),'#WERT!');
  assert.equal(read('=WENNFEHLER(WVERWEIS("Linz";A1:C3;2;0);9)'),9);
+});
+
+test('XVERWEIS distinguishes literal keys, lazy fallback, wildcard and search direction',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'Graz',A2:'G*',A3:'Graz',B1:'11',B2:'22',B3:'33'});
+ assert.equal(read('=XVERWEIS("graz";A1:A3;B1:B3;1/0;0;-1)'),33);
+ assert.equal(read('=XVERWEIS("G*";A1:A3;B1:B3)'),22);
+ assert.equal(read('=XVERWEIS("G*";A1:A3;B1:B3;77;2;1)'),11);
+ assert.equal(read('=XVERWEIS("G~*";A1:A3;B1:B3;77;2;-1)'),22);
+ assert.equal(read('=XVERWEIS("G?az";A1:A3;B1:B3;77;2;-1)'),33);
+ assert.equal(read('=XVERWEIS(11;A1:B1;A2:B2;77;0;-1)'),22);
+ assert.equal(read('=XVERWEIS("11";B1:B3;A1:A3;77)'),77);
+ assert.equal(read('=XVERWEIS(11;B1;A1)'),'Graz');
+ assert.equal(read('=XVERWEIS("Wien";A1:A3;B1:B3)'),'#NV');
+ for(const args of ['A1:B2;A2:B3','A1:B1;B1:B2','A1:A3;B1:B2','A1:A3;B1:B3;77;1','A1:A3;B1:B3;77;0;-2'])
+  assert.equal(read('=XVERWEIS("Graz";'+args+')'),'#WERT!',args);
 });

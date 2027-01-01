@@ -727,7 +727,7 @@ try{
  phase='Calc cross-sheet references';
  await open('linked.xlsx');
  const checkLookups=async()=>{
-  for(const [cell,value] of [['D1','50'],['E1','1'],['F1','30'],['G1','50']])assert.equal(await label(cell).inputValue(),value,cell);
+  for(const [cell,value] of [['D1','50'],['E1','1'],['F1','30'],['G1','50'],['H1','50'],['I1','36'],['J1','12'],['K1','99']])assert.equal(await label(cell).inputValue(),value,cell);
  };
  await checkLookups();
  assert.equal(await label('A1').inputValue(),'15');
@@ -764,9 +764,11 @@ try{
  await label('B2').fill('75');await label('B2').press('Tab');
  await click('Bericht');
  assert.equal(await label('G1').inputValue(),'75');
+ assert.equal(await label('H1').inputValue(),'75');
  await click('Datei');await save(/Excel-Arbeitsmappe/,'linked-via-ods.xlsx');
  await open('linked-via-ods.xlsx');
  assert.equal(await label('G1').inputValue(),'75');
+ assert.equal(await label('H1').inputValue(),'75');
  console.log('PASS ODS references, edits and recalculation across sheets');
  phase='Calc long dependencies';
  {

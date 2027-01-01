@@ -96,3 +96,12 @@ test('directional rounding with negative precision and nested expressions round 
  assert.equal(formula(calc,true),odf);
  assert.equal(formula(odf,false),calc);
 });
+
+test('ODS uses the Microsoft extension for XLOOKUP and preserves quoted names',()=>{
+ const local='=XVERWEIS("G*";Büro!$A$1:A3;Büro!B1:B3;"XVERWEIS";2;-1)';
+ const odf=`of:=COM.MICROSOFT.XLOOKUP("G*";[$'Büro'.$A$1:.A3];[$'Büro'.B1:.B3];"XVERWEIS";2;-1)`;
+ assert.equal(formula(local,true),odf);
+ assert.equal(formula(odf,false),local.replaceAll('Büro!',"'Büro'!"));
+ for(const name of ['COM.MICROSOFT.OTHER','COM.MICROSOFT.XLOOKUPX','OTHER.XLOOKUP'])
+  assert.throws(()=>formula(odf.replace('COM.MICROSOFT.XLOOKUP',name),false));
+});
