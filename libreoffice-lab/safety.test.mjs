@@ -865,3 +865,19 @@ test('cross-page draft identity follows both page boundaries in either selection
  assert.throws(()=>selectionNote(1,forward.point));
  assert.throws(()=>selectionNote(2,target(0,2,24,27).point));
 });
+
+test('word navigation crosses a verified paragraph once, word deletion stays local',()=>{
+ const text='Vor Äpfel!\n  neu\n\nEnde';
+ const i=text.indexOf('\n'),j=text.indexOf('\n',i+1),breaks=new Set([i,j,j+1]);
+ assert.deepEqual(wordTarget(text,i,1,breaks),{value:'\n  ',offset:i+3,steps:3});
+ assert.deepEqual(wordTarget(text,i+1,-1,breaks),{value:'Äpfel!\n',offset:4,steps:7});
+ assert.equal(wordTarget(text,i,1),null);
+ assert.equal(wordTarget(text,i+1,-1),null);
+ assert.equal(wordTarget(text,i,1,new Set([j])),null);
+ assert.equal(wordTarget(text,j,1,breaks).offset,j+1);
+ assert.equal(wordTarget(text,j+2,-1,breaks).offset,j+1);
+ assert.equal(wordTarget('\na',1,-1,new Set([0])).offset,0);
+ assert.equal(wordTarget('a\n',1,1,new Set([1])).offset,2);
+ assert.equal(wordTarget('a\n\tb',1,1,new Set([1])).offset,2);
+ assert.equal(wordTarget('x'.repeat(64)+'\n',65,-1,new Set([64])),null);
+});

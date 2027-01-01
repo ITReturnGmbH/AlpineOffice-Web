@@ -444,20 +444,23 @@ export function adjacentText(text,offset,direction,breaks){
  return {value:hit.segment,offset:offset+direction*hit.segment.length};
 }
 
-// Work within a single paragraph. The worker must select the exact same
-// text before accepting its new cursor rectangle or issuing a delete command.
-export function wordTarget(text,offset,direction){
- if(!adjacentText(text,offset,direction))return null;
- const start=Math.max(text.lastIndexOf('\n',offset-1),text.lastIndexOf('\t',offset-1),text.lastIndexOf('\r',offset-1))+1;
- const stop=text.slice(offset).search(/[\r\n\t]/);
- const end=stop<0?text.length:offset+stop;
+// Only navigation receives verified paragraph boundaries. Implicit word
+// deletion must stay within the current paragraph, even on an empty line.
+export function wordTarget(text,offset,direction,breaks){
+ const adjacent=adjacentText(text,offset,direction,breaks);
+ if(!adjacent)return null;
+ const crossing=adjacent.value==='\n';
+ const from=crossing?adjacent.offset:offset;
+ const start=from===0?0:Math.max(text.lastIndexOf('\n',from-1),text.lastIndexOf('\t',from-1),text.lastIndexOf('\r',from-1))+1;
+ const stop=text.slice(from).search(/[\r\n\t]/);
+ const end=stop<0?text.length:from+stop;
  const words=new Intl.Segmenter(undefined,{granularity:'word'}).segment(text.slice(start,end));
- let target=direction<0?start:end;
+ let target=crossing?from:direction<0?start:end;
  for(const word of words){
   if(!word.isWordLike)continue;
   const index=start+word.index;
   if(direction<0){
-   if(index>=offset)break;
+   if(index>=from)break;
    target=index;
   }else if(index>offset){target=index;break;}
  }

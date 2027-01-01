@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – wortweise über Absatzgrenzen
+
+Am bestätigten Absatzrand führen Strg+← und Strg+→ zum benachbarten Wortanfang. Mit Umschalt schließt die Auswahl den Absatzwechsel ein. Writer prüft den Zieltext mit LibreOffice und bestätigt die Position nach dem Übergang in einer separaten Arbeitskopie. Der Schritt bleibt auf 64 UTF-16-Codeeinheiten begrenzt. Tabulatoren und nicht bestätigte Grenzen bleiben gesperrt. Strg+Rücktaste und Strg+Entf verbinden ohne Auswahl keine Absätze.
+
+Der Chromium-Test verwendet 130 nummerierte Absätze. Er ermittelt den automatischen Seitenwechsel aus der gerenderten Vorschau und prüft beide Richtungen, den genauen Auswahltext und die unveränderten Dateibytes nach abgewiesenen Löschversuchen in DOCX und ODT.
+
 ### Import – eingebettete Pakete und Datenverbindungen
 
 Die gemeinsame Vorprüfung wertet auch interne Office-Beziehungen, Inhaltstypen, Excel-Pfade, Word-Importteile und deklarierte OpenDocument-Datenquellen aus. Im Chromium-Test bleiben fünf präparierte Dateien (DOCX, XLSX, PPTX, ODS und ODT) ohne neues Projekt. Das Writer-Labor vergleicht nach abgewiesener ODT-Datei die geöffneten Dokumentbytes mit dem Ausgangszustand. Normale Textpassagen mit denselben Begriffen bleiben zulässig. Die Regeln können legitime Spezialdateien ablehnen und ersetzen keine vollständige Sicherheitsprüfung.
