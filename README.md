@@ -12,7 +12,7 @@
 
 ### Aktuelle Prüfergebnisse
 
-[Browserprüfung für 9aad36c](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53103701773) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
+[Browserprüfung für 0adb27e](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53105279121) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
 
 | Bereich | Geprüfter Umfang | Grenzen |
 |---|---|---|
@@ -23,7 +23,7 @@
 | Tabellen | Calc speichert den markierten Bereich als Excel-Tabelle mit Filtern. Slides übernimmt tabulatorgetrennte Werte und unterstützt die Bearbeitung einzelner Zellen vor dem Export als native PPTX-Tabelle | Auswahl als Werte ohne Formeln. Folientabellen mit höchstens vier Spalten und sechs Zeilen |
 | PDF | [Schwärzung mit Prüfung der eingebetteten Bilddaten](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52837792314), Offline-OCR in fünf Sprachen | Synthetische Dokumente |
 | Notes | [Markdown mit Bild, Tabelle und Wiederherstellung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52844494283) | Ein Bild pro Seite, große native Einfügevorgänge offen |
-| Draw | [Beschriftungen, Objektauswahl und Reihenfolge](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52844855526), Rücknahme und SVG-Ausgabe | Keine Mehrfachauswahl |
+| Draw | [Beschriftungen, Objektauswahl und Reihenfolge](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52844855526), Rücknahme, SVG-Ausgabe und [erneutes Öffnen eigener Zeichnungen](suite-030/README.md#zeichnen) | Begrenzter SVG-Umfang, keine Mehrfachauswahl |
 | Wiederherstellung | [Gesamtsicherung aus mehreren Tabs](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52833889926) und lokaler Rückweg zu 0.2.13 mit zwölf Projekten, einschließlich Folientabelle, Beschriftung, Notizbild und Zellformaten | Ältere Versionen zeigen neue Eigenschaften nicht an. Vor einer Rückkehr Projekte sichern. |
 
 Der [Test aller sechs Module](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52846602217) und der [Test der LibreOffice-Engine](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52845560042) waren erfolgreich. Im Labor bietet Strg+S bei offener Eingabe eine unverschlüsselte ZIP-Sicherung an. Arbeitsdokument und Eingabe bleiben getrennt.
