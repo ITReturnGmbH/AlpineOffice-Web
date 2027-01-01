@@ -762,6 +762,23 @@ async function documentPosition(pkg,text,direction,bytes=state.bytes){
  if(!probe?.success||!temporary?.length||await markerOffset(pkg,text,temporary,marker)!==offset)return null;
  return {...position,offset};
 }
+// A missing glyph can have zero width. Verify the logical offset in
+// disposable copies before and after the delete, even for repeated text.
+async function tailOperation(bytes,steps,expected,marker){
+ const editor=await state.engine.openDocument(copy(bytes),{inputFormat:state.format});
+ let result,output;
+ try{
+  result=await state.engine._sendEditorOperation(editor.sessionId,'alpineTail',[state.page,steps,expected,marker]);
+ }finally{output=await editor.close();}
+ const position=result?.success&&cursorPosition(result.data?.cursor,state.page);
+ return position&&output?.length?{position,output}:null;
+}
+async function tailPosition(bytes,pkg,text,offset,steps){
+ const marker=crypto.randomUUID();
+ if(text.includes(marker))return null;
+ const probe=await tailOperation(bytes,steps,'',marker);
+ return probe&&await markerOffset(pkg,text,probe.output,marker)===offset?probe.position:null;
+}
 async function stepCaret(snapshot,direction,erase,unit,extend=false,replacement=''){
  await caretTask(snapshot,replacement,()=>applyCaretStep(snapshot,direction,erase,unit,extend,replacement));
 }
@@ -858,16 +875,42 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    erase&&!pageEdit?cursorPosition(cursor,state.page):stepPosition(cursor,origin.point[0],state.count,direction);
   // Kit may return the exact selection but no cursor callback for a
   // trailing grapheme. Reopen the candidate and verify its end with a
-  // disposable marker. Never recover a rejected or mismatched selection.
-  const missingEnd=erase&&!editing&&!replacement&&unit==='character'&&
-   direction<0&&snapshot.offset===text.length&&state.page===state.count-1&&
+  // disposable marker. Never commit a rejected or mismatched selection.
+  const singleDelete=erase&&!editing&&!replacement&&unit==='character';
+  const missingCursor=singleDelete&&
    !target.value.includes('\n')&&result?.success===false&&cursor===null&&result.data.selectionVerified===true&&!result.error;
   let candidate;
-  if(missingEnd){
+  const missingEnd=missingCursor&&direction<0&&snapshot.offset===text.length&&state.page===state.count-1;
+  let recovered=false;
+  if(missingCursor&&direction>0){
+   // Forward deletion keeps the insertion point. Confirm that the
+   // original coordinate still addresses the exact same offset.
+   candidate=await readPackage(modified,state.format);
+   if(await probeOffset(modified,candidate,snapshot.point)===start){
+    position={point:snapshot.point,height:snapshot.height};
+    recovered=true;
+   }
+  }else if(missingEnd){
    candidate=await readPackage(modified,state.format);
    position=await documentPosition(candidate,plan.lines.join('\n'),1,modified);
   }
-  if(!(result?.success||missingEnd)||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
+  // Discard any failed candidate. Retry only from the unchanged original,
+  // within the last paragraph and the normal 500-unit selection limit.
+  if(!position&&result?.success===false&&singleDelete&&direction<0&&
+     state.page===state.count-1&&snapshot.offset<text.length&&target.value.length>1&&
+     (result.error==='Character mismatch'||missingCursor)){
+   const tail=selectionRange(text,text.length,snapshot.offset);
+   if(tail&&await tailPosition(state.bytes,pkg,text,snapshot.offset,tail.steps)){
+    const retry=await tailOperation(state.bytes,tail.steps,target.value,'');
+    if(retry){
+     modified=retry.output;
+     candidate=await readPackage(modified,state.format);
+     position=await tailPosition(modified,candidate,plan.lines.join('\n'),start,tail.steps);
+     recovered=!!position;
+    }
+   }
+  }
+  if(!(result?.success||missingEnd||recovered)||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   const pageChanged=position.point[0]!==state.page;
   const across=position.point[0]!==origin.point[0];
   const crossed=target.value.split('\n').length-1;

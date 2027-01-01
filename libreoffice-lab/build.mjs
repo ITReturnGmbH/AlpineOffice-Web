@@ -129,6 +129,33 @@ alpineDocumentEdge(page,direction){
   return {success:!!cursor,data:{cursor}};
  }catch(e){return {success:false,error:"Native document boundary: "+String(e)}}
 }
+// When several glyphs share a horizontal coordinate, replay a short
+// suffix from the end without converting the text offset to a mouse hit.
+alpineTail(page,steps,expected,marker){
+ try{
+  if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
+     !Number.isInteger(steps)||steps<1||steps>500||typeof expected!=="string"||
+     typeof marker!=="string"||!!expected===!!marker||expected.length>32||
+     (marker&&!/^[a-f0-9-]{36}$/.test(marker)))return {success:false};
+  const l=this.lok,p=this.docPtr;
+  l.setEditMode(p,1);l.resetSelection(p);
+  l.postUnoCommand(p,".uno:GoToEndOfDoc");
+  l.flushCallbacks(p);l.clearCallbackQueue();
+  for(let i=0;i<steps;i++)l.postUnoCommand(p,".uno:GoLeft");
+  l.flushCallbacks(p);
+  const cursor=this.alpineCursor(page);
+  if(!cursor)return {success:false};
+  if(marker){
+   if(!l.paste(p,"text/plain;charset=utf-8",marker))return {success:false};
+  }else{
+   l.postUnoCommand(p,".uno:CharLeftSel");l.flushCallbacks(p);
+   if(l.getTextSelection(p,"text/plain;charset=utf-8")!==expected)return {success:false};
+   l.postUnoCommand(p,".uno:Delete");
+  }
+  l.flushCallbacks(p);
+  return {success:true,data:{cursor}};
+ }catch{return {success:false};}
+}
 alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format="",firstPage=page,documentEdge=false){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
