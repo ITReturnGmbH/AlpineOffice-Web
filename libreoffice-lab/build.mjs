@@ -177,7 +177,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
    l.flushCallbacks(p);
   }
   const cursor=replacement?this.alpineCursor(firstPage,0,true):this.alpineCursor(page,direction);
-  return {success:!!cursor,data:{cursor}};
+  return {success:!!cursor,data:{cursor,selectionVerified:true}};
  }catch(e){return {success:false,error:"Native cursor movement: "+String(e)}}
 }
 alpineCaretTypeBlock(page,fx,fy,lines,resume=false,checkLine=false){

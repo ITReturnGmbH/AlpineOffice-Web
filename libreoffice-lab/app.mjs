@@ -747,11 +747,11 @@ async function revealCaret(position){
 // Absolute navigation does not require selecting all intervening text.
 // Verify the reported coordinates by re-clicking them in the same disposable
 // editor and checking the entire serialized document before showing the caret.
-async function documentPosition(pkg,text,direction){
+async function documentPosition(pkg,text,direction,bytes=state.bytes){
  const page=direction<0?0:state.count-1,offset=direction<0?0:text.length;
  const marker=crypto.randomUUID();
  if(text.includes(marker))return null;
- const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
+ const editor=await state.engine.openDocument(copy(bytes),{inputFormat:state.format});
  const send=(op,args)=>state.engine._sendEditorOperation(editor.sessionId,op,args);
  let position,probe,temporary;
  try{
@@ -854,9 +854,20 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
     [...origin.point,direction,target.value,erase,target.steps??1,replacement,'',firstPage,documentEdge]);
   }finally{modified=await editor.close();}
   const cursor=result?.data?.cursor;
-  const position=replacement?insertionPosition(cursor,firstPage):
+  let position=replacement?insertionPosition(cursor,firstPage):
    erase&&!pageEdit?cursorPosition(cursor,state.page):stepPosition(cursor,origin.point[0],state.count,direction);
-  if(!result?.success||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
+  // Kit may return the exact selection but no cursor callback for a
+  // trailing grapheme. Reopen the candidate and verify its end with a
+  // disposable marker. Never recover a rejected or mismatched selection.
+  const missingEnd=erase&&!editing&&!replacement&&unit==='character'&&
+   direction<0&&snapshot.offset===text.length&&state.page===state.count-1&&
+   !target.value.includes('\n')&&result?.success===false&&cursor===null&&result.data.selectionVerified===true&&!result.error;
+  let candidate;
+  if(missingEnd){
+   candidate=await readPackage(modified,state.format);
+   position=await documentPosition(candidate,plan.lines.join('\n'),1,modified);
+  }
+  if(!(result?.success||missingEnd)||!position)throw Error('Position nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   const pageChanged=position.point[0]!==state.page;
   const across=position.point[0]!==origin.point[0];
   const crossed=target.value.split('\n').length-1;
@@ -868,7 +879,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    await revealCaret({...position,offset:target.offset,selection:{anchor,value:target.value,formatOnly:formatOnlyRange(pkg,lines,target),boxes:across?[]:selectionBoxes(cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
-   const after=await readPackage(modified,state.format);
+   const after=candidate??await readPackage(modified,state.format);
    const paragraphs=comparableParagraphs(pkg,after,state.format,plan.lines.length);
    if(!paragraphs||paragraphs.some((p,i)=>flatten(p,state.format)!==plan.lines[i])||
       !sameStructure(pkg,after,plan.starts))
