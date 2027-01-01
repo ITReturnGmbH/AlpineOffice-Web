@@ -72,6 +72,64 @@ export function shapeBox(page){
 }
 
 const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+// Only the editor gets a grip. Keep previews out of history and project data.
+export function fittingPercent(item,size,requested){
+ for(const percent of [100,75,50]){
+  if(requested>=percent-12.5&&fits(item,size(percent)))return percent;
+ }
+ return 50;
+}
+function resizeControl(item,box,content,group,change){
+ const handle=svgNode('circle');
+ const picture=content.localName==='image';
+ const current=()=>item.percent??100;
+ const size=percent=>picture?pictureSize({...item,percent}):{width:368*percent/100,height:276*percent/100};
+ const full=size(100);
+ handle.setAttribute('class','slide-grip');
+ handle.setAttribute('r',11);
+ handle.setAttribute('role','slider');
+ handle.setAttribute('tabindex','0');
+ handle.setAttribute('aria-label',picture?'Bildgröße in Prozent':'Formgröße in Prozent');
+ handle.setAttribute('aria-valuemin',50);
+ group.append(handle);
+ function preview(percent){
+  const {width,height}=size(percent);
+  if(picture){
+   content.setAttribute('width',width);
+   content.setAttribute('height',height);
+  }else content.setAttribute('transform','scale('+(percent/100)+')');
+  handle.setAttribute('cx',Math.max(Math.min(14,960-item.x-11),width-14));
+  handle.setAttribute('cy',Math.max(Math.min(14,540-item.y-11),height-14));
+  handle.setAttribute('aria-valuenow',percent);
+  handle.setAttribute('aria-valuetext',percent+' %');
+ }
+ function refresh(){
+  preview(current());
+  handle.setAttribute('aria-valuemax',fittingPercent(item,size,100));
+ }
+ function commit(percent){
+  if(!group.isConnected)return;
+  preview(percent);
+  if(percent===current())return;
+  item.percent=percent;
+  Object.assign(box,size(percent));
+  change();
+ }
+ function snap(dx,dy){
+  // Project the pointer movement onto the diagonal to preserve aspect ratio.
+  const delta=(dx*full.width+dy*full.height)/(full.width**2+full.height**2);
+  return fittingPercent(item,size,current()+100*delta);
+ }
+ function key(event){
+  const next={ArrowLeft:current()-25,ArrowDown:current()-25,ArrowRight:current()+25,
+   ArrowUp:current()+25,Home:50,End:100}[event.key];
+  if(typeof next!=='number')return;
+  event.preventDefault();
+  commit(fittingPercent(item,size,next));
+ }
+ refresh();
+ return {handle,current,snap,preview,commit,key,refresh};
+}
 function freeObject(item,box,content,classes,name,enableMovement,change){
  const root=svgNode('svg'),group=svgNode('g');
  root.setAttribute('viewBox','0 0 960 540');
@@ -83,7 +141,7 @@ function freeObject(item,box,content,classes,name,enableMovement,change){
  if(enableMovement)enableMovement(root,[item],change,(item,dx,dy)=>({
   x:Math.max(0,Math.min(Math.floor(960-box.width),Math.round(item.x+dx))),
   y:Math.max(0,Math.min(Math.floor(540-box.height),Math.round(item.y+dy)))
- }),()=>name);
+ }),()=>name,resizeControl(item,box,content,group,change));
  return root;
 }
 
@@ -120,7 +178,7 @@ function coordinates(name,current){
  }
  const x=coordinate(name+' links (pt)'),y=coordinate(name+' oben (pt)');
  const hint=document.createElement('p');
- hint.textContent='Folie mit 960 × 540 pt. Nach dem Übernehmen das Objekt ziehen oder mit Pfeiltasten bewegen. Es kann Text verdecken.';
+ hint.textContent='Folie mit 960 × 540 pt. Nach dem Übernehmen das Objekt ziehen oder mit Pfeiltasten bewegen. Am runden Griff die Größe mit der Maus oder den Pfeiltasten ändern. Das Objekt kann Text verdecken.';
  fields.append(hint);
  return {free,toggle,fields,x,y};
 }

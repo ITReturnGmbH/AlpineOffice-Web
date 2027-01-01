@@ -2546,6 +2546,41 @@ try{
   assert.deepEqual(blocked,[false,true,true,true,true,true,true,true,false]);
   console.log('PASS PPTX adjacent layer swap, text binding, removal, history and reopen');
  }
+ async function resizeObject(free,picture){
+  const grip=free.getByRole('slider',{name:picture?'Bildgröße in Prozent':'Formgröße in Prozent'});
+  const check=async percent=>{
+   assert.equal(await grip.getAttribute('aria-valuenow'),String(percent));
+   const width=await free.locator(picture?'image':'path').evaluate(el=>el.getBoundingClientRect().width/el.ownerSVGElement.getScreenCTM().a);
+   assert.ok(Math.abs(width-368*percent/100)<1,String(width));
+  };
+  await check(50);
+  for(const cancel of [true,false]){
+   const [start,end]=await grip.evaluate(el=>{
+    el.ownerSVGElement.scrollIntoView({block:'center'});
+    const {x,y,width,height}=el.getBoundingClientRect();
+    const scale=el.getScreenCTM().a;
+    return [[x+width/2,y+height/2],[x+width/2+92*scale,y+height/2+55*scale]];
+   });
+   await page.mouse.move(...start);await page.mouse.down();await page.mouse.move(...end,{steps:5});
+   await check(75);
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+   await check(cancel?50:75);
+  }
+  await click('Rückgängig');await check(50);
+  await click('Wiederholen');await check(75);
+  await grip.press('ArrowUp');await check(100);
+  await grip.press('ArrowLeft');await check(75);
+  if(picture){
+   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+   await page.reload();await page.locator('.file-open').first().click();
+   await check(75);
+  }
+  await click('Datei');await save(/PowerPoint/,picture?'resize-image.pptx':'resize-shape.pptx');
+  await click('Start');
+  await grip.press('Home');await check(50);
+  console.log('PASS direct resize with preview, cancellation, history and keyboard',picture?'image':'shape');
+ }
  phase='Native slide shapes';
  {
   await start('Slides');
@@ -2589,6 +2624,7 @@ try{
   const free=page.locator('.editor-stage .free-shape g');
   const at=()=>free.getAttribute('transform');
   assert.equal(await at(),'translate(500 200)');
+  await resizeObject(free,false);
   for(const cancel of [true,false]){
    const target=await free.evaluate(el=>{
     const svg=el.ownerSVGElement;
@@ -2608,6 +2644,8 @@ try{
   }
   await click('Rückgängig');assert.equal(await at(),'translate(500 200)');
   await click('Wiederholen');assert.equal(await at(),'translate(776 0)');
+  await free.getByRole('slider').press('End');
+  assert.equal(await free.getByRole('slider').getAttribute('aria-valuenow'),'50');
   await free.press('Shift+ArrowLeft');await free.press('Shift+ArrowDown');
   assert.equal(await at(),'translate(766 10)');
   await click('Folienform');
@@ -2720,6 +2758,7 @@ try{
   const free=page.locator('.editor-stage .free-picture g');
   const at=()=>free.getAttribute('transform');
   assert.equal(await at(),'translate(280 200)');
+  await resizeObject(free,true);
   for(const cancel of [true,false]){
    const target=await free.evaluate(el=>{
     const svg=el.ownerSVGElement;
@@ -2739,6 +2778,8 @@ try{
   }
   await click('Rückgängig');assert.equal(await at(),'translate(280 200)');
   await click('Wiederholen');assert.equal(await at(),'translate(0 448)');
+  await free.getByRole('slider').press('End');
+  assert.equal(await free.getByRole('slider').getAttribute('aria-valuenow'),'50');
   await free.press('Shift+ArrowRight');await free.press('Shift+ArrowUp');
   assert.equal(await at(),'translate(10 438)');
   await click('Folienbild');
@@ -2757,7 +2798,7 @@ try{
   await click('Datei');await save('Folien als PDF (.pdf)','picture-free.pdf');
   await click('Datei');await save('Folien (.html)','picture-free.html');
   const html=await readFile(root+'picture-free.html','utf8');
-  assert.ok(!html.includes('Geheime Bildnotiz')&&!html.includes('movable-labels'));
+  assert.ok(!html.includes('Geheime Bildnotiz')&&!html.includes('movable-labels')&&!html.includes('slide-grip'));
   const viewer=await browser.newPage();
   await viewer.setContent(html);
   const object=viewer.locator('.free-picture');

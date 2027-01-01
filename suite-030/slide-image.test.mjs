@@ -63,3 +63,15 @@ test('free portrait pictures preserve fractional height and reject coordinates b
  assert.deepEqual(pictureBox(pic),{x:834,y:289,width:125.25,height:250.5});
  for(const change of [{x:835},{y:290},{width:{}},{height:'2'}])assert.equal(validPicture({...pic,...change}),false);
 });
+
+test('resize snaps at half steps and stays within the slide without moving its anchor',async()=>{
+ const {fittingPercent}=await import('./slide-image.mjs');
+ const size=percent=>({width:368*percent/100,height:276*percent/100});
+ const snap=(requested,x=0,y=0)=>fittingPercent({x,y},size,requested);
+ assert.deepEqual([-50,62.49,62.5,87.49,87.5,200].map(value=>snap(value)),[50,50,75,75,100,100]);
+ assert.equal(snap(100,592,264),100);
+ assert.equal(snap(100,593,264),75);
+ assert.equal(snap(100,684,333),75);
+ assert.equal(snap(100,684,334),50);
+ assert.equal(snap(100,776,402),50);
+});

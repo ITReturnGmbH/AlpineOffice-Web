@@ -69,7 +69,7 @@ export function labelPosition(item,dx,dy){
 
 // Use the SVG transform so letterboxing and responsive scaling don't
 // change the drag distance. Only the editor gets interactive controls.
-export function enableMovement(root,items,change,move,describe){
+export function enableMovement(root,items,change,move,describe,resize){
  root.setAttribute('role','group');
  root.setAttribute('aria-label','Objekte verschieben');
  root.classList.add('movable-labels');
@@ -82,16 +82,18 @@ export function enableMovement(root,items,change,move,describe){
   paint(node,next);
   if(item.x===next.x&&item.y===next.y)return;
   Object.assign(item,next);
+  resize?.refresh();
   change();
  }
  function position(event){
   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(drag.inverse);
-  return move(drag.item,point.x-drag.start.x,point.y-drag.start.y);
+  const dx=point.x-drag.start.x,dy=point.y-drag.start.y;
+  return drag.sizing?resize.snap(dx,dy):move(drag.item,dx,dy);
  }
  function finish(event){
   if(!drag||event&&event.pointerId!==drag.id)return;
-  const {node,item,id}=drag;
-  const next=event?.type==='pointerup'?position(event):item;
+  const {node,item,id,sizing}=drag;
+  const next=event?.type==='pointerup'?position(event):sizing?resize.current():item;
   drag=null;
   window.removeEventListener('keydown',escape,true);
   window.removeEventListener('blur',cancel);
@@ -99,7 +101,8 @@ export function enableMovement(root,items,change,move,describe){
   window.removeEventListener('pointercancel',finish,true);
   node.classList.remove('moving');
   if(node.hasPointerCapture(id))node.releasePointerCapture(id);
-  commit(node,item,next);
+  if(sizing)resize.commit(next);
+  else commit(node,item,next);
  }
  function cancel(){finish();}
  function escape(event){
@@ -113,6 +116,10 @@ export function enableMovement(root,items,change,move,describe){
   node.setAttribute('aria-label',describe(item,index)+' · Mit Pfeiltasten verschieben');
   node.onkeydown=event=>{
    if(drag||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+   if(resize&&event.target===resize.handle){
+    resize.key(event);
+    return;
+   }
    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
    if(!delta)return;
    event.preventDefault();
@@ -124,9 +131,10 @@ export function enableMovement(root,items,change,move,describe){
    const inverse=root.getScreenCTM()?.inverse();
    if(!inverse||!Number.isFinite(inverse.a))return;
    event.preventDefault();
-   node.focus({preventScroll:true});
+   const sizing=event.target===resize?.handle;
+   (sizing?resize.handle:node).focus({preventScroll:true});
    node.setPointerCapture(event.pointerId);
-   drag={node,item,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
+   drag={node,item,sizing,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
    node.classList.add('moving');
    window.addEventListener('keydown',escape,true);
    window.addEventListener('blur',cancel);
@@ -134,7 +142,9 @@ export function enableMovement(root,items,change,move,describe){
    window.addEventListener('pointercancel',finish,true);
   };
   node.onpointermove=event=>{
-   if(drag?.id===event.pointerId&&drag.node===node)paint(node,position(event));
+   if(drag?.id!==event.pointerId||drag.node!==node)return;
+   if(drag.sizing)resize.preview(position(event));
+   else paint(node,position(event));
   };
   node.onlostpointercapture=finish;
  });

@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Größe auf der Folie ändern
+
+Frei platzierte Bilder und Formen lassen sich direkt am runden Griff mit Maus oder Tastatur proportional skalieren. Die Vorschau verändert die gespeicherten Daten erst beim Loslassen. Escape verwirft den Zug. Die linke obere Ecke bleibt fest und die Folienränder begrenzen die verfügbaren Stufen. Das Projektformat bleibt unverändert. Die drei Größenstufen und die Beschränkung auf ein Bild oder eine Form je Folie bleiben bestehen.
+
 ### Writer-Labor – Formatieren über einen automatischen Seitenwechsel
 
 Bei Tastaturauswahl über genau eine einfache Absatzgrenze zwischen zwei benachbarten Seiten prüft Writer beide Enden in temporären Kopien. Die Prüfung akzeptiert leere ODT-Layoutmarken ohne Attribute. Manuelle Umbrüche bleiben geschützt. Bei unklarer Position bleibt die Arbeitskopie unverändert.

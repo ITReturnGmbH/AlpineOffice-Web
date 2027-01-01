@@ -1456,6 +1456,11 @@ elif argv[1]=='verify':
     assert 280<=min(ink)<=295 and 405<=max(ink)<=410
     assert all(label_page.getpixel((x,499))==(18,116,86) for x in range(62,418))
     print('PASS native text box geometry, editable PPTX, tables, PDF ink and private notes')
+    for file,slide_index,bounds in [('resize-image.pptx',0,(280,200,276,138)),
+                                    ('resize-shape.pptx',2,(500,200,276,207))]:
+        resized=Presentation(root/file).slides[slide_index]
+        assert tuple(round(value*12700) for value in bounds) in geometry(resized),file
+    print('PASS direct 75 percent resize preserves top left and proportions in PPTX')
     native_shapes=Presentation(root/'native-shapes.pptx')
     assert len(native_shapes.slides)==3
     shape_text=check_output(['pdftotext','-enc','UTF-8',root/'native-shapes.pdf','-']).decode()

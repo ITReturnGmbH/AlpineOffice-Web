@@ -285,3 +285,6 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 }
 
 .free-picture g:focus-visible image,.free-picture g.moving image {outline:3px dashed Highlight}
+.free-object .slide-grip {cursor:nwse-resize;fill:#13569d;stroke:white;stroke-width:3;pointer-events:all}
+.free-object .slide-grip:focus-visible {stroke:#172033;fill:#ffdc63;outline:none}
+@media print {.slide-grip {display:none}}
