@@ -1256,6 +1256,9 @@ elif argv[1]=='verify':
     notes_source=Presentation(root/'notes.pptx')
     note_part=str(notes_source.slides[0].notes_slide.part.partname).lstrip('/')
     assert note_part=='ppt/notesSlides/notesSlide2.xml'
+    confirmed=Presentation(root/'confirmed-notes.pptx')
+    assert confirmed.slides[0].shapes.title.text=='Alpen & Täler'
+    assert confirmed.slides[0].notes_slide.notes_text_frame.text=='Erster Vortrag雪\nNur intern'
     notes_copy=Presentation(root/'notes-copy.pptx')
     assert [s.shapes.title.text for s in notes_copy.slides]==['Übersicht','Alpen & Täler']
     assert notes_copy.slides[0].notes_slide.notes_text_frame.text=='Zweiter Vortrag'

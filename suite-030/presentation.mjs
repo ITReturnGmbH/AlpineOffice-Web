@@ -854,7 +854,9 @@ export async function editPresentation030(file){
  const fields=document.createElement('section'),footer=document.createElement('footer');
  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
+ let composing;
  function render(selected){
+  composing?.cancel();
   typing=undefined;
   const slide=slides[select.selectedIndex];
   syncVisibility(slide);
@@ -938,15 +940,45 @@ export async function editPresentation030(file){
    part.runs.forEach((node,i)=>{
     const label=document.createElement('label'),input=document.createElement('textarea');input.rows=2;
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
-    input.onblur=()=>{typing=undefined;};
-    input.oninput=()=>{
-     if(node.textContent===input.value)return;
+    // A provisional run must never enter the XML, preview or undo stack.
+    function begin(){
+     if(composing?.input===input)return;
+     composing?.cancel();
+     const previous=status.textContent;
+     composing={input,previous,cancel(){
+      input.value=node.textContent;
+      finish();
+     }};
+     save.disabled=true;
+     status.textContent='Zeicheneingabe noch nicht bestätigt';
+    }
+    function finish(){
+     status.textContent=composing.previous;
+     composing=undefined;
+     save.disabled=false;
+    }
+    input.addEventListener('compositionstart',begin);
+    input.addEventListener('compositionend',()=>{
+     if(composing?.input!==input)return;
+     finish();
+     commit();
+    });
+    input.onblur=()=>{
+     if(composing?.input===input)composing.cancel();
+     typing=undefined;
+    };
+    input.oninput=event=>{
+     if(event.isComposing)return begin();
+     if(!composing)commit();
+    };
+    function commit(){
+     if(node.textContent.replace(/\r\n?/g,'\n')===input.value)return;
      record(slide,{text:node,value:node.textContent},part);
      setText(part,node,input.value);
      part.previews?.get(node)?.();
      if(part===slide)select.selectedOptions[0].textContent=title(slide,select.selectedIndex);
      status.textContent='Ungesicherte Änderung';
-    };
+    }
     label.append(input);fields.append(label);
     if(part===slide)fields.append(formatRun(node,input,i+1,change=>{
      record(slide,change);status.textContent='Ungesicherte Schriftänderung';
@@ -1041,7 +1073,12 @@ export async function editPresentation030(file){
   finally{save.disabled=false;nav.inert=false;fields.inert=false;}
  };
  dialog.onkeydown=event=>{
-  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing)return;
+  if(composing||event.isComposing||event.keyCode===229){
+   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s')event.preventDefault();
+   event.stopPropagation();
+   return;
+  }
+  if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
   const key=event.key.toLowerCase();
   if(key==='z'||key==='y'){
    // An unsaved number field still has a browser-local editing history.

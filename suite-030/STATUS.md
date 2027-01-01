@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### PPTX – Bestätigte Eingaben in Text und Sprechernotizen
+
+Vor der Korrektur gelangte in Chromium der Vorschlag „仮“ durch ein simuliertes Strg+S ohne Umwandlungskennzeichen in die Notizen der heruntergeladenen Kopie. Jetzt bleiben Vorschläge im Feld. Der Dialog sperrt den Download bis zum Ende der Umwandlung. Ein Abbruch ohne Abschlussereignis stellt den vorherigen Text wieder her.
+
+Der lokale Chromium-Test prüfte Folientext und Notizen einschließlich Rücknahme, Wiederholen und Download nach Bestätigung. Nach dem erneuten Öffnen las auch python-pptx den unveränderten Titel und beide Notizzeilen mit dem bestätigten „雪“. Physische Mobilgeräte und Microsoft PowerPoint bleiben offen.
+
 ### Slides und Notes – Vorläufige Zeichen bleiben im Eingabefeld
 
 Chromium schrieb den unbestätigten Folientitel „Wienゆき“ in die lokale Datenbank. Jetzt übernimmt der gemeinsame Seiteneditor die Änderung erst beim Abschluss der Umwandlung. Ein Abbruch durch Fokusverlust ohne Abschluss stellt den letzten bestätigten Inhalt wieder her.

@@ -1977,6 +1977,57 @@ try{
  await page.getByText(/Notizenseite verweist nicht eindeutig/).first().waitFor();
  assert.equal(await button('PPTX-Kopie herunterladen').count(),0);
  console.log('PASS new PPTX note pages, empty body, locked notes, reset and conflicting backlink');
+ phase='PPTX composition';
+ {
+  await open('notes.pptx');
+  const download=button('PPTX-Kopie herunterladen');
+  const session=engine==='chromium'?await page.context().newCDPSession(page):null;
+  const blocked=async field=>{
+   assert.equal(await download.isDisabled(),true);
+   assert.equal(await field.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{
+    bubbles:true,cancelable:true,key:'s',ctrlKey:true
+   }))),false);
+   await page.getByText('Zeicheneingabe noch nicht bestätigt',{exact:true}).waitFor();
+  };
+  for(const name of ['Text 1','Notiz 1']){
+   const field=label(name),original=await field.inputValue();
+   await field.focus();
+   await field.evaluate(el=>{
+    el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+    el.value='仮';
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'仮'}));
+   });
+   await blocked(field);
+   await field.blur();
+   assert.equal(await field.inputValue(),original);
+   assert.equal(await button('Rückgängig').isDisabled(),true);
+   assert.equal(await download.isEnabled(),true);
+   await field.focus();await field.press('End');
+   if(session){
+    await session.send('Input.imeSetComposition',{text:'ゆき',selectionStart:2,selectionEnd:2});
+    await blocked(field);
+    await session.send('Input.insertText',{text:'雪'});
+   }else await field.evaluate(el=>{
+    el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+    el.value+='雪';
+    el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'雪'}));
+   });
+   assert.equal(await field.inputValue(),original+'雪');
+   await field.press('Control+z');
+   assert.equal(await field.inputValue(),original);
+   await field.press('Control+y');
+   assert.equal(await field.inputValue(),original+'雪');
+   if(name==='Text 1')await field.press('Control+z');
+  }
+  const copy=page.waitForEvent('download');
+  await label('Notiz 1').press('Control+s');
+  await (await copy).saveAs(root+'confirmed-notes.pptx');
+  await click('Schließen');await open('confirmed-notes.pptx');
+  assert.equal(await label('Notiz 1').inputValue(),'Erster Vortrag雪');
+  await click('Schließen');
+  console.log('PASS PPTX composition, interrupted blur, shortcut guard, undo, redo and confirmed export');
+ }
  phase='PPTX speaker notes';
  await open('notes.pptx');
  assert.equal(await label('Notiz 1').inputValue(),'Erster Vortrag');
