@@ -260,7 +260,7 @@ alpineFormatText(expected,offset,format){
   l.postUnoCommand(p,".uno:GoToStartOfDoc");
   l.postUnoCommand(p,".uno:GoToStartOfDoc");
   for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
-  for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
+  for(const _ of new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(expected))l.postUnoCommand(p,".uno:CharRightSel");
   l.flushCallbacks(p);
   if(l.getTextSelection(p,"text/plain;charset=utf-8")!==expected)return {success:false,error:"Native formatting selection mismatch"};
   l.postUnoCommand(p,command);l.flushCallbacks(p);return {success:true};
@@ -278,7 +278,7 @@ alpineReplaceFirst(expected,replacement,offset=0){
   l.postUnoCommand(p,".uno:GoToStartOfDoc");
   l.postUnoCommand(p,".uno:GoToStartOfDoc");
   for(let i=0;i<offset;i++)l.postUnoCommand(p,".uno:GoRight");
-  for(const _ of expected)l.postUnoCommand(p,".uno:CharRightSel");
+  for(const _ of new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(expected))l.postUnoCommand(p,".uno:CharRightSel");
   l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
   if(selected!==expected)return {success:false,error:"Native selection mismatch",data:{length:selected?.length||0,editMode:l.getEditMode(p)}};

@@ -153,6 +153,10 @@ Für den **Ersatz einer Auswahl** markiere in der unveränderten Arbeitskopie di
 
 Die Wortauswahl verwendet dieselben Seitenkoordinaten wie die Einfügemarke. Der zweite Teil von `interrupted-edit.mjs` erzeugt drei Seiten mit demselben Anfangswort „Wiederholung“. Ein Klick bei 75 Prozent Zoom auf Seite drei muss genau dort Text einfügen. Die ersten beiden Seiten müssen unverändert bleiben. Die Gegenprobe liest dazu die Absätze direkt aus dem heruntergeladenen ODT.
 
+## Zusammengesetzte Zeichen suchen
+
+Beim Ersetzen bitte das vollständige Zeichen in das Suchfeld kopieren. Enthält ein Treffer nur einen Teil eines Zeichens, bricht Writer den gesamten Vorgang ab. Das gilt auch, wenn „A“ einmal allein vorkommt und an einer anderen Stelle mit zwei nachfolgenden Punkten als „Ä“ geschrieben ist. Die Suche vergleicht weiterhin die genaue Zeichenfolge. Ein vorgefertigtes „Ä“ und ein „A“ mit nachfolgendem Kombinationszeichen unterscheiden sich dabei.
+
 ## Tabellen bei nativen Änderungen
 
 Vor der Übernahme einer nativen Änderung vergleicht Writer zusätzlich zum Text die Reihenfolge und Verschachtelung der Tabellen, Zeilen und Zellen sowie die Absatzanzahl innerhalb der Zellen. DOCX-Verbindungen und ODT-Spannen, überdeckte Zellen und wiederholte Zeilen oder Zellen gehen in den Vergleich ein. Ein visueller Zeilenumbruch ist erlaubt. Neue Absätze innerhalb einer Zelle oder eine abweichende Darstellung von verbundenen Zellen im XML können zur Ablehnung führen. In diesem Fall bleibt der bisherige Dokumentstand erhalten. Die Prüfung deckt weder Spaltenbreiten und Formatvorlagen noch alle Änderungen an der Position einer ganzen Tabelle ab.

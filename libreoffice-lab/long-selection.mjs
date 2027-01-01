@@ -83,6 +83,22 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
  await press('Control+z',/^Dokumentstand/);
  assert.deepEqual(await save(),changed);
  console.log('PASS 12 paragraph replacement at the 1800 unit limit, continued typing and two undos');
+ const clusters=['A\u0308','🇦🇹','👍🏽','👩‍💻'];
+ await field.fill(clusters.join(''));
+ await press('Control+Enter',/^Native/);
+ const snapshots=[changed,await save()];
+ assert.equal(content(snapshots.at(-1)),'Österreich'+clusters.join(''));
+ while(clusters.length){
+  await press('Backspace',/^Zeichen am Cursor gelöscht/);
+  clusters.pop();
+  snapshots.push(await save());
+  assert.equal(content(snapshots.at(-1)),'Österreich'+clusters.join(''));
+ }
+ for(const snapshot of snapshots.slice(0,-1).reverse()){
+  await press('Control+z',/^Dokumentstand/);
+  assert.deepEqual(await save(),snapshot);
+ }
+ console.log('PASS combined characters and emoji deleted one at a time with byte-exact undo');
  await field.fill(text);
  await press('Control+Enter',/^Native/);
  const tooLong=await save();

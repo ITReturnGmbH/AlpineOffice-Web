@@ -67,6 +67,30 @@ try{
    await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
   }
   const canvas=page.locator('#canvas');
+  // The accent is a separate code point. A partial replacement would
+  // otherwise leave it attached to the preceding or inserted character.
+  const unicode=await makeDocument(['A A\u0308🇦🇹👍🏽👩‍💻 Ende']);
+  await load('Zeichen.'+ext,unicode);
+  const download=async()=>{
+   const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="'+ext+'"]').click()]);
+   return readFile(await file.path());
+  };
+  async function replace(find,native){
+   await page.locator('#find').fill(find);
+   await page.locator('#replacement').fill('Neu');
+   await page.getByRole('button',{name:native?'Nativ ersetzen (Vorschau)':'In Kopie ersetzen',exact:true}).click();
+   await page.waitForFunction(()=>/^(Native Textänderung verifiziert|Textänderung in Kopie verifiziert|Fehler:)/.test(document.querySelector('#status').textContent));
+   return status.innerText();
+  }
+  assert.match(await replace('A',false),/Teil eines Zeichens/);
+  assert.match(await replace('💻',true),/Teil eines Zeichens/);
+  assert.ok(unicode.equals(await download()));
+  assert.match(await replace('👩‍💻 Ende',true),/^Native Textänderung verifiziert/);
+  await writeFile('qa-output/grapheme.'+ext,await download());
+  await page.locator('#undo').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent==='Dokumentstand wiederhergestellt.');
+  assert.ok(unicode.equals(await download()));
+  console.log('PASS grapheme replacement, partial match rejection and exact undo',ext);
   // Wide glyphs create multiple pages within a single allowed paste.
   if(word){
    zip.file(path,xml.slice(0,first)+'<w:p/>'+xml.slice(last));

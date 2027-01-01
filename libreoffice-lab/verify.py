@@ -397,3 +397,9 @@ with ZipFile(p/'styled-boundary.odt') as source:
  ref,=[node for node in root.iter(style_ns+'style') if node.get(style_ns+'name')==name and node.get(style_ns+'family')=='text']
  assert ref.find(style_ns+'text-properties').get(fo_ns+'font-weight')=='bold'
 print('PASS bold suffix retained after navigation, insertion and reopening DOCX and ODT')
+
+for ext,part,tag in [('odt','content.xml',text_ns+'p'),('docx','word/document.xml',w+'p')]:
+ with ZipFile(p/('grapheme.'+ext)) as source:
+  paragraph,=ET.fromstring(source.read(part)).iter(tag)
+  assert ''.join(paragraph.itertext())=='A A\u0308🇦🇹👍🏽Neu'
+print('PASS intact combining mark, flag and skin tone before replaced emoji in DOCX and ODT')

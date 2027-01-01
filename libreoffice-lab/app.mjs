@@ -1,7 +1,7 @@
 import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -72,11 +72,13 @@ function sameStructure(before,after,starts){
  return objectSignature(before)===objectSignature(after);
 }
 function checkEditable(pkg){if(Object.keys(pkg.zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');}
-async function nativeMutation(find,replacement,method,args){
+async function nativeMutation(find,replacement,method='alpineReplaceFirst',args){
  if(!find||!replacement||find===replacement||/[\r\n\t]/.test(find+replacement))throw Error('Bitte einen geänderten einzeiligen Text eingeben.');
  const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
  const before=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
  if(count(before,find)!==1)throw Error('Der Text muss für die native Vorschau eindeutig sein.');
+ const offset=searchSteps(before,find);
+ args??=[find,replacement,offset];
  const expected=before.replace(find,()=>replacement);
  const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
  let modified,result;
@@ -93,17 +95,14 @@ async function nativeMutation(find,replacement,method,args){
 nativeEdit.onclick=()=>task(async()=>{
  const pkg=await readPackage(state.bytes,state.format);
  const first=pkg.paragraphs.length?flatten(pkg.paragraphs[0],state.format):'',replacement=$('replacement').value;
- await nativeMutation(first,replacement,'alpineReplaceFirst',[first,replacement,0]);
+ await nativeMutation(first,replacement);
  status('Native Absatzänderung verifiziert.');
 });
 const nativeLiteral=document.createElement('button');nativeLiteral.textContent='Nativ ersetzen (Vorschau)';nativeLiteral.disabled=true;
 $('replace').after(nativeLiteral);
 nativeLiteral.onclick=()=>task(async()=>{
  const find=$('find').value,replacement=$('replacement').value;
- const before=await extract(state.bytes);
- const offset=before.indexOf(find);
- if(offset<0)throw Error('Text nicht gefunden.');
- await nativeMutation(find,replacement,'alpineReplaceFirst',[find,replacement,[...before.slice(0,offset)].length]);
+ await nativeMutation(find,replacement);
  status('Native Textänderung verifiziert.');
 });
 // Incremental native insertion at a verified unique text anchor. This deliberately
@@ -119,7 +118,7 @@ $('insert-after').onclick=()=>task(async()=>{
  const before=await extract(state.bytes);
  if(count(before,anchor)!==1)throw Error('Das Suchwort muss im Dokument genau einmal vorkommen.');
  const replacement=$('insert-side').value==='before'?addition+anchor:anchor+addition;
- await nativeMutation(anchor,replacement,'alpineReplaceFirst',[anchor,replacement,[...before.slice(0,before.indexOf(anchor))].length]);
+ await nativeMutation(anchor,replacement);
  status('Native Texteinfügung verifiziert.');
 });
 // Direct double-click editing uses the engine's exact selection in document coordinates.
@@ -837,7 +836,7 @@ async function deleteAtCaret(direction){
    return newer.length===old.length&&changedIndices.length===1&&
      newer.join('\n')===expected;
   };
-  await nativeTransform('alpineReplaceFirst',[word,replacement,offset],expected,check,{pkg:before,keepParagraphs:true});
+  await nativeTransform('alpineReplaceFirst',[word,replacement,searchSteps(text,word)],expected,check,{pkg:before,keepParagraphs:true});
   status('Ein Zeichen des angeklickten Wortes nativ gelöscht und verifiziert.');
  });
 }
@@ -1034,7 +1033,7 @@ for(const [kind,label] of [['bold','Fett'],['italic','Kursiv'],['underline','Unt
   if(!find||/[\r\n\t]/.test(find)||count(before,find)!==1)throw Error('Bitte eindeutigen Text unter Text suchen eingeben.');
   const pkg=await readPackage(state.bytes,state.format),prior=flags(pkg,find,kind);
   if(!prior.length||!prior.every(x=>x===prior[0]))throw Error('Gemischte Formatierung noch nicht unterstützt.');
-  await nativeTransform('alpineFormatText',[find,[...before.slice(0,before.indexOf(find))].length,kind],before,(_,after)=>{
+  await nativeTransform('alpineFormatText',[find,searchSteps(before,find),kind],before,(_,after)=>{
    const next=flags(after,find,kind);return next.length===prior.length&&next.every(x=>x===!prior[0]);
   });
   status('Native Schriftformatierung verifiziert.');
@@ -1523,6 +1522,7 @@ async function replacePlain(data,format,find,replacement){
  const {zip,name,xml,paragraphs}=await readPackage(data,format);
  if(Object.keys(zip.files).some(n=>/signature|vbaproject|^Basic\/|^Scripts\//i.test(n)))throw Error('Signierte oder makrofähige Dokumente werden hier nicht bearbeitet.');
  const before=paragraphs.map(p=>flatten(p,format)).join('\n');
+ searchSteps(before,find);
  const expected=before.split(find).join(replacement);
  let changes=0;
  for(const p of paragraphs){

@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Zusammengesetzte Zeichen bei Suche und Ersetzung
+
+Das Labor prüft alle Treffer an den Zeichengrenzen des gesamten Absatztexts. Bei „A“ als Einzelbuchstaben und als Teil eines zerlegten Umlauts bleibt die gesamte Datei unverändert. Die native Auswahl zählt auch vor dem Treffer vollständige Zeichen einschließlich Emoji-Folgen. Der Worker vergleicht vor dem Bearbeiten weiter die genaue Auswahl mit dem Suchtext. Die [Chromium-Probe](../libreoffice-lab/page-cursor.mjs) ersetzt in DOCX und ODT „👩‍💻 Ende“ durch „Neu“ und prüft nach Rücknahme die ursprünglichen Bytes. Die [XML-Prüfung](../libreoffice-lab/verify.py) bestätigt die unveränderten Zeichen vor der Ersetzung. Eine automatische Gleichsetzung verschiedener Unicode-Schreibweisen findet nicht statt.
+
 ### Slides – Schriftgröße einzelner PowerPoint-Textabschnitte
 
 Die [Browserprobe](qa.mjs) stellt eine Titelgröße von 32 Punkt ein, nimmt sie zurück, wiederholt sie und lädt die Präsentation neu. „Geerbt“ entfernt die Größenangabe wieder. Beim Einfügen eines Zeilenumbruchs bleiben beide Zeilen in 24 Punkt und der benachbarte kursive Text in 17,5 Punkt erhalten. Die [Dateiprüfung](formats.py) vergleicht auch die Notizen und die unveränderten Paketbestandteile. Lokal bestätigte [Impress](impress_check.py) die Größe von 32 Punkt im PDF. Die Bearbeitung ändert weder die Rahmenabmessungen noch die Schriftgröße des Eingabefelds. Ein automatischer Ausgleich bei Überlauf fehlt.

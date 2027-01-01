@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -752,4 +752,14 @@ test('inline formatting permits navigation only, without fields or hidden runs',
   run.children.push(node(word?'vanish':'page-number'));
   assert.equal(breaks(true).size,0);
  }
+});
+
+test('search guards every grapheme boundary and counts native cursor steps',()=>{
+ assert.equal(searchSteps('Ä🇦🇹👍🏽👩‍💻 Ziel','Ziel'),5);
+ assert.equal(searchSteps('🇦🇹🇦🇹🇦🇹','🇦🇹'),0);
+ assert.equal(searchSteps('ä ä','ä'),0);
+ assert.throws(()=>searchSteps('abc',''),/Zeichengrenzen/);
+ assert.throws(()=>searchSteps('abc','z'),/nicht gefunden/);
+ for(const [text,part] of [['A Ä','A'],['Ä','̈'],['👩‍💻','💻'],['👍🏽','👍'],['🇦🇹','🇦'],['🇦🇹','🇹']])
+  assert.throws(()=>searchSteps(text,part),/Teil eines Zeichens/);
 });

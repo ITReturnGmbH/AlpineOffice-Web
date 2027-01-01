@@ -84,6 +84,28 @@ export function guardWorker(engine,onStop,operationMs=40000,startMs=150000,onWai
  return stop;
 }
 
+// Match the non-overlapping search used by split/join. Reject the entire
+// operation if any hit cuts a grapheme, even across adjacent style runs.
+// Native Writer moves in graphemes, while indexOf reports UTF-16 offsets.
+export function searchSteps(text,find){
+ if(!find||typeof Intl.Segmenter!=='function')throw Error('Zeichengrenzen nicht prüfbar.');
+ let start=text.indexOf(find),first,steps=0;
+ if(start<0)throw Error('Text nicht gefunden.');
+ const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text);
+ for(const {index,segment} of segments){
+  const next=index+segment.length,end=start+find.length;
+  if(index===start)first??=steps;
+  if(index<start&&next>start||index<end&&next>end)
+   throw Error('Der Suchtext umfasst nur einen Teil eines Zeichens. Bitte das vollständige Zeichen suchen.');
+  if(next===end){
+   start=text.indexOf(find,end);
+   if(start<0)return first;
+  }
+  steps++;
+ }
+ throw Error('Zeichengrenzen nicht prüfbar.');
+}
+
 export function removeEdge(word,last){
  const chars=Array.from(new Intl.Segmenter('de',{granularity:'grapheme'}).segment(word),part=>part.segment);
  if(chars.length<2)throw Error('Mindestens zwei Zeichen erforderlich.');
