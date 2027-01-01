@@ -881,3 +881,11 @@ test('word navigation crosses a verified paragraph once, word deletion stays loc
  assert.equal(wordTarget('a\n\tb',1,1,new Set([1])).offset,2);
  assert.equal(wordTarget('x'.repeat(64)+'\n',65,-1,new Set([64])),null);
 });
+
+test('draft from an unresolved cursor operation is ZIP only',async()=>{
+ const {matchesDraft,unconfirmedPosition}=await import('./pending.mjs');
+ const record={text:'Offener Text',note:unconfirmedPosition};
+ const point={offset:3,selection:{anchor:{offset:0},value:'Alt'}};
+ for(const target of [{kind:'insert'},{kind:'word',page:1,word:'Alt'},{kind:'selection',page:1,point}])
+  assert.equal(matchesDraft(record,target),false);
+});

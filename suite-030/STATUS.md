@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Entwurf bei verzögerter Cursorbewegung
+
+Bei aktiver Entwurfssicherung konnte während einer laufenden Bewegung ohne vorherige Texteingabe der Sicherungsplatz leer bleiben. Writer sichert den Folgetext nach der Schreibpause zusammen mit den zuletzt bestätigten Dokumentbytes. Solange die Zielposition ungeklärt ist, bleibt der Entwurf nur über die ZIP-Datei verfügbar. So wird er keiner unbestätigten Einfügestelle zugeordnet.
+
+Die Chromium-Probe verzögert die Worker-Antwort und beendet nach bestätigter Sicherung den Browserprozess. Nach dem Neustart vergleicht sie die DOCX- und ODT-Arbeitskopie sowie den mehrzeiligen Entwurf und prüft die Ladesperre. Eine [zweite Probe](../qa/writer-moving-draft.mjs) prüft den Übergang von einer bestätigten Eingabe zur nächsten. Die Sicherung ist freiwillig, lokal und unverschlüsselt. Bis zum Abschluss des Schreibens kann die letzte Eingabe verloren gehen.
+
 ### Draw – eigene SVG-Dateien als bearbeitbare Zeichnung öffnen
 
 Über die gemeinsame Dateiauswahl übernimmt Draw ein begrenztes SVG-Format. Die App erzeugt ausschließlich lokale Zeichenobjekte aus geprüften Zahlen, Farben und Texten. Das XML wird nicht in die Ansicht eingefügt. Die [Formatgrenzen](README.md#zeichnen) schließen auch einige größere eigene Zeichnungen aus.

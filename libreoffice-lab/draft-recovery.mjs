@@ -295,7 +295,51 @@ async function recoverBoundary(ext){
  console.log('PASS cross-page draft restored in reverse after process crash, exact edit and undo',ext);
 }
 
+async function recoverMovement(ext){
+ const {makeDocument}=await pageFixture(ext);
+ const file={name:'Schritt.'+ext,mimeType:'application/octet-stream',
+  buffer:await makeDocument(['Zeile eins','Zeile zwei'])};
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await open(file);
+ await el('pending-toggle').check();
+ // Hold a pure cursor task. No earlier text submission exists to trigger
+ // a combined snapshot. The final insertion point is still unknown.
+ await page.evaluate(()=>{
+  const send=Worker.prototype.postMessage;
+  Worker.prototype.postMessage=function(...args){
+   Worker.prototype.postMessage=send;
+   window.heldRequest=()=>send.apply(this,args);
+  };
+ });
+ const field=el('caret-text'),draft='Grüße aus Wien\n山';
+ await field.press('ArrowLeft');
+ await page.waitForFunction(()=>!!window.heldRequest);
+ await field.press('ArrowRight');
+ await field.fill(draft);
+ await field.press('Control+Enter');
+ await el('pending-state').filter({hasText:/lokal gesichert|Keine neue Sicherung|fehlgeschlagen/}).waitFor();
+ assert.deepEqual(await read(),[['pending'],draft]);
+ assert.match(await el('pending-state').innerText(),/Zielposition noch nicht bestätigt/);
+ await crash(await context.newCDPSession(page));
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await wait('vorhanden');
+ const saved=page.waitForEvent('download');
+ await el('pending-download').click();
+ const zip=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+ assert.equal(await zip.file('Entwurf.txt').async('string'),draft);
+ assert.deepEqual(await zip.file('Arbeitskopie.'+ext).async('nodebuffer'),file.buffer);
+ assert.match(await zip.file('Hinweise.txt').async('string'),/Zielposition noch nicht bestätigt/);
+ await open(file);
+ await el('pending-restore').click();await wait('Zielposition noch nicht bestätigt');
+ assert.equal(await el('caret-text').inputValue(),'');
+ page.once('dialog',d=>d.accept());
+ await el('pending-delete').click();await wait('gelöscht');
+ await context.close();
+ console.log('PASS crash during unverified movement preserves pending text for ZIP only',ext);
+}
+
 try{
+ for(const ext of ['odt','docx'])await recoverMovement(ext);
  for(const ext of ['odt','docx'])await recoverBoundary(ext);
  context=await launch();page=await context.newPage();await page.goto(url);
  await recoverSelection();

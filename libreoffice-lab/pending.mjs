@@ -11,6 +11,7 @@ async function checksum({version,id,format,bytes,text,note}){
 
 // Version 1 binds the operation and original word to the checksummed note.
 // Never convert a selection replacement into an insertion or word edit.
+export const unconfirmedPosition='Zielposition noch nicht bestätigt. Bitte den Text aus der ZIP-Datei manuell zuordnen.';
 export const wordNote=(page,word)=>'Seite '+page+' – Wort ersetzen\nBisheriges Wort: '+word;
 // Include the verified UTF-16 range, independent of drag direction. Older
 // selection notes lack positions and remain available through ZIP only.
@@ -83,7 +84,8 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
    if(token!==generation)return;
    await db('put',record,'pending',expected);
    expected=record.digest;
-   if(token===generation)message.textContent='Letzter Entwurf lokal gesichert.';
+   if(token===generation)message.textContent=record.note===unconfirmedPosition?
+    'Letzter Entwurf lokal gesichert. '+unconfirmedPosition:'Letzter Entwurf lokal gesichert.';
   }),450);
  }
  toggle.onchange=()=>{

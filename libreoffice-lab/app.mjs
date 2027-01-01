@@ -1,4 +1,4 @@
-import {installRecovery,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
+import {installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
 import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
@@ -282,9 +282,17 @@ function rescueSnapshot(){
 // Never pair it with the edited file or infer a target after queued moves.
 function recoverySnapshot(){
  if(!caretBatch)return rescueSnapshot();
- if(composingDraft||!submittedDraft||submittedDraft.point!==pendingCaret||state.bytes!==pendingCaret.source)return null;
- const {point,text}=submittedDraft,page=point.point[0]+1;
+ if(composingDraft||!pendingCaret||state.bytes!==pendingCaret.source)return null;
  const extra=$('caret-text').value;
+ // A pure movement or a step following a committed edit has no uncommitted
+ // prefix. Preserve only the new text against the last verified bytes.
+ if(!submittedDraft||submittedDraft.point.source!==state.bytes){
+  if(!extra)return null;
+  return {bytes:state.bytes,format:state.format,text:extra,
+   note:unconfirmedPosition};
+ }
+ if(submittedDraft.point!==pendingCaret)return null;
+ const {point,text}=submittedDraft,page=point.point[0]+1;
  let note=point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
  if(extra&&(pendingMoves.length||movesBlocked))
   note+='\nFolgetext nach vorgemerkter Cursorbewegung ab UTF-16-Position '+text.length+'. Bitte getrennt prüfen.';
@@ -1202,6 +1210,7 @@ function restoreTarget(){
    return 'Andere Arbeitskopie. Bitte die Arbeitskopie aus der Entwurfs-ZIP öffnen.';
   const target=word?{kind:'word',page:state.page+1,word:point.word}:
    point.selection?{kind:'selection',page:state.page+1,point}:{kind:'insert'};
+  if(record.note===unconfirmedPosition)return unconfirmedPosition;
   if(!matchesDraft(record,target))
    return 'Entwurf passt nicht zur Einfügestelle, Auswahl oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
   const prompt=word?'Entwurf für „'+point.word+'“ auf Seite '+target.page+' zur Prüfung laden?':
