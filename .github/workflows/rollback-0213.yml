@@ -2,7 +2,7 @@ name: Rehearse rollback to the verified 0.2.13 web artifact (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['.github/workflows/rollback-0213.yml']
+    paths: ['.github/workflows/rollback-0213.yml', 'suite-030/rollback.mjs']
   workflow_dispatch:
 permissions:
   contents: read

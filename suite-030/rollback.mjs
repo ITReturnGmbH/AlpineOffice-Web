@@ -16,13 +16,14 @@ const version=async dir=>JSON.parse(await readFile(resolve(dir,'version.json'),'
 assert.equal(await version(previous),'0.2.13');
 assert.equal(await version(preview),'0.3.0-alpha.1');
 const scope='/AlpineOffice-Web/';
-let root=previous,interrupted=false,failures=0;
+let root=previous,interrupted=false,failures=0,workerRequests=0;
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.wasm':'application/wasm','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(!path.startsWith(scope))throw Error();
   const file=path.slice(scope.length)||'index.html';
+  if(file==='sw.js')workerRequests++;
   // Fail in the last download group, after the bulk of both builds has
   // been written to the candidate cache.
   if(interrupted&&file==='manifest.webmanifest'){
@@ -207,7 +208,7 @@ try{
  async function interruptUpdate(from,to,documents,recovery){
   root=to;
   interrupted=true;
-  const before=failures;
+  const before=failures,requests=workerRequests;
   await page.evaluate(async()=>{
    const registration=await navigator.serviceWorker.ready;
    window.priorWorker=navigator.serviceWorker.controller;
@@ -223,8 +224,24 @@ try{
   await page.waitForFunction(()=>window.failedInstall,null,{timeout:45000});
   assert.ok(failures>before,'Missing simulated HTTP failure');
   assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller===window.priorWorker));
-  assert.equal(await page.evaluate(key=>caches.has(key),manifests.get(to).name),false);
   await ctx.setOffline(true);
+  // A redundant worker and the page see CacheStorage via different
+  // connections. Require cleanup before the first offline navigation.
+  const key=manifests.get(to).name;
+  const cleanup=await page.evaluate(async key=>{
+   const registration=await navigator.serviceWorker.ready;
+   const start=performance.now(),states=[];
+   while(await caches.has(key)){
+    const state=registration.installing?.state??'idle';
+    if(states.at(-1)!==state)states.push(state);
+    if(performance.now()-start>5000)return {removed:false,states,keys:await caches.keys()};
+    await new Promise(resolve=>setTimeout(resolve,50));
+   }
+   return {removed:true,states,ms:Math.round(performance.now()-start)};
+  },key);
+  console.log('Candidate cache cleanup',JSON.stringify({cleanup,sw:workerRequests-requests,failures:failures-before}));
+  assert.ok(cleanup.removed,'Incomplete installation cache still present');
+  assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller===window.priorWorker));
   await page.reload();
   await checkVersion(await version(from));
   await checkCache(from);
