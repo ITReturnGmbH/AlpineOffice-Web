@@ -4206,6 +4206,39 @@ try{
   await page.keyboard.press('Space');
   await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Start'}).waitFor();
   assert.equal(await ribbon.locator('button[tabindex="0"]').count(),1);
+  phase=kind+' document to ribbon and back';
+  if(kind==='Draw')await click('Verschieben');
+  const source=kind==='Writer'?page.locator('article.paper[contenteditable]').first():
+   kind==='Draw'?page.locator('svg.drawing'):
+   kind==='PDF'?page.locator('.work-body button').first():
+   label({Notes:'Inhalt',Slides:'Folientitel',Calc:'B2'}[kind]);
+  const editing=!['PDF','Draw'].includes(kind);
+  await source.focus();
+  if(editing){
+   await page.keyboard.insertText('Bergsee');
+   await page.keyboard.press('Shift+ArrowLeft');
+   await page.keyboard.press('Shift+ArrowLeft');
+  }
+  assert.ok(await source.evaluate(el=>document.activeElement===el),kind);
+  await source.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',altKey:true,isComposing:true,bubbles:true})));
+  assert.ok(await source.evaluate(el=>document.activeElement===el),kind+' composing');
+  await page.keyboard.press('Alt+F10');
+  assert.equal(await focused.innerText(),'Start');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  assert.ok(await source.evaluate(el=>document.activeElement===el),kind+' Escape');
+  if(editing){
+   await page.keyboard.insertText('tal');
+   const text=await source.evaluate(el=>el.value??el.innerText.trim());
+   assert.equal(text,'Bergstal',kind);
+  }
+  await page.keyboard.press('Alt+F10');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Datei'}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(el=>document.activeElement===el,await source.elementHandle(),{timeout:3000});
+  console.log('PASS ribbon shortcut and return',kind);
   console.log('PASS ribbon focus and keyboard',kind);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind);
  }

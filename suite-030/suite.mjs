@@ -156,6 +156,7 @@ async function drawingImage(view){
 
 export function enhance030(module,ctx){
  const view=module.render(ctx),doc=ctx.doc;
+ view.body.addEventListener('keydown',ribbonJump);
  const tool=(title,fn)=>button(title,fn,ctx.notice);
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){
@@ -725,6 +726,53 @@ function workbookHistory(ctx,view,tool){
  view.ribbon={Start:view.toolbar,Bearbeiten:tools,Format:[textTool,view.numberTools.group,tool('Format auf Bereich',()=>view.numberTools.copyRange(activeRange()))]};
 }
 
+// Keep the return target local to this workspace. The toolbar gets rebuilt
+// on a tab change, while the document and the ribbon bar stay mounted.
+const ribbonOrigins=new WeakMap();
+function ribbonJump(event){
+ if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.key!=='F10'||
+    !event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const target=event.target;
+ if(target.closest('dialog')||document.activeElement!==target)return;
+ const bar=target.closest('.workspace')?.querySelector('.ribbon-tabs');
+ const button=bar?.querySelector('button[aria-pressed="true"]');
+ if(!button||button.disabled||!button.getClientRects().length)return;
+ event.preventDefault();
+ event.stopPropagation();
+ if(event.repeat)return;
+ const selection=getSelection();
+ const range=target.isContentEditable&&selection?.rangeCount&&
+  target.contains(selection.anchorNode)&&target.contains(selection.focusNode)?
+  [selection.anchorNode,selection.anchorOffset,selection.focusNode,selection.focusOffset]:null;
+ const input=typeof target.selectionStart==='number'?
+  [target.selectionStart,target.selectionEnd,target.selectionDirection]:null;
+ ribbonOrigins.set(bar,{button,target,range,input,value:input?target.value:null});
+ button.focus();
+ button.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function returnFromRibbon(bar){
+ const origin=ribbonOrigins.get(bar);
+ if(!origin)return;
+ const {button,target,range,input,value}=origin;
+ const body=bar.closest('.workspace')?.querySelector('.work-body');
+ // File replaces the document in Writer and PDF. Use the normal tab
+ // action, including PDF's asynchronous check for pending changes.
+ if(body&&!body.getClientRects().length&&button.getAttribute('aria-pressed')!=='true'){
+  origin.returning=true;
+  button.click();
+  return;
+ }
+ ribbonOrigins.delete(bar);
+ if(!body?.contains(target)||!target.getClientRects().length||target.disabled){
+  body?.focus();return;
+ }
+ target.focus();
+ if(document.activeElement!==target)return;
+ if(input&&target.value===value)target.setSelectionRange(...input);
+ const valid=(node,index)=>target.contains(node)&&index<=(node.length??node.childNodes.length);
+ if(range&&valid(range[0],range[1])&&valid(range[2],range[3]))getSelection().setBaseAndExtent(...range);
+}
+
 // Keep native toggle buttons. Arrow navigation must not activate PDF actions
 // or interrupt editing until the user presses Enter, Space or clicks.
 export function ribbon030(bar,...buttons){
@@ -737,6 +785,12 @@ export function ribbon030(bar,...buttons){
     const current=buttons[i].getAttribute('aria-pressed')==='true';
     b.setAttribute('aria-pressed',String(current));
     b.tabIndex=current?0:-1;
+   }
+   const origin=ribbonOrigins.get(bar);
+   if(origin?.returning&&origin.button.getAttribute('aria-pressed')==='true'){
+    queueMicrotask(()=>{
+     if(ribbonOrigins.get(bar)===origin&&bar.contains(document.activeElement))returnFromRibbon(bar);
+    });
    }
    return;
   }
@@ -757,15 +811,24 @@ export function ribbon030(bar,...buttons){
   else if(box.right>right)bar.scrollLeft+=Math.ceil(box.right-right);
 
  }
+ bar.setAttribute('aria-keyshortcuts','Alt+F10');
+ bar.title='Alt+F10 vom Dokument zum Menüband · Esc vom Register zurück';
  bar.replaceChildren(...buttons);
  tabStop(selected);
+ bar.onfocusout=event=>{
+  if(!bar.contains(event.relatedTarget))ribbonOrigins.delete(bar);
+ };
  bar.onfocusin=event=>{
   if(buttons.includes(event.target))tabStop(event.target);
  };
  bar.onkeydown=event=>{
-  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.isComposing)return;
+  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.isComposing||event.keyCode===229)return;
   const i=buttons.indexOf(event.target);
   if(i<0)return;
+  if(event.key==='Escape'&&ribbonOrigins.has(bar)){
+   event.preventDefault();event.stopPropagation();
+   returnFromRibbon(bar);return;
+  }
   const dir=getComputedStyle(bar).direction==='rtl'?-1:1;
   let next;
   switch(event.key){

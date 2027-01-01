@@ -7,7 +7,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Eine gemeinsame Web-App mit sechs Modulen|Alle sechs in Chromium gestartet|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliche Navigation|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Einheitliches professionelles Design|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
-|Suite|Unterstützung für Maus und Tastatur|Menüband mit Pfeiltasten und Fokuswechsel geprüft, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
+|Suite|Unterstützung für Maus und Tastatur|Alt+F10 zum Menüband, Pfeiltasten und Rückkehr mit Esc in sechs Modulen geprüft, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Unterstützung für Touchscreens|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Responsive Benutzeroberfläche|390 px ohne Seitenüberlauf geprüft|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Heller und dunkler Darstellungsmodus|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|

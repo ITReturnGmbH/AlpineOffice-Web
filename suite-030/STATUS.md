@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Tastatur – Vom Dokument zum Menüband und zurück
+
+Alt+F10 fokussiert bei sichtbaren Registern das aktive Register. Escape auf einem Register bringt den Fokus ins Dokument zurück. Die Browserprobe ersetzt nach dem Rücksprung eine rückwärts markierte Textstelle in Writer, Calc, Slides und Notes. In Draw und PDF prüft sie die Rückkehr zur Zeichenfläche im Verschiebemodus beziehungsweise zur ersten Schaltfläche im Dokumentbereich. Dialoge, laufende Zeichenumwandlungen und vom Betriebssystem belegte Tastenkombinationen sind ausgenommen. Die Bildschirmleser- und Geräteabnahme bleibt offen.
+
 ### Calc – ODS-Vorlagen mit leeren Zellen
 
 Auch leere Zellen im ODS-Dokument übernehmen die unterstützten Zahlen- und Schriftformate ihrer Zeile oder Spalte. Wiederholte Zellen können dabei mehrere Spalten mit unterschiedlichen Vorgaben überspannen. Ein eigener Zellstil geht vor, auch wenn er keine Formatierung enthält. Die Datenkopie schreibt die aufgelösten Zellformate einzeln. Fehlende Zellen und später neu angelegte Zeilen erhalten keine dynamischen Vorgaben.
