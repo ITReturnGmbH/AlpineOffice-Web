@@ -1,5 +1,5 @@
-// Use a disposable profile and a temporary loopback proxy. The second and
-// third browser processes run after the proxy has completely shut down.
+// Use a disposable profile and a temporary loopback proxy. All restarts
+// run after the proxy has completely shut down.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {createServer,get} from 'node:http';
@@ -196,6 +196,41 @@ try{
  assert.deepEqual(await exportOdt(),saved);
  console.log('PASS offline rescue ZIP rejects other version and loads text only after restart');
  console.log('PASS offline manual and automatic snapshots stay independent across restarts, cancellation and deletion');
+ // Commit a conversion and immediately start another one. Keep the second
+ // composition active across the debounce period, then crash this profile.
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ await page.locator('#pending-toggle').check();
+ const draft=page.locator('#caret-text');
+ await draft.fill('Grüße aus Wien · ');
+ const client=await context.newCDPSession(page);
+ const compose=text=>client.send('Input.imeSetComposition',{
+  text,selectionStart:text.length,selectionEnd:text.length
+ });
+ await compose('ゆき');
+ await client.send('Input.insertText',{text:'雪'});
+ await compose('か');
+ const confirmed='Grüße aus Wien · 雪';
+ for(const suggestion of ['かり','仮','仮入','仮入力']){
+  await page.waitForTimeout(140);
+  await compose(suggestion);
+ }
+ await page.locator('#pending-state').filter({hasText:'vor der Zeichenumwandlung lokal gesichert'}).waitFor({timeout:8000});
+ assert.equal(await draft.inputValue(),confirmed+'仮入力');
+ const closed=context.waitForEvent('close',{timeout:20000});
+ const crash=client.send('Browser.crash').catch(()=>{});
+ await closed;await crash;
+ context=await launch();
+ page=await context.newPage();
+ assert.ok((await page.goto(lab)).fromServiceWorker());
+ await page.locator('#pending-state').filter({hasText:'vorhanden'}).waitFor();
+ assert.equal(await page.locator('#pending-toggle').isChecked(),false);
+ const recovery=page.waitForEvent('download');
+ await page.locator('#pending-download').click();
+ const restored=await JSZip.loadAsync(await readFile(await (await recovery).path()),{checkCRC32:true});
+ assert.equal(await restored.file('Entwurf.txt').async('string'),confirmed);
+ assert.deepEqual(await restored.file('Arbeitskopie.odt').async('nodebuffer'),saved);
+ console.log('PASS offline crash during consecutive Chromium conversions, confirmed draft and exact ODT rescued before engine startup');
+
 }finally{
  await context?.close();
  if(proxy.listening){proxy.closeAllConnections();proxy.close();}
