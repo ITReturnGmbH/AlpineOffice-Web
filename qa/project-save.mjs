@@ -46,8 +46,13 @@ try{
    await page.locator('article.paper[contenteditable]').first().click();
    await page.keyboard.insertText('Österreich – 峰');
    await ready();
+   // Wait for a fresh acknowledgement after stream.close(). Reading an
+   // OPFS File snapshot during the atomic swap can throw NotReadableError.
+   const savedNotice=page.locator('#notice').filter({hasText:'„'+name+'“ wurde als Datei gespeichert.'});
+   await savedNotice.waitFor({state:'hidden'});
    await page.keyboard.press('Control+s');
-   await page.waitForFunction(async()=>JSON.parse(await window.contents()).document.data.html.includes('Österreich – 峰'));
+   await savedNotice.waitFor();
+   assert.ok((await read()).document.data.html.includes('Österreich – 峰'));
   }
   const expected=await read();
   await page.evaluate(()=>{window.showSaveFilePicker=undefined;});
