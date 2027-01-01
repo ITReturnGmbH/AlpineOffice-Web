@@ -22,7 +22,9 @@ try{
   const chooser=page.waitForEvent('filechooser');
   await click(/Öffnen/);
   await (await chooser).setFiles(root+path);
-  for(const name of ['D1','G1'])assert.equal(await cell(name).inputValue(),expected);
+  for(const name of ['D1','G1','H1'])assert.equal(await cell(name).inputValue(),expected);
+  for(const [key,value] of [['I1','36'],['J1','12'],['K1','99']])
+   assert.equal(await cell(key).inputValue(),value,key);
  }
  async function save(button,path){
   await click('Datei');
@@ -35,7 +37,7 @@ try{
   await cell('B2').fill(value);
   await cell('B2').press('Tab');
   await click('Bericht');
-  for(const name of ['D1','G1'])assert.equal(await cell(name).inputValue(),value);
+  for(const name of ['D1','G1','H1'])assert.equal(await cell(name).inputValue(),value);
  }
  await open('linked.xlsx','50');
  await change('87');
@@ -45,5 +47,5 @@ try{
  await open('offline-lookup.xlsx','87');
  await change('93');
  assert.deepEqual(errors,[]);
- console.log('PASS offline VLOOKUP and HLOOKUP with MATCH, edited XLSX to ODS to XLSX');
+ console.log('PASS offline XLOOKUP, VLOOKUP and HLOOKUP with MATCH, edited XLSX to ODS to XLSX');
 }finally{await browser.close();}
