@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Zeichenformatierung über einfache Absatzgrenzen
+
+Fett, Kursiv und Unterstreichen lassen sich auf derselben Seite über einfache benachbarte Absätze anwenden. Writer prüft die Absatzgrenzen vor der Änderung. Danach vergleicht es die einzelnen Absatztexte und die drei direkten Zeichenattribute im Dokument. Die Trennzeichen bleiben bei der Berechnung des gewünschten Formats unberücksichtigt.
+
+Die Chromium-Probe wählt aus zwei gleichen Absatzpaaren den zweiten Treffer, lässt das erste „W“ von „Wien“ aus und formatiert „ien“ sowie das folgende „Graz“. Eine unabhängige XML-Prüfung liest alle sechs DOCX- und ODT-Dateien. Rücknahme und Wiederholen vergleichen die Dateibytes. Bei bereits formatierten Absätzen ist erneutes Markieren über die Absatzgrenze weiterhin eingeschränkt. Seitenübergreifende Formatierung bleibt gesperrt.
+
 ### Writer-Labor – Wiederholte Absätze mit der Maus auswählen
 
 Writer bestimmt bei mehrfach vorkommenden Absatzfolgen die Position mit einer temporären Einfügung in einer separaten Kopie. Nur ein bestätigter Treffer mit zulässigen Absatzgrenzen im Original und übereinstimmender nativer Markierung lässt sich bearbeiten. Die bisherige Einschränkung für wiederholte mehrzeilige Treffer entfällt damit für überprüfbare Bereiche auf derselben Seite.

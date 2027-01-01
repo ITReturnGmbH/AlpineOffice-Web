@@ -506,14 +506,18 @@ export function tableStructure(body){
 
 // One byte per UTF-16 code unit. Only the requested bit in the selected
 // interval may change, even when the same literal occurs elsewhere.
-export function toggledFlags(before,start,length,kind){
+export function toggledFlags(before,start,length,kind,value){
  const bit=kind==='bold'?1:kind==='italic'?2:kind==='underline'?4:0;
  if(!bit||!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||
     length>selectionLimit||start+length>before.length)return null;
+ // Paragraph separators occupy an offset but have no character attributes.
+ if(value!==undefined&&(typeof value!=='string'||value.length!==length||!/[^\n]/.test(value)))return null;
  const result=before.slice();
- // Clear only if the entire selection already carries the attribute.
- const clear=before.subarray(start,start+length).every(flags=>flags&bit);
- for(let i=start;i<start+length;i++)result[i]=clear?before[i]&~bit:before[i]|bit;
+ const clear=before.subarray(start,start+length).every((flags,i)=>value?.[i]==='\n'||(flags&bit));
+ for(let i=start;i<start+length;i++){
+  if(value?.[i-start]==='\n')continue;
+  result[i]=clear?before[i]&~bit:before[i]|bit;
+ }
  return result;
 }
 

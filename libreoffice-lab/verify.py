@@ -251,6 +251,29 @@ def run_flags(root):
    flags.extend([(ch,*bits) for ch in node.text or ''])
  return flags
 
+# Only 'ien' of the second Wien and its following Graz are selected.
+# ODT records the partial run and the entire paragraph in different styles.
+for key,kind in zip('biu',('bold','italic','underline')):
+ with ZipFile(p/f'paragraph-format-{key}.docx') as source:
+  xml=ET.fromstring(source.read('word/document.xml'))
+  assert paras(xml)==['Wien','Graz','Wien','Graz']
+  assert run_flags(xml)==[(ch,i>=9 and key=='b',i>=9 and key=='i',i>=9 and key=='u')
+                          for i,ch in enumerate('WienGrazWienGraz')],kind
+ with ZipFile(p/f'paragraph-format-{key}.odt') as source:
+  xml=ET.fromstring(source.read('content.xml'))
+  first,second,partial,whole=xml.iter(text_ns+'p')
+  assert [node.text for node in (first,second,partial,whole)]==['Wien','Graz','W','Graz']
+  assert all(node.get(text_ns+'style-name')=='Standard' for node in (first,second,partial))
+  assert not any(len(node) for node in (first,second,whole))
+  span,=partial
+  assert span.tag==text_ns+'span' and span.text=='ien' and not span.tail and not len(span)
+  for node,family in [(span,'text'),(whole,'paragraph')]:
+   name=node.get(text_ns+'style-name')
+   ref,=[s for s in xml.iter(style_ns+'style') if s.get(style_ns+'name')==name and s.get(style_ns+'family')==family]
+   props=ref.find(style_ns+'text-properties')
+   assert [flag for flag,(attr,value) in odt_attrs.items() if props.get(attr)==value]==[kind],kind
+print('PASS independent partial paragraph formatting in ODT and DOCX')
+
 # Apply the same attribute first to the final word and then to the full line.
 for key,kind in zip('biu',('bold','italic','underline')):
  with ZipFile(p/f'mixed-{key}.docx') as source:

@@ -796,3 +796,14 @@ test('a repeated paragraph selection cannot borrow a valid break from another oc
   }
  }
 });
+
+test('multi-paragraph character formatting skips separators when setting and clearing',()=>{
+ const initial=Uint8Array.of(7,0,0,0,2,7);
+ const selection='A\n\nB';
+ const bold=toggledFlags(initial,1,4,'bold',selection);
+ assert.deepEqual(bold,Uint8Array.of(7,1,0,0,3,7));
+ assert.deepEqual(toggledFlags(bold,1,4,'bold',selection),initial);
+ assert.deepEqual(toggledFlags(initial,1,4,'italic',selection),Uint8Array.of(7,2,0,0,2,7));
+ assert.equal(toggledFlags(initial,2,2,'underline','\n\n'),null);
+ assert.equal(toggledFlags(initial,1,3,'underline',selection),null);
+});

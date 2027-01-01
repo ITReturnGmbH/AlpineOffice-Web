@@ -126,6 +126,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    }
    return {x:r.x+(left-2)*r.width/w,y:r.y+(top+bottom)/2*r.height/h,end:r.x+(right+3)*r.width/w};
   });
+  await page.evaluate(()=>window.scrollTo(0,0));
   let line=await bounds();
   const drag=async(a,b)=>{
    await page.mouse.move(a,line.y);await page.mouse.down();
@@ -445,6 +446,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   await field.press('Escape');
   await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
   await drag(line.x,line.end);
+  assert.equal(await status.innerText(),'Textauswahl geprüft.');
   const pair='Wien\nGraz',both=pair+'\n'+pair;
   await field.fill(both);await step('Control+Enter',/^Auswahl ersetzt/);
   const pairs=await save();
@@ -468,6 +470,24 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    assert.ok((await save()).equals(pairs));
   }
   console.log('PASS repeated paragraph pairs, isolated replacement and exact undo',ext);
+  await field.press('Escape');
+  for(const key of ['b','i','u']){
+   await page.evaluate(()=>window.scrollTo(0,0));
+   const lines=await renderedLines(canvas);
+   await page.mouse.move(lines[3].end,lines[3].y);await page.mouse.down();
+   await page.mouse.move(lines[2].x,lines[2].y,{steps:5});await page.mouse.up();await ready();
+   await step('Shift+ArrowRight',/^Textauswahl/);
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „ien\nGraz“');
+   assert.ok(await page.locator('#selection-tools').isVisible());
+   await step('Control+'+key,/^Auswahl formatiert/);
+   const formatted=await download();
+   assert.equal(exportedText(formatted),both);
+   await writeFile('qa-output/paragraph-format-'+key+'.'+ext,formatted);
+   await history('undo');assert.deepEqual(await download(),pairs);
+   await history('redo');assert.deepEqual(await download(),formatted);
+   await history('undo');assert.deepEqual(await download(),pairs);
+   console.log('PASS partial formatting across repeated paragraphs and exact undo/redo',key,ext);
+  }
  }
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await ready();

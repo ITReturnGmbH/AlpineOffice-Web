@@ -404,7 +404,7 @@ function checkSelectionEdit(position,unit,replacement=''){
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
  const across=spansPages(position),copyOnly=across&&!singlePageBreak(position);
- selectionTools.hidden=across||!position.selection||position.selection.value.includes('\n');
+ selectionTools.hidden=across||!position.selection||!(/[^\n]/.test(position.selection.value));
  selectedText.hidden=!position.selection;
  selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
  selectedText.scrollTop=0;
@@ -1044,10 +1044,10 @@ function formatSelection(kind){
   const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=paragraphs.join('\n');
   const {anchor,value}=snapshot.selection;
-  if(value.includes('\n'))throw Error('Bitte nur innerhalb eines Absatzes formatieren.');
-  const target=selectionRange(text,anchor.offset,snapshot.offset);
+  const breaks=value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,paragraphs):undefined;
+  const target=selectionRange(text,anchor.offset,snapshot.offset,breaks);
   if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
-  const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind);
+  const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind,value);
   if(!expected)throw Error('Ungültige Auswahl für diese Formatierung.');
   await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,(_,after)=>{
    if(after.paragraphs.length!==paragraphs.length||
