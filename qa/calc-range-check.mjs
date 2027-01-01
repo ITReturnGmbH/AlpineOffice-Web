@@ -2,14 +2,14 @@
 // Compare cached display values with independent evaluations of every formula.
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030} from '../suite-030/references.mjs';
+import {directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030} from '../suite-030/references.mjs';
 const dir=new URL('../suite-030/dist/assets/',import.meta.url);
 const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',
- code.slice(start,end)+';return j')(calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',
+ code.slice(start,end)+';return j')(directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 const sheets=[{name:'Nord',cells:{}},{name:"Süd's",cells:{}}];
 const keys=[];
 for(let i=1;i<=200;i++){
@@ -28,7 +28,9 @@ for(let i=1;i<=200;i++){
    'WENN(1=1;MIN(A1:B200);SUMME(Fehlt!A1:B200))',
    'SVERWEIS(A'+i+';A1:B200;2;0)','WENNFEHLER(SUMME(Fehlt!A1:B200);42)',
    'SUMME(A200:B1)','SUMME(A1:B200)+SUMME('+source+'A1:B200)',
-   'ANZAHL(A1:B200)','MITTELWERT(B1:B200)','SUMME(Q1:Q1)'
+   'ANZAHL(A1:B200)','MITTELWERT(B1:B200)','SUMME(Q1:Q1)',
+   'AUFRUNDEN(SUMME(A1:A200)/3;2)','ABRUNDEN(-SUMME('+source+'A1:A200)/3;2)',
+   'KGRÖSSTE(A1:A200;'+i+')'
   ];
   for(const [n,expr] of expressions.entries()){
    const key=String.fromCharCode(69+n)+i;
@@ -49,6 +51,12 @@ for(const step of [0,1,2]){
    assert.equal(actual,expected,step+'/'+key);
    if(key==='M1'&&step===1&&cells===sheets[0].cells)assert.equal(actual,'#KREIS!');
    if(key==='K1'&&step===0)assert.equal(actual,cells===sheets[0].cells?60295:20295);
+   if(step===0){
+    const north=cells===sheets[0].cells;
+    if(key==='V1')assert.equal(actual,north?6700:20033.34);
+    if(key==='W1')assert.equal(actual,north?-20033.33:-6700);
+    if(key==='X1')assert.equal(actual,north?200:400);
+   }
    if(key==='P1')assert.equal(actual,42);
    count++;
   }
