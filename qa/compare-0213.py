@@ -36,5 +36,17 @@ def compare(original, preview):
               f"{original.get(key, 'missing')} vs {preview.get(key, 'missing')}")
 
 
+def verify(files, expected):
+    actual = digest(files)
+    if actual != expected:
+        raise ValueError(f"Unverified 0.2.13 files, got SHA256 {actual}")
+
+
 if __name__ == "__main__":
-    compare(inventory(Path(sys.argv[1])), inventory(Path(sys.argv[2])))
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Usage: compare-0213.py ORIGINAL [PREVIEW]")
+    original = inventory(Path(sys.argv[1]))
+    verify(original, "766fdacdf85246e75f349efd2feeaf451faa1b73cd9b66e5cf1c3578ac52b0fe")
+    print("Verified original 0.2.13 web files")
+    if len(sys.argv) == 3:
+        compare(original, inventory(Path(sys.argv[2])))

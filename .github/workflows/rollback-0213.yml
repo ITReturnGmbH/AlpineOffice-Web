@@ -2,7 +2,7 @@ name: Rehearse rollback to the verified 0.2.13 web artifact (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['.github/workflows/rollback-0213.yml', 'suite-030/rollback.mjs', 'qa/compare-0213.py']
+    paths: ['.github/workflows/rollback-0213.yml', 'suite-030/rollback.mjs', 'qa/compare-0213.py', 'qa/test_compare_0213.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Test archive validation
+        run: python qa/test_compare_0213.py
       - name: Build the development app separately
         run: |
           npm ci --prefix office-modules-lab --no-audit --no-fund
