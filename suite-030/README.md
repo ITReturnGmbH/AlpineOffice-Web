@@ -263,8 +263,12 @@ Die Suite-Prüfung verwendet standardmäßig Chromium. Für zusätzliche Läufe 
 
 ## Browserabsturz im Wegwerfprofil
 
-Mit laufendem Entwicklungsserver auf Port 4181 im Verzeichnis `suite-030` den Befehl `(ulimit -c 0 && node crash-recovery.mjs)` ausführen. Der Test startet eine eigene Chromium-Instanz mit temporärem Profil und beendet sie gezielt über die DevTools-Methode `Browser.crash`. Er verwendet ausschließlich Testnotizen. Nach dem Neustart mit demselben Profil werden der letzte bestätigte Bearbeitungsstand und eine ältere Sicherung als eigenständige Kopie geprüft. Der Test benötigt Netzverbindung zum lokalen Server und blockiert Service Worker, um die Datenprüfung vom separaten Offline-Test zu trennen.
+Im Verzeichnis `suite-030` den Entwicklungsserver auf Port 4181 starten und die Browserprüfung mit `node qa.mjs` abschließen. Sie erzeugt die benötigte zweitseitige `results/slides.pdf`. Nur mit dieser synthetischen Testdatei ausführen.
 
+- `(ulimit -c 0 && node crash-recovery.mjs)` prüft alle sechs Module direkt am lokalen Server mit blockierten Service Workern.
+- `(ulimit -c 0 && node crash-recovery.mjs --offline)` installiert die Web-App einmal online und schließt Chromium. Alle weiteren Browserstarts simulieren eine getrennte Netzwerkverbindung. Bei jedem Aufruf der Startseite muss der Service Worker antworten und `navigator.onLine` muss falsch sein.
+
+Jeder Lauf startet eine eigene Chromium-Instanz mit temporärem Profil und beendet sie für jedes Modul gezielt über die DevTools-Methode `Browser.crash`. Nach dem Neustart mit demselben Profil prüft der Test die zuletzt bestätigten Projektstände. Bei Notes, Writer, Draw und PDF öffnet er zusätzlich eine ältere Sicherung als eigenständige Kopie. Bei PDF erfolgt der Absturz nach dem erfolgreichen zweiten Schreibauftrag und vor dem Abschluss der Datenbanktransaktion.
 
 ## Gegenprobe mit LibreOffice
 

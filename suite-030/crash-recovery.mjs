@@ -9,19 +9,35 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
 const root='http://127.0.0.1:4181/';
 const profile=await mkdtemp(join(tmpdir(),'alpineoffice-crash-'));
-const launch=()=>chromium.launchPersistentContext(profile,{
+const offline=process.argv.includes('--offline');
+const launch=(install=false)=>chromium.launchPersistentContext(profile,{
  executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',
- serviceWorkers:'block',headless:true
+ serviceWorkers:offline?'allow':'block',offline:offline&&!install,headless:true
 });
 let context;
 try{
+ if(offline){
+  context=await launch(true);
+  const install=await context.newPage();
+  await install.goto(root);
+  await install.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:150000});
+  await context.close();
+  console.log('PASS initial service worker installation before offline restarts');
+ }
  context=await launch();
  let page=await context.newPage();
+ async function home(){
+  const response=await page.goto(root);
+  if(offline){
+   assert.ok(response.fromServiceWorker());
+   assert.equal(await page.evaluate(()=>navigator.onLine),false);
+  }
+ }
  const click=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first().click();
  const body=()=>page.getByLabel('Inhalt',{exact:true}).first();
  const saved=()=>page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
  async function notes(){
-  await page.goto(root);
+  await home();
   await click(/^AlpineNotes/);
   await body().waitFor();
  }
@@ -98,7 +114,7 @@ try{
  console.log('PASS IndexedDB abort and retry, Chromium process crash, latest committed Notes draft and separate recovery copy');
 
  // Preserve a deliberate checkpoint independently of later live edits.
- await page.goto(root);await click(/^AlpineWriter/);
+ await home();await click(/^AlpineWriter/);
  const paper=()=>page.locator('article.paper[contenteditable]').first();
  await paper().click();await page.keyboard.insertText('Wien');
  await saved();
@@ -118,7 +134,7 @@ try{
  await compose('仮');await pending();
  assert.deepEqual(await texts('writer'),[committed]);
  await restartAfterCrash(writer);
- await page.goto(root);await page.locator('.file-open').first().click();
+ await home();await page.locator('.file-open').first().click();
  await paper().waitFor();
  assert.equal(await paper().innerText(),'Wien雪');
  await click('Überprüfen');await click('Wiederherstellung');
@@ -129,7 +145,7 @@ try{
  assert.deepEqual(copies.find(doc=>doc.id===committed.id),committed);
  assert.ok(copies.some(doc=>doc.id!==committed.id&&doc.text===checkpoint.text));
  console.log('PASS Writer crash during composition preserves committed text and restores manual checkpoint separately');
- await page.goto(root);await click(/^AlpineCalc/);
+ await home();await click(/^AlpineCalc/);
  const cell=()=>page.getByLabel('B3',{exact:true}).first();
  const formula=()=>page.getByLabel('Formelleiste',{exact:true}).first();
  await cell().click();await page.keyboard.insertText('Wien');await saved();
@@ -149,13 +165,13 @@ try{
  assert.equal(await formula().inputValue(),'Wien雪雨仮');
  assert.deepEqual(await texts('calc'),confirmed);
  await restartAfterCrash(calc);
- await page.goto(root);await page.locator('.file-open').first().click();
+ await home();await page.locator('.file-open').first().click();
  await cell().click();
  assert.equal(await cell().inputValue(),'Wien雪雨');
  assert.equal(await formula().inputValue(),'Wien雪雨');
  assert.deepEqual(await texts('calc'),confirmed);
  console.log('PASS Calc cell and formula bar retain confirmed input after crash during composition');
- await page.goto(root);await click(/^AlpineSlides/);
+ await home();await click(/^AlpineSlides/);
  const title=()=>page.getByLabel('Folientitel',{exact:true}).first();
  await title().fill('Wien');await title().press('End');await saved();
  const slides=await context.newCDPSession(page);
@@ -168,7 +184,7 @@ try{
  assert.equal(deck[0].text,'Wien雪');
  await preview('仮');await pending();
  await restartAfterCrash(slides);
- await page.goto(root);await page.locator('.file-open').first().click();
+ await home();await page.locator('.file-open').first().click();
  assert.equal(await title().inputValue(),'Wien雪');
  assert.deepEqual(await texts('slides'),deck);
  console.log('PASS Slides crash retains confirmed title without provisional replacement');
@@ -193,11 +209,11 @@ try{
  }
  async function reopenLatest(kind,latest){
   await restartAfterCrash(await context.newCDPSession(page));
-  await page.goto(root);
+  await home();
   assert.deepEqual(await projects(kind),[latest]);
   await page.locator('.file-open').first().click();
  }
- await page.goto(root);await click(/^AlpineDraw/);
+ await home();await click(/^AlpineDraw/);
  const caption=()=>page.locator('svg.drawing text');
  const editCaption=async text=>page.getByLabel('Beschriftung',{exact:true}).fill(text);
  await click('Text einfügen');await editCaption('Alpen & Tal');await click('Text übernehmen');
@@ -218,7 +234,7 @@ try{
  // The exported presentation fixture has two landscape pages. Confirm a
  // rotation independently through the actual PDF view after each restart.
  const bytes=await readFile(new URL('./results/slides.pdf',import.meta.url));
- await page.goto(root);
+ await home();
  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click(/Öffnen/)]);
  await chooser.setFiles({name:'Alpen.pdf',mimeType:'application/pdf',buffer:bytes});
  async function orientation(portrait){
