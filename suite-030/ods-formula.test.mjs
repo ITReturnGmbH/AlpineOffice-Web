@@ -82,3 +82,10 @@ test('positional and literal replacement keep function names in quoted text',()=
  assert.equal(formula(calc,true),ods);
  assert.equal(formula(ods,false),calc);
 });
+
+test('calendar shifts and weekdays survive nested OpenFormula translation',()=>{
+ const local='=WOCHENTAG(MONATSENDE(EDATUM($A1;-1);B$2);2)';
+ const ods='of:=WEEKDAY(EOMONTH(EDATE([.$A1];-1);[.B$2]);2)';
+ assert.equal(formula(local,true),ods);
+ assert.equal(formula(ods,false),local);
+});

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Monatsverschiebungen und Wochentage
+
+EDATUM, MONATSENDE und WOCHENTAG unterstützen den Wechsel zwischen XLSX und ODS. Bei einem kürzeren Zielmonat begrenzt EDATUM den Tag auf das Monatsende. Der Monatsabstand muss ganzzahlig sein. Es gelten die bisherigen Grenzen von März 1900 bis Dezember 9999. Für WOCHENTAG sind die Modi 1, 2, 3 und 11 bis 17 vorgesehen.
+
+Im Browser wechselt die Testmappe nach dem ODS-Import von 2024 auf 2023. Der XLSX-Export und das erneute Öffnen prüfen den kürzeren Februar und die geänderten Wochentage. Die [Kalenderprüfung](../qa/calc-calendar.mjs) vergleicht 97.198 Monatsenden mit Python, einschließlich Verschiebungen zum vorherigen und nächsten Monat.
+
 ### Writer-Labor – wortweise über Absatzgrenzen
 
 Am bestätigten Absatzrand führen Strg+← und Strg+→ zum benachbarten Wortanfang. Mit Umschalt schließt die Auswahl den Absatzwechsel ein. Writer prüft den Zieltext mit LibreOffice und bestätigt die Position nach dem Übergang in einer separaten Arbeitskopie. Der Schritt bleibt auf 64 UTF-16-Codeeinheiten begrenzt. Tabulatoren und nicht bestätigte Grenzen bleiben gesperrt. Strg+Rücktaste und Strg+Entf verbinden ohne Auswahl keine Absätze.

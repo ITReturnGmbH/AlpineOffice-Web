@@ -178,7 +178,9 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
 // Excel's 1900 system and the ODS default epoch agree from 1900-03-01.
 // Use UTC calendar arithmetic, including overflow into adjacent months.
 export function calendar030(name,args){
- if(args.length!==((name==='DATUM'||name==='ZEIT')?3:1))throw Error('#FORMEL!');
+ const shift=name==='EDATUM'||name==='MONATSENDE';
+ const arity=shift?2:(name==='DATUM'||name==='ZEIT')?3:1;
+ if(args.length!==arity&&!(name==='WOCHENTAG'&&args.length===2))throw Error('#FORMEL!');
  const numbers=args.map(value=>{
   if(typeof value!=='number')throw Error('#WERT!');
   if(!Number.isFinite(value))throw Error('#ZAHL!');
@@ -215,6 +217,24 @@ export function calendar030(name,args){
  if(!Number.isInteger(serial)||serial<61||serial>2958465)throw Error('#ZAHL!');
  if(name==='DATUM')return serial;
  const date=new Date(epoch+serial*dayMs);
+ if(shift){
+  // Build the last day first. Moving a 31st directly with setUTCMonth
+  // would spill into the following month instead of clipping the day.
+  const months=args[1];
+  if(!Number.isSafeInteger(months))throw Error('#ZAHL!');
+  const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+months+1,0));
+  if(name==='EDATUM')last.setUTCDate(Math.min(date.getUTCDate(),last.getUTCDate()));
+  const result=(last.getTime()-epoch)/dayMs;
+  if(!Number.isInteger(result)||result<61||result>2958465)throw Error('#ZAHL!');
+  return result;
+ }
+ if(name==='WOCHENTAG'){
+  const mode=args[1]??1,day=date.getUTCDay();
+  if(mode===3)return (day+6)%7;
+  const first=mode===1?0:mode===2?1:mode-10;
+  if(![1,2,11,12,13,14,15,16,17].includes(mode))throw Error('#ZAHL!');
+  return (day+7-first)%7+1;
+ }
  if(name==='JAHR')return date.getUTCFullYear();
  if(name==='MONAT')return date.getUTCMonth()+1;
  if(name==='TAG')return date.getUTCDate();

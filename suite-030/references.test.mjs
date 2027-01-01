@@ -588,3 +588,32 @@ test('WECHSELN handles nonoverlapping occurrences literally and limits expansion
  assert.equal(read('=WECHSELN(GROSS(A1);"Q";"B")'),'#WERT!');
  assert.equal(read('=LÄNGE(WECHSELN(GROSS(A1);"SS";"B"))'),17000);
 });
+
+test('month shifts clip at month end and keep UTC dates across leap years',()=>{
+ const {read}=sample();
+ for(const [expr,expected] of [
+  ['EDATUM(DATUM(2024;1;31);1)','2024;2;29'],
+  ['EDATUM(DATUM(2024;2;29);12)','2025;2;28'],
+  ['EDATUM(DATUM(2024;3;31)+0,9;-1)','2024;2;29'],
+  ['EDATUM(DATUM(2024;1;17);-2)','2023;11;17'],
+  ['MONATSENDE(DATUM(2024;3;1);-1)','2024;2;29'],
+  ['MONATSENDE(DATUM(9999;12;1);0)','9999;12;31']
+ ])assert.equal(read('='+expr),read('=DATUM('+expected+')'),expr);
+ for(const expr of ['EDATUM(61;-1)','MONATSENDE(61;-1)','EDATUM(60;1)','MONATSENDE(2958465;1)','EDATUM(100;1,5)','EDATUM(100;1E20)'])
+  assert.equal(read('='+expr),'#ZAHL!',expr);
+ assert.equal(read('=EDATUM(61)'),'#FORMEL!');
+ assert.equal(read('=MONATSENDE("März";0)'),'#WERT!');
+ assert.equal(read('=EDATUM(D1;1)'),'#KREIS!');
+});
+
+test('weekday defaults to Sunday and supports Monday zero and all first days',()=>{
+ const {read}=sample();
+ assert.equal(read('=WOCHENTAG(DATUM(2024;3;3))'),1);
+ assert.equal(read('=WOCHENTAG(61;2)'),4);
+ assert.equal(read('=WOCHENTAG(DATUM(2024;3;3);3)'),6);
+ for(let i=0;i<7;i++)
+  assert.equal(read('=WOCHENTAG(DATUM(2024;3;4)+'+i+';'+(11+i)+')'),1);
+ for(const mode of [0,4,10,18,'1,1'])assert.equal(read('=WOCHENTAG(61;'+mode+')'),'#ZAHL!');
+ assert.equal(read('=WOCHENTAG(61;1;2)'),'#FORMEL!');
+ assert.equal(read('=WOCHENTAG(60)'),'#ZAHL!');
+});

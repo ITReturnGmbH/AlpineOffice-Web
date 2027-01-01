@@ -480,7 +480,10 @@ if argv[1]=='generate':
     search.save(root/'search-book.xlsx')
     calendar=Workbook()
     calendar.active.append([2024,'=DATE(A1,3,0)','=YEAR(B1)','=MONTH(B1)','=DAY(B1+0.75)','=DATE(C1,D1,E1)-DATE(C1,1,1)'])
-    calendar.active['B1'].number_format='yyyy-mm-dd'
+    calendar.active.append(['=EDATE(DATE(A1,1,31),1)','=EOMONTH(B1,1)','=WEEKDAY(B1+0.75)',
+                            '=WEEKDAY(B1,2)','=WEEKDAY(B1,3)','=WEEKDAY(B1,14)'])
+    for key in ['B1','A2','B2']:
+        calendar.active[key].number_format='yyyy-mm-dd'
     calendar.save(root/'calendar.xlsx')
     times=Workbook()
     times.active.append([23,'=TIME(A1,59,59)','=DATE(2024,2,29)+B1','=HOUR(C1)','=MINUTE(C1)','=SECOND(C1)'])
@@ -861,16 +864,23 @@ elif argv[1]=='verify':
     calendar=load(str(root/'calendar.ods')).spreadsheet.getElementsByType(TableCell)
     assert [c.getAttribute('formula') for c in calendar[1:]]==[
         'of:=DATE([.A1];3;0)','of:=YEAR([.B1])','of:=MONTH([.B1])','of:=DAY([.B1]+0.75)',
-        'of:=DATE([.C1];[.D1];[.E1])-DATE([.C1];1;1)']
+        'of:=DATE([.C1];[.D1];[.E1])-DATE([.C1];1;1)',
+        'of:=EDATE(DATE([.A1];1;31);1)','of:=EOMONTH([.B1];1)','of:=WEEKDAY([.B1]+0.75)',
+        'of:=WEEKDAY([.B1];2)','of:=WEEKDAY([.B1];3)','of:=WEEKDAY([.B1];14)']
     assert calendar[1].getAttribute('datevalue')=='2024-02-29'
-    assert [float(c.getAttribute('value')) for c in calendar[2:]]==[2024,2,29,59]
+    assert [float(c.getAttribute('value')) for c in calendar[2:6]]==[2024,2,29,59]
+    assert [c.getAttribute('datevalue') for c in calendar[6:8]]==['2024-02-29','2024-03-31']
+    assert [float(c.getAttribute('value')) for c in calendar[8:]]==[5,4,3,1]
     original=load_workbook(root/'calendar.xlsx').active
     edited=load_workbook(root/'calendar-copy.xlsx').active
     results=load_workbook(root/'calendar-copy.xlsx',data_only=True).active
     assert [edited[key].value for key in ['B1','C1','D1','E1','F1']]==[c.value for c in original[1][1:]]
     assert results['B1'].value.date().isoformat()=='2023-02-28'
     assert [c.value for c in results[1][2:]]==[2023,2,28,58]
-    print('PASS calendar formulas, leap day, date type and changed XLSX caches')
+    assert [c.value for c in edited[2]]==[c.value for c in original[2]]
+    assert [c.value.date().isoformat() for c in results[2][:2]]==['2023-02-28','2023-03-31']
+    assert [c.value for c in results[2][2:]]==[3,2,1,6]
+    print('PASS calendar formulas, month shifts, weekdays, date type and changed XLSX caches')
 
     ranked=load(str(root/'rank.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in ranked if c.getAttribute('formula')]

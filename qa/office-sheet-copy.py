@@ -23,7 +23,7 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
     assert load_workbook(root / 'long.xlsx', data_only=True)['Eingabe']['B1'].value is None
     load_workbook(fixtures / 'calendar-copy.xlsx').save(root / 'calendar.xlsx')
     assert all(c.value is None for c in load_workbook(root / 'calendar.xlsx', data_only=True).active[1][1:])
-    for source_name,output_name,expected in [('calendar.ods','calendar-ods.ods',5),('duplicated.ods','open.ods',18),('cross-move.ods','moved-ods.ods',4),
+    for source_name,output_name,expected in [('calendar.ods','calendar-ods.ods',11),('duplicated.ods','open.ods',18),('cross-move.ods','moved-ods.ods',4),
                                              ('chain.ods','long-ods.ods',201)]:
         with ZipFile(fixtures / source_name) as source, ZipFile(root / output_name, 'w') as target:
             for info in source.infolist():
@@ -69,7 +69,10 @@ with TemporaryDirectory(prefix='calc-sheet-copy-') as name:
         print('PASS desktop Calc recalculated 201 dependencies', file, start+201)
 
     for file, year, day in [('calendar.xlsx',2023,28),('calendar-ods.xlsx',2024,29)]:
-        row=load_workbook(out / file, data_only=True).active[1]
+        sheet=load_workbook(out / file, data_only=True).active
+        row=sheet[1]
         assert row[1].value.date().isoformat()==f'{year}-02-{day}'
         assert [c.value for c in row[2:]]==[year,2,day,day+30]
-        print('PASS desktop Calc recalculated DATE, YEAR, MONTH and DAY',file)
+        assert [c.value.date().isoformat() for c in sheet[2][:2]]==[f'{year}-02-{day}',f'{year}-03-31']
+        assert [c.value for c in sheet[2][2:]]==([5,4,3,1] if year==2024 else [3,2,1,6])
+        print('PASS desktop Calc recalculated DATE, YEAR, MONTH, DAY, EDATE, EOMONTH and WEEKDAY',file)
