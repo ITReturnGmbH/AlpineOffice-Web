@@ -4,6 +4,9 @@ on:
     branches: ['experimental/libreoffice-030']
     paths:
       - '.github/workflows/service-registers-030.yml'
+      - 'qa/generated-resources.py'
+      - 'qa/generated-inputs.sha256'
+      - 'suite-030/core-resources.txt'
       - 'qa/service-registers.py'
       - 'qa/registry_inputs.py'
       - 'qa/type-registers.py'
@@ -65,6 +68,28 @@ jobs:
             /postprocess/CustomTarget_registry.mk
             /sdext/source/pdfimport/config/
             /lingucomponent/config/
+            /instsetoo_native/CustomTarget_setup.mk
+            /postprocess/Package_registry.mk
+            /postprocess/CustomTarget_images.mk
+            /postprocess/Rdb_services.mk
+            /ure/Rdb_ure.mk
+            /extras/CustomTarget_autotextuser.mk
+            /extras/source/autotext/mytexts/BlockList.xml
+            /extras/source/autotext/mytexts/META-INF/manifest.xml
+            /extras/util/compact.xsl
+            /icon-themes/colibre/links.txt
+            /solenv/bin/pack_images.py
+            /solenv/bin/packcomponents.xslt
+            /solenv/gbuild/Rdb.mk
+            /solenv/gbuild/UnoApi.mk
+            /solenv/gbuild/UnoApiTarget.mk
+            /solenv/gbuild/TargetLocations.mk
+            /oox/CustomTarget_generated.mk
+            /oox/source/export/preset-definitions-to-shape-types.pl
+            /oox/source/drawingml/customshapes/presetShapeDefinitions.xml
+            /oox/source/export/presetTextWarpDefinitions.xml
+      - name: Compare Core blobs and rebuild eleven generated resources
+        run: python qa/generated-resources.py --core core-inputs --verify-tree
       - name: Reject unexpected or modified inputs
         run: python qa/test_office_xcd.py core-inputs
       - name: Rebuild all seventeen configuration registries

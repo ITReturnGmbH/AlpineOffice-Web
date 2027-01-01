@@ -2,19 +2,21 @@
 import argparse
 import hashlib
 import io
-import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
+from registry_inputs import inputs, registries as payloads, revision
+from engine_resources import generated_resource, metadata, icons
 import zipfile
 
 base = Path(__file__).resolve().parent
 suite = base.parent/'suite-030'
-revision = 'd1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--core', type=Path, help='Read a local Core source tree instead of GitHub')
+parser.add_argument('--verify-tree', action='store_true', help='Compare embedded blobs with the pinned Git checkout')
 args = parser.parse_args()
+if args.verify_tree and not args.core:
+    parser.error('--verify-tree requires --core')
 
 
 def check(ok, label):
@@ -27,17 +29,9 @@ def digest(data):
 
 
 def sources(work):
-    listing = (base/'generated-inputs.sha256').read_bytes()
-    check(digest(listing)=='0d3e36f0fd88f285a3b93d60373c3e482c3e2ce6be2c9770124efe2e2b505ac3', 'input manifest')
-    for line in listing.decode().splitlines():
-        expected, path = line.split('  ')
-        if args.core:
-            data = (args.core/path).read_bytes()
-        else:
-            url = 'https://raw.githubusercontent.com/LibreOffice/core/'+revision+'/'+path
-            with urlopen(url, timeout=40) as response:
-                data = response.read(1_000_000)
-        check(digest(data)==expected, path)
+    files, _ = inputs(args.core, 'generated-inputs.sha256',
+                      '0d3e36f0fd88f285a3b93d60373c3e482c3e2ce6be2c9770124efe2e2b505ac3', 24)
+    for path, data in files.items():
         target = work/path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -127,10 +121,10 @@ def packages(work):
     content = ''.join(key+' '+links[key]+'\n' for key in sorted(links)).encode()
     path = 'share/config/images_colibre.zip'
     # Reuse the image payloads after verifying their Core identities. Run
-    # core-resources.py separately to compare these IDs with GitHub.
+    # with --verify-tree for an independent comparison with Core.
     members = {'links.txt': content}
     with zipfile.ZipFile(io.BytesIO(embedded[path])) as archive:
-        for row in report['colibre']:
+        for row in colibre:
             name = row['path']
             if name=='links.txt':
                 continue
@@ -159,21 +153,42 @@ def registry_rules(work, rows):
     print('PASS 22 registry build references only, no registry regeneration')
 
 
+def verify_tree(resources, colibre):
+    # Sparse checkouts retain tree objects for paths outside the working copy.
+    listing = subprocess.check_output(
+        ['git', 'ls-tree', '-rz', '--full-tree', revision], cwd=args.core, timeout=90)
+    blobs = {}
+    for entry in listing.split(b'\0'):
+        if entry:
+            header, path = entry.split(b'\t', 1)
+            mode, kind, oid = header.split()
+            if kind == b'blob' and mode in (b'100644', b'100755'):
+                blobs[path] = oid.decode()
+    index = (suite/'core-resources.txt').read_bytes()
+    check(digest(index)=='2fb9f65f7f508c9dccee3f0ed0bac54f6cc4ddd762a75c6a93631a0057c5d7d3', 'Core references')
+    paths = dict(line.split(' ', 1) for line in index.decode().splitlines())
+    direct = [metadata(path, raw)['gitBlob'] for path, raw in resources.items()]
+    matches = [(paths[oid], oid) for oid in direct if oid in paths]
+    check(len(matches)==1677 and set(paths)==set(direct).intersection(paths), 'Core coverage')
+    images = [(row['corePath'], row['gitBlob']) for row in colibre if 'corePath' in row]
+    check(len(images)==4526, 'Colibre coverage')
+    for path, oid in matches + images:
+        check(blobs.get(path.encode())==oid, path)
+    print('PASS 1677 resources and 4526 Colibre images at', revision)
+
+
 env = {'PATH':'/usr/bin:/bin', 'LC_ALL':'C'}
-report = json.loads((suite/'results/engine-inventory.json').read_bytes())
-check(report['coreBuildId']==revision, 'Core revision')
+resources = payloads('')
 embedded, done, registries = {}, set(), []
-with (suite/'dist/writer/wasm/soffice.data').open('rb') as stream:
-    for row in report['resources']:
-        if 'generated' not in row:
-            continue
-        stream.seek(row['start'])
-        data = stream.read(row['size'])
-        check(digest(data)==row['sha256'], row['path'])
-        if row['generated']['comparison']=='structure-only':
-            registries.append(row)
-        else:
-            embedded[row['path'].removeprefix('/instdir/')] = data
+for path, raw in resources.items():
+    rule = generated_resource(path, raw)
+    if rule and rule['comparison']=='structure-only':
+        registries.append(dict(path=path, generated=rule))
+    elif rule:
+        embedded[path.removeprefix('/instdir/')] = raw
+colibre = icons(embedded['share/config/images_colibre.zip'])
+if args.verify_tree:
+    verify_tree(resources, colibre)
 with TemporaryDirectory(prefix='lo-resources-') as name:
     work = Path(name)
     sources(work)
