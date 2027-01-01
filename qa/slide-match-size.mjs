@@ -39,8 +39,47 @@ try{
   await label('Ausrichten an').selectOption('0');await mode.selectOption('both');
   await match.tap();
   assert.deepEqual(await size(),[1143000,825500]);
+  await dialog.getByRole('button',{name:'Rückgängig',exact:true}).tap();
+  const grip=dialog.locator('.position-grip');
+  await grip.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const {x,y}=await grip.boundingBox();
+  const session=await page.context().newCDPSession(page);
+  const touch=(type,dx=0)=>session.send('Input.dispatchTouchEvent',{
+   type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x:x+12+dx,y:y+12}]
+  });
+  for(const end of ['touchCancel','touchEnd']){
+   await touch('touchStart');
+   for(const dx of [-10,-20,-30,-40])await touch('touchMove',dx);
+   // Release at rest so Chromium does not suppress the next tap after a fling.
+   await page.waitForTimeout(200);
+   await touch(end);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   if(end==='touchEnd'){
+    const [w,h]=await size();
+    assert.ok(w<2743200&&Math.abs(w-2*h)<=1);
+    await dialog.getByRole('button',{name:'Rückgängig',exact:true}).evaluate(el=>el.scrollIntoView({block:'center'}));
+    const previous=await grip.elementHandle();
+    await dialog.getByRole('button',{name:'Rückgängig',exact:true}).tap();
+    await previous.waitForElementState('hidden',{timeout:3000});
+   }
+   assert.deepEqual(await size(),[2743200,1371600]);
+  }
+  if(width===768){
+   await label('Folienobjekt').selectOption({index:0});
+   await grip.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const corner=await grip.boundingBox();
+   await page.mouse.move(corner.x+12,corner.y+12);
+   await page.mouse.down();
+   await page.mouse.move(corner.x+92,corner.y+52,{steps:8});
+   await page.mouse.up();
+   assert.ok(Number(await label('Größe (%)').inputValue())>150);
+   const download=page.waitForEvent('download');
+   await dialog.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
+   await (await download).saveAs(fileURLToPath(new URL('../suite-030/results/size-grip-image.pptx',import.meta.url)));
+  }
+  await session.detach();
   assert.deepEqual(errors,[]);
-  console.log('PASS PPTX reference size with keyboard, touch and undo at',width);
+  console.log('PASS PPTX reference size, grip, touch cancellation and undo at',width);
   await page.close();
  }
 }finally{await browser.close();}
