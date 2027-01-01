@@ -616,6 +616,7 @@ if argv[1]=='generate':
     overview["D1"]="=VLOOKUP(5,'O''Brien & Co'!$A$1:$B$2,2,0)"
     overview["E1"]="=MATCH(3,'O''Brien & Co'!A1:A2,0)"
     overview["F1"]="=INDEX('O''Brien & Co'!A1:B2,E1,2)"
+    overview["G1"]="=HLOOKUP(30,'O''Brien & Co'!$A$1:$B$2,MATCH(5,'O''Brien & Co'!A1:A2,0),0)"
     linked.create_sheet('Büro')['A1']=7
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
@@ -793,9 +794,10 @@ elif argv[1]=='verify':
         assert report['D1'].value==f"=VLOOKUP(5,'O''Brien & Co'!{lookup},2,0)"
         assert report['E1'].value==f"=MATCH(3,'O''Brien & Co'!{column},0)"
         assert report['F1'].value==f"=INDEX('O''Brien & Co'!{lookup.replace('$','')},E1,2)"
+        assert report['G1'].value==f"=HLOOKUP(30,'O''Brien & Co'!{lookup},MATCH(5,'O''Brien & Co'!{column},0),0)"
         assert book["O'Brien & Co"][coord].value==5
         cached=load_workbook(root/output,data_only=True)
-        assert [c.value for c in cached['Bericht'][1][:6]]==[15,7,42,50,1,30]
+        assert [c.value for c in cached['Bericht'][1][:7]]==[15,7,42,50,1,30,50]
     print('PASS row and column changes, mixed references, protected deletion and ODS return')
     moved=load_workbook(root/'moved.xlsx')
     sheet=moved['Mengen']
@@ -1086,19 +1088,20 @@ elif argv[1]=='verify':
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
-    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30]
+    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30,50]
     after=load_workbook(root/'linked-via-ods.xlsx')
     assert after['Bericht']['A1'].value==linked['Bericht']['A1'].value
     assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
-    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30)]:
+    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30),('G1','HLOOKUP',50)]:
         assert linked['Bericht'][address].value==load_workbook(root/'linked.xlsx')['Bericht'][address].value
         assert after['Bericht'][address].value==linked['Bericht'][address].value
         assert cache['Bericht'][address].value==value
         ods_cell=report[ord(address[0])-65]
         assert ods_cell.getAttribute('formula').startswith('of:='+fn+'(')
         assert float(ods_cell.getAttribute('value'))==value
-    print('PASS VLOOKUP, MATCH and INDEX through XLSX and ODS')
+    assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['G1'].value==75
+    print('PASS VLOOKUP, HLOOKUP, MATCH and INDEX through XLSX and ODS')
     print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
     for mode in ('copy','layout'):
         path=root/('grouped-'+mode+'.xlsx')

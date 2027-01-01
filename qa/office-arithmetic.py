@@ -18,12 +18,14 @@ cases = [
      [5, 1008, -2, 160, 2, 16, 1.34, 1.33, -1.34, -1.33, 10, 0, -10, 0],
      [8, 1009, -6, 190, 4, 256, 5.34, 5.33, -5.34, -5.33, 20, 10, -20, -10]),
     ('rank', ['D1', 'D2', 'D3', 'D4'], [9, 0, -4, 9], [3, -4, -7, 9]),
+    ('linked', ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1'], [19, 11, 42, 50, 1, 30, 50], [21, 13, 42, 75, 1, 30, 75]),
 ]
 
 
 def verify(stem, keys, before, after, name):
     root = Path(name)
-    book = load_workbook(fixtures / f'{stem}-copy.xlsx')
+    suffix = 'via-ods' if stem == 'linked' else 'copy'
+    book = load_workbook(fixtures / f'{stem}-{suffix}.xlsx')
     # openpyxl keeps the expressions and drops the results.
     assert all(book.active[key].data_type == 'f' for key in keys)
     book.save(root / 'edited.xlsx')

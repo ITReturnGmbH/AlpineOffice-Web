@@ -688,3 +688,17 @@ test('MIN and MAX accept repeated numeric ranges beyond the JS argument limit',(
  assert.equal(read('=MIN('+ranges+')'),-99);
  assert.equal(read('=MAX('+ranges+')'),100);
 });
+
+test('WVERWEIS searches only the first row and returns the first matching column',()=>{
+ const {sheets,read}=sample();
+ Object.assign(sheets[0].cells,{A1:'Wien',B1:'Graz',C1:'Graz',A2:'11',B2:'22',C2:'33',A3:'44',B3:'55',C3:'66'});
+ assert.equal(read('=WVERWEIS("graz";A1:C3;2;FALSCH)'),22);
+ assert.equal(read('=WVERWEIS("G*";A1:C3;3;0)'),55);
+ assert.equal(read('=WVERWEIS("W?en";A1:C2;1;0)'),'Wien');
+ assert.equal(read('=WVERWEIS(22;A2:C3;2;0)'),55);
+ assert.equal(read('=WVERWEIS("22";A2:C3;2;0)'),'#NV');
+ assert.equal(read('=WVERWEIS(22;A1:C3;2;0)'),'#NV');
+ assert.equal(read('=WVERWEIS("Graz";A1:C2;3;0)'),'#BEZUG!');
+ for(const args of ['2','2;1','0;0','1,5;0'])assert.equal(read('=WVERWEIS("Graz";A1:C2;'+args+')'),'#WERT!');
+ assert.equal(read('=WENNFEHLER(WVERWEIS("Linz";A1:C3;2;0);9)'),9);
+});

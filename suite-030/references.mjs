@@ -332,21 +332,23 @@ export function lookup030(name,args,criterion){
   if(args.length===2&&width>1)throw Error('#WERT!');
   return range[index(row,height)*width+index(col??1,width)];
  }
- const vertical=name==='SVERWEIS';
- if(args.length!==(vertical?4:3)||!vector(values))throw Error('#WERT!');
+ const vertical=name==='SVERWEIS',horizontal=name==='WVERWEIS',table=vertical||horizontal;
+ if(args.length!==(table?4:3)||!vector(values))throw Error('#WERT!');
  // Do not silently use exact matching for approximate or omitted modes.
  if(args.at(-1)!==0&&args.at(-1)!==false)throw Error('#WERT!');
- if(!vertical&&values.width!==1&&values.width!==values.length)throw Error('#NV');
- const offset=vertical?index(args[2],values.width):0;
+ if(!table&&values.width!==1&&values.width!==values.length)throw Error('#NV');
+ const offset=vertical?index(args[2],values.width):
+  horizontal?index(args[2],values.length/values.width)*values.width:0;
+ const limit=horizontal?values.width:values.length;
  const step=vertical?values.width:1;
  const key=args[0];
  if(Array.isArray(key)||key==='')throw Error('#WERT!');
  const wildcard=typeof key==='string'&&/[*?~]/.test(key)?criterion('='+key):null;
- for(let i=0;i<values.length;i+=step){
+ for(let i=0;i<limit;i+=step){
   const item=values[i];
   if(item===''||typeof item!==typeof key)continue;
   if(wildcard?wildcard(item):typeof key==='string'?fold(key)===fold(item):key===item)
-   return vertical?values[i+offset]:i+1;
+   return table?values[i+offset]:i+1;
  }
  throw Error('#NV');
 }
