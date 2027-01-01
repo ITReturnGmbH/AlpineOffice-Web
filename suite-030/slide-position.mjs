@@ -225,6 +225,7 @@ export function positionPanel(manifest,slide,changed,selected){
  }
  behind.onclick=()=>reorder(false);
  ahead.onclick=()=>reorder(true);
+ let drag,sizing;
  let active=objects.find(obj=>obj.node===selected)??objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
  const grip=element('span','⤡');
  grip.className='position-grip';
@@ -337,8 +338,16 @@ export function positionPanel(manifest,slide,changed,selected){
   box.onclick=()=>{active=obj;sync();};
   box.onkeydown=e=>{
    const vector={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-   if(!vector)return;
-   e.preventDefault();active=obj;
+   const scaleKey=e.key==='+'||e.key==='-';
+   if(!vector&&!scaleKey||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+   e.preventDefault();
+   if(drag||sizing)return;
+   active=obj;
+   if(scaleKey){
+    if(obj.resize)move(obj,obj.x,obj.y,...proportionalSize(obj,e.key==='+'?0.05:1/1.05-1));
+    else sync();
+    return;
+   }
    const step=e.shiftKey?cm:cm/10;
    move(obj,obj.x+step*vector[0],obj.y+step*vector[1]);
    // The sticky download bar is not part of the browser's visibility check.
@@ -347,24 +356,32 @@ export function positionPanel(manifest,slide,changed,selected){
    if(footer&&(rect.bottom>footer.getBoundingClientRect().top||rect.top<dialog.getBoundingClientRect().top))
     box.scrollIntoView({block:'center',inline:'nearest'});
   };
-  let drag;
   function location(e){
    return [clamp(obj.x+(e.clientX-drag.x)*width/board.clientWidth,width-obj.w),
            clamp(obj.y+(e.clientY-drag.y)*height/board.clientHeight,height-obj.h)];
   }
   box.onpointerdown=e=>{
-   if(e.button!==0||!e.isPrimary)return;
-   commitInput();active=obj;sync();drag={id:e.pointerId,x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId);
+   if(e.button!==0||!e.isPrimary||drag||sizing)return;
+   commitInput();active=obj;sync();
+   box.focus({preventScroll:true});
+   drag={obj,id:e.pointerId,x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId);
   };
   box.onpointermove=e=>{if(drag?.id===e.pointerId)paint(obj,...location(e));};
   box.onpointerup=e=>{
    if(drag?.id!==e.pointerId)return;
    move(obj,...location(e));drag=null;
   };
-  box.onlostpointercapture=box.onpointercancel=()=>{drag=null;paint(obj,obj.x,obj.y);};
+  box.onlostpointercapture=box.onpointercancel=e=>{
+   if(drag?.id===e.pointerId)cancelDrag();
+  };
  }
  board.append(grip);
- let sizing;
+ function cancelDrag(){
+  if(!drag)return;
+  const {obj}=drag;
+  drag=null;
+  paint(obj,obj.x,obj.y);
+ }
  function cancelSize(){
   if(!sizing)return;
   const {obj}=sizing;
@@ -372,7 +389,7 @@ export function positionPanel(manifest,slide,changed,selected){
   paint(obj,obj.x,obj.y);
  }
  grip.onpointerdown=e=>{
-  if(e.button!==0||!e.isPrimary||!active.resize||sizing)return;
+  if(e.button!==0||!e.isPrimary||!active.resize||sizing||drag)return;
   e.preventDefault();
   commitInput();
   active.box.focus({preventScroll:true});
@@ -388,6 +405,12 @@ export function positionPanel(manifest,slide,changed,selected){
   // the current aspect ratio even after separate width and height edits.
   const dx=w*board.clientWidth/width,dy=h*board.clientHeight/height;
   const delta=((e.clientX-sizing.x)*dx+(e.clientY-sizing.y)*dy)/(dx*dx+dy*dy);
+  const size=proportionalSize(obj,delta);
+  paint(obj,x,y,...size);
+  return size;
+ }
+ function proportionalSize(obj,delta){
+  const {x,y,w,h}=obj;
   const [,,originalW,originalH]=slide.positions.get(obj.off);
   const proportional=Math.abs(w*originalH-h*originalW)<=(originalW+originalH)/2;
   const [baseW,baseH]=proportional?[originalW,originalH]:[w,h];
@@ -395,9 +418,7 @@ export function positionPanel(manifest,slide,changed,selected){
   const min=Math.min(current,Math.max(1/baseW,1/baseH,0.01));
   const max=Math.min((width-x)/baseW,(height-y)/baseH,10);
   const factor=Math.min(max,Math.max(min,current*(1+delta)));
-  const size=delta===0?[w,h]:[Math.max(1,Math.round(baseW*factor)),Math.max(1,Math.round(baseH*factor))];
-  paint(obj,x,y,...size);
-  return size;
+  return delta===0?[w,h]:[Math.max(1,Math.round(baseW*factor)),Math.max(1,Math.round(baseH*factor))];
  }
  grip.onpointermove=resizePreview;
  grip.onpointerup=e=>{
@@ -408,10 +429,13 @@ export function positionPanel(manifest,slide,changed,selected){
  };
  grip.onlostpointercapture=grip.onpointercancel=cancelSize;
  panel.addEventListener('keydown',e=>{
-  if(sizing&&e.key==='Escape'){e.preventDefault();cancelSize();}
+  if((sizing||drag)&&e.key==='Escape'){
+   e.preventDefault();e.stopPropagation();
+   cancelDrag();cancelSize();
+  }
  });
  sync();
- panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Zum proportionalen Skalieren den Griff rechts unten ziehen. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich. Die Ebenenfolge lässt sich zwischen direkt benachbarten beweglichen Objekten ändern. Platzhalter und Folien mit Zeitsteuerung sind ausgenommen.'),board,tools);
+ panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Zum proportionalen Skalieren den Griff rechts unten ziehen oder am fokussierten Objekt Plus und Minus drücken. Escape bricht das Ziehen ab. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich. Die Ebenenfolge lässt sich zwischen direkt benachbarten beweglichen Objekten ändern. Platzhalter und Folien mit Zeitsteuerung sind ausgenommen.'),board,tools);
  return panel;
 }
 

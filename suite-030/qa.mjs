@@ -2656,6 +2656,25 @@ try{
    assert.equal(Math.round(Number(await label('Formhöhe (cm)').inputValue())*360000),h);
   };
   await objects.selectOption({index:1});
+  const selected=dialog.locator('.position-map button[aria-pressed=true]');
+  await selected.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const rect=await selected.boundingBox();
+  const left=await label('Links (cm)').inputValue();
+  await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+  await page.mouse.down();
+  await page.mouse.move(rect.x+rect.width/2-30,rect.y+rect.height/2,{steps:4});
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('NumpadAdd');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.ok(await dialog.isVisible(),'Escape during drag closed the PPTX editor');
+  assert.equal(await label('Links (cm)').inputValue(),left);
+  assert.ok(await undo.isDisabled());
+  await selected.press('NumpadAdd');await size(2880360,1440180);
+  await save('PPTX-Kopie herunterladen','size-keys.pptx');
+  await undo.click();await size(2743200,1371600);
+  await redo.click();await size(2880360,1440180);
+  await selected.press('Minus');await size(2743200,1371600);
   const grip=dialog.locator('.position-grip');
   async function dragGrip(cancel){
    await grip.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -2669,8 +2688,11 @@ try{
    await page.mouse.up();
   }
   await dragGrip(true);await size(2743200,1371600);
+  await undo.click();await size(2880360,1440180);
+  await undo.click();await size(2743200,1371600);
   assert.ok(await undo.isDisabled());
   await dragGrip(false);await size(3657600,1828800);
+  await selected.press('NumpadAdd');await size(3657600,1828800);
   await undo.click();await size(2743200,1371600);
   await redo.click();await size(3657600,1828800);
   await save('PPTX-Kopie herunterladen','size-grip.pptx');
@@ -2712,6 +2734,9 @@ try{
   await target.selectOption('1');await axis.selectOption('width');
   assert.ok(await match.isDisabled());
   await click('Schließen');
+  await open('size-keys.pptx');
+  await objects.selectOption({index:1});await size(2880360,1440180);
+  await click('Schließen');
   const locks=await page.evaluate(async()=>{
    const {positionPanel}=await import('./assets/slide-position.js');
    const xml=s=>new DOMParser().parseFromString(s,'application/xml');
@@ -2729,10 +2754,17 @@ try{
     match.click();
     const ext=slide.xml.getElementsByTagNameNS('*','ext')[0];
     if(panel.querySelector('.position-grip').hidden!==axis.hidden)throw Error('Incorrect resize lock');
-    return [axis.hidden,axis.options[2].disabled,changes,ext.getAttribute('cx'),ext.getAttribute('cy')];
+    const button=panel.querySelector('.position-map button');
+    for(const options of [{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true}]){
+     if(!button.dispatchEvent(new KeyboardEvent('keydown',{key:'+',cancelable:true,...options})))
+      throw Error('Intercepted modified resize shortcut');
+    }
+    const before=[axis.hidden,axis.options[2].disabled,changes,ext.getAttribute('cx'),ext.getAttribute('cy')];
+    button.dispatchEvent(new KeyboardEvent('keydown',{key:'+'}));
+    return [...before,changes,ext.getAttribute('cx'),ext.getAttribute('cy')];
    });
   });
-  assert.deepEqual(locks,[[true,true,0,'200','100'],[false,true,1,'500','250'],[false,false,1,'200','250']]);
+  assert.deepEqual(locks,[[true,true,0,'200','100',0,'200','100'],[false,true,1,'500','250',2,'525','263'],[false,false,1,'200','250',2,'210','263']]);
   console.log('PASS PPTX reference width, height, combined size, picture ratio, bounds, history and reopen');
  }
  phase='PPTX reference alignment';
