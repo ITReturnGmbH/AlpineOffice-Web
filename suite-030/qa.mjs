@@ -424,7 +424,7 @@ try{
  }
  console.log('PASS explicit default origins retain leap day');
  phase='Independent ODS calendar and column styles';
- await open('calendar.ods');
+ await open('calendar-masks.ods');
  assert.equal(await label('A1').evaluate(el=>el.style.borderTopStyle),'solid');
  assert.match(await label('A1').inputValue(),/1[.\s]?234,1250/);
  assert.match(await label('B1').inputValue(),/\$/);
@@ -474,7 +474,7 @@ try{
  await page.getByText(/Bitte eine Uhrzeit von/).waitFor();
  console.log('PASS clock time import, reformatting, XLSX and ODS export and invalid duration');
  assert.equal(await label('G1').inputValue(),timestamp);
- await open('calendar.ods');
+ await open('calendar-masks.ods');
  await label('F1').fill('60');await label('F1').press('Tab');
  await click('Datei');await click(/OpenDocument-Tabelle/);
  await page.getByText(/nicht darstellbar/).waitFor();
@@ -2550,8 +2550,15 @@ try{
   const grip=free.getByRole('slider',{name:picture?'Bildgröße in Prozent':'Formgröße in Prozent'});
   const check=async percent=>{
    assert.equal(await grip.getAttribute('aria-valuenow'),String(percent));
-   const width=await free.locator(picture?'image':'path').evaluate(el=>el.getBoundingClientRect().width/el.ownerSVGElement.getScreenCTM().a);
-   assert.ok(Math.abs(width-368*percent/100)<1,String(width));
+   // Firefox includes the focus stroke in client bounds. Measure the SVG geometry
+   // in slide units, independent of the editor's visual feedback and zoom.
+   const [width,height]=await free.locator(picture?'image':'path').evaluate(el=>{
+    const box=el.getBBox();
+    const scale=el.getScreenCTM().a/el.ownerSVGElement.getScreenCTM().a;
+    return [box.width*scale,box.height*scale];
+   });
+   assert.ok(Math.abs(width-368*percent/100)<0.01,JSON.stringify({width,percent,picture}));
+   assert.ok(Math.abs(height-(picture?184:276)*percent/100)<0.01,JSON.stringify({height,percent,picture}));
   };
   await check(50);
   for(const cancel of [true,false]){

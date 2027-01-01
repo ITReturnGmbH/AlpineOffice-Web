@@ -103,6 +103,32 @@ try{
   assert.equal(await caption.textContent(),'Alpen');
   assert.equal(await caption.getAttribute('text-anchor'),'start');
   assert.equal(await caption.getAttribute('text-decoration'),'underline');
+  async function resizeObject(selector,original){
+   const grip=page.locator(selector).getByRole('slider');
+   const percent=()=>grip.getAttribute('aria-valuenow');
+   assert.equal(await percent(),original);
+   for(const cancel of [true,false]){
+    const [x,y,scale]=await grip.evaluate(el=>{
+     el.ownerSVGElement.scrollIntoView({block:'center'});
+     const box=el.getBoundingClientRect();
+     return [box.x+box.width/2,box.y+box.height/2,el.getScreenCTM().a];
+    });
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await page.locator(selector+' g.moving').waitFor();
+    await page.waitForTimeout(90);
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-92*scale,y:y-55*scale}]});
+    // Give Chromium a full drag gesture before the next toolbar tap.
+    await page.waitForTimeout(140);
+    const smaller=String(Number(original)-25);
+    await page.locator(selector+' [aria-valuenow="'+smaller+'"]').waitFor();
+    await client.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+    await page.locator(selector+' g.moving').waitFor({state:'hidden'});
+    assert.equal(await percent(),cancel?original:smaller);
+   }
+   await tap('Rückgängig');
+   assert.equal(await percent(),original);
+   console.log('PASS',viewport.width,selector,'resize, cancel and undo');
+  }
   async function dragObject(node){
    const startPosition=await node.getAttribute('transform');
    for(const cancel of [true,false]){
@@ -139,6 +165,7 @@ try{
   await field('Form frei positionieren').tap();
   await field('Form links (pt)').fill('250');await field('Form oben (pt)').fill('175');
   await tap('Form übernehmen');
+  await resizeObject('.editor-stage .free-shape','75');
   await dragObject(page.locator('.editor-stage .free-shape g'));
   await tap('Rückgängig');
   await tap('Folienbild');
@@ -146,6 +173,7 @@ try{
   await field('Bild frei positionieren').tap();
   await field('Bild links (pt)').fill('200');await field('Bild oben (pt)').fill('170');
   await tap('Bild übernehmen');
+  await resizeObject('.editor-stage .free-picture','100');
   await dragObject(page.locator('.editor-stage .free-picture g'));
   await client.detach();
   console.log('PASS',viewport.width,'Slides insert, table, present, drag text field, ellipse and picture, cancel and undo');

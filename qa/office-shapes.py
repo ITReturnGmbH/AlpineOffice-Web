@@ -75,12 +75,12 @@ def verify_native_labels(path):
     print('PASS desktop Impress native text box geometry across three slides', path.name)
 
 
-def verify_free_picture(path):
+def verify_free_picture(path, bounds=(10, 438, 184, 92)):
     with ZipFile(path) as archive:
         root = ET.fromstring(archive.read('content.xml'))
     page, = root.iter(draw+'page')
     frame, = [node for node in page if node.find(draw+'image') is not None]
-    for key, pt in zip(('x', 'y', 'width', 'height'), (10, 438, 184, 92)):
+    for key, pt in zip(('x', 'y', 'width', 'height'), bounds):
         actual = frame.get(svg+key)
         assert actual.endswith('cm') and abs(float(actual[:-2])-pt*2.54/72) < 0.002, (key, actual, pt)
     print('PASS desktop Impress free picture placement', path.name)
@@ -94,9 +94,11 @@ if __name__ == '__main__':
                         '--headless', '--convert-to', 'odp', '--outdir', target,
                         source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx',
                         source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx',
-                        source/'labels.pptx', source/'labels-edited.pptx', source/'picture-free.pptx'],
+                        source/'labels.pptx', source/'labels-edited.pptx', source/'picture-free.pptx',
+                        source/'resize-image.pptx', source/'resize-shape.pptx'],
                        check=True, env=env, timeout=330)
         verify_free_picture(target/'picture-free.odp')
+        verify_free_picture(target/'resize-image.odp', (280, 200, 276, 138))
         verify_native_labels(target/'labels.odp')
         verify_native_labels(target/'labels-edited.odp')
         verify_textbox(target/'textbox.odp', 2, 'Grüße')
@@ -111,7 +113,9 @@ if __name__ == '__main__':
             ('ooxml-ellipse', '#127456', (106, 226.5, 276, 207)),
             ('ooxml-triangle', '#b54708', (766, 10, 184, 138)),
         ]
-        verify(target/'native-shapes.odp', 3, [
-            (kind, color, tuple(round(pt * 2.54 / 72, 3) for pt in bounds))
-            for kind, color, bounds in native
-        ])
+        resized = [*native[:2], ('ooxml-triangle', '#b54708', (500, 200, 276, 207))]
+        for file, shapes in [('native-shapes.odp', native), ('resize-shape.odp', resized)]:
+            verify(target/file, 3, [
+                (kind, color, tuple(round(pt * 2.54 / 72, 3) for pt in bounds))
+                for kind, color, bounds in shapes
+            ])

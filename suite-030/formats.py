@@ -81,7 +81,7 @@ if argv[1]=='generate':
         row.addElement(TableCell(valuetype='time',timevalue=duration))
     tab.addElement(row)
     calendar.spreadsheet.addElement(tab)
-    calendar.save(str(root/'calendar.ods'))
+    calendar.save(str(root/'calendar-masks.ods'))
     clock_book=Workbook()
     clock_book.active['A1']=0.524259259259259
     clock_book.active['A1'].number_format='hh:mm:ss'
@@ -549,9 +549,9 @@ if argv[1]=='generate':
         ('rich-writer.docx','wrong-xml.docx','word/document.xml',b'w:document',b'w:other'),
         ('hidden-odf.odt','wrong-manifest.odt','META-INF/manifest.xml',b'opendocument.text',b'opendocument.spreadsheet'),
         ('astral.xlsx','shared-unicode.xlsx','xl/sharedStrings.xml','💻'.encode(),b'&#x1F4BB;'),
-        ('calendar.ods','default-origin.ods','content.xml',start,start+default),
-        ('calendar.ods','mac.ods','content.xml',start,start+origin(b'1904-01-01')),
-        ('calendar.ods','two-origins.ods','content.xml',start,start+default*2),
+        ('calendar-masks.ods','default-origin.ods','content.xml',start,start+default),
+        ('calendar-masks.ods','mac.ods','content.xml',start,start+origin(b'1904-01-01')),
+        ('calendar-masks.ods','two-origins.ods','content.xml',start,start+default*2),
         ('calendar.xlsx','default-origin.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="false"/>'),
         ('calendar.xlsx','invalid-origin.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="maybe"/>'),
         ('calendar.xlsx','two-origins.xlsx','xl/workbook.xml',b'<workbookPr/>',b'<workbookPr date1904="true"/><workbookPr/>'),
