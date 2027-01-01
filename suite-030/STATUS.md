@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Laufzeithinweise und Herkunft
+
+Der Build liefert 25 geprüfte Texte im Quellarchiv und im durchsuchbaren Lizenzhinweis aus. Der Abgleich erfasst auch die gesonderten libxml2-Hinweise und die Lizenzalternativen für Cairo und FreeType. Die [Komponentenprüfung](LICENSE-REVIEW.md#laufzeitkomponenten-der-writer-engine) trennt Versionszeichenfolgen, Archivvergleiche und indirekte Hinweise aus dem Binärmodul. Die vollständige Verbindung zwischen den Quellen und dem kompilierten WASM-Modul bleibt offen.
+
 ### Slides – Breite eines Textfelds direkt auf der Folie ändern
 
 Jedes native Textfeld hat im Editor einen eigenen Breitenregler. Der Griff am rechten Rand verändert die Breite bei gleichbleibender linker Kante. Erst das Loslassen erzeugt einen Eintrag im Verlauf. Escape, ein abgebrochener Zeigerkontakt und der Verlust des Fensterfokus verwerfen die Vorschau. Tasten für kleine und große Schritte, Pos1 und Ende stehen am fokussierten Griff zur Verfügung.

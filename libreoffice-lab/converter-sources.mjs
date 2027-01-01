@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import {readFile,writeFile} from 'node:fs/promises';
+import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
 // Only paths whose source-map content matched the pinned upstream tree.
@@ -32,7 +32,14 @@ export async function writeSources(root,dest,sources,worker){
  // same checked buffers feed the searchable plain-text product notices.
  const notices=[];
  const runtime=Object.entries(sources.runtimeNotices);
- if(runtime.length!==11)throw Error('Incomplete runtime notices');
+ const disk=await readdir(new URL('licenses/runtime/',import.meta.url));
+ if(runtime.length!==25||disk.length!==runtime.length+1||!disk.includes('download.lst')||
+    runtime.some(([name])=>!name.endsWith('.txt')||!disk.includes(name)))
+  throw Error('Incomplete runtime notices');
+ for(const [name,{source}] of runtime){
+  if(typeof source!=='string'||!/^https:\/\/(?:github\.com|deb\.debian\.org)\/[^\s]+$/.test(source))
+   throw Error('Review notice link '+name);
+ }
  for(const [name,{source,sha256}] of [...runtime,['download.lst',{sha256:sources.coreDownloadsSha256}]]){
   if(!/^[a-zA-Z0-9._-]+$/.test(name))throw Error('Unexpected notice path');
   const path='licenses/runtime/'+name;

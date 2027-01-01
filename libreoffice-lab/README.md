@@ -22,7 +22,7 @@ Der Abbruch betrifft nur Anfragen an die Engine. Eine laufende lokale Sicherung 
 
 This software is based in part on the work of the Independent JPEG Group.
 
-The Writer footer links to `ENGINE-NOTICE.txt` and `converter-sources.zip`. Both include notices for libjpeg-turbo, libpng, ICU, Emscripten and musl. The [review](../suite-030/LICENSE-REVIEW.md) describes the evidence and remaining gaps.
+The Writer footer links to `ENGINE-NOTICE.txt` and `converter-sources.zip`. Both include 25 notices, including the FreeType licence, the Cairo licence alternatives and the separate libxml2 headers for dict.c and list.c. Portions of this software are copyright © 1996-2024 The FreeType Project (www.freetype.org). All rights reserved. The [review](../suite-030/LICENSE-REVIEW.md) describes the evidence and remaining gaps.
 
 ## Remaining work
 - Persistent native document/cursor/selection/tile editing bridge: continuous typing, ranges, formatting toolbar integration, tables, graphics, mixed runs, complex sections, comments, tracked changes, and full Writer command coverage.

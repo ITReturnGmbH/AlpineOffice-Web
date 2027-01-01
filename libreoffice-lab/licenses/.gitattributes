@@ -8,3 +8,5 @@ DejaVu-LICENSE.txt -text whitespace=-trailing-space
 Carlito-LICENSE.txt -text whitespace=-trailing-space
 runtime/* -text
 runtime/emscripten-LICENSE.txt whitespace=-trailing-space
+runtime/cairo-COPYING-*.txt whitespace=-blank-at-eof
+runtime/libtiff-LICENSE.md.txt whitespace=-trailing-space

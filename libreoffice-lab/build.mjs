@@ -375,6 +375,12 @@ Embedded font copyright and licence metadata: Embedded-fonts.txt
 Font notices: ${fontNotices.join(', ')}
 Caladea: see LibreOffice-license.xml.txt (Apache License 2.0)
 This software is based in part on the work of the Independent JPEG Group.
+Portions of this software are copyright © 1996-2024 The FreeType Project (www.freetype.org). All rights reserved.
+Additional reference notices cover Cairo 1.17.6, OpenSSL 3.0.16, FreeType 2.13.3,
+Expat 2.7.1, HarfBuzz 8.5.0, libxml2 2.13.8, libtiff 4.7.0 and zlib 1.3.1.
+The libxml2 notices include the separate headers from dict.c and list.c.
+Cairo and libtiff notices come from mirrors of the respective release tags.
+For dual-licensed references, both license texts are included for review.
 libjpeg-turbo 2.1.5.1 is identified by its version string in soffice.wasm.
 The notices below also cover libpng 1.6.47, ICU 74.2 and Emscripten 3.1.74
 (including musl). These reference versions match Core download.lst or the

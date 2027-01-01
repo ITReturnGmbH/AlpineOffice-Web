@@ -540,6 +540,18 @@ test('converter refuses incomplete runtime notices and altered licence or Core d
  const manifest=JSON.parse(await readFile(new URL('engine-sources.json',import.meta.url)));
  const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
  const build=()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js');
+ const notices=manifest.runtimeNotices;
+ const name='libxml2-dict.c.txt';
+ const header=notices[name];
+ notices[name]={...header,source:''};
+ await assert.rejects(build,{message:'Review notice link '+name});
+ notices[name]={...header,sha256:notices['libxml2-list.c.txt'].sha256};
+ await assert.rejects(build,{message:'Review runtime source '+name});
+ delete notices[name];
+ notices['download.lst']=header;
+ await assert.rejects(build,{message:'Incomplete runtime notices'});
+ delete notices['download.lst'];
+ notices[name]=header;
  const unicode=manifest.runtimeNotices['cldr-unicode-license.txt'];
  const original=unicode.sha256;
  unicode.sha256='0'.repeat(64);

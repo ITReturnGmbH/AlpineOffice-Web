@@ -23,6 +23,14 @@ markers={
     'libpng':['libpng error: %s','1.6.47'],
     'ICU':['icudt74l/root.res','icudt74l/en.res'],
     'Emscripten':['3.1.74'],
+    'Cairo':['cairo_surface_destroy','1.17.6'],
+    'OpenSSL':['OPENSSL_init_crypto','3.0.16'],
+    'FreeType':['FREETYPE_PROPERTIES','error occurred in libfreetype'],
+    'Expat':['EXPAT_ENTITY_DEBUG','EXPAT_ENTROPY_DEBUG'],
+    'HarfBuzz':['hb_object_destroy','hb_object_reference'],
+    'libxml2':['libxml2: out of memory\n','libxml2 error: '],
+    'libtiff':['LIBTIFF_ALLOW_LARGE_LIBJPEG_MEM_ALLOC','LIBTIFF_STRILE_ARRAY_MAX_RESIZE_COUNT'],
+    'zlib':['invalid stored block lengths','incorrect header check','invalid distance too far back'],
 }
 with (engine/'wasm/soffice.wasm').open('rb') as binary, mmap.mmap(binary.fileno(),0,access=mmap.ACCESS_READ) as wasm:
     if hashlib.sha256(wasm).hexdigest()!=manifest['inputSha256']['soffice.wasm']:
@@ -37,13 +45,19 @@ def git_blob(raw):
 def runtime_notices(archive):
     base='licenses/runtime/'
     runtime=manifest['runtimeNotices']
-    if set(runtime)!={'fontconfig-COPYING.txt','liblangtag-README.txt','liblangtag-COPYING.txt',
+    if set(runtime)!={'cairo-COPYING.txt','cairo-COPYING-LGPL-2.1.txt','cairo-COPYING-MPL-1.1.txt',
+                      'expat-COPYING.txt','zlib-LICENSE.txt','openssl-LICENSE.txt','harfbuzz-COPYING.txt',
+                      'freetype-FTL.txt','freetype-GPLv2.txt','freetype-LICENSE.txt','libtiff-LICENSE.md.txt',
+                      'libxml2-Copyright.txt','libxml2-dict.c.txt','libxml2-list.c.txt',
+                      'fontconfig-COPYING.txt','liblangtag-README.txt','liblangtag-COPYING.txt',
                       'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
                       'icu-LICENSE.txt','cldr-unicode-license.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
         raise ValueError('Review runtime notice set')
     product=(engine/'ENGINE-NOTICE.txt').read_bytes()
     if b'\nThis software is based in part on the work of the Independent JPEG Group.\n' not in product:
         raise ValueError('Missing JPEG credit')
+    if '© 1996-2024 The FreeType Project (www.freetype.org).'.encode() not in product:
+        raise ValueError('Missing FreeType credit')
     for name,item in runtime.items():
         raw=archive.read(base+name)
         if (raw!=(original/base/name).read_bytes() or git_blob(raw)!=item['gitBlob'] or
@@ -56,10 +70,15 @@ def runtime_notices(archive):
             downloads!=(original/base/'download.lst').read_bytes()):
         raise ValueError('Unexpected Core dependency list')
     inputs=dict(re.findall(r'^(\w+)_TARBALL := (\S+)$',downloads.decode(),re.M))
-    for key,name in [('FONTCONFIG','fontconfig-2.15.0.tar.xz'),('LIBLANGTAG','liblangtag-0.6.7.tar.bz2'),
+    micro=dict(re.findall(r'^(\w+_VERSION_MICRO) := (\d+)$',downloads.decode(),re.M))
+    for key,name in [('CAIRO','cairo-1.17.6.tar.xz'),('LIBXML','libxml2-2.13.8.tar.xz'),
+                     ('OPENSSL','openssl-3.0.16.tar.gz'),('LIBTIFF','tiff-4.7.0.tar.xz'),
+                     ('EXPAT','expat-2.7.1.tar.xz'),('HARFBUZZ','harfbuzz-8.5.0.tar.xz'),
+                     ('FREETYPE','freetype-2.13.3.tar.xz'),('ZLIB','zlib-1.3.1.tar.xz'),
+                     ('FONTCONFIG','fontconfig-2.15.0.tar.xz'),('LIBLANGTAG','liblangtag-0.6.7.tar.bz2'),
                      ('LIBJPEG_TURBO','libjpeg-turbo-2.1.5.1.tar.gz'),('LIBPNG','libpng-1.6.47.tar.xz'),
                      ('ICU','icu4c-74_2-src.tgz'),('ICU_DATA','icu4c-74_2-data.zip')]:
-        if inputs.get(key)!=name:
+        if re.sub(r'\$\((\w+)\)',lambda match:micro[match[1]],inputs.get(key,''))!=name:
             raise ValueError('Unexpected Core reference '+key)
     if b'EMSDK_VERSION="${EMSDK_VERSION:-3.1.74}"' not in archive.read('upstream/build/build-wasm.sh'):
         raise ValueError('Review Emscripten default')

@@ -85,6 +85,78 @@
       "source": "https://github.com/unicode-org/cldr/blob/1e28c0fbb43b719b43127432f0a86323578789a4/unicode-license.txt",
       "gitBlob": "8bf2769587bdbbad780fe997a32df1dc74ef1e07",
       "sha256": "e6795346adb86b0fcd0df1fdeadbdbbf5276520e85fdf3d268a1196b532131ba"
+    },
+    "expat-COPYING.txt": {
+      "source": "https://github.com/libexpat/libexpat/releases/download/R_2_7_1/expat-2.7.1.tar.xz#expat-2.7.1/COPYING",
+      "gitBlob": "c6d184a8aae845ce7bf4d195b214d8244d457f8f",
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+    },
+    "harfbuzz-COPYING.txt": {
+      "source": "https://github.com/harfbuzz/harfbuzz/releases/download/8.5.0/harfbuzz-8.5.0.tar.xz#harfbuzz-8.5.0/COPYING",
+      "gitBlob": "1dd917e9f2e72167de69e3b5dadbc4e7db417da1",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    "zlib-LICENSE.txt": {
+      "source": "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.xz#zlib-1.3.1/LICENSE",
+      "gitBlob": "ab8ee6f71428c3e4646b12b64ad387cde33462e5",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    },
+    "openssl-LICENSE.txt": {
+      "source": "https://github.com/openssl/openssl/releases/download/openssl-3.0.16/openssl-3.0.16.tar.gz#openssl-3.0.16/LICENSE.txt",
+      "gitBlob": "49cc83d2ee29d13453188217f0e4edd70c7f842f",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    },
+    "freetype-LICENSE.txt": {
+      "source": "https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/LICENSE.TXT",
+      "gitBlob": "8b9ce9e2e6e32e71b2a3f4ec4a0c1308f1811083",
+      "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b"
+    },
+    "freetype-FTL.txt": {
+      "source": "https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/docs/FTL.TXT",
+      "gitBlob": "c406d150fa57aaf7a5b950b6cf302daeba1d0bb9",
+      "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1"
+    },
+    "freetype-GPLv2.txt": {
+      "source": "https://github.com/freetype/freetype/blob/42608f77f20749dd6ddc9e0536788eaad70ea4b5/docs/GPLv2.TXT",
+      "gitBlob": "b2fe7b6af3535ebc1e018dd2fe6c993330c031fa",
+      "sha256": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18"
+    },
+    "libxml2-Copyright.txt": {
+      "source": "https://github.com/GNOME/libxml2/blob/eb0a2f2b91566384f378d870ffcd69c0a24162cc/Copyright",
+      "gitBlob": "f76a86df63f54f2ce47a86716170955e06ef20e4",
+      "sha256": "c99aae1afe013e50b8b3701e089222b351258043c3025b64053a233fd25b4be7"
+    },
+    "libtiff-LICENSE.md.txt": {
+      "source": "https://github.com/libsdl-org/libtiff/blob/9dff73bebc5661f2dace6f16e14cf9e857172f4e/LICENSE.md",
+      "gitBlob": "55b65673edf0d55ee6aba1afadb84f92794a0786",
+      "sha256": "0780558a8bfba0af1160ec1ff11ade4f41c0d7deafd6ecfc796b492a788e380d"
+    },
+    "cairo-COPYING.txt": {
+      "source": "https://github.com/NoMercy-CI-Mirrors/cairo/blob/b43e7c6f3cf7855e16170a06d3a9c7234c60ca94/COPYING",
+      "gitBlob": "f54969f1c9472aba9004394e46fa4355aa4d77a7",
+      "sha256": "67228a9f7c5f9b67c58f556f1be178f62da4d9e2e6285318d8c74d567255abdf"
+    },
+    "cairo-COPYING-LGPL-2.1.txt": {
+      "source": "https://github.com/NoMercy-CI-Mirrors/cairo/blob/b43e7c6f3cf7855e16170a06d3a9c7234c60ca94/COPYING-LGPL-2.1",
+      "gitBlob": "f1ed6182c52833b498109b1a9403ea83fc8bf465",
+      "sha256": "9e9e8608c4cdda51a78cc3a385f4ec9a2e4c96d5ecad74ac8bca5fca3e563b7d"
+    },
+    "cairo-COPYING-MPL-1.1.txt": {
+      "source": "https://github.com/NoMercy-CI-Mirrors/cairo/blob/b43e7c6f3cf7855e16170a06d3a9c7234c60ca94/COPYING-MPL-1.1",
+      "gitBlob": "7714141d154290f53e9e60c615a8edc9b51a8df7",
+      "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f"
+    },
+    "libxml2-dict.c.txt": {
+      "source": "https://github.com/GNOME/libxml2/blob/eb0a2f2b91566384f378d870ffcd69c0a24162cc/dict.c#L1-L17",
+      "gitBlob": "0b3dd6c66449f59ba22e013db39ac94742309857",
+      "sha256": "5e67dfcf4fbeb9e1a224e1001ad7cd4cab6cadb7383cc173ccd09315f89b0d9a",
+      "sourceBlob": "a238cd9d03d3e1ea286e38417f17d83a52e536c3"
+    },
+    "libxml2-list.c.txt": {
+      "source": "https://github.com/GNOME/libxml2/blob/eb0a2f2b91566384f378d870ffcd69c0a24162cc/list.c#L1-L16",
+      "gitBlob": "dda44748eaffc90a4438342af1479caf24953be1",
+      "sha256": "f7e1dd16905738b50f2c88c14bb778b1730c2023c2910485106d1cc8078fa1c7",
+      "sourceBlob": "20df26c87c7c324fe85d6e835972bbf82780e19e"
     }
   },
   "coreDownloadsSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4",
