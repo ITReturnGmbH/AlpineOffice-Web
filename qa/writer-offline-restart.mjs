@@ -106,6 +106,15 @@ try{
  await page.locator('#status').filter({hasText:'Arbeitskopie lokal gesichert'}).waitFor();
  for(let i=0;i<2;i++)await step('Shift+ArrowLeft',/^Textauswahl/);
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
+ await field.fill('Noch offen');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ assert.equal(await field.inputValue(),'');
+ await virtual('deleteContentBackward',/^Entwurf geleert/);
+ await step('Delete',/^Entwurf geleert/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
+ assert.deepEqual(await exportOdt(),manual);
+ console.log('PASS offline selection and ODT intact after repeated deletions in the cleared draft');
  await field.fill('Graz\n\nWeiter nach Wi');
  await step('Control+Enter',/^Auswahl ersetzt/);
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
