@@ -8,6 +8,14 @@ Der [erfolgreiche Pages-Lauf 52759831276](https://github.com/ITReturnGmbH/Alpine
 
 Nach drei erfolgreichen Proben hat [Lauf 53142455522](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53142455522) das unveränderte ZIP nochmals in einem [Actions-Archiv](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53142455522/artifacts/18403071286) gesichert. **Die Aufbewahrung endet laut GitHub am 1. April 2027 um 13:04 UTC.** Das Löschen des Laufs kann die Frist verkürzen. Vor Ablauf die geprüfte Kopie in ein dauerhaftes, zugriffsgeschütztes Release-Archiv übernehmen und die Entnahme erneut testen. Bei fehlendem Archiv oder abweichender Prüfsumme ist der Rückweg offen und die Veröffentlichung gesperrt.
 
+## Entpackten Stand erkennen
+
+Der [Dateivergleich](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53144320921) erfasst im Original 400 Dateien. Die SHA-256-Summe der Dateiliste ist `766fdacdf85246e75f349efd2feeaf451faa1b73cd9b66e5cf1c3578ac52b0fe`. Jede Zeile enthält die kleingeschriebene SHA-256-Summe einer Datei, zwei Leerzeichen, den relativen Pfad mit Schrägstrichen und einen Zeilenumbruch (LF). Die Liste ist nach Pfad in Unicode-Reihenfolge sortiert und UTF-8-kodiert. Dateizeiten und ZIP-Kompression beeinflussen diesen Wert nicht.
+
+**Der Neubau ist kein Ersatz für das Original.** Im selben Lauf stimmten 395 von 400 Dateien überein. Unter `assets/pdf-tools/` wichen die Signatur-Worker 0191 und 0197 sowie die Prüf-Worker 0192 und 0197 ab. Der Entwicklungsbuild verwendet gesondert festgeschriebene PDF-Abhängigkeiten. Auch `assets/thesaurus-de.txt` wich ab. Das [historische Buildskript](../release-assets/apply-0145.py) bezieht einen veränderlichen OpenThesaurus-Export und fällt bei Downloadfehlern auf einen kleinen lokalen Wortschatz zurück. Im Cloud-Arbeitsverzeichnis fehlen nach HTTP 403 Wörterbuchdatei und zugehörige Lizenzdatei. Diese lokale Basis enthält 398 Dateien und wird vom Prüfer abgewiesen.
+
+Im [Kontrolllauf](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53144587311) bestanden die Negativtests, die Prüfung des Originals und drei Rückkehrproben. Der [Prüfer](compare-0213.py) akzeptiert als erstes Argument ausschließlich den entpackten Originalstand. Ein optionales zweites Verzeichnis dient zur Diagnose von Abweichungen. Die Prüfsumme kann auch nach Ablauf der Aufbewahrung eine vorhandene Kopie bestätigen. Sie kann verlorene Dateien nicht wiederherstellen.
+
 ## Archiv prüfen und lokal proben
 
 Der [Workflow](../.github/workflows/rollback-0213.yml) benötigt Lesezugriff auf Repository und Actions. Er prüft beide ZIP-Dateien vor dem Entpacken, baut die Entwicklungsversion separat und verlangt drei erfolgreiche Durchläufe. In [Lauf 53142725370](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53142725370) gelang dies direkt aus der Sicherung. Der Abruf vom Cloud-Rechner ohne entsprechenden Actions-Zugriff ergab HTTP 403.
@@ -25,6 +33,7 @@ work=$(mktemp -d)
   echo 'b6fe7aabc0fe64eef6aa670231af0fffd00042e5873500dd3beedb42b1406241  verified-web-0213.zip' | sha256sum --check
   unzip -q verified-web-0213.zip -d web
 )
+python3 qa/compare-0213.py "$work/web"
 node suite-030/rollback.mjs "$work/web"
 ```
 

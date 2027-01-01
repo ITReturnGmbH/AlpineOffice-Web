@@ -1245,7 +1245,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 | 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
 | 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
 | 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. LibreOfficeDev mit synthetischen Dateien geprüft. Komplexe Fremddateien und Microsoft Office offen. |
-| 10 | Rückkehr | Cachewechsel mit HTTP 503 in beiden Richtungen und Offline-Neustart nach Serverstopp lokal geprüft. Das tatsächliche Produktivartefakt und den endgültigen Release auf einem getrennten Pages-Ziel prüfen. |
+| 10 | Rückkehr | Cachewechsel mit HTTP 503 in beiden Richtungen und Offline-Neustart nach Serverstopp lokal geprüft. [Originalarchiv mit 400 Dateien](../qa/RUECKKEHR-0213.md) gegen die Alpha geprüft. Dauerhafte Sicherung und Probe mit dem endgültigen Release auf getrenntem Pages-Ziel offen. |
 | 11 | Release-Build | Ausstehend. Die bisherigen Builds sind Entwicklungsversionen. |
 | 12 | Veröffentlichungsdokumentation | Prüfbericht und Roadmap vorhanden. Endgültige Testergebnisse, Prüfsummen und Freigabeentscheidung fehlen. |
 
