@@ -256,16 +256,19 @@ function draftField(){
 }
 // A failed worker cannot accept a pending edit. Keep the two versions
 // separate and never mark the uncommitted text as part of the document.
-let manualRescue=false;
+let manualRescue=false,exportingPending=false;
 const rescueBox=document.createElement('section');
 rescueBox.hidden=true;
 rescueBox.innerHTML='<p>Die Eingabe ist noch nicht übernommen. Die unverschlüsselte ZIP-Datei enthält Arbeitskopie und Text getrennt. Sicher aufbewahren.</p><button id="rescue-draft">Arbeitskopie und Entwurf sichern (.zip)</button>';
-$('status').after(rescueBox);
+const rescueProgress=document.createElement('p');
+rescueProgress.setAttribute('role','status');
+rescueProgress.hidden=true;
+$('status').after(rescueBox,rescueProgress);
 function updateRescue(){
  const draft=draftField();
- if(!draft||caretBatch)manualRescue=false;
- rescueBox.hidden=caretBatch||(!!state.engine&&!manualRescue)||!state.bytes||!draft;
- $('rescue-draft').disabled=state.busy;
+ if(!draft)manualRescue=false;
+ rescueBox.hidden=!state.bytes||!draft||(!manualRescue&&(caretBatch||!!state.engine));
+ $('rescue-draft').disabled=rescueBox.hidden||exportingPending||(caretBatch?!recoverySnapshot():state.busy);
 }
 for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
 function rescueSnapshot(){
@@ -317,8 +320,30 @@ async function downloadRescue({bytes,format,text:value,note}){
   link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 $('rescue-draft').onclick=async()=>{
- const field=draftField(),data=rescueSnapshot();
- if(state.busy||!data)return;
+ if(exportingPending)return;
+ const field=draftField(),data=recoverySnapshot();
+ if(!data)return;
+ if(caretBatch){
+  // The worker owns task() and its status. Snapshot both parts before
+  // yielding, even if the native edit commits while the ZIP is built.
+  exportingPending=true;
+  updateRescue();
+  rescueProgress.hidden=false;
+  rescueProgress.textContent='ZIP mit dem Stand beim Anklicken wird erstellt …';
+  field.focus({preventScroll:true});
+  try{
+   await downloadRescue({...data,bytes:copy(data.bytes),
+    note:data.note+'\nMomentaufnahme während der Prüfung. Vor einer manuellen Übernahme den aktuellen Dokumentstand vergleichen.'});
+   rescueProgress.textContent='ZIP-Download angefordert. Spätere Änderungen sind darin nicht enthalten.';
+  }catch(error){
+   rescueProgress.textContent='ZIP-Sicherung fehlgeschlagen. '+error.message;
+  }finally{
+   exportingPending=false;
+   updateRescue();
+  }
+  return;
+ }
+ if(state.busy)return;
  await task(async()=>{
   await downloadRescue(data);
   status('Download angefordert. Die Eingabe bleibt offen.'+(state.engine?'':' LibreOffice zum Übernehmen erneut starten.'));
@@ -351,7 +376,7 @@ function keepDraft(submitting=null){
 }
 let autosavePending=false;
 window.addEventListener('beforeunload',event=>{
- if(autosavePending||draftField()){event.preventDefault();event.returnValue=true;}
+ if(autosavePending||exportingPending||draftField()){event.preventDefault();event.returnValue=true;}
 });
 function closeCaret(){
  caretForm.hidden=true;caretMarker.hidden=true;highlights.replaceChildren();pendingCaret=null;updateRescue();
@@ -457,6 +482,8 @@ async function caretTask(snapshot,submitted,action){
  const field=$('caret-text');
  let follow=false;
  submittedDraft=submitted?{point:snapshot,text:submitted}:null;
+ manualRescue=false;
+ if(!exportingPending)rescueProgress.hidden=true;
  caretBatch=true;draftEdited=false;pendingNote.hidden=false;
  field.value='';field.focus({preventScroll:true});
  if(submittedDraft)recovery.changed();
@@ -485,6 +512,7 @@ async function caretTask(snapshot,submitted,action){
    draftEdited=true;
   }
   pendingMoves.length=0;movesBlocked=false;
+  manualRescue=false;
   submittedDraft=null;caretBatch=false;recovery.changed();pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
@@ -1570,6 +1598,7 @@ function replaceDocument(name,format,original,bytes,next){
   $('autosave-retry').hidden=true;
   $('autosave-state').textContent='Automatische Sicherung ausgeschaltet.';
  }
+ if(!exportingPending)rescueProgress.hidden=true;
  recovery.opened();
  autosavePending=false;
  undoStack.length=0;redoStack.length=0;
@@ -1763,7 +1792,15 @@ document.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase(),caret=e.target===$('caret-text');
  if(key==='s'&&draftField()){
   e.preventDefault();
-  if(state.busy||e.repeat)return;
+  if(e.repeat||exportingPending)return;
+  if(caretBatch){
+   if(!recoverySnapshot())return;
+   manualRescue=true;
+   updateRescue();
+   $('rescue-draft').focus();
+   return;
+  }
+  if(state.busy)return;
   manualRescue=!!state.engine;
   updateRescue();
   status('Offene Texteingabe. Arbeitskopie und Entwurf getrennt sichern oder zuerst den Text übernehmen.');

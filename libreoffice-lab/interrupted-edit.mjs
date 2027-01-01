@@ -104,6 +104,31 @@ try{
  await page.keyboard.insertText(' äöü');
  await field.press('Control+Enter');
  await page.getByText(/^Eingabe vorgemerkt/).waitFor();
+ await field.press('Control+s');
+ assert.ok(await el('rescue-draft').isEnabled());
+ // Simulate a failed browser download. Retry must not release the worker,
+ // invalidate the draft or replace the engine's own status.
+ const engineStatus=await el('status').innerText();
+ await page.evaluate(()=>{
+  const create=URL.createObjectURL;
+  URL.createObjectURL=(...args)=>{
+   URL.createObjectURL=create;
+   throw Error('Testfehler');
+  };
+ });
+ await el('rescue-draft').click();
+ await page.getByText('ZIP-Sicherung fehlgeschlagen. Testfehler').waitFor();
+ assert.equal(await el('status').innerText(),engineStatus);
+ assert.ok(await el('rescue-draft').isEnabled());
+ const running=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
+ assert.equal(await running.file('Entwurf.txt').async('string'),draft);
+ assert.deepEqual(await running.file('Arbeitskopie.odt').async('nodebuffer'),await readFile('qa-output/fixture.odt'));
+ assert.match(await running.file('Hinweise.txt').async('string'),/Momentaufnahme während der Prüfung/);
+ assert.equal(await field.inputValue(),' äöü');
+ assert.ok(await field.evaluate(e=>document.activeElement===e));
+ await page.getByText(/^Eingabe vorgemerkt/).waitFor();
+ assert.ok(await el('reset').isDisabled());
+ console.log('PASS independent ZIP during blocked worker request, verified bytes and queued text');
  await page.evaluate(()=>window.releaseWriter(true));
  await el('rescue-draft').waitFor({timeout:15000});
  await discardPrompt(page,()=>field.press('Escape'),false);
@@ -127,7 +152,15 @@ try{
  assert.equal(await field.inputValue(),draft);
  const more='NochMehr';
  await holdNextOperation();
+ await field.press('ArrowRight');
  await page.keyboard.insertText('Noch');
+ await field.press('Control+s');
+ const moving=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
+ assert.equal(await moving.file('Entwurf.txt').async('string'),draft+'Noch');
+ assert.ok((await moving.file('Hinweise.txt').async('string')).includes('UTF-16-Position '+draft.length+'.'));
+ await field.press('Escape');
+ assert.equal(await field.inputValue(),'Noch');
+ console.log('PASS ZIP preserves split point after pending movement');
  await field.press('Control+Enter');
  await page.getByText(/^Eingabe vorgemerkt/).waitFor();
  await field.press('Escape');

@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Manuelle Sicherung bei laufender Eingabeprüfung
+
+Bei einer noch ungeprüften Cursoränderung öffnet Strg+S die ZIP-Sicherung für den abgeschickten Text und die weitere Eingabe. Der Download benötigt keine Antwort von LibreOffice. Die Arbeitskopie bleibt vom Entwurf getrennt. Hinweise kennzeichnen unbestätigte Zielpositionen und den Beginn von Folgetext nach vorgemerkten Cursorbewegungen. Die unverschlüsselte ZIP-Datei erfordert einen manuellen Abgleich mit dem aktuellen Dokumentstand. Die Funktion deckt weder einen Browserabsturz vor dem Download noch unbestätigte Eingabemethoden ab.
+
 ### Writer-Labor – Formatierung eines eindeutigen Suchtreffers
 
 Die drei Schaltflächen Fett, Kursiv und Unterstrichen unterstützen bei leerer Auswahl auch ODT und unterschiedlich formatierte Textteile. Beide Wege überprüfen nach dem Speichern auf einer Kopie den Text, die Absatzgrenzen, die Tabellenstruktur und alle drei direkten Zeichenattribute im Dokumenttext. Mehrdeutige Treffer einschließlich Überlappungen bleiben gesperrt.
