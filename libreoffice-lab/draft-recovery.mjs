@@ -64,9 +64,42 @@ async function recoverSelection(){
  }
  await open(file);
  await select(false);
- await el('caret-text').fill('Grüße');
- await el('pending-toggle').check();await wait('lokal gesichert');
- await crash(await context.newCDPSession(page));
+ // Hold the next native request until the browser process is killed.
+ // The selection replacement must survive even if submitted immediately.
+ await el('pending-toggle').check();
+ await page.evaluate(()=>{
+  const send=Worker.prototype.postMessage;
+  Worker.prototype.postMessage=function(...args){
+   Worker.prototype.postMessage=send;
+   window.heldRequest=()=>send.apply(this,args);
+  };
+  const field=document.querySelector('#caret-text');
+  field.value='Grü';
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+  field.form.requestSubmit();
+ });
+ await page.waitForFunction(()=>!!window.heldRequest);
+ assert.equal(await el('caret-text').inputValue(),'');
+ await wait('lokal gesichert');
+ assert.deepEqual(await read(),[['pending'],'Grü']);
+ await el('caret-text').press('ArrowRight');
+ await el('caret-text').fill('ße');
+ await wait('lokal gesichert');
+ const pendingZip=page.waitForEvent('download');
+ await el('pending-download').click();
+ const savedDraft=await JSZip.loadAsync(await readFile(await (await pendingZip).path()),{checkCRC32:true});
+ assert.deepEqual(await savedDraft.file('Arbeitskopie.odt').async('nodebuffer'),file.buffer);
+ assert.equal(await savedDraft.file('Entwurf.txt').async('string'),'Grüße');
+ assert.match(await savedDraft.file('Hinweise.txt').async('string'),/Cursorbewegung ab UTF-16-Position 3/);
+ await el('caret-text').press('Escape');
+ assert.equal(await el('caret-text').inputValue(),'ße');
+ await wait('lokal gesichert');
+ const session=await context.newCDPSession(page);
+ await session.send('Input.imeSetComposition',{text:'仮',selectionStart:1,selectionEnd:1});
+ await wait('Keine neue Sicherung');
+ assert.deepEqual(await read(),[['pending'],'Grüße']);
+ assert.ok(await el('caret-cancel').isDisabled());
+ await crash(session);
  context=await launch();page=await context.newPage();await page.goto(url);
  await wait('vorhanden');
  await open(file);

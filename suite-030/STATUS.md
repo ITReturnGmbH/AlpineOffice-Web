@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Entwurf während der Prüfung einer Ersetzung
+
+Bei eingeschalteter Entwurfssicherung kann nach der Schreibpause auch eine noch ausstehende Änderung mit dem anschließend eingetippten Text gesichert werden. Die [Absturzprobe](../libreoffice-lab/draft-recovery.mjs) hält die nächste Anfrage an den Worker zurück. Writer sichert den Ersatz „Grü“ für das erste „A“ in „ABA“ und anschließend „ße“. Die ZIP-Datei enthält die unveränderte Arbeitskopie und bei einer vorgemerkten Cursorbewegung einen Hinweis auf die Trennstelle. Nach Abbruch der Bewegung und einem Prozessabsturz während einer Zeichenumwandlung bleibt „Grüße“ ohne vorläufigen Vorschlag erhalten. Die Wiederherstellung lehnt das zweite „A“ ab und ergibt nach Bestätigung am ursprünglichen Ort „GrüßeBA“. Die Option bleibt standardmäßig aus. Vor dem Abschluss des lokalen Schreibvorgangs ist ein Verlust weiterhin möglich.
+
 ### Slides – Schriftfarbe in importierten PowerPoint-Dateien
 
 Unter „Schrift für Text“ kann jeder bearbeitbare Abschnitt eine eigene deckende RGB-Farbe erhalten oder zur Vorlage zurückkehren. Die [Browserprobe](qa.mjs) stellt „Abendrot“ ein, nimmt den Schritt zurück, wiederholt ihn und öffnet die gespeicherte Kopie erneut. [Impress](impress_check.py) bestätigte den Farbwert im PDF. Die [Dateiprüfung](formats.py) bestätigt beim Einfügen eines Zeilenumbruchs „Tanne“ und die Schriftart Carlito auf beiden Zeilen. Der folgende kursive Text behält seinen Verweis auf die zweite Akzentfarbe des Designs. Farbverläufe und Transparenz bleiben bei Änderungen an Text und Fettschrift erhalten. Diese komplexen Füllungen lassen sich im Dialog nicht umfärben.

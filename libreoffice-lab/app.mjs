@@ -175,6 +175,7 @@ selectedText.id='caret-selection';selectedText.hidden=true;selectedText.tabIndex
 selectedText.setAttribute('role','status');
 $('caret-text').before(selectedText);
 let pendingCaret=null,caretBatch=false,draftEdited=false;
+let submittedDraft=null;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
 let composingDraft=false;
@@ -255,6 +256,19 @@ function rescueSnapshot(){
  const note=field.id==='inline-text'?wordNote(page,point.word):
   point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
  return {bytes:state.bytes,format:state.format,text:field.value,note};
+}
+// Once the textarea is cleared for continued typing, the previous text
+// still belongs to the old bytes until the engine's result is accepted.
+// Never pair it with the edited file or infer a target after queued moves.
+function recoverySnapshot(){
+ if(!caretBatch)return rescueSnapshot();
+ if(composingDraft||!submittedDraft||submittedDraft.point!==pendingCaret||state.bytes!==pendingCaret.source)return null;
+ const {point,text}=submittedDraft,page=point.point[0]+1;
+ const extra=$('caret-text').value;
+ let note=point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
+ if(extra&&(pendingMoves.length||movesBlocked))
+  note+='\nFolgetext nach vorgemerkter Cursorbewegung ab UTF-16-Position '+text.length+'. Bitte getrennt prüfen.';
+ return {bytes:state.bytes,format:state.format,text:text+extra,note};
 }
 async function downloadRescue({bytes,format,text:value,note}){
   const text=new TextEncoder().encode(value);
@@ -398,8 +412,10 @@ async function caretTask(snapshot,submitted,action){
  if(state.busy||!state.engine||snapshot!==pendingCaret)return;
  const field=$('caret-text');
  let follow=false;
+ submittedDraft=submitted?{point:snapshot,text:submitted}:null;
  caretBatch=true;draftEdited=false;pendingNote.hidden=false;
  field.value='';field.focus({preventScroll:true});
+ if(submittedDraft)recovery.changed();
  try{
   let verified=await task(action,caretForm);
   // A move must start from the last verified position. Keep the textarea
@@ -425,7 +441,7 @@ async function caretTask(snapshot,submitted,action){
    draftEdited=true;
   }
   pendingMoves.length=0;movesBlocked=false;
-  caretBatch=false;recovery.changed();pendingNote.hidden=true;requestNext(null);controls();
+  submittedDraft=null;caretBatch=false;recovery.changed();pendingNote.hidden=true;requestNext(null);controls();
   if(pendingCaret&&state.engine&&!state.busy)field.focus({preventScroll:true});
  }
  if(follow)caretForm.requestSubmit();
@@ -765,7 +781,10 @@ caretForm.addEventListener('keydown',event=>{
     requestNext(event.target.value);
   }
   if(event.key==='Escape'&&caretBatch){
-   event.preventDefault();pendingMoves.length=0;requestNext(null);
+   event.preventDefault();
+   const cancelled=pendingMoves.length;
+   pendingMoves.length=0;requestNext(null);
+   if(cancelled&&submittedDraft&&$('caret-text').value)recovery.changed();
   }
   return;
  }
@@ -1144,7 +1163,7 @@ function restoreTarget(){
    'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
  };
 }
-const recovery=installRecovery({restoreTarget,after:autoBar,db:backupDB,snapshot:rescueSnapshot,
+const recovery=installRecovery({restoreTarget,after:autoBar,db:backupDB,snapshot:recoverySnapshot,
  download:downloadRescue,validate:readPackage,revision:revisionOf});
 for(const id of ['caret-text','inline-text'])
  for(const type of ['input','compositionstart','compositionend'])
