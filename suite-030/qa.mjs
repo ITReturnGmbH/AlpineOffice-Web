@@ -503,7 +503,8 @@ try{
   const values=async changed=>{
    const expected=changed?['Seil','270','eil','9','=1+2','Grüße & <Ö>','Neu','7,50']:['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen'];
    expected.push(changed?'SEIL-1270':'BÜRO-042',changed?'seil-1270':'büro-042','Tirol Süd','Alpensee');
-   for(const [i,key] of ['B1','C1','D1','E1','A2','B2','C2','D2','B4','C4','D4','E4'].entries())
+   expected.push(...(changed?['9','ID-1270','Seil-127X','Tal.Seil.Tal']:['6','ID-042','Büro-X42','Tal.Büro.Tal']));
+   for(const [i,key] of ['B1','C1','D1','E1','A2','B2','C2','D2','B4','C4','D4','E4','B6','C6','D6','E6'].entries())
     assert.equal(await label(key).inputValue(),expected[i],key);
   };
   await open('text-results.xlsx');

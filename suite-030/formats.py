@@ -467,6 +467,11 @@ if argv[1]=='generate':
     strings.active['A5']='Alp\ten\nsee'
     for key,expr in [('B4','=UPPER(A1)'),('C4','=LOWER(A1)'),('D4','=TRIM(A4)'),('E4','=CLEAN(A5)')]:
         strings.active[key]=expr
+    strings.active['A6']='Tal.Tal.Tal'
+    strings.active['B6']='=FIND("0",A1,3)'
+    strings.active['C6']='=REPLACE(A1,1,FIND("-",A1)-1,"ID")'
+    strings.active['D6']='=SUBSTITUTE(A1,"0","X")'
+    strings.active['E6']='=SUBSTITUTE(A6,"Tal",LEFT(A1,4),2)'
     strings.save(root/'text-results.xlsx')
     search=Workbook()
     search.active.title='Wien'
@@ -807,17 +812,19 @@ elif argv[1]=='verify':
         'of:=LEFT([.A1];4)','of:=RIGHT([.A1];3)','of:=MID([.A1];2;3)','of:=LEN([.A1])',
         'of:=IF([.B1]="Büro";"#Intern";"=1+2")','of:=IFERROR(1/0;"Grüße & <Ö>")',
         'of:=IF([.E1]=8;"";"Neu")','of:=IF([.E1]=8;"offen";7.5)',
-        'of:=UPPER([.A1])','of:=LOWER([.A1])','of:=TRIM([.A4])','of:=CLEAN([.A5])']
-    assert [c.getAttribute('valuetype') for c in text_formulas]==['string']*3+['float']+['string']*8
-    assert [teletype.extractText(c) for c in text_formulas]==['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen','BÜRO-042','büro-042','Tirol Süd','Alpensee']
+        'of:=UPPER([.A1])','of:=LOWER([.A1])','of:=TRIM([.A4])','of:=CLEAN([.A5])',
+        'of:=FIND("0";[.A1];3)','of:=REPLACE([.A1];1;FIND("-";[.A1])-1;"ID")',
+        'of:=SUBSTITUTE([.A1];"0";"X")','of:=SUBSTITUTE([.A6];"Tal";LEFT([.A1];4);2)']
+    assert [c.getAttribute('valuetype') for c in text_formulas]==['string']*3+['float']+['string']*8+['float']+['string']*3
+    assert [teletype.extractText(c) for c in text_formulas]==['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen','BÜRO-042','büro-042','Tirol Süd','Alpensee','6','ID-042','Büro-X42','Tal.Büro.Tal']
     text_source=load_workbook(root/'text-results.xlsx').active
     for filename,values in [
-        ('text-first.xlsx',['Büro','042','üro',8,'#Intern','Grüße & <Ö>',None,'offen','BÜRO-042','büro-042','Tirol Süd','Alpensee']),
-        ('text-copy.xlsx',['Seil','270','eil',9,'=1+2','Grüße & <Ö>','Neu',7.5,'SEIL-1270','seil-1270','Tirol Süd','Alpensee'])]:
+        ('text-first.xlsx',['Büro','042','üro',8,'#Intern','Grüße & <Ö>',None,'offen','BÜRO-042','büro-042','Tirol Süd','Alpensee',6,'ID-042','Büro-X42','Tal.Büro.Tal']),
+        ('text-copy.xlsx',['Seil','270','eil',9,'=1+2','Grüße & <Ö>','Neu',7.5,'SEIL-1270','seil-1270','Tirol Süd','Alpensee',9,'ID-1270','Seil-127X','Tal.Seil.Tal'])]:
         saved_formulas=load_workbook(root/filename).active
         saved_values=load_workbook(root/filename,data_only=True).active
         assert saved_values['D2'].number_format=='0.00'
-        for key,result in zip(['B1','C1','D1','E1','A2','B2','C2','D2','B4','C4','D4','E4'],values,strict=True):
+        for key,result in zip(['B1','C1','D1','E1','A2','B2','C2','D2','B4','C4','D4','E4','B6','C6','D6','E6'],values,strict=True):
             assert saved_formulas[key].value==text_source[key].value,(filename,key)
             assert saved_values[key].value==result,(filename,key,saved_values[key].value)
     print('PASS text formula results, leading zeros and switch to formatted number')

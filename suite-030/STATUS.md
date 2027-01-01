@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Text suchen und ersetzen
+
+FINDEN, ERSETZEN und WECHSELN unterstützen verschachtelte Formeln und den Austausch mit XLSX und ODS. Der Test liest „Büro-042“ ein, speichert die Arbeitsmappe in beiden Formaten und ändert den Ausgangswert nach dem ODS-Import in „Seil-1270“. Die Prüfung vergleicht 16 Formeln und ihre Ergebnisse vor und nach dem erneuten Öffnen. Positionen zählen ab 1 in Unicode-Codepunkten. Bei leerem Suchtext folgt FINDEN dem Fehlerverhalten von LibreOffice Calc. Abweichungen zu Excel sind möglich.
+
 ### Slides – Größe auf der Folie ändern
 
 Frei platzierte Bilder und Formen lassen sich direkt am runden Griff mit Maus oder Tastatur proportional skalieren. Die Vorschau verändert die gespeicherten Daten erst beim Loslassen. Escape verwirft den Zug. Die linke obere Ecke bleibt fest und die Folienränder begrenzen die verfügbaren Stufen. Das Projektformat bleibt unverändert. Die drei Größenstufen und die Beschränkung auf ein Bild oder eine Form je Folie bleiben bestehen.

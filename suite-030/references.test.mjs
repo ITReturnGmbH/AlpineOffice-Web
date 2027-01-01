@@ -548,3 +548,43 @@ test('case conversion and whitespace functions distinguish spaces and controls',
  assert.equal(read('=SÄUBERN(A1;1)'),'#FORMEL!');
  assert.equal(read('=WENNFEHLER(GROSS(1/0);"Fehler")'),'Fehler');
 });
+
+test('FINDEN returns one-based literal positions and honours start and case',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells.A1='A😀Ö.Ö';
+ assert.equal(read('=FINDEN("Ö";A1)'),3);
+ assert.equal(read('=FINDEN("Ö";A1;4)'),5);
+ assert.equal(read('=FINDEN(".";A1)'),4);
+ assert.equal(read('=WENNFEHLER(FINDEN("ö";A1);0)'),0);
+ for(const expr of ['FINDEN("";A1)','FINDEN("A";A1;0)','FINDEN("Ö";A1;6)','FINDEN("A";A1:A2)'])
+  assert.equal(read('='+expr),'#WERT!',expr);
+ assert.equal(read('=FINDEN("x")'),'#FORMEL!');
+});
+
+test('ERSETZEN inserts or deletes at character boundaries without splitting emoji',()=>{
+ const {read}=sample();
+ assert.equal(read('=ERSETZEN("A😀B";2;1;"Ö")'),'AÖB');
+ assert.equal(read('=ERSETZEN("ABC";2;0;"x")'),'AxBC');
+ assert.equal(read('=ERSETZEN("ABC";2;5;"")'),'A');
+ assert.equal(read('=ERSETZEN("ABC";9;1;"x")'),'ABCx');
+ assert.equal(read('=ERSETZEN("ABC";1;-1;"x")'),'#WERT!');
+ assert.equal(read('=ERSETZEN("ABC";1;2)'),'#FORMEL!');
+});
+
+test('WECHSELN handles nonoverlapping occurrences literally and limits expansion',()=>{
+ const {read,sheets}=sample();
+ assert.equal(read('=WECHSELN("aaaaa";"aa";"$&")'),'$&$&a');
+ assert.equal(read('=WECHSELN("aaaaa";"aa";"X";2)'),'aaXa');
+ assert.equal(read('=WECHSELN("aaaaa";"aa";"X";3)'),'aaaaa');
+ assert.equal(read('=WECHSELN("ABC";"";"neu")'),'ABC');
+ assert.equal(read('=WECHSELN("ABC";"B";"")'),'AC');
+ assert.equal(read('=WECHSELN("ABC";"B";"neu";0)'),'#WERT!');
+ assert.equal(read('=WECHSELN("AB";"A";A1:A2)'),'#WERT!');
+ sheets[0].cells.A1='a'.repeat(32767);
+ assert.equal(read('=WECHSELN(A1;"a";A1)'),'#WERT!');
+ assert.equal(read('=ERSETZEN(A1;1;0;"b")'),'#WERT!');
+ assert.equal(read('=LÄNGE(WECHSELN(A1;"a";"b"))'),32767);
+ sheets[0].cells.A1='ß'.repeat(17000);
+ assert.equal(read('=WECHSELN(GROSS(A1);"Q";"B")'),'#WERT!');
+ assert.equal(read('=LÄNGE(WECHSELN(GROSS(A1);"SS";"B"))'),17000);
+});

@@ -75,3 +75,10 @@ test('case and whitespace functions preserve literal names in OpenFormula',()=>{
  assert.equal(formula(calc,true),ods);
  assert.equal(formula(ods,false),calc);
 });
+
+test('positional and literal replacement keep function names in quoted text',()=>{
+ const calc='=ERSETZEN(WECHSELN(A1;"FIND";"B";2);FINDEN("-";A1);1;"REPLACE")';
+ const ods='of:=REPLACE(SUBSTITUTE([.A1];"FIND";"B";2);FIND("-";[.A1]);1;"REPLACE")';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+});

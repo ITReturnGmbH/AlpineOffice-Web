@@ -14,9 +14,11 @@ parser = ArgumentParser(description=__doc__)
 parser.add_argument('results', nargs='?', type=Path,
                     default=Path(__file__).resolve().parents[1] / 'suite-030' / 'results')
 fixtures = parser.parse_args().results
-keys = ['B1', 'C1', 'D1', 'E1', 'A2', 'B2', 'C2', 'D2']
-before = ['Büro', '042', 'üro', 8, '#Intern', 'Grüße & <Ö>', '', 'offen']
-after = ['Seil', '270', 'eil', 9, '=1+2', 'Grüße & <Ö>', 'Neu', 7.5]
+keys = ['B1', 'C1', 'D1', 'E1', 'A2', 'B2', 'C2', 'D2', 'B4', 'C4', 'D4', 'E4', 'B6', 'C6', 'D6', 'E6']
+before = ['Büro', '042', 'üro', 8, '#Intern', 'Grüße & <Ö>', '', 'offen',
+          'BÜRO-042', 'büro-042', 'Tirol Süd', 'Alpensee', 6, 'ID-042', 'Büro-X42', 'Tal.Büro.Tal']
+after = ['Seil', '270', 'eil', 9, '=1+2', 'Grüße & <Ö>', 'Neu', 7.5,
+         'SEIL-1270', 'seil-1270', 'Tirol Süd', 'Alpensee', 9, 'ID-1270', 'Seil-127X', 'Tal.Seil.Tal']
 
 
 def formulas(path):
@@ -58,4 +60,4 @@ with TemporaryDirectory(prefix='calc-text-') as name:
     check_xlsx(root / 'text-results.xlsx')
     check_ods(root / 'text-first.ods', before)
     check_ods(root / 'text-copy.ods', after)
-    print('PASS desktop Calc recalculated eight formulas across ODS and both XLSX exports')
+    print('PASS desktop Calc recalculated sixteen formulas across ODS and both XLSX exports')

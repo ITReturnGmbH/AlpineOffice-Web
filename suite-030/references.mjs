@@ -221,28 +221,72 @@ export function calendar030(name,args){
  throw Error('#FORMEL!');
 }
 
+function cellText(value){
+ if(Array.isArray(value))throw Error('#WERT!');
+ if(typeof value==='boolean')return value?'WAHR':'FALSCH';
+ return typeof value==='number'?String(value).replace('.',','):value;
+}
+
+// Treat search and replacement literally, including '$&' and backslashes.
+// Check the expanded length before allocation, even for nested formulas.
+function substitute(text,search,replacement,instance){
+ if(!search){
+  if(text.length>32767)throw Error('#WERT!');
+  return text;
+ }
+ let from=0,occurrence=0,length=text.length;
+ const chunks=[];
+ for(let at=text.indexOf(search);at>=0;at=text.indexOf(search,at+search.length)){
+  if(instance!==undefined&&++occurrence!==instance)continue;
+  length+=replacement.length-search.length;
+  if(length>32767&&replacement.length>=search.length)throw Error('#WERT!');
+  chunks.push(text.slice(from,at),replacement);
+  from=at+search.length;
+  if(instance!==undefined)break;
+ }
+ if(length>32767)throw Error('#WERT!');
+ return chunks.length?chunks.join('')+text.slice(from):text;
+}
+
+const textArity={
+ LINKS:[1,2],RECHTS:[1,2],TEIL:[3,3],FINDEN:[2,3],ERSETZEN:[4,4],WECHSELN:[3,4]
+};
 export function text030(name,args){
- const mid=name==='TEIL',size=name==='LÄNGE';
- const unary=size||['GROSS','KLEIN','GLÄTTEN','SÄUBERN'].includes(name);
- if(args.length<(mid?3:1)||args.length>(mid?3:unary?1:2))throw Error('#FORMEL!');
- const [input,first,last]=args;
- if(Array.isArray(input))throw Error('#WERT!');
- const string=typeof input==='boolean'?(input?'WAHR':'FALSCH'):
-  typeof input==='number'?String(input).replace('.',','):input;
+ const [min,max]=textArity[name]??[1,1];
+ if(args.length<min||args.length>max)throw Error('#FORMEL!');
+ const [input,first,last,fourth]=args;
+ const string=cellText(input);
  // Spreadsheet TRIM targets ASCII spaces only. Preserve NBSP and tabs.
  if(name==='GLÄTTEN')return string.replace(/ +/g,' ').replace(/^ | $/g,'');
  if(name==='SÄUBERN')return string.replace(/[\x00-\x1f]/g,'');
  if(name==='GROSS')return string.toUpperCase();
  if(name==='KLEIN')return string.toLowerCase();
- // Work in code points so that extracting text cannot leave a lone surrogate.
- const chars=Array.from(string);
- if(size)return chars.length;
  function count(value,min){
   if(typeof value==='string'&&/^[-+]?\d+(?:[.,]\d+)?$/.test(value.trim()))value=Number(value.trim().replace(',','.'));
   if(!Number.isFinite(value)||value<min)throw Error('#WERT!');
   return Math.trunc(value);
  }
- if(mid){
+ if(name==='FINDEN'){
+  if(!string)throw Error('#WERT!');
+  const source=cellText(first);
+  const start=last===undefined?0:count(last,1)-1;
+  const offset=start?Array.from(source).slice(0,start).join('').length:0;
+  const at=source.indexOf(string,offset);
+  if(at<0)throw Error('#WERT!');
+  return Array.from(source.slice(0,at)).length+1;
+ }
+ if(name==='WECHSELN')return substitute(string,cellText(first),cellText(last),
+  fourth===undefined?undefined:count(fourth,1));
+ // Work in code points so that extracting text cannot leave a lone surrogate.
+ const chars=Array.from(string);
+ if(name==='LÄNGE')return chars.length;
+ if(name==='ERSETZEN'){
+  const start=count(first,1)-1;
+  const result=chars.slice(0,start).join('')+cellText(fourth)+chars.slice(start+count(last,0)).join('');
+  if(result.length>32767)throw Error('#WERT!');
+  return result;
+ }
+ if(name==='TEIL'){
   const start=count(first,1)-1;
   return chars.slice(start,start+count(last,0)).join('');
  }
