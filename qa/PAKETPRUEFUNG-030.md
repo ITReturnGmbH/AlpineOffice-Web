@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 906f723
+# Paketquellen im Entwicklungsbuild 23a4618
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -35,9 +35,14 @@ Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pd
 
 ## Writer-Laufzeithinweise
 
-Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm neun öffentliche Originaldateien per HTTPS. Das Skript vergleicht acht der elf Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, Unicode CLDR, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
+Nach dem Web-Build und `python3 suite-030/engine_inventory.py` im Repository-Stamm führen zwei weitere Befehle den Vergleich mit öffentlichen Quellen über HTTPS aus. Dabei werden keine Dokumente hochgeladen.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `ea80917787eed64b9c4ccbaeb388023596067aeb99a216b785ceb6486f431921`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+- `python3 qa/runtime-sources.py` vergleicht 22 Hinweise im Quellarchiv und im durchsuchbaren Text mit den Quellen. Das Skript prüft 16 Dateien und zwei Kommentarblöcke an festgelegten Git-Revisionen. Für die beiden libxml2-Auszüge kontrolliert es zusätzlich die vollständigen Quelldateien anhand ihrer Git-Blob-IDs. Vier weitere Hinweise stammen aus den Archiven von Expat, HarfBuzz, zlib und OpenSSL. Das Skript vergleicht zunächst die Abhängigkeitsliste mit der Core-Revision und prüft dann die SHA-256-Werte der Archive vor dem Lesen der einzelnen Dateien.
+- `python3 qa/config-resources.py` vergleicht die übrigen drei Hinweise mit den Quellarchiven von Fontconfig und liblangtag sowie die eingebetteten Konfigurations- und Sprachdaten mit den dokumentierten Quellen.
+
+Der [lokale Inventartest](../suite-030/LICENSE-REVIEW.md) mit FontTools prüft alle 25 Texte ohne Netz. Für die zusätzlichen acht Komponenten sind die Belegarten und verbleibenden Unsicherheiten dort einzeln aufgeführt.
+
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `8c5836ca4271ec2c4d6631011516ab9afc4a91136a51b556ce8a08f7e2b29c2c`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice
