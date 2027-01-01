@@ -240,3 +240,72 @@ export function stripEmptyCarets(snapshot){
   if(empty||trailingPair(block,breaks))br.remove();
  }
 }
+
+// A final paragraph containing just PAGE is distinct from inline counters,
+// tabbed zones and literal digits in the preceding paragraph.
+const alignments=['left','center','right'];
+function footerParts(band,uri){
+ const parts=[...band?.children||[]];
+ if(parts.length<1||parts.length>2||parts.some(p=>p.namespaceURI!==uri||p.localName!=='p'))return [];
+ return [parts.pop(),parts[0]];
+}
+
+export function wordFooterNumber(band){
+ const [p,plain]=footerParts(band.documentElement,ns);
+ if(!p)return;
+ const all=(root,tag)=>[...root?.getElementsByTagNameNS(ns,tag)||[]];
+ if(all(plain,'*').some(n=>!['pPr','pStyle','r','rPr','t'].includes(n.localName)))return;
+ const align=all(p,'jc')[0]?.getAttributeNS(ns,'val')||'left';
+ if(!alignments.includes(align))return;
+ const parts=[...p.children].filter(n=>n.localName!=='pPr');
+ const page=value=>/^PAGE$/i.test(value?.trim());
+ if(parts.length===1&&parts[0].localName==='fldSimple'){
+  if(!page(parts[0].getAttributeNS(ns,'instr'))||!/^\d*$/.test(parts[0].textContent.trim()))return;
+ }else{
+  if(parts.some(n=>n.namespaceURI!==ns||n.localName!=='r'))return;
+  const tokens=parts.flatMap(run=>[...run.children]).filter(n=>n.localName!=='rPr');
+  const field=(node,type)=>node?.localName==='fldChar'&&node.getAttributeNS(ns,'fldCharType')===type;
+  if(!field(tokens.shift(),'begin')||!field(tokens.pop(),'end'))return;
+  const instruction=tokens.shift();
+  if(instruction?.localName!=='instrText'||!page(instruction.textContent))return;
+  if(tokens.length&&!field(tokens.shift(),'separate'))return;
+  if(tokens.some(n=>n.localName!=='t'||!/^\d*$/.test(n.textContent.trim())))return;
+ }
+ return {number:align,text:all(plain,'t').map(n=>n.textContent).join('').slice(0,160),author:false};
+}
+
+export function odtFooterNumber(data,txt){
+ const align=data.alpPageNumber;
+ const numbered=alignments.includes(align)&&!Array.isArray(data.alpFooterZones);
+ const style=numbered?'<style:style style:name="AlpFooterNumber" style:family="paragraph"><style:paragraph-properties fo:text-align="'+
+  (align==='left'?'start':align==='right'?'end':'center')+'"/></style:style>':'';
+ const text=data.footer?'<text:p>'+txt(data.footer)+'</text:p>':'';
+ const field=numbered?'<text:p text:style-name="AlpFooterNumber"><text:page-number text:select-page="current">1</text:page-number></text:p>':'';
+ return {style,xml:text||field?'<style:footer>'+text+field+'</style:footer>':''};
+}
+
+export function readOdtFooter(footer,styles,NS){
+ const fallback={footer:footer?.textContent.trim().slice(0,2000)||''};
+ const [p,plain]=footerParts(footer,NS.text);
+ if(!p||p.children.length!==1)return fallback;
+ const field=p.firstElementChild;
+ if(field.namespaceURI!==NS.text||field.localName!=='page-number'||field.hasAttributeNS(NS.text,'page-adjust')||
+    (field.getAttributeNS(NS.text,'select-page')||'current')!=='current'||field.hasAttributeNS(NS.style,'num-format')||
+    p.textContent.trim()!==field.textContent.trim()||!/^\d*$/.test(field.textContent.trim()))return fallback;
+ const name=p.getAttributeNS(NS.text,'style-name');
+ const style=[...styles.getElementsByTagNameNS(NS.style,'style')].find(n=>
+  n.getAttributeNS(NS.style,'family')==='paragraph'&&n.getAttributeNS(NS.style,'name')===name);
+ const align=style?.getElementsByTagNameNS(NS.style,'paragraph-properties')[0]?.getAttributeNS(NS.fo,'text-align');
+ const number=align==='end'?'right':align==='start'||!align?'left':align;
+ if(!alignments.includes(number))return fallback;
+ let text='';
+ for(const node of plain?.childNodes||[]){
+  if(node.nodeType===3)text+=node.data;
+  else if(node.namespaceURI===NS.text&&node.localName==='s')text+=' '.repeat(Math.min(2000,Math.max(1,Number(node.getAttributeNS(NS.text,'c'))||1)));
+  else if(node.namespaceURI===NS.text&&node.localName==='tab')text+='\t';
+  else if(node.namespaceURI===NS.text&&node.localName==='line-break')text+='\n';
+  else return fallback;
+  if(text.length>=2000)break;
+ }
+ return {footer:text.slice(0,2000),alpPageNumber:number};
+}

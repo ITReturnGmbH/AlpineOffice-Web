@@ -222,6 +222,12 @@ if argv[1]=='generate':
     for value in ['', 'Mitte','\n','Ende']:
         cell.add_paragraph(value)
     blanks.save(root/'placeholders.docx')
+    pages=Document()
+    for i in range(75):
+        pages.add_paragraph('Absatz Nummer '+str(i+1))
+    pages.save(root/'number-blank.docx')
+    pages.sections[0].footer.paragraphs[0].text='Archiv PAGE 12'
+    pages.save(root/'number-text.docx')
     moving=Document(root/'rich-writer.docx')
     movable=moving.tables[0]
     new_row=movable.add_row()
@@ -1812,6 +1818,28 @@ elif argv[1]=='verify':
     line_odt=load(str(root/'line-styles-copy.odt'))
     assert [teletype.extractText(c) for c in line_odt.text.getElementsByType(TableCell)]==target
     print('PASS manual line breaks, DOCX run fonts and alignment and ODT table text')
+    for side in ['left','center','right']:
+        stem='number-'+side
+        literal='' if side=='center' else 'Archiv PAGE 12'
+        for suffix in ['.docx','-again.docx']:
+            with ZipFile(root/(stem+suffix)) as package:
+                footer_xml=ElementTree.fromstring(package.read('word/footer1.xml'))
+            assert [n.text.strip() for n in footer_xml.iterfind('.//{*}instrText')]==['PAGE']
+            assert ''.join(n.text or '' for n in footer_xml.iterfind('.//{*}t'))==literal
+            assert list(footer_xml[-1].find('.//{*}jc').attrib.values())==[side]
+        master=load(str(root/(stem+'.odt'))).masterstyles
+        assert len(master.getElementsByType(odftext.PageNumber))==1
+        with ZipFile(root/(stem+'.odt')) as package:
+            styles_xml=ElementTree.fromstring(package.read('styles.xml'))
+        footer_xml=styles_xml.find('.//{*}footer')
+        assert ''.join(footer_xml.itertext())==literal+'1'
+        field_style=next(iter(footer_xml[-1].attrib.values()))
+        props=next(s.find('{*}paragraph-properties') for s in styles_xml.findall('.//{*}style') if field_style in s.attrib.values())
+        assert {'left':'start','right':'end','center':'center'}[side] in props.attrib.values()
+    removed=load(str(root/'number-removed.odt')).masterstyles
+    assert not removed.getElementsByType(odftext.PageNumber)
+    assert teletype.extractText(removed)=='Archiv PAGE 12'
+    print('PASS footer PAGE field, alignment, literal text and removal through DOCX, ODT and DOCX')
     blank_expected=['Start','','Mitte','\n','Ende','','Nachtrag\n\n']
     blank_doc=Document(root/'placeholders-copy.docx')
     assert [p.text for p in blank_doc.tables[0].cell(0,0).paragraphs]==blank_expected

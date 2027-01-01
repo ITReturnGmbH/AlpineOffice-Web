@@ -4066,6 +4066,23 @@ try{
  }
  await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ phase='Writer page numbers';
+ {
+  const editor=page.locator('article.paper[contenteditable]').first();
+  for(const [alignment,option] of [['right','Unten rechts'],['center','Unten mittig'],['left','Unten links']]){
+   const stem='number-'+alignment;
+   await open(alignment==='center'?'number-blank.docx':'number-text.docx');
+   await editor.waitFor();
+   await click('Einfügen');await click(/Weitere Seitenfelder/);await click(/Seitenzahlen/);await click(option);
+   await click('Datei');await save(/^Word-Datei/,stem+'.docx');
+   await open(stem+'.docx');await editor.waitFor();
+   await click('Datei');await save(/^LibreOffice-Datei/,stem+'.odt');
+   await open(stem+'.odt');await editor.waitFor();
+   await click('Datei');await save(/^Word-Datei/,stem+'-again.docx');
+  }
+  await click('Einfügen');await click(/Weitere Seitenfelder/);await click(/Seitenzahlen/);await click('Keine Seitenzahlen');
+  await click('Datei');await save(/^LibreOffice-Datei/,'number-removed.odt');
+ }
  phase='Writer empty paragraphs';
  {
   await open('placeholders.docx');

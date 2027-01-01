@@ -179,6 +179,8 @@ Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüg
 
 ## Tabellen in AlpineWriter
 
+Unter **Einfügen → Weitere Seitenfelder → Seitenzahlen** kann Writer unten links, mittig oder rechts eine laufende Seitenzahl setzen. DOCX und ODT unterstützen dafür einen eigenen Absatz unter optionalem Fußzeilentext. Bei einem Formatwechsel können sich Umbrüche und Abstand zur Blattkante ändern. Sätze wie „Seite X von Y“, getrennte Abschnitte und dreigeteilte Fußzeilen sind von dieser Übernahme ausgenommen.
+
 In einfachen Tabellenzellen bleiben leere Absätze beim Speichern als DOCX und ODT von einem einzeln stehenden manuellen Umbruch unterscheidbar. Bei älteren Projekten ohne Kennzeichnung der Einfügemarke können leere Absätze weiterhin einen zusätzlichen Umbruch enthalten.
 
 Beim Öffnen einer DOCX-Datei unterscheidet der Haupteditor manuelle Zeilenumbrüche von Leerzeichen. In einfachen Textabsätzen können dadurch Schrift und Ausrichtung auch über mehrere Zeilen erhalten bleiben. Das gilt ebenfalls für Tabellenzellen. Seiten- und Spaltenwechsel, Umbrüche mit Textumfluss und Absätze mit eingebetteten Objekten sind von dieser Formatübernahme ausgenommen.

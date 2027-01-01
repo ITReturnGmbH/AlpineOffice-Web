@@ -1,0 +1,29 @@
+"""Render browser exports with an independent Writer engine and inspect page counters."""
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+source = Path(__file__).resolve().parents[1] / 'suite-030/results'
+with TemporaryDirectory(prefix='writer-pages-') as name:
+    folder = Path(name)
+    paths = [source/f'number-{side}{suffix}' for side in ('left','center','right')
+             for suffix in ('.odt','-again.docx')]
+    subprocess.run(['soffice', '-env:UserInstallation='+(folder/'profile').as_uri(),
+                    '--headless', '--convert-to', 'pdf', '--outdir', folder, *paths],
+                   check=True, timeout=240, env=dict(os.environ, XDG_CACHE_HOME=str(folder/'cache')))
+    for path in paths:
+        side = path.stem.split('-')[1]
+        xml = subprocess.check_output(['pdftotext','-bbox',folder/(path.stem+'.pdf'),'-'])
+        pages = ElementTree.fromstring(xml).findall('.//{*}page')
+        assert len(pages)>=2
+        for i,page in enumerate(pages,1):
+            words=page.findall('.//{*}word')
+            number=words[-1]
+            assert number.text==str(i) and float(number.get('yMax'))>float(page.get('height'))*.9, path
+            x=(float(number.get('xMin'))+float(number.get('xMax')))/(2*float(page.get('width')))
+            assert {'left':x<.25,'center':.47<x<.53,'right':x>.75}[side], (path,x)
+            if side!='center':
+                assert ' '.join(n.text for n in words[-4:-1])=='Archiv PAGE 12'
+        print('PASS', path.name, len(pages), 'dynamic page numbers')

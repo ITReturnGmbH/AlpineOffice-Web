@@ -458,6 +458,12 @@ for anchor,replacement in [
         raise ValueError(f'Review DOCX comment handling at {anchor}')
     word=word.replace(anchor,replacement)
 word='import {commentPoints,attachComment} from "./word-comments.js";\n'+word
+for anchor,replacement in [
+    ('if(r==="footer"){const para=', 'if(r==="footer"){const numbered=wordFooterNumber(band);if(numbered)return numbered;const para='),
+    ('p.alpFooterAuthor=p.footer.author;', 'if(p.footer.number)p.alpPageNumber=p.footer.number;p.alpFooterAuthor=p.footer.author;')]:
+    if word.count(anchor)!=1:
+        raise ValueError(f'Review DOCX page numbers at {anchor}')
+    word=word.replace(anchor,replacement)
 # Match rendered paragraphs with their explicit Word line breaks intact.
 for anchor, replacement in [
     ('el.append(document.createElement("br"));const pr=child(source,"pPr")','el.append(emptyCaret());const pr=child(source,"pPr")'),
@@ -470,7 +476,7 @@ for anchor, replacement in [
     if word.count(anchor)!=1:
         raise ValueError(f'Review DOCX line breaks at {anchor}')
     word=word.replace(anchor,replacement)
-word='import {wordPadding,emptyCaret,paragraphKey,paragraphText,simpleWordRun,appendWordRun} from "./word-spacing.js";\n'+word
+word='import {wordFooterNumber,wordPadding,emptyCaret,paragraphKey,paragraphText,simpleWordRun,appendWordRun} from "./word-spacing.js";\n'+word
 (assets/writer.name).write_text(word)
 odt=src/'assets/odt-0184.js'
 odt_code=odt.read_text()
@@ -494,6 +500,17 @@ if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT column width import')
 odt_code='import {applyOdtWidths} from "./word-table.js";\n'+odt_code.replace(
     anchor,'await children(el);if(l==="table")applyOdtWidths(el,node,map,cm);const repeat=')
+for anchor,replacement in [
+    ('footer:child(master,"style","footer")?.textContent.trim().slice(0,2000)||""',
+     '...readOdtFooter(child(master,"style","footer"),styles,NS)'),
+    ('zip.file("styles.xml",decl+', 'const pageFooter=odtFooterNumber(data,txt);zip.file("styles.xml",decl+'),
+    ('<office:automatic-styles><style:page-layout',"""<office:automatic-styles>'+pageFooter.style+'<style:page-layout"""),
+    ('(data.footer?\'<style:footer-style>', '(pageFooter.xml?\'<style:footer-style>'),
+    ("""(data.footer?'<style:footer><text:p>'+txt(data.footer)+'</text:p></style:footer>':"")""",'pageFooter.xml')]:
+    if odt_code.count(anchor)!=1:
+        raise ValueError(f'Review ODT page numbers at {anchor}')
+    odt_code=odt_code.replace(anchor,replacement)
+odt_code='import {odtFooterNumber,readOdtFooter} from "./word-spacing.js";\n'+odt_code
 (assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')
