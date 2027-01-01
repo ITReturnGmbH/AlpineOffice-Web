@@ -2598,16 +2598,16 @@ try{
   assert.equal(await overlay.last().textContent(),'Nachtrag');
   await groups.last().press('Enter');
   await field.fill('Entwurf');
-  const protectedDraft=await field.evaluate(el=>{
+  const protectedDraft=await field.evaluate(async el=>{
    const dialog=el.closest('dialog');
    el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:'候'}));
-   el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
-   const prevented=!dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
+   const prevented=!el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
    el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
-   return [dialog.open,prevented,el.value];
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   return [dialog.open,prevented,el.value,el.isConnected,el.getBoundingClientRect().width>0];
   });
-  assert.deepEqual(protectedDraft,[true,true,'Entwurf'],'Escape during label composition');
-  assert.ok(await field.isVisible(),'Label input remains visible after composition');
+  assert.deepEqual(protectedDraft,[true,true,'Entwurf',true,true],'Escape during label composition '+JSON.stringify(protectedDraft));
+  await field.waitFor({state:'visible'});
   await field.press('Escape');
   await field.waitFor({state:'hidden'});
   assert.equal(await overlay.last().textContent(),'Nachtrag');

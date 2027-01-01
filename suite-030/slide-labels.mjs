@@ -230,17 +230,11 @@ export function editLabels(ctx,page,apply,initialIndex){
  for(const type of ['compositionend','blur'])text.addEventListener(type,()=>{composing=false;});
  text.onkeydown=event=>{
   if(event.key!=='Escape'||event.defaultPrevented)return;
-  if(composing||event.isComposing||event.keyCode===229){
-   // An IME may already have consumed Escape before the DOM event.
-   // Suppress a second implicit dialog cancellation in this event turn.
-   const dialog=form.closest('dialog');
-   const stay=cancel=>cancel.preventDefault();
-   dialog?.addEventListener('cancel',stay,{once:true});
-   setTimeout(()=>dialog?.removeEventListener('cancel',stay),0);
-   event.stopPropagation();
-   return;
-  }
-  event.preventDefault();event.stopPropagation();
+  // Suppress the dialog's own Escape action even if the input method
+  // has consumed the key and only its composition state remains.
+  event.preventDefault();
+  event.stopPropagation();
+  if(composing||event.isComposing||event.keyCode===229)return;
   if(!event.repeat)ctx.close();
  };
  const board=document.createElement('div');
