@@ -17,15 +17,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Fetch only verified-web-0213 from the successful main run
+      - name: Fetch retained 0.2.13 rollback archive from rehearsal 53142455522
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18245251182/zip" > verified-web-0213.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18403071286/zip" > rollback.zip
       - name: Verify the original artifact digest before extracting
         run: |
           cd "$RUNNER_TEMP"
+          echo "5398654b230639a8d85ac7509647252a289fdbe6faec9b3ea6d342c0f16d4b09  rollback.zip" | sha256sum --check
+          unzip -p rollback.zip verified-web-0213.zip > verified-web-0213.zip
+          # Original verified-web-0213 artifact 18245251182, main run 52759831276.
           echo "b6fe7aabc0fe64eef6aa670231af0fffd00042e5873500dd3beedb42b1406241  verified-web-0213.zip" | sha256sum --check
           unzip -q verified-web-0213.zip -d verified-web-0213
           test -f verified-web-0213/sw.js
@@ -61,14 +64,8 @@ jobs:
           PYTHON
             exit 1
           fi
+          grep '^Candidate cache cleanup ' "$RUNNER_TEMP/rollback.log" | while read -r line; do
+            echo "::notice title=Cache cleanup::$line"
+          done
       - name: Verify the development files after the rehearsal
         run: python suite-030/verify_build.py
-
-      - name: Retain the byte-identical verified web ZIP for a limited rollback window
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rollback-web-0213-76bc476
-          path: ${{ runner.temp }}/verified-web-0213.zip
-          retention-days: 90
-          compression-level: 0
-          if-no-files-found: error
