@@ -1,0 +1,49 @@
+name: Rehearse rollback to the verified 0.2.13 web artifact (no deployment)
+on:
+  push:
+    branches: ['experimental/libreoffice-030']
+    paths: ['.github/workflows/rollback-0213.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/experimental/libreoffice-030'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch only verified-web-0213 from the successful main run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18245251182/zip" > verified-web-0213.zip
+      - name: Verify the original artifact digest before extracting
+        run: |
+          cd "$RUNNER_TEMP"
+          echo "b6fe7aabc0fe64eef6aa670231af0fffd00042e5873500dd3beedb42b1406241  verified-web-0213.zip" | sha256sum --check
+          unzip -q verified-web-0213.zip -d verified-web-0213
+          test -f verified-web-0213/sw.js
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the development app separately
+        run: |
+          npm ci --prefix office-modules-lab --no-audit --no-fund
+          python -m pip install fonttools==4.61.1
+          bash suite-030/base.sh
+      - name: Interrupt both installations and restart Chromium offline
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node suite-030/rollback.mjs "$RUNNER_TEMP/verified-web-0213"
+      - name: Verify the development files after the rehearsal
+        run: python suite-030/verify_build.py
