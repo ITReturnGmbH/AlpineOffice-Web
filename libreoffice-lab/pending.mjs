@@ -89,7 +89,7 @@ export function matchesDraft(record,target){
   !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);
 }
 
-export function installRecovery({JSZip,after,db,snapshot,download,validate,revision,restoreTarget}){
+export function installRecovery({JSZip,after,db,snapshot,composing,download,validate,revision,restoreTarget}){
  const bar=document.createElement('div');
  bar.className='backup-tools';
  bar.innerHTML=`<h2>Letzter offener Entwurf</h2>
@@ -130,8 +130,10 @@ export function installRecovery({JSZip,after,db,snapshot,download,validate,revis
    if(token!==generation)return;
    await db('put',record,'pending',expected);
    expected=record.digest;
-   if(token===generation)message.textContent=record.note===unconfirmedPosition?
-    'Letzter Entwurf lokal gesichert. '+unconfirmedPosition:'Letzter Entwurf lokal gesichert.';
+   if(token===generation){
+    const status=composing()?'Stand vor der Zeichenumwandlung lokal gesichert.':'Letzter Entwurf lokal gesichert.';
+    message.textContent=record.note===unconfirmedPosition?status+' '+unconfirmedPosition:status;
+   }
   }),450);
  }
  toggle.onchange=()=>{

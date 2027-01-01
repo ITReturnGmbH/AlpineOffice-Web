@@ -47,6 +47,27 @@ async function interruptComposition(field,expected,snapshot=expected){
  await wait('lokal gesichert');
  assert.deepEqual(await read(),[['pending'],snapshot]);
 }
+// A new composition can start in the same event turn as the previous edit.
+async function composeImmediately(field,confirmed){
+ await field.focus();
+ const protectedDraft=await field.evaluate((input,text)=>{
+  input.value=text;
+  input.dispatchEvent(new InputEvent('input',{bubbles:true,data:text}));
+  input.select();
+  input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  input.value=input.id==='inline-text'?'AlpineOffice':'';
+  input.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:input.value}));
+  const warned=!window.dispatchEvent(new Event('beforeunload',{cancelable:true}));
+  input.value='仮';
+  input.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+  return warned;
+ },confirmed);
+ assert.ok(protectedDraft,'The temporary IME range must not suppress the navigation warning');
+ await el('pending-state').filter({hasText:/lokal gesichert|Keine neue Sicherung/}).waitFor();
+ assert.deepEqual(await read(),[['pending'],confirmed]);
+ assert.equal(await field.inputValue(),'仮');
+ assert.match(await el('pending-state').textContent(),/vor der Zeichenumwandlung/);
+}
 async function crash(session){
  const closed=context.waitForEvent('close',{timeout:20000});
  const stopped=session.send('Browser.crash').catch(()=>{});
@@ -167,7 +188,7 @@ async function recoverWord(){
   }
   throw Error('No text pixels found');
  });
- const field=el('inline-text'),replacement='Bergbüro';
+ const field=el('inline-text'),replacement='Bergbüro West';
  const selectWord=async()=>{
   await el('canvas').dblclick({position});
   await el('inline-text').waitFor();
@@ -179,6 +200,9 @@ async function recoverWord(){
  await wait('lokal gesichert');
  assert.deepEqual(await read(),[['pending'],replacement]);
  await interruptComposition(field,replacement);
+ await field.fill('Bergbüro');
+ await wait('lokal gesichert');
+ await composeImmediately(field,replacement);
  await crash(await context.newCDPSession(page));
  context=await launch();page=await context.newPage();await page.goto(url);
  await wait('vorhanden');
@@ -385,6 +409,11 @@ try{
  await wait('lokal gesichert');
  const session=await context.newCDPSession(page);
  await interruptComposition(el('caret-text'),'Entwurf');
+ await composeImmediately(el('caret-text'),'Neuer Entwurf');
+ await el('caret-text').blur();
+ assert.equal(await el('caret-text').inputValue(),'Neuer Entwurf');
+ await el('caret-text').fill('Entwurf');
+ await wait('lokal gesichert');
  await el('caret-text').focus();await el('caret-text').press('End');
  await session.send('Input.imeSetComposition',{text:'仮',selectionStart:1,selectionEnd:1});
  await page.waitForTimeout(800);

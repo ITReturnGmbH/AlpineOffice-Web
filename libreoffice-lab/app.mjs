@@ -152,8 +152,11 @@ function watchComposition(field,setActive){
   updateRescue();
   recovery.changed();
  });
+ // The selection may cover the entire draft. Only the pre-IME value is
+ // confirmed, even if the current field is empty or matches the original.
+ return ()=>before?.value??field.value;
 }
-watchComposition($('inline-text'),active=>{composingWord=active;});
+const confirmedWord=watchComposition($('inline-text'),active=>{composingWord=active;});
 for(const type of ['input','compositionstart'])
  $('inline-text').addEventListener(type,()=>{if(pendingPoint)pendingPoint.edited=true;});
 function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
@@ -203,7 +206,7 @@ let submittedDraft=null;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
 let composingDraft=false;
-watchComposition($('caret-text'),active=>{
+const confirmedDraft=watchComposition($('caret-text'),active=>{
  composingDraft=active;
  if(!active)return;
  if(pendingCaret)pendingCaret.compositionStarted=true;
@@ -253,8 +256,8 @@ $('caret-text').before(pendingNote);
 // Pending text is not part of state.bytes until native editing and the
 // round-trip checks both succeed. Keep the original target and draft together.
 function draftField(){
- if(pendingCaret&&(caretBatch||$('caret-text').value.length))return $('caret-text');
- if(pendingPoint&&$('inline-text').value!==pendingPoint.word)return $('inline-text');
+ if(pendingCaret&&(caretBatch||composingDraft||$('caret-text').value.length))return $('caret-text');
+ if(pendingPoint&&(composingWord||$('inline-text').value!==pendingPoint.word))return $('inline-text');
  return null;
 }
 // A failed worker cannot accept a pending edit. Keep the two versions
@@ -275,21 +278,23 @@ function updateRescue(){
 }
 for(const id of ['caret-text','inline-text'])$(id).addEventListener('input',updateRescue);
 function rescueSnapshot(){
- const field=draftField();
- if(!field||!state.bytes||caretBatch||composingWord||composingDraft)return null;
- const point=field.id==='caret-text'?pendingCaret:pendingPoint;
+ const point=pendingCaret??pendingPoint;
+ if(!point||!state.bytes||point.source!==state.bytes)return null;
+ const text=pendingCaret?confirmedDraft():confirmedWord();
+ if(pendingCaret?!text:text===point.word)return null;
  const page=point.point[0]+1;
- const note=field.id==='inline-text'?wordNote(page,point.word):
+ const note=!pendingCaret?wordNote(page,point.word):
   point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
- return {bytes:state.bytes,format:state.format,text:field.value,note};
+ return {bytes:state.bytes,format:state.format,text,note};
 }
 // Once the textarea is cleared for continued typing, the previous text
 // still belongs to the old bytes until the engine's result is accepted.
 // Never pair it with the edited file or infer a target after queued moves.
-function recoverySnapshot(){
+function recoverySnapshot(automatic=false){
+ if(!automatic&&(composingDraft||composingWord))return null;
  if(!caretBatch)return rescueSnapshot();
- if(composingDraft||!pendingCaret||state.bytes!==pendingCaret.source)return null;
- const extra=$('caret-text').value;
+ if(!pendingCaret||state.bytes!==pendingCaret.source)return null;
+ const extra=confirmedDraft();
  // A pure movement or a step following a committed edit has no uncommitted
  // prefix. Preserve only the new text against the last verified bytes.
  if(!submittedDraft||submittedDraft.point.source!==state.bytes){
@@ -1378,11 +1383,17 @@ function restoreTarget(){
    'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
  };
 }
-const recovery=installRecovery({JSZip,restoreTarget,after:autoBar,db:backupDB,snapshot:recoverySnapshot,
+const recovery=installRecovery({JSZip,restoreTarget,after:autoBar,db:backupDB,snapshot:()=>recoverySnapshot(true),
+ composing:()=>composingWord||composingDraft,
  download:downloadRescue,validate:readPackage,revision:revisionOf});
-for(const id of ['caret-text','inline-text'])
- for(const type of ['input','compositionstart','compositionend'])
+for(const id of ['caret-text','inline-text']){
+ // Repeated intermediate suggestions must not restart the debounce timer.
+ $(id).addEventListener('input',()=>{
+  if(!composingDraft&&!composingWord)recovery.changed();
+ });
+ for(const type of ['compositionstart','compositionend'])
   $(id).addEventListener(type,recovery.changed);
+}
 function revisionOf(draft){
  if(draft===undefined)return null;
  if(typeof draft?.digest==='string'&&draft.digest)return draft.digest;
