@@ -22,6 +22,12 @@ try{
  };
  const input=(inputType,options={})=>field.evaluate((el,init)=>
   el.dispatchEvent(new InputEvent('beforeinput',init)),{inputType,bubbles:true,cancelable:true,...options});
+ async function sendTwice(type){
+  assert.deepEqual(await field.evaluate((el,inputType)=>{
+   const send=()=>el.dispatchEvent(new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true}));
+   return [send(),send()];
+  },type),[false,true],type);
+ }
  async function snapshot(){
   const download=page.waitForEvent('download');
   await field.press('Control+s');
@@ -52,6 +58,26 @@ try{
  await field.press('Control+Enter');
  await status('Native ');
  const original=await snapshot();
+ const undo='historyUndo',redo='historyRedo';
+ assert.equal(await input(redo),true,'No document redo available');
+ assert.equal(await input(undo,{cancelable:false}),true);
+ assert.equal(await input(undo,{isComposing:true}),true);
+ await page.keyboard.insertText('Entwurf');
+ assert.equal(await input(undo),true,'Keep the field history while typing');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ assert.equal(await field.inputValue(),'');
+ assert.equal(await input(undo),true,'Even a cleared draft has a local history');
+ await field.press('Control+z');
+ assert.equal(await field.inputValue(),'Entwurf');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ await field.press('ArrowLeft');
+ await status('Einfügemarke');
+ await field.press('ArrowRight');
+ await status('Einfügemarke um ein Zeichen verschoben');
+ await page.waitForFunction(()=>!document.querySelector('#caret-text').disabled);
+ assert.deepEqual(await snapshot(),original);
  for(const [type,opts] of [[back,{cancelable:false}],[forward,{isComposing:true}],
    [wordBack,{cancelable:false}],[wordForward,{isComposing:true}],['deleteSoftLineBackward',{}],['deleteByCut',{}]])
   assert.equal(await input(type,opts),true);
@@ -62,18 +88,21 @@ try{
    await status('Einfügemarke');
   }
   // A second delete before the worker returns must never be queued.
-  assert.deepEqual(await field.evaluate((el,inputType)=>{
-   const send=()=>el.dispatchEvent(new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true}));
-   return [send(),send()];
-  },type),[false,true]);
+  await sendTwice(type);
   await status(word?'Wortbereich gelöscht':'Zeichen am Cursor gelöscht');
-  const zip=await JSZip.loadAsync(await snapshot(),{checkCRC32:true});
+  const changed=await snapshot();
+  const zip=await JSZip.loadAsync(changed,{checkCRC32:true});
   const xml=await zip.file('content.xml').async('string');
   if(word){
    const text=await page.evaluate(xml=>new DOMParser().parseFromString(xml,'application/xml')
     .getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0].textContent.trim(),xml);
    assert.equal(text,'Mit');
   }else assert.match(xml,/>Mit Grüße</);
+  for(const [command,expected] of [[undo,original],[redo,changed]]){
+   await sendTwice(command);
+   await status('Dokumentstand wiederhergestellt');
+   assert.deepEqual(await snapshot(),expected);
+  }
   await field.press('Control+z');
   await status('Dokumentstand wiederhergestellt');
   assert.deepEqual(await snapshot(),original);
@@ -83,5 +112,5 @@ try{
   }
  }
  assert.deepEqual(errors,[]);
- console.log('PASS native IME protection, virtual character and word deletion and byte-exact ODT undo');
+ console.log('PASS native IME protection, virtual character and word deletion and byte-exact ODT undo and redo');
 }finally{await browser.close();}

@@ -35,9 +35,12 @@ async function travel(from,to){
  }
  status('Dokumentstand wiederhergestellt.');
 }
+function historyStacks(redo){
+ return redo?[redoStack,undoStack]:[undoStack,redoStack];
+}
 async function historyShortcut(redo){
  if(state.busy||!state.engine||keepDraft())return;
- const [from,to]=redo?[redoStack,undoStack]:[undoStack,redoStack];
+ const [from,to]=historyStacks(redo);
  if(!from.length)return;
  if(pendingCaret&&from.at(-1).caret){
   await caretTask(pendingCaret,'',()=>travel(from,to));
@@ -904,6 +907,15 @@ $('caret-text').addEventListener('beforeinput',event=>{
  if(!event.cancelable||event.defaultPrevented||event.isComposing||composingDraft||
     field!==document.activeElement||field.value||!pendingCaret||state.busy||!state.engine)return;
  const type=event.inputType;
+ if(type==='historyUndo'||type==='historyRedo'){
+  // An empty textarea can still have undoable edits after clearing a draft.
+  // Leave those to the browser just as for Ctrl+Z and Ctrl+Y.
+  const redo=type==='historyRedo';
+  if(draftEdited||pendingCaret.source!==state.bytes||!historyStacks(redo)[0].length)return;
+  event.preventDefault();
+  historyShortcut(redo);
+  return;
+ }
  const direction=type==='deleteContentBackward'||type==='deleteWordBackward'?-1:
   type==='deleteContentForward'||type==='deleteWordForward'?1:0;
  if(!direction)return;
