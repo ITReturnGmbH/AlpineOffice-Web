@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Größen von PPTX-Objekten übernehmen
+
+Im PPTX-Dialog können bewegliche Objekte die Breite oder Höhe eines anderen Objekts übernehmen. Einfache Formen und rechteckige Textfelder erlauben auch beide Maße in einem Schritt. Bilder werden proportional skaliert. Maßgeblich sind die Originaleinheiten der Datei. Die linke obere Ecke bleibt fest. Der Editor respektiert Größensperren und verhindert Änderungen über den Folienrand hinaus.
+
+Der Chromium-Test prüft einzelne und kombinierte Maße, Sperren, Verlauf und erneutes Öffnen. Die Dateiprüfung vergleicht alle Paketteile nach Rücknahme sowie den XML-Inhalt bis auf die erwarteten Maßangaben nach einer Änderung. Die Vorschau bleibt schematisch. Der Textumbruch kann sich in der Zielanwendung ändern.
+
 ### Calc – Monatsverschiebungen und Wochentage
 
 EDATUM, MONATSENDE und WOCHENTAG unterstützen den Wechsel zwischen XLSX und ODS. Bei einem kürzeren Zielmonat begrenzt EDATUM den Tag auf das Monatsende. Der Monatsabstand muss ganzzahlig sein. Es gelten die bisherigen Grenzen von März 1900 bis Dezember 9999. Für WOCHENTAG sind die Modi 1, 2, 3 und 11 bis 17 vorgesehen.

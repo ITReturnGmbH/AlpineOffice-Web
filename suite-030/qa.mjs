@@ -2467,6 +2467,77 @@ try{
   assert.ok(html.includes(blue)&&html.indexOf(blue)<html.indexOf('Grün vorne')&&!html.includes('current-label'));
   console.log('PASS text field paint order in preview, history, reload, presentation and HTML');
  }
+ phase='PPTX reference sizes';
+ {
+  await open('align-input.pptx');
+  const dialog=page.getByRole('dialog',{name:/PPTX bearbeiten/});
+  const action=name=>dialog.getByRole('button',{name,exact:true});
+  const objects=label('Folienobjekt'),target=label('Ausrichten an'),axis=label('Maße des Bezugsobjekts');
+  const match=action('Größe übernehmen'),undo=action('Rückgängig'),redo=action('Wiederholen');
+  const size=async(w,h)=>{
+   assert.equal(Math.round(Number(await label('Formbreite (cm)').inputValue())*360000),w);
+   assert.equal(Math.round(Number(await label('Formhöhe (cm)').inputValue())*360000),h);
+  };
+  await objects.selectOption({index:1});
+  assert.ok(await axis.isHidden());
+  await target.selectOption('0');
+  await axis.selectOption('width');await match.click();
+  await size(1143000,1371600);
+  assert.ok(await match.isDisabled());
+  await undo.click();await size(2743200,1371600);
+  await target.selectOption('0');
+  await axis.selectOption('height');await match.click();
+  await size(2743200,825500);
+  await undo.click();await size(2743200,1371600);
+  await target.selectOption('0');
+  await axis.selectOption('both');await match.click();
+  await size(1143000,825500);
+  await undo.click();await size(2743200,1371600);
+  await save('PPTX-Kopie herunterladen','size-restored.pptx');
+  await redo.click();await size(1143000,825500);
+  await save('PPTX-Kopie herunterladen','size-caption.pptx');
+  await undo.click();
+  await objects.selectOption({index:0});
+  await target.selectOption('1');
+  assert.ok(await axis.locator('option[value="both"]').isDisabled());
+  await axis.selectOption('width');await match.click();
+  assert.equal(await label('Größe (%)').inputValue(),'240');
+  await save('PPTX-Kopie herunterladen','size-picture.pptx');
+  await undo.click();
+  await label('Links (cm)').fill('21');await label('Links (cm)').press('Tab');
+  await target.selectOption('1');await axis.selectOption('width');
+  assert.ok(await match.isDisabled());
+  await dialog.getByText(/Die Zielgröße liegt außerhalb/).waitFor();
+  await undo.click();assert.equal(await label('Links (cm)').inputValue(),'2.54');
+  await click('Schließen');await open('size-caption.pptx');
+  await objects.selectOption({index:1});await size(1143000,825500);
+  await click('Schließen');await open('size-picture.pptx');
+  assert.equal(await label('Größe (%)').inputValue(),'100');
+  await target.selectOption('1');await axis.selectOption('width');
+  assert.ok(await match.isDisabled());
+  await click('Schließen');
+  const locks=await page.evaluate(async()=>{
+   const {positionPanel}=await import('./assets/slide-position.js');
+   const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+   const ns='xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+   const manifest=xml('<p:presentation '+ns+'><p:sldSz cx="9000000" cy="5000000"/></p:presentation>');
+   const shape=(lock,w,h)=>'<p:sp><p:nvSpPr><p:cNvSpPr><a:spLocks '+lock+'/></p:cNvSpPr></p:nvSpPr>'+
+    '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+w+'" cy="'+h+'"/></a:xfrm><a:prstGeom prst="rect"/></p:spPr></p:sp>';
+   return ['noResize="1"','noChangeAspect="true"',''].map(lock=>{
+    const slide={xml:xml('<p:sld '+ns+'><p:cSld><p:spTree>'+shape(lock,200,100)+shape('',300,250)+'</p:spTree></p:cSld></p:sld>')};
+    let changes=0;
+    const panel=positionPanel(manifest,slide,()=>changes++);
+    const target=panel.querySelector('[aria-label="Ausrichten an"]'),axis=panel.querySelector('[aria-label="Maße des Bezugsobjekts"]');
+    target.value='1';target.onchange();axis.value='height';axis.onchange();
+    const match=Array.from(panel.querySelectorAll('button')).find(b=>b.textContent==='Größe übernehmen');
+    match.click();
+    const ext=slide.xml.getElementsByTagNameNS('*','ext')[0];
+    return [axis.hidden,axis.options[2].disabled,changes,ext.getAttribute('cx'),ext.getAttribute('cy')];
+   });
+  });
+  assert.deepEqual(locks,[[true,true,0,'200','100'],[false,true,1,'500','250'],[false,false,1,'200','250']]);
+  console.log('PASS PPTX reference width, height, combined size, picture ratio, bounds, history and reopen');
+ }
  phase='PPTX reference alignment';
  {
   await open('align-input.pptx');

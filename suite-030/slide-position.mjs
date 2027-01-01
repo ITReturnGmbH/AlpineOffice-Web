@@ -140,9 +140,51 @@ export function positionPanel(manifest,slide,changed,selected){
   }[alignment.value].map(Math.round);
   if(left>=0&&top>=0&&left+active.w<=width&&top+active.h<=height)return [left,top];
  }
+ // Match the exact XML dimensions, never the rounded centimetre display.
+ // Derive proportional dimensions from the original to avoid rounding drift.
+ const axis=element('select'),match=element('button','Größe übernehmen'),sizeNotice=element('span');
+ axis.setAttribute('aria-label','Maße des Bezugsobjekts');
+ for(const [key,title] of [['width','Breite'],['height','Höhe'],['both','Breite und Höhe']])
+  axis.add(new Option(title,key));
+ match.type='button';
+ sizeNotice.setAttribute('role','status');
+ function matchedSize(){
+  const target=objects[reference.value];
+  if(!target||target===active||!active.resize)return;
+  let w=target.w,h=target.h;
+  if(active.stretch){
+   if(axis.value==='width')h=active.h;
+   if(axis.value==='height')w=active.w;
+  }else{
+   const [,,originalW,originalH]=slide.positions.get(active.off);
+   if(axis.value==='both')return;
+   const factor=axis.value==='width'?w/originalW:h/originalH;
+   if(factor<0.01||factor>10)return;
+   if(axis.value==='width')h=Math.round(originalH*factor);
+   else w=Math.round(originalW*factor);
+  }
+  if(w>0&&h>0&&active.x+w<=width&&active.y+h<=height)return [w,h];
+ }
+ function syncSize(){
+  const available=reference.value!=='slide'&&active.resize;
+  axis.hidden=match.hidden=sizeNotice.hidden=!available;
+  axis.disabled=!available;
+  axis.options[2].disabled=!active.stretch;
+  if(!active.stretch&&axis.value==='both')axis.value='width';
+  const size=matchedSize();
+  match.disabled=!size||size[0]===active.w&&size[1]===active.h;
+  sizeNotice.textContent=!available?'':!size?'Die Zielgröße liegt außerhalb der Folie oder des erlaubten Größenbereichs.':
+   !active.stretch?'Das Seitenverhältnis bleibt erhalten.':'';
+ }
+ axis.onchange=syncSize;
+ match.onclick=()=>{
+  const size=matchedSize();
+  if(size)move(active,active.x,active.y,...size);
+ };
  function syncAlignment(){
   if(objects[reference.value]===active)reference.value='slide';
   objects.forEach((obj,i)=>{reference.options[i+1].disabled=obj===active;});
+  syncSize();
   alignment.options[0].textContent=reference.value==='slide'?'Folienmitte':'Objektmitte';
   apply.disabled=!destination();
   warning.hidden=!apply.disabled;
@@ -153,7 +195,7 @@ export function positionPanel(manifest,slide,changed,selected){
   const point=destination();
   if(point)move(active,...point);
  };
- tools.append(reference,alignment,apply,warning);
+ tools.append(reference,alignment,apply,warning,axis,match,sizeNotice);
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);

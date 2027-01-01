@@ -1401,7 +1401,27 @@ elif argv[1]=='verify':
     assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
     print('PASS PDF page order, rotation and extraction with Poppler')
     from pptx.enum.text import PP_ALIGN
-    # Layer edits move entire XML objects and preserve their identities.
+    # A size match must not move either object or rewrite text and styles.
+    with ZipFile(root/'align-input.pptx') as source, ZipFile(root/'size-restored.pptx') as restored:
+        assert set(source.namelist())==set(restored.namelist())
+        for name in source.namelist():
+            assert source.read(name)==restored.read(name),name
+        for file,kind,index,w,h in [('size-caption.pptx','sp',3,1143000,825500),
+                                    ('size-picture.pptx','pic',2,2743200,1981200)]:
+            slide=Presentation(root/file).slides[0]
+            assert (slide.shapes[index].width,slide.shapes[index].height)==(w,h)
+            assert slide.shapes[3].text=='Bergsee'
+            with ZipFile(root/file) as copy:
+                assert set(source.namelist())==set(copy.namelist())
+                for name in source.namelist():
+                    if name!='ppt/slides/slide1.xml':
+                        assert source.read(name)==copy.read(name),name
+                        continue
+                    expected=ElementTree.fromstring(source.read(name))
+                    node=expected.findall('.//{*}spTree/{*}'+kind)[-1]
+                    node.find('./{*}spPr/{*}xfrm/{*}ext').attrib.update(cx=str(w),cy=str(h))
+                    assert ElementTree.tostring(expected)==ElementTree.tostring(ElementTree.fromstring(copy.read(name)))
+    print('PASS PPTX reference size, only extents changed, full restoration and picture ratio')
     aligned=Presentation(root/'align-object.pptx').slides[0]
     picture,caption=aligned.shapes[2],aligned.shapes[3]
     assert caption.left==picture.left==914400

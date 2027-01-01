@@ -86,6 +86,22 @@ def verify_free_picture(path, bounds=(10, 438, 184, 92)):
     print('PASS desktop Impress free picture placement', path.name)
 
 
+def verify_reference_size(path):
+    with ZipFile(path) as archive:
+        page = ET.fromstring(archive.read('content.xml')).find('.//'+draw+'page')
+    picture, = [node for node in page if node.find(draw+'image') is not None]
+    caption, = [node for node in page if ''.join(node.itertext()) == 'Bergsee']
+    original = (1143000, 825500)
+    image_size = (2743200, 1981200) if path.stem == 'size-picture' else original
+    text_size = original if path.stem == 'size-caption' else (2743200, 1371600)
+    for obj, bounds in [(picture, (914400, 1828800, *image_size)), (caption, (5486400, 3657600, *text_size))]:
+        for key, emu in zip(('x', 'y', 'width', 'height'), bounds, strict=True):
+            actual = obj.get(svg+key)
+            # Impress rounds to 0.001 cm and can subtract one unit from extents.
+            assert actual.endswith('cm') and abs(float(actual[:-2])-emu/360000) <= 0.00151, (key, actual, emu)
+    print('PASS desktop Impress reference sizes and unchanged anchors', path.name)
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='slides-shapes-') as name:
         target = Path(name)
@@ -95,8 +111,11 @@ if __name__ == '__main__':
                         source/'shapes.pptx', source/'shapes-removed.pptx', source/'shapes-edited.pptx', source/'native-shapes.pptx',
                         source/'textbox.pptx', source/'textbox-edited.pptx', source/'textbox-removed.pptx',
                         source/'labels.pptx', source/'labels-edited.pptx', source/'picture-free.pptx',
-                        source/'resize-image.pptx', source/'resize-shape.pptx'],
+                        source/'resize-image.pptx', source/'resize-shape.pptx',
+                        source/'size-caption.pptx', source/'size-picture.pptx', source/'size-restored.pptx'],
                        check=True, env=env, timeout=330)
+        for name in ('size-caption.odp', 'size-picture.odp', 'size-restored.odp'):
+            verify_reference_size(target/name)
         verify_free_picture(target/'picture-free.odp')
         verify_free_picture(target/'resize-image.odp', (280, 200, 276, 138))
         verify_native_labels(target/'labels.odp')
