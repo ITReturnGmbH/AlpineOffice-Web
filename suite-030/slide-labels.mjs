@@ -223,6 +223,17 @@ export function editLabels(ctx,page,apply,initialIndex){
  if(items.length<limit)list.add(new Option('Neues Textfeld','new'));
  const text=field('Text im Feld',document.createElement('input'));
  text.maxLength=80;text.required=true;
+ // WebKit can consume Escape in the input without closing its dialog.
+ // During IME conversion the first Escape belongs to the candidate list.
+ let composing=false;
+ text.addEventListener('compositionstart',()=>{composing=true;});
+ for(const type of ['compositionend','blur'])text.addEventListener(type,()=>{composing=false;});
+ text.onkeydown=event=>{
+  if(event.key!=='Escape'||event.defaultPrevented)return;
+  if(composing||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();event.stopPropagation();
+  if(!event.repeat)ctx.close();
+ };
  const board=document.createElement('div');
  board.className='label-board';board.style.backgroundColor=page.color;
  board.tabIndex=0;board.setAttribute('aria-label','Position mit Pfeiltasten ändern');

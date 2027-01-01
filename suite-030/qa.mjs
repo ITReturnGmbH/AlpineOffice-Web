@@ -2596,7 +2596,12 @@ try{
   await field.fill('Nachtrag');await field.press('Enter');
   assert.equal(await overlay.last().textContent(),'Nachtrag');
   await groups.last().press('Enter');
-  await field.fill('Entwurf');await field.press('Escape');
+  await field.fill('Entwurf');
+  await field.dispatchEvent('compositionstart',{data:'候'});
+  await field.dispatchEvent('keydown',{key:'Escape',isComposing:false});
+  assert.ok(await field.isVisible());
+  await field.dispatchEvent('compositionend',{data:''});
+  await field.press('Escape');
   await field.waitFor({state:'hidden'});
   assert.equal(await overlay.last().textContent(),'Nachtrag');
   await click('Datei');await save(/PowerPoint/,'labels-duplicate.pptx');
