@@ -64,8 +64,18 @@ try{
    }
    assert.deepEqual(await size(),[2743200,1371600]);
   }
+  await label('Folienobjekt').selectOption({index:0});
+  const image=dialog.locator('.position-map button[aria-pressed=true]');
+  await image.press('NumpadAdd');
+  assert.equal(await label('Größe (%)').inputValue(),'105');
   if(width===768){
-   await label('Folienobjekt').selectOption({index:0});
+   const keys=page.waitForEvent('download');
+   await dialog.getByRole('button',{name:'PPTX-Kopie herunterladen'}).click();
+   await (await keys).saveAs(fileURLToPath(new URL('../suite-030/results/size-keys-image.pptx',import.meta.url)));
+  }
+  await image.press('Minus');
+  assert.equal(await label('Größe (%)').inputValue(),'100');
+  if(width===768){
    await grip.evaluate(el=>el.scrollIntoView({block:'center'}));
    const corner=await grip.boundingBox();
    await page.mouse.move(corner.x+12,corner.y+12);
