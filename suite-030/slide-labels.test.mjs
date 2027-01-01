@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {labelFace,validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
+import {copyLabel,labelFace,validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
 
 test('free slide labels fit the page and use a fixed color palette',()=>{
  const field={text:'Grüße <Tirol> & Wien',size:24,x:600,y:492,width:360,color:'127456'};
@@ -61,5 +61,17 @@ test('slide typefaces accept only packaged variants and keep legacy labels uncha
  for(const face of [null,1,false,'../Bold','inherit','constructor',['Bold']]){
   assert.equal(validLabels([{...field,face}]),false);
   assert.throws(()=>labelFace(face));
+ }
+});
+
+test('copied labels retain their appearance and stay inside all four page edges',()=>{
+ const field={text:'Wien',size:32,x:600,y:476,width:360,color:'127456',align:'right',face:'BoldItalic',underline:true};
+ const occupied={...field,y:404};
+ assert.equal(copyLabel(field,[field,occupied]).y,332);
+ for(const [x,y,width,left,top] of [[600,476,360,600,404],[0,0,360,0,72],[0,476,960,0,404],[4,2,955,4,74]]){
+  const original=Object.freeze({...field,x,y,width});
+  const copy=copyLabel(original);
+  assert.deepEqual(copy,{...original,x:left,y:top});
+  assert.ok(validLabels([original,copy]));
  }
 });

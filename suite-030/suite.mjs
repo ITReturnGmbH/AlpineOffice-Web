@@ -352,15 +352,19 @@ function pageHistory(ctx,view,tool){
    ctx.close();ctx.change();view.selectPage(index);
   });
  });
- const labels=tool('Textfelder',()=>{
-  const current=pages[index];
-  editLabels(ctx,current,next=>{
+ const labels=tool('Textfelder',()=>ctx.editLabel(pages[index]));
+ ctx.editLabel=(current,selected)=>{
+  if(current!==pages[index]||!view.body.isConnected)return;
+  const currentCount=current.labels?.length??0;
+  editLabels(ctx,current,(next,target)=>{
    if(current!==pages[index]||!view.body.isConnected)return;
    if(next.length)current.labels=next;
    else delete current.labels;
    ctx.close();ctx.change();view.selectPage(index);
-  });
- });
+   if(selected!==undefined||next.length>currentCount)
+    view.body.querySelector('.slide-labels.movable-labels')?.children[target]?.focus({preventScroll:true});
+  },selected);
+ };
  visibility=tool('Folie ausblenden',()=>{
   const current=pages[index];
   if(current.hidden)delete current.hidden;

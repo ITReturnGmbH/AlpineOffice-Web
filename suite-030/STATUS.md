@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Textfelder direkt öffnen und als Kopie einfügen
+
+Doppelklick, Enter oder F2 öffnen das gewählte Textfeld auf der nativen Folie und markieren seinen Text. Die Kopie übernimmt die Eingaben im Dialog, lässt das Original unverändert und bildet einen eigenen Schritt im Verlauf. Slides sucht oberhalb oder unterhalb des Felds Platz in derselben Spalte. Bei Platzmangel können andere Textfelder verdeckt werden. Bilder und Titel fließen nicht in die Platzsuche ein. Das Limit von zwölf Feldern pro Folie bleibt bestehen. Der separate PPTX-Dialog ist unverändert.
+
 ### Calc – Numerische Preisstaffeln mit XVERWEIS
 
 Die Vergleichsmodi −1 und 1 bevorzugen exakte Treffer und suchen sonst den nächsten kleineren oder größeren Zahlenwert. Bei gleichen Zahlen entscheidet die Suchrichtung. Der Ersatzwert wird erst bei fehlendem Treffer ausgewertet. Text im Suchbereich führt bei diesen Modi zu `#WERT!`. Leere Suchzellen werden übersprungen. In LibreOfficeDev ergaben sich bei einer Lücke in einem unsortierten Bereich abweichende Ergebnisse. Für den Austausch nur lückenlose Zahlenbereiche verwenden. Die Suche mit Textmustern bleibt ein eigener Modus.

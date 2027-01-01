@@ -63,13 +63,28 @@ function layer(items){
 export function labelMarkup(page){
  return page.labels?.length?layer(page.labels).outerHTML:'';
 }
-export function updateLabels(element,page,change){
+export function updateLabels(element,page,change,edit){
  element.querySelector('.slide-labels')?.remove();
  element.classList.toggle('has-labels',!!page.labels?.length);
  if(page.labels?.length){
   const root=layer(page.labels);
   if(change)enableMovement(root,page.labels,change,labelPosition,
    (item,index)=>'Textfeld '+(index+1)+' · '+item.text);
+  if(change&&edit)Array.from(root.children).forEach((node,index)=>{
+   node.setAttribute('aria-keyshortcuts','Enter F2');
+   node.setAttribute('aria-label',node.getAttribute('aria-label')+' · Enter oder F2 zum Bearbeiten');
+   const open=event=>{
+    if(!node.isConnected||node.classList.contains('moving')||event.defaultPrevented||
+       event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(!event.repeat)edit(index);
+   };
+   node.ondblclick=open;
+   node.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key==='F2')open(event);
+   });
+  });
   element.append(root);
  }
  return element;
@@ -177,7 +192,21 @@ export function orderedLabels(items,source,destination,draft){
  return next;
 }
 
-export function editLabels(ctx,page,apply){
+// Prefer a free slot in the same column. Always keep the copy separate
+// from its source, even if the remaining page is full of other labels.
+export function copyLabel(item,items=[]){
+ const height=labelHeight(item.size),gap=8;
+ const below=item.y+height+gap,above=item.y-height-gap;
+ const fallback=below+height<=540?below:above;
+ const candidates=[below,above];
+ for(const other of items)candidates.push(other.y+labelHeight(other.size)+gap,other.y-height-gap);
+ const y=candidates.find(top=>top>=0&&top+height<=540&&Math.abs(top-item.y)>=height&&
+  items.every(other=>item.x>=other.x+other.width||item.x+item.width<=other.x||
+   top>=other.y+labelHeight(other.size)||top+height<=other.y));
+ return {...item,y:y??fallback};
+}
+
+export function editLabels(ctx,page,apply,initialIndex){
  const items=page.labels??[];
  const form=document.createElement('form');form.className='slide-label-form';
  function field(title,node){
@@ -212,7 +241,9 @@ export function editLabels(ctx,page,apply){
  const status=document.createElement('p');status.role='alert';
  const save=document.createElement('button'),remove=document.createElement('button');
  save.textContent='Textfeld übernehmen';remove.type='button';remove.textContent='Textfeld entfernen';
- form.append(status,save,remove);
+ const duplicate=document.createElement('button');
+ duplicate.type='button';duplicate.textContent='Als Kopie einfügen';
+ form.append(status,save,duplicate,remove);
  const read=()=>({text:text.value,x:x.valueAsNumber,y:y.valueAsNumber,width:width.valueAsNumber,size:Number(size.value),color:color.value,
   ...(face.value==='default'?{}:{face:face.value}),
   ...(align.value==='center'?{}:{align:align.value}),...(underline.value==='single'?{underline:true}:{})});
@@ -234,6 +265,7 @@ export function editLabels(ctx,page,apply){
   }
   const state=loading.get(font.file);
   save.disabled=state==='pending'||state==='failed';
+  duplicate.disabled=save.disabled||list.value==='new'||items.length>=limit;
   const geometry=validLabels([{...draft,text:'A'}]);
   const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
   const next=geometry?orderedLabels(items,list.selectedIndex,destination,
@@ -303,7 +335,14 @@ export function editLabels(ctx,page,apply){
  };
  board.onpointercancel=()=>{if(drag)move(drag.left,drag.top);drag=null;};
  board.onlostpointercapture=board.onpointerup=()=>{drag=null;};
- remove.onclick=()=>{if(items[list.selectedIndex])apply(items.filter((_,i)=>i!==list.selectedIndex));};
- form.onsubmit=event=>{event.preventDefault();const next=preview();if(next)apply(next);};
+ duplicate.onclick=()=>{
+  if(duplicate.disabled||!form.reportValidity()||!preview())return;
+  apply([...items,copyLabel(read(),items)],items.length);
+ };
+ remove.onclick=()=>{if(items[list.selectedIndex])apply(items.filter((_,i)=>i!==list.selectedIndex),
+  Math.min(list.selectedIndex,items.length-2));};
+ form.onsubmit=event=>{event.preventDefault();const next=preview();if(next)apply(next,order.selectedIndex);};
+ if(initialIndex!==undefined)list.selectedIndex=initialIndex;
  load();ctx.show('Textfelder',form);
+ if(initialIndex!==undefined){text.focus();text.select();}
 }

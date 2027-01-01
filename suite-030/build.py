@@ -313,7 +313,7 @@ patch('`<section style="background:`+e.color','`<section style="color:`+slideInk
 patch('i?typeof e.notes==`string`','i?(e.hidden===undefined||typeof e.hidden==="boolean")&&validLabels(e.labels)&&validTable(e)&&validShape(e)&&validPicture(e.picture)&&typeof e.notes==`string`')
 patch('i&&(o.style.color=slideInk(t.color)', 'i&&(updateTable(updatePicture(o,t),t),o.style.color=slideInk(t.color)')
 patch(':typeof e.section==`string`)),render(s)', ':e.labels===undefined&&e.shape===undefined&&validPicture(e.picture,false)&&typeof e.section==`string`)),render(s)')
-patch('i&&(updateTable(updatePicture(o,t),t),','updatePicture(o,t,i?enableMovement:null,()=>s.change()),i&&(updateTable(o,t),updateLabels(o,t,()=>s.change()),')
+patch('i&&(updateTable(updatePicture(o,t),t),','updatePicture(o,t,i?enableMovement:null,()=>s.change()),i&&(updateTable(o,t),updateLabels(o,t,()=>s.change(),index=>s.editLabel(t,index)),')
 patch('e.section+`\n\n`+e.text).join(', 'e.section+`\n\n`+e.text+noteImageMarkup(e)).join(')
 patch('function _(e){c.splice(++l,0,e)', 'function _(e){if(e.picture&&JSON.stringify([...c,e]).length>3900000)return s.notice("Zu viele Bilddaten für eine weitere Kopie.");c.splice(++l,0,e)')
 patch('`</h1><p>`+an(e.text)+`</p></section>`','`</h1>`+(e.table?tableElement(e).outerHTML:`<p>`+an(e.text)+`</p>`)+pictureMarkup(e)+labelMarkup(e)+`</section>`')

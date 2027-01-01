@@ -1650,6 +1650,17 @@ elif argv[1]=='verify':
         assert any(row.startswith(prefix) and row.split()[0][len(prefix):].isdigit()
                    and row.split()[-5]=='yes' for row in fontRows),fontRows
     print('PASS native text styles, PPTX re-edit and four embedded PDF fonts')
+    copied=Presentation(root/'labels-duplicate.pptx').slides[0]
+    boxes=[shape for shape in copied.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+    assert [box.text for box in boxes]==['Grüße <Tirol> & Wien','Zweite Zeile','Nachtrag']
+    assert len({shape.shape_id for shape in copied.shapes})==len(copied.shapes)
+    for box,y in zip(boxes[1:],(470,422)):
+        assert (box.left,box.top,box.width,box.height)==tuple(n*12700 for n in (60,y,360,40))
+        assert str(box.fill.fore_color.rgb)=='127456'
+        assert box.text_frame.paragraphs[0].alignment==PP_ALIGN.RIGHT
+    duplicate=render('labels-duplicate.pdf')
+    assert all(duplicate.getpixel((65,y))==(18,116,86) for y in (425,475))
+    assert duplicate.getpixel((65,466))!=(18,116,86)
     labels=Presentation(root/'labels.pptx')
     assert len(labels.slides)==3
     for i,slide in enumerate(labels.slides):
