@@ -334,7 +334,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie und beide Writer-Editoren nach abgebrochenem Schreibvorgang und erfolgreicher Wiederholung in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Schutz vor beschädigten Backups|Beschädigte Gesamtsicherung abgewiesen, lokale Einträge übersprungen, Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Schutz vor beschädigten Backups|Beschädigte Gesamtsicherung abgewiesen, bei Speicherfehler und Schlüsselkonflikt alle Kopien verworfen, lokale Einträge übersprungen, Writer-Dateien geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Kein unbeabsichtigtes Überschreiben des Originals|Sechs Dokumente als Kopien wiederhergestellt, Konflikt bei verknüpfter Writer-Datei nach Neuladen geprüft, physische Datenträger offen|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Hinweise auf Browser-Speichergrenzen|Notes mit simuliertem Fehler, Writer mit 256 KiB Chromium-Limit, Projektkopie und erneutem Speichern geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Stabilität|Gelegentliche Startprobleme der LibreOffice-WASM-Engine|Kaltstarts, gedrosselte Datenübertragung über 45 Sekunden, Abbruch bei Stillstand und Neustart geprüft. Reale Geräte und Zielserver offen|0.3.0|P0|H|H|Worker, alle Bearbeitungsschritte|

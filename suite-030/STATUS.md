@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Gesamtsicherung aller sechs Module
+
+Bei einem sofortigen Fehler im vierten Schreibvorgang blieben zuvor drei Kopien zurück. Die Wiederherstellung bricht jetzt die gesamte IndexedDB-Transaktion ab. In Chromium blieben bei simulierter Speicherknappheit und bei einem echten Schlüsselkonflikt alle sechs Originale unverändert und keine Kopie zurück. Der anschließende Versuch erzeugte sechs unabhängige Kopien. Die Prüfung umfasst auch ein ungültiges sechstes Projekt in einer älteren Sicherung. Ungültiges UTF-8 und beschädigte Feldnamen auf oberster Ebene führen zur Ablehnung. Das ursprüngliche Format von 0.2.13 ohne Prüfsumme bleibt nach Warnung lesbar. Eine vollständig entfernte Prüfsumme lässt sich von diesem Format nicht unterscheiden.
+
 ### Writer-Labor – Entwurf aus einer Notfall-ZIP laden
 
 [Writer](../libreoffice-lab/README.md) kann einen offenen Textentwurf auch ohne lokale Sicherung aus einer aktuellen Notfall-ZIP laden. Der Import prüft Archivaufbau, Prüfsummen und die Übereinstimmung mit der bereits geöffneten Arbeitskopie. Der Text kommt erst nach Bestätigung ins Eingabefeld. Bei einer Auswahl müssen Text und beide Grenzen übereinstimmen. Bei nicht bestätigten Bewegungen oder Momentaufnahmen während der Prüfung bleibt die manuelle Zuordnung erforderlich. Die ZIP enthält vertraulichen Klartext. Die separate Sicherung mit Original und Arbeitskopie im Format `.alpinebackup` bleibt unverändert.

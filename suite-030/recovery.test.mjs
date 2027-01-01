@@ -149,11 +149,14 @@ test('portable backup checks order, content and count before import and recogniz
  const blob=obj=>new Blob([JSON.stringify(obj)]);
  assert.deepEqual(await readBackup(blob(legacy)),{documents:docs,verified:false});
  for(const change of [b=>b.documents.reverse(),b=>b.documents.pop(),b=>b.documents[0].title='X',
+   b=>{b.integritx=b.integrity;delete b.integrity;},
    b=>b.integrity=null,b=>b.integrity.algorithm='unknown',b=>b.integrity.digest='broken']){
   const b=JSON.parse(await file.text());
   change(b);
   await assert.rejects(readBackup(blob(b)),/beschädigt/);
  }
+ const damaged=new Blob(['{"format":"alpine-backup","version":1,"documents":[{"title":"',new Uint8Array([255]),'"}]}']);
+ await assert.rejects(readBackup(damaged),/beschädigt/);
  await assert.rejects(readBackup(new Blob(['{'])),/beschädigt/);
  await assert.rejects(readBackup({size:250*1024*1024+1}),/250 MiB/);
 });

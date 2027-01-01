@@ -201,13 +201,37 @@ export async function makeBackup(documents){
 export async function readBackup(file){
  if(file.size>limit)throw Error(tooLarge);
  let data;
- try{data=JSON.parse(await file.text());}catch{throw Error(invalidBackup);}
+ try{
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  data=JSON.parse(text);
+ }catch{throw Error(invalidBackup);}
  if(data?.format!=='alpine-backup'||data.version!==1||!Array.isArray(data.documents))
   throw Error('Unbekanntes Sicherungsformat.');
+ // The original v1 exporter wrote exactly these three required keys.
+ // Never silently downgrade a damaged integrity field to a legacy import.
+ if(Object.keys(data).some(key=>!['format','version','documents','integrity'].includes(key)))throw Error(invalidBackup);
  const verified=Object.hasOwn(data,'integrity');
  if(verified&&(data.integrity?.algorithm!=='SHA-256'||typeof data.integrity.digest!=='string'||
     data.integrity.digest!==await fingerprint(data.documents)))throw Error(invalidBackup);
  return {documents:data.documents,verified};
+}
+
+export async function restoreCopies(db,transaction,copies){
+ try{
+  await transaction(db,'documents','readwrite',store=>{
+   try{
+    for(const doc of copies)store.add(doc);
+   }catch(error){
+    // A synchronous add failure leaves earlier requests eligible to commit.
+    store.transaction.abort();
+    throw error;
+   }
+  });
+ }catch(error){
+  const reason=error.name==='QuotaExceededError'?'Der lokale Speicherplatz reicht nicht aus.':
+   error.name==='ConstraintError'?'Schlüsselkonflikt beim Erstellen einer Kopie.':'Lokaler Schreibfehler.';
+  throw Error(reason+' Keine Kopien gespeichert.',{cause:error});
+ }
 }
 
 export async function exportBackup(db,transaction,pending,open,ask,download,report){

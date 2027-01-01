@@ -63,6 +63,31 @@ try{
  await page.locator('#modal').getByText(/ohne Prüfsumme/).waitFor();
  await click('Abbrechen');
  assert.deepEqual(await records(),before);
+ const malformed=structuredClone(before);
+ malformed.at(-1).data=null;
+ await restore(Buffer.from(JSON.stringify({version:1,format:data.format,documents:malformed})));
+ await page.getByText(/ungültige Dokumentdaten/).waitFor();
+ assert.deepEqual(await records(),before);
+ // A synchronous throw does not automatically roll back queued IndexedDB requests.
+ for(const mode of ['throw','duplicate']){
+  await page.evaluate(({mode,id})=>{
+   const original=IDBObjectStore.prototype.add;
+   let count=0;
+   IDBObjectStore.prototype.add=function(value,...keys){
+    if(this.name==='documents'&&++count===4){
+     IDBObjectStore.prototype.add=original;
+     if(mode==='throw')throw new DOMException('Speicherprobe','QuotaExceededError');
+     value={...value,id};
+    }
+    return original.call(this,value,...keys);
+   };
+  },{mode,id:before[0].id});
+  await restore(raw);
+  await page.locator('#modal').getByText(/Prüfsumme bestätigt/).waitFor();
+  await click('Bestätigen');
+  await page.getByText(mode==='throw'?/Speicherplatz reicht/:/Schlüsselkonflikt/).waitFor({timeout:4000});
+  assert.deepEqual(await records(),before);
+ }
  await restore(raw);
  await page.locator('#modal').getByText(/Prüfsumme bestätigt/).waitFor();
  await click('Bestätigen');
@@ -71,5 +96,5 @@ try{
  assert.deepEqual(after.filter(doc=>ids.has(doc.id)),before);
  const shape=docs=>docs.map(({kind,title,data,favorite})=>({kind,title,data,favorite})).sort((a,b)=>a.kind.localeCompare(b.kind));
  assert.deepEqual(shape(after.filter(doc=>!ids.has(doc.id))),shape(before));
- console.log('PASS corrupt backup refused, legacy warning, six independent copies, originals unchanged');
+ console.log('PASS corrupt backup refused, legacy warning, atomic rollback on sync and async failure, six independent copies on retry, originals unchanged');
 }finally{await browser.close();}
