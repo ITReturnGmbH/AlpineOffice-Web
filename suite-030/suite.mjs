@@ -847,7 +847,9 @@ export function ribbon030(bar,...buttons){
 // The audience never receives the speaker notes. The new window starts
 // covered because the browser may put it on the projector or in a tab.
 function speakerWindow(pages,current,go,keys,dispose){
- const win=window.open('about:blank','_blank','popup,width=600,height=720');
+ // An explicit about:blank can schedule a second navigation in Firefox
+ // and discard the controls we attach to the initial document.
+ const win=window.open('','_blank','popup,width=600,height=720');
  if(!win)return null;
  try{
   win.opener=null;

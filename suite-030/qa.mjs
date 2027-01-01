@@ -2350,7 +2350,15 @@ try{
   await speakerButton.click();
   const popup=await created;
   popup.setDefaultTimeout(15000);
-  await popup.getByRole('button',{name:'Notizen anzeigen'}).waitFor();
+  try{
+   await popup.getByRole('button',{name:'Notizen anzeigen'}).waitFor();
+  }catch(error){
+   const state=popup.isClosed()?'closed':await popup.evaluate(()=>JSON.stringify({
+    ready:document.readyState,buttons:document.querySelectorAll('button').length,
+    hasTitle:!!document.title,opener:!!window.opener
+   }));
+   throw Error('Speaker window '+state+' on slide '+await stage.locator('h2').innerText()+': '+error.message);
+  }
   assert.ok(await popup.evaluate(()=>window.opener===null));
   return popup;
  };
