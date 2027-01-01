@@ -53,14 +53,31 @@ def verify_adjacent(path):
     print('PASS Impress title and notes retain line break and single italic suffix')
 
 
+def verify_native(path):
+    with ZipFile(path) as archive:
+        root = ET.fromstring(archive.read('content.xml'))
+    pages = list(root.iter(draw+'page'))
+    assert len(pages) == 2
+    for page, title, expected in zip(pages, ['Alpine 030', 'Zweite'], ['', 'Sprechertext'], strict=True):
+        notes, = page.findall(presentation+'notes')
+        content = ''.join(''.join(f.itertext()) for f in notes.findall(draw+'frame')
+                          if f.get(presentation+'class') == 'notes')
+        assert content == expected, (title, content)
+        page.remove(notes)
+        visible = ''.join(page.itertext())
+        assert title in visible and 'Sprechertext' not in visible, visible
+    print('PASS Impress keeps native presenter notes separate from audience text')
+
+
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='slides-notes-') as name:
         target = Path(name)
         files = ['added-notes', 'cleared-notes']
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
                         '--headless', '--convert-to', 'odp', '--outdir', target,
-                        *(source/(file+'.pptx') for file in [*files, 'adjacent-copy'])], check=True,
+                        *(source/(file+'.pptx') for file in [*files, 'adjacent-copy', 'new'])], check=True,
                        env=dict(os.environ, XDG_CACHE_HOME=str(target/'cache')), timeout=240)
+        verify_native(target/'new.odp')
         verify_adjacent(target/'adjacent-copy.odp')
         for file in files:
             verify(target/(file+'.odp'), file == 'added-notes')
