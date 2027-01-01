@@ -6,7 +6,7 @@
 
 ### Writer – Seitenzahl im eigenen Fußzeilenabsatz
 
-Der Haupteditor übernimmt ein einfaches PAGE-Feld im letzten Absatz einer Standardfußzeile. Der Browser prüft alle drei Ausrichtungen und das Entfernen der Seitenzahl. Der Text „Archiv PAGE 12“ bleibt dabei unverändert. Nach dem Browserlauf prüft `python3 qa/office-writer-pages.py` mit einer separaten LibreOffice-Installation und Poppler alle sechs ODT- und DOCX-Kopien. Lokal zeigten alle 18 Seiten die richtige Nummer und Ausrichtung. Bei 75 Absätzen endete die erste ODT-Seite nach Absatz 25 und die erste DOCX-Seite nach Absatz 26. Der vertikale Abstand zur Blattkante unterschied sich ebenfalls. Offen bleiben Layouttreue, komplexe Felder, Abschnitte und die Prüfung in Microsoft Word.
+Der Haupteditor übernimmt ein einfaches PAGE-Feld im letzten Absatz einer Standardfußzeile. Bei den von LibreOffice neu gespeicherten DOCX- und ODT-Dateien blieb die rechtsbündige Seitenzahl nach dem Browserimport dynamisch. Der zwischengespeicherte Wert 3 im DOCX erschien nicht als zusätzlicher Text. Der Browser prüft alle drei Ausrichtungen und das Entfernen der Seitenzahl. Der Text „Archiv PAGE 12“ bleibt dabei unverändert. Nach dem Browserlauf prüft `python3 qa/office-writer-pages.py` mit einer separaten LibreOffice-Installation und Poppler alle sechs ODT- und DOCX-Kopien. Lokal zeigten alle 18 Seiten die richtige Nummer und Ausrichtung. Bei 75 Absätzen endete die erste ODT-Seite nach Absatz 25 und die erste DOCX-Seite nach Absatz 26. Der vertikale Abstand zur Blattkante unterschied sich ebenfalls. Offen bleiben Layouttreue, komplexe Felder, Abschnitte und die Prüfung in Microsoft Word.
 
 ### Writer-Labor – Laufzeithinweise und Herkunft
 

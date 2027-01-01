@@ -254,8 +254,12 @@ export function wordFooterNumber(band){
  const [p,plain]=footerParts(band.documentElement,ns);
  if(!p)return;
  const all=(root,tag)=>[...root?.getElementsByTagNameNS(ns,tag)||[]];
- if(all(plain,'*').some(n=>!['pPr','pStyle','r','rPr','t'].includes(n.localName)))return;
- const align=all(p,'jc')[0]?.getAttributeNS(ns,'val')||'left';
+ if([...plain?.children||[]].some(n=>n.namespaceURI!==ns||n.localName!=='pPr'&&
+    (n.localName!=='r'||[...n.children].some(child=>!['rPr','t'].includes(child.localName)))))return;
+ const raw=all(p,'jc')[0]?.getAttributeNS(ns,'val')||'left';
+ const bidi=all(p,'bidi')[0];
+ const rtl=bidi&&!['0','off','false'].includes(bidi.getAttributeNS(ns,'val'));
+ const align=raw==='end'?(rtl?'left':'right'):raw==='start'?(rtl?'right':'left'):raw;
  if(!alignments.includes(align))return;
  const parts=[...p.children].filter(n=>n.localName!=='pPr');
  const page=value=>/^PAGE$/i.test(value?.trim());

@@ -228,6 +228,18 @@ if argv[1]=='generate':
     pages.save(root/'number-blank.docx')
     pages.sections[0].footer.paragraphs[0].text='Archiv PAGE 12'
     pages.save(root/'number-text.docx')
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    band=pages.sections[0].footer
+    band.paragraphs[0]._p.get_or_add_pPr().append(parse_xml('<w:suppressLineNumbers '+nsdecls('w')+'/>'))
+    band._element.append(parse_xml('<w:p '+nsdecls('w')+'>'
+        '<w:pPr><w:bidi w:val="0"/><w:jc w:val="end"/></w:pPr>'
+        '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+        '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+        '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+        '<w:r><w:t>3</w:t></w:r>'
+        '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'))
+    pages.save(root/'number-cached.docx')
     moving=Document(root/'rich-writer.docx')
     movable=moving.tables[0]
     new_row=movable.add_row()
@@ -1821,7 +1833,7 @@ elif argv[1]=='verify':
     for side in ['left','center','right']:
         stem='number-'+side
         literal='' if side=='center' else 'Archiv PAGE 12'
-        for suffix in ['.docx','-again.docx']:
+        for suffix in ['.docx','-again.docx']+(['-cached.docx'] if side=='right' else []):
             with ZipFile(root/(stem+suffix)) as package:
                 footer_xml=ElementTree.fromstring(package.read('word/footer1.xml'))
             assert [n.text.strip() for n in footer_xml.iterfind('.//{*}instrText')]==['PAGE']

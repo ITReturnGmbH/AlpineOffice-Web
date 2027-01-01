@@ -4082,6 +4082,8 @@ try{
   }
   await click('Einfügen');await click(/Weitere Seitenfelder/);await click(/Seitenzahlen/);await click('Keine Seitenzahlen');
   await click('Datei');await save(/^LibreOffice-Datei/,'number-removed.odt');
+  await open('number-cached.docx');await editor.waitFor();
+  await click('Datei');await save(/^Word-Datei/,'number-right-cached.docx');
  }
  phase='Writer empty paragraphs';
  {
