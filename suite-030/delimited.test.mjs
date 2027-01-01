@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {replaceTextPlan,tableValues,readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
+import {replacementPreview,replaceTextPlan,tableValues,readDelimited,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.mjs';
 
 const read=async(raw,name='a.csv')=>(await readDelimited(new File([raw],name))).sheets[0];
 test('CSV preserves quoted punctuation, newlines and untrusted text',async()=>{
@@ -82,4 +82,25 @@ test('replace text is case sensitive, literal, atomic and preserves numbers, for
  assert.equal(sheet.cells.D1,'123');
  assert.ok(!('E1' in sheet.cells)&&!('E1' in sheet.textCells));
  assert.equal(sheet.formats.A1,'0.00');
+});
+
+test('workbook replacement refuses partial graphemes and never mutates the source',()=>{
+ const sheets=[{name:'Nord',cells:{A1:'A',B1:'👩‍💻',C1:'=A1',D1:'123'}},
+  {name:'Süd',cells:{A1:'A A\u0308',B1:'👩‍💻🇦🇹👍🏽'},formats:{B1:'@'}}];
+ const before=structuredClone(sheets);
+ const plan=(find,value,all=true,limit=4000000)=>replacementPreview(sheets,0,all,find,value,s=>/^\d+$/.test(s),limit);
+ const local=plan('A','X',false);
+ assert.deepEqual(local.addresses,['A1']);
+ assert.equal(local.updated[1],sheets[1]);
+ for(const part of ['A','\u0308','🇦','👍'])assert.throws(()=>plan(part,'x'),/Süd.*Teil eines Zeichens/);
+ assert.throws(()=>plan('💻',''),/Nord.*Teil eines Zeichens/);
+ assert.throws(()=>plan('👩‍💻','x'.repeat(100),true,150),/Süd.*Verlauf/);
+ assert.throws(()=>plan('👩‍💻','x',true,50),/Verlauf/);
+ assert.equal(plan('123','Neu'),null);
+ const result=plan('👩‍💻','=1');
+ assert.deepEqual(result.addresses,['„Nord“!B1','„Süd“!B1']);
+ assert.equal(result.updated[1].cells.B1,'=1🇦🇹👍🏽');
+ assert.equal(result.updated[1].textCells.B1,true);
+ assert.deepEqual(result.updated[1].formats,sheets[1].formats);
+ assert.deepEqual(sheets,before);
 });

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Text auf mehreren Blättern gemeinsam ersetzen
+
+„Text ersetzen“ bietet neben dem aktiven Blatt die gesamte Arbeitsmappe an. Die Vorschau nennt bis zu zwölf Zelladressen mit Blattnamen. Teiltreffer in zusammengesetzten Zeichen oder ein überschrittenes Verlaufslimit verhindern die Änderung aller Blätter. Die [Browserprobe](qa.mjs) stellt „Wien“ und „Graz“ gemeinsam wieder her und prüft das Wiederholen nach dem Wechsel zum zweiten Blatt. Die [Dateiprüfung](formats.py) bestätigt nach dem Neuladen und Export in XLSX und ODS, dass „=1+2“ als Text erhalten bleibt und die vorhandenen Formeln weiter 14 und 15 ergeben.
+
+Der XLSX-Import löst numerische XML-Verweise auf Zeichen oberhalb U+FFFF vor der Übergabe an den Tabellenleser auf. Bei einer openpyxl-Datei hatte der Leser den oberen Teil der Zeichennummer abgeschnitten. Geprüft sind dezimale Verweise direkt in der Zelle, hexadezimale Verweise in der gemeinsamen Zeichenfolgentabelle und ein wörtlicher Text mit derselben Schreibweise. Die Originaldatei bleibt für Layoutkopien erhalten.
+
 ### Writer – Zusammengesetzte Zeichen bei Suche und Ersetzung
 
 Das Labor prüft alle Treffer an den Zeichengrenzen des gesamten Absatztexts. Bei „A“ als Einzelbuchstaben und als Teil eines zerlegten Umlauts bleibt die gesamte Datei unverändert. Die native Auswahl zählt auch vor dem Treffer vollständige Zeichen einschließlich Emoji-Folgen. Der Worker vergleicht vor dem Bearbeiten weiter die genaue Auswahl mit dem Suchtext. Die [Chromium-Probe](../libreoffice-lab/page-cursor.mjs) ersetzt in DOCX und ODT „👩‍💻 Ende“ durch „Neu“ und prüft nach Rücknahme die ursprünglichen Bytes. Die [XML-Prüfung](../libreoffice-lab/verify.py) bestätigt die unveränderten Zeichen vor der Ersetzung. Eine automatische Gleichsetzung verschiedener Unicode-Schreibweisen findet nicht statt.

@@ -7,7 +7,7 @@ import {noteTools} from './notes.js';
 import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk,slidePalette} from './slide-color.js';
-import {replaceTextPlan,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
+import {replacementPreview,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
 import {duplicateSheet,renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readWorkbook} from './workbook.js';
@@ -596,34 +596,35 @@ function workbookHistory(ctx,view,tool){
   }
   const find=field('Suchtext'),replacement=field('Ersetzen durch');
   find.required=true;
+  const scope=document.createElement('select'),scopeLabel=document.createElement('label');
+  scopeLabel.textContent='Suchbereich';
+  scope.add(new Option('Aktuelles Blatt','active'));
+  scope.add(new Option('Alle Blätter','all'));
+  scopeLabel.append(scope);form.append(scopeLabel);
   const note=document.createElement('p'),message=document.createElement('p');
-  note.textContent='Nur Text im aktuellen Blatt. Groß- und Kleinschreibung beachten. Ein leeres Ersatzfeld entfernt den Suchtext. Zahlen und Formeln bleiben erhalten.';
+  note.textContent='Nur Textzellen im gewählten Bereich. Groß- und Kleinschreibung beachten. Ein leeres Ersatzfeld entfernt den Suchtext. Zahlen und Formeln bleiben erhalten.';
   message.setAttribute('role','status');
   const cancel=document.createElement('button'),submit=document.createElement('button');
   cancel.type='button';cancel.textContent='Abbrechen';cancel.onclick=()=>ctx.close();
   submit.type='submit';submit.className='primary';submit.textContent='Treffer prüfen';
   form.append(note,message,cancel,submit);
   let preview;
-  form.oninput=()=>{preview=null;message.textContent='';submit.textContent='Treffer prüfen';};
+  form.oninput=scope.onchange=()=>{preview=null;message.textContent='';submit.textContent='Treffer prüfen';};
   form.onsubmit=event=>{
    event.preventDefault();
    if(view.sheetIndex()!==index||sheets[index]!==sheet||before!==prior||before!==snapshot()){
     ctx.close();return ctx.notice('Das Blatt hat sich geändert. Bitte erneut suchen.');
    }
-   if(preview&&preview.find===find.value&&preview.replacement===replacement.value){
-    sheets[index]=preview.updated;
+   const all=scope.value==='all';
+   if(preview&&preview.all===all&&preview.find===find.value&&preview.replacement===replacement.value){
+    sheets.splice(0,sheets.length,...preview.updated);
     ctx.close();ctx.change();view.showSheet(index);
-    return ctx.notice('Text ersetzt. Geänderte Zellen im Blatt „'+sheet.name+'“ · '+preview.count);
+    return ctx.notice('Text ersetzt. Geänderte Zellen '+(all?'in der Arbeitsmappe':'im Blatt „'+sheet.name+'“')+' · '+preview.count);
    }
    try{
-    const edits=replaceTextPlan(sheet,find.value,replacement.value,ctx.isNumber,historyLimit);
-    if(!edits.length){message.textContent='Keine Änderung für diesen Suchtext.';return;}
-    const updated=structuredClone(sheet);
-    pasteCells(updated,edits);
-    if(JSON.stringify(sheets.map((entry,i)=>i===index?updated:entry)).length>historyLimit)
-     throw Error('Zu viele Änderungen für den Verlauf.');
-    preview={find:find.value,replacement:replacement.value,updated,count:edits.length};
-    message.textContent='Betroffene Zellen ('+edits.length+') · '+edits.slice(0,12).map(edit=>edit.key).join(', ')+(edits.length>12?' …':'');
+    preview=replacementPreview(sheets,index,all,find.value,replacement.value,ctx.isNumber,historyLimit);
+    if(!preview){message.textContent='Keine Änderung für diesen Suchtext.';return;}
+    message.textContent='Betroffene Zellen ('+preview.count+') · '+preview.addresses.join(', ')+(preview.count>12?' …':'');
     submit.textContent='Alle ersetzen';
    }catch(error){message.textContent=error.message;}
   };

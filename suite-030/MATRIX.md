@@ -132,7 +132,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellen ausschneiden|Innerhalb eines Blatts und zwischen Blättern mit Bestätigung, Bezugsanpassung und Rücknahme geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, Formatübernahme auch zwischen Blättern|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rückgängig und Wiederholen|Fortlaufende Eingabe, Zellbereiche und Strukturänderungen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Suchen und Ersetzen|Blattübergreifende Suche, wörtlicher Textersatz im aktiven Blatt mit Vorschau und Rücknahme, Formeln und Zahlen ausgenommen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Suchen und Ersetzen|Blattübergreifende Suche, wörtlicher Textersatz im aktiven Blatt oder in allen Blättern mit Vorschau, Schutz zusammengesetzter Zeichen und gemeinsamer Rücknahme, Formeln und Zahlen ausgenommen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formelleiste|Mehrzeilige Eingabe und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -198,7 +198,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Größere Datenmengen|5.200 Zellen geprüft, größere Raster offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erweiterte Formelauswertung|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Leistungsfähige Tabellenberechnung|400 bedingte Mittelwerte bei 5.200 Zellen mit Neuberechnung nach XLSX und ODS geprüft. Gemeinsame Wertebereiche nur innerhalb einer Rasteraktualisierung, komplexe Formelketten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX öffnen|Zwei Blätter, Formel ohne Ergebnis, Desktop-Calc und Hinweis auf ausgeblendete Daten geprüft. Gemeinsame Formeln nach Bearbeitung geprüft. Mehrdeutige Zellen und Blattziele, Matrixformeln, Datentabellen und Fehlerkonstanten abgewiesen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX öffnen|Unicode-Zeichenreferenzen in Einzelzellen und gemeinsamer Zeichenfolgentabelle, zwei Blätter, Formel ohne Ergebnis, Desktop-Calc und Hinweis auf ausgeblendete Daten geprüft. Gemeinsame Formeln nach Bearbeitung geprüft. Mehrdeutige Zellen und Blattziele, Matrixformeln, Datentabellen und Fehlerkonstanten abgewiesen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Trennzeichen bei gleicher Häufigkeit, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|

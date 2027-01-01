@@ -175,6 +175,25 @@ export function tableValues(range,read){
  }));
 }
 
+// Walk non-overlapping hits in the same order as split(). A partial hit
+// anywhere cancels the preview, including edits planned on previous sheets.
+let characterSegments;
+function checkCharacters(raw,find,key){
+ if(!/[^\x00-\x7f]/.test(raw))return;
+ if(typeof Intl.Segmenter!=='function')throw Error('Zeichengrenzen nicht prüfbar.');
+ let start=raw.indexOf(find);
+ characterSegments??=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+ for(const {index,segment} of characterSegments.segment(raw)){
+  const next=index+segment.length,end=start+find.length;
+  if(index<start&&next>start||index<end&&next>end)
+   throw Error('Der Suchtext umfasst in '+key+' nur einen Teil eines Zeichens. Bitte das vollständige Zeichen suchen.');
+  if(next===end){
+   start=raw.indexOf(find,end);
+   if(start<0)return;
+  }
+ }
+}
+
 // Prepare a complete change set before mutating any cell. Treat replacement
 // strings literally, including $&, and never turn user text into a formula.
 export function replaceTextPlan(sheet,find,replacement,isNumber,limit){
@@ -186,6 +205,7 @@ export function replaceTextPlan(sheet,find,replacement,isNumber,limit){
   if(!sheet.textCells?.[key]&&(raw.startsWith('=')||isNumber(raw.trim())))continue;
   if(!raw.includes(find))continue;
   if(raw.length>32767)throw Error('Der Text in '+key+' ist zu lang.');
+  checkCharacters(raw,find,key);
   const parts=raw.split(find);
   const length=raw.length+(parts.length-1)*(replacement.length-find.length);
   if(length>32767)throw Error('Der neue Text in '+key+' wäre zu lang.');
@@ -193,4 +213,28 @@ export function replaceTextPlan(sheet,find,replacement,isNumber,limit){
   changes.push({key,value:length?parts.join(replacement):undefined,literal:length>0});
  }
  return changes;
+}
+
+// Clone only the affected sheets. Keep the existing sheets array alive
+// for the editor and commit this snapshot as one history entry.
+export function replacementPreview(sheets,index,all,find,replacement,isNumber,limit){
+ const updated=sheets.slice(),addresses=[];
+ let count=0,remaining=limit;
+ for(const [i,sheet] of sheets.entries()){
+  if(!all&&i!==index)continue;
+  let edits;
+  try{edits=replaceTextPlan(sheet,find,replacement,isNumber,remaining);}
+  catch(error){throw Error('Blatt „'+sheet.name+'“ · '+error.message);}
+  if(!edits.length)continue;
+  updated[i]=structuredClone(sheet);
+  pasteCells(updated[i],edits);
+  count+=edits.length;
+  for(const {key,value} of edits){
+   remaining-=value?.length??0;
+   if(addresses.length<12)addresses.push(all?'„'+sheet.name+'“!'+key:key);
+  }
+ }
+ if(!count)return null;
+ if(JSON.stringify(updated).length>limit)throw Error('Zu viele Änderungen für den Verlauf.');
+ return {updated,count,addresses,find,replacement,all};
 }

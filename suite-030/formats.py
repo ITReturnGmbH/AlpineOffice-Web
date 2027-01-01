@@ -414,6 +414,11 @@ if argv[1]=='generate':
                     b'<v>6</v>',b'<f t="shared" si="7"/><v>6</v>').replace(
                     b'</row>',b'<c r="C1" t="inlineStr"><is><t>#DIV/0!</t></is></c><c r="D1" t="e"><f>10/A1</f><v>#DIV/0!</v></c></row>',1)
             out.writestr(path,part)
+    with xlsxwriter.Workbook(root/'astral.xlsx') as source:
+        tab=source.add_worksheet()
+        tab.write_string('A1','Zeichen 💻')
+        tab.write_string('B1','Zeichen 💻')
+        tab.write_string('C1','&#x1F4BB;')
     with xlsxwriter.Workbook(root/'shared.xlsx') as shared:
         source=shared.add_worksheet('Filialen')
         mirror=shared.add_worksheet('Archiv')
@@ -438,6 +443,11 @@ if argv[1]=='generate':
     strings.active['D2']='=IF(E1=8,"offen",7.5)'
     strings.active['D2'].number_format='0.00'
     strings.save(root/'text-results.xlsx')
+    search=Workbook()
+    search.active.title='Wien'
+    search.active.append(['A','👩‍💻',7,'=C1+7'])
+    search.create_sheet('Graz').append(['A\u0308','👩‍💻 und 👩‍💻',8,'=C1+7'])
+    search.save(root/'search-book.xlsx')
     calendar=Workbook()
     calendar.active.append([2024,'=DATE(A1,3,0)','=YEAR(B1)','=MONTH(B1)','=DAY(B1+0.75)','=DATE(C1,D1,E1)-DATE(C1,1,1)'])
     calendar.active['B1'].number_format='yyyy-mm-dd'
@@ -513,6 +523,7 @@ if argv[1]=='generate':
         ('rich-writer.docx','template.docx','[Content_Types].xml',b'wordprocessingml.document.main',b'wordprocessingml.template.main'),
         ('rich-writer.docx','wrong-xml.docx','word/document.xml',b'w:document',b'w:other'),
         ('hidden-odf.odt','wrong-manifest.odt','META-INF/manifest.xml',b'opendocument.text',b'opendocument.spreadsheet'),
+        ('astral.xlsx','shared-unicode.xlsx','xl/sharedStrings.xml','💻'.encode(),b'&#x1F4BB;'),
         ('calendar.ods','default-origin.ods','content.xml',start,start+default),
         ('calendar.ods','mac.ods','content.xml',start,start+origin(b'1904-01-01')),
         ('calendar.ods','two-origins.ods','content.xml',start,start+default*2),
@@ -551,6 +562,18 @@ elif argv[1]=='verify':
     from odf.style import Style,TextProperties,ParagraphProperties,TableCellProperties
     from office_check import verify_typography
     from odf import teletype
+    book=load_workbook(root/'search-result.xlsx')
+    tables=load(str(root/'search-result.ods')).spreadsheet.getElementsByType(Table)
+    assert book.sheetnames==[table.getAttribute('name') for table in tables]==['Wien','Graz']
+    for i,(first,second) in enumerate([('A','=1+2'),('A\u0308','=1+2 und =1+2')]):
+        assert [(cell.value,cell.data_type) for cell in book.worksheets[i][1]]==[
+            (first,'s'),(second,'s'),(7+i,'n'),('=C1+7','f')]
+        cells=tables[i].getElementsByType(TableCell)
+        assert [teletype.extractText(c) for c in cells[:2]]==[first,second]
+        assert cells[1].getAttribute('valuetype')=='string' and not cells[1].getAttribute('formula')
+        assert [float(c.getAttribute('value')) for c in cells[2:]]==[7+i,14+i]
+        assert cells[3].getAttribute('formula')=='of:=[.C1]+7'
+    print('PASS workbook replacement across XLSX and ODS with intact graphemes, types and formulas')
     replaced=load_workbook(root/'replaced.xlsx').active
     assert [(cell.value,cell.data_type) for cell in replaced[1]]==[
         ('=1+2','s'),('=1+2 und =1+2','s'),('öl','s'),(7,'n'),('=D1+7','f')]

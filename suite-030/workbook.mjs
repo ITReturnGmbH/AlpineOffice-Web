@@ -263,11 +263,34 @@ function checkFormula(cell,sheet,address,groups){
  if(sheet.textCells?.[address]||!sheet.cells[address]?.startsWith('=')||sheet.cells[address].length<2)invalid();
 }
 
+// The bundled reader decodes numeric XML references as a single UTF-16
+// unit. Expand supplementary characters before parsing, on the disposable
+// import archive only. Keep the original File intact for layout copies.
+async function readerBytes(zip,bytes,sheets){
+ let changed=false;
+ for(const path of ['xl/workbook.xml','xl/sharedStrings.xml',...sheets.map(sheet=>sheet.path)]){
+  const entry=zip.file(path);
+  if(!entry)continue;
+  const source=await entry.async('text');
+  if(!source.includes('&#'))continue;
+  const fixed=source.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|&#(x[\da-fA-F]+|\d+);/g,(raw,code)=>{
+   if(!code)return raw;
+   const point=Number(code.startsWith('x')?'0'+code:code);
+   return point>=0x10000&&point<=0x10ffff?String.fromCodePoint(point):raw;
+  });
+  if(fixed===source)continue;
+  parseXml(source);
+  zip.file(path,fixed,{createFolders:false});
+  changed=true;
+ }
+ return changed?zip.generateAsync({type:'arraybuffer'}):bytes;
+}
+
 // Validate even when no styles are present. SheetJS keeps only one of
 // several cells at the same address, so checking the parsed map alone loses data.
 export async function readWorkbook(zip,bytes,parse){
  const sheets=worksheetPaths(await part(zip,'xl/workbook.xml'),await part(zip,'xl/_rels/workbook.xml.rels'));
- const data=parse(bytes);
+ const data=parse(await readerBytes(zip,bytes,sheets));
  if(!sheets.length||sheets.length!==data.sheets.length)throw Error('Abweichende XLSX-Blattanzahl.');
  const formats=await typographyFormats(zip);
  for(const [index,{name,path}] of sheets.entries()){
