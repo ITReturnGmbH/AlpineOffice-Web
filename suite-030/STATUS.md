@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Formatierung eines eindeutigen Suchtreffers
+
+Die drei Schaltflächen Fett, Kursiv und Unterstrichen unterstützen bei leerer Auswahl auch ODT und unterschiedlich formatierte Textteile. Beide Wege überprüfen nach dem Speichern auf einer Kopie den Text, die Absatzgrenzen, die Tabellenstruktur und alle drei direkten Zeichenattribute im Dokumenttext. Mehrdeutige Treffer einschließlich Überlappungen bleiben gesperrt.
+
+Die Probe vergleicht den gemischten, vollständig fett formatierten und anschließend nur unterstrichenen Treffer „Muster“ sowie die kursive Nachbarstelle in DOCX und ODT. Rückgängig und Wiederholen stellen die jeweiligen Dateien bytegenau wieder her. Nicht geprüft sind vererbte Formatvorlagen und komplexe Textobjekte.
+
 ### Calc – Wahrheitswerte in Rechenfunktionen
 
 SUMME, MITTELWERT, MIN, MAX, ANZAHL, PRODUKT und MEDIAN unterscheiden direkte Argumente von Zellbezügen. Zuvor lieferte `=SUMME(6;WAHR())` fälschlich 6. Der Test mit zehn Formeln prüft nach Eingabeänderung die Neuberechnung sowie die Formeln und Ergebnisse in XLSX und ODS. MIN und MAX verarbeiten im Rechentest 80 Bereiche mit jeweils 2.000 Zahlen ohne Überschreitung der JavaScript-Argumentgrenze.

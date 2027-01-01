@@ -251,6 +251,36 @@ def run_flags(root):
    flags.extend([(ch,*bits) for ch in node.text or ''])
  return flags
 
+# Search formatting must preserve every unselected character and style.
+for stage in ('mixed','full','clear'):
+ with ZipFile(p/f'search-{stage}.docx') as archive:
+  doc=ET.fromstring(archive.read('word/document.xml'))
+  word_flags=run_flags(doc)
+ with ZipFile(p/f'search-{stage}.odt') as archive:
+  doc=ET.fromstring(archive.read('content.xml'))
+  styles={style.get(style_ns+'name'):style.find(style_ns+'text-properties')
+          for style in doc.iter(style_ns+'style') if style.get(style_ns+'family')=='text'}
+  odt_flags=[]
+  for para in doc.iter(text_ns+'p'):
+   odt_flags.extend((ch,False,False,False) for ch in para.text or '')
+   for span in para:
+    assert span.tag==text_ns+'span'
+    props=styles[span.get(text_ns+'style-name')]
+    bits=[props.get(attr)==value for attr,value in odt_attrs.values()]
+    odt_flags.extend((ch,*bits) for ch in span.text or '')
+    odt_flags.extend((ch,False,False,False) for ch in span.tail or '')
+ expected=[]
+ for part in ('Österreich','Vor',' ','Mus','ter',' Ende','aaaa'):
+  bold=stage=='mixed' and part=='Mus' or stage=='full' and part in ('Mus','ter')
+  underline=stage=='clear' and part in ('Mus','ter')
+  expected.extend((ch,bold,part=='Vor',underline) for ch in part)
+ assert word_flags==expected and odt_flags==expected,stage
+with ZipFile(p/'search-tab.docx') as archive:
+ doc=ET.fromstring(archive.read('word/document.xml'))
+ assert len(doc.findall('.//'+w+'r/'+w+'tab'))==1
+ assert run_flags(doc)==[(ch,False,i>=8,False) for i,ch in enumerate('TitelOrtZiel')]
+print('PASS independent mixed literal formats in DOCX and ODT, including DOCX tab')
+
 # The last digit on page one and first letter on page two are the
 # only characters that may have changed. Layout varies between formats.
 page_lines=[f'Zeile {i:03d}' for i in range(1,131)]

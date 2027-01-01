@@ -1027,28 +1027,16 @@ $('append-paragraphs').onclick=()=>task(async()=>{
  $('paragraph-input').value='';
  status('Native Mehrabsatzeingabe verifiziert.');
 });
-// Direct DOCX run properties, verified only where the literal maps to plain runs.
-function flags(pkg,find,kind){
- const p=pkg.paragraphs.find(p=>flatten(p,'docx').includes(find));if(!p)throw Error('Text nicht in einfachem Absatz gefunden.');
- const whole=flatten(p,'docx'),offset=whole.indexOf(find),key={bold:'b',italic:'i',underline:'u'}[kind],seq=[];
- let reconstructed='';
- for(const t of p.getElementsByTagNameNS(WORD,'t')){
-  const run=t.parentElement;if(!run||run.localName!=='r')throw Error('Komplexer Textblock.');
-  const prop=[...run.children].find(n=>n.localName==='rPr')?.getElementsByTagNameNS(WORD,key)[0];
-  const val=prop?.getAttributeNS(WORD,'val');const on=!!prop&&!['false','0','off','none'].includes(val);
-  reconstructed+=t.textContent;for(let i=0;i<t.textContent.length;i++)seq.push(on);
- }
- if(reconstructed!==whole)throw Error('Komplexe Absatzstruktur.');
- return seq.slice(offset,offset+find.length);
-}
 // Verify direct DOCX properties across the entire body, independently of
-// the worker's native selection. Never infer the target from a text search.
+// the worker's native selection, including text outside the target range.
 function directFlags(pkg,text){
  const result=new Uint8Array(text.length);
  let offset=0;
  for(const p of pkg.paragraphs){
   const first=offset;
-  for(const t of p.getElementsByTagNameNS(WORD,'t')){
+  for(const t of p.getElementsByTagNameNS(WORD,'*')){
+   if(!['t','br','cr','tab'].includes(t.localName))continue;
+   if(t.localName==='tab'&&t.parentElement?.localName==='tabs')continue;
    const run=t.parentElement;
    if(run?.namespaceURI!==WORD||run.localName!=='r')throw Error('Komplexer Textblock.');
    const props=[...run.children].find(n=>n.namespaceURI===WORD&&n.localName==='rPr');
@@ -1061,7 +1049,7 @@ function directFlags(pkg,text){
     if(prop.localName==='i')bits|=2;
     if(prop.localName==='u')bits|=4;
    }
-   const value=t.textContent;
+   const value=flatten(t,'docx');
    if(!text.startsWith(value,offset))throw Error('Komplexe Absatzstruktur.');
    result.fill(bits,offset,offset+value.length);
    offset+=value.length;
@@ -1128,6 +1116,19 @@ function odtFlags(pkg,text){
  if(offset!==text.length+1)throw unsupported();
  return result;
 }
+// Validate both workflows against the full body, including unaffected
+// attributes outside the selection and runs with mixed initial styles.
+function formatVerifier(pkg,paragraphs,text,start,value,kind){
+ const flagsFor=state.format==='odt'?odtFlags:directFlags;
+ const expected=toggledFlags(flagsFor(pkg,text),start,value.length,kind,value);
+ if(!expected)throw Error('Ungültige Auswahl für diese Formatierung.');
+ return (_,after)=>{
+  if(after.paragraphs.length!==paragraphs.length||
+     after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;
+  const actual=flagsFor(after,text);
+  return expected.every((bits,i)=>bits===actual[i]);
+ };
+}
 function formatSelection(kind){
  const snapshot=pendingCaret;
  return task(async()=>{
@@ -1135,22 +1136,15 @@ function formatSelection(kind){
    throw Error('Bitte Text erneut markieren.');
   const pkg=await readPackage(state.bytes,state.format);
   checkSelectionEdit(snapshot,'format');
-  const flagsFor=state.format==='odt'?odtFlags:directFlags;
   const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=paragraphs.join('\n');
   const {anchor,value}=snapshot.selection;
   const breaks=value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,paragraphs,{selectionOnly:true}):undefined;
   const target=selectionRange(text,anchor.offset,snapshot.offset,breaks);
   if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
-  const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind,value);
-  if(!expected)throw Error('Ungültige Auswahl für diese Formatierung.');
+  const verify=formatVerifier(pkg,paragraphs,text,target.start,value,kind);
   if(spansPages(snapshot))await verifyEndpoints(pkg,text,anchor,snapshot);
-  await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,(_,after)=>{
-   if(after.paragraphs.length!==paragraphs.length||
-      after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;
-   const actual=flagsFor(after,text);
-   return expected.every((bits,i)=>bits===actual[i]);
-  },{pkg,keepParagraphs:true});
+  await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,verify,{pkg,keepParagraphs:true});
   status('Auswahl formatiert und geprüft. Zum Weiterschreiben die neue Position anklicken.');
  }).then(()=>{if(pendingCaret&&!state.busy)$('caret-text').focus({preventScroll:true});});
 }
@@ -1171,14 +1165,16 @@ for(const [kind,label] of [['bold','Fett'],['italic','Kursiv'],['underline','Unt
  tool.dataset.selectionFormat=kind;tool.onclick=()=>formatSelection(kind);
  selectionTools.append(tool);
  b.onclick=()=>pendingCaret?.selection?formatSelection(kind):task(async()=>{
-  if(state.format!=='docx')throw Error('Native Formatprüfung hier zunächst für DOCX.');
-  const find=$('find').value,before=await extract(state.bytes);
-  if(!find||/[\r\n\t]/.test(find)||count(before,find)!==1)throw Error('Bitte eindeutigen Text unter Text suchen eingeben.');
-  const pkg=await readPackage(state.bytes,state.format),prior=flags(pkg,find,kind);
-  if(!prior.length||!prior.every(x=>x===prior[0]))throw Error('Gemischte Formatierung noch nicht unterstützt.');
-  await nativeTransform('alpineFormatText',[find,searchSteps(before,find),kind],before,(_,after)=>{
-   const next=flags(after,find,kind);return next.length===prior.length&&next.every(x=>x===!prior[0]);
-  });
+  const find=$('find').value;
+  const pkg=await readPackage(state.bytes,state.format);
+  const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
+  const text=paragraphs.join('\n'),start=text.indexOf(find);
+  if(!find||/[\r\n\t]/.test(find)||start<0||start!==text.lastIndexOf(find))
+   throw Error('Bitte eindeutigen Text unter Text suchen eingeben.');
+  const offset=searchSteps(text,find);
+  if(find.length>selectionLimit||offset>3000)throw Error('Bitte den Text direkt im Dokument markieren.');
+  const verify=formatVerifier(pkg,paragraphs,text,start,find,kind);
+  await nativeTransform('alpineFormatText',[find,offset,kind],text,verify,{pkg,keepParagraphs:true});
   status('Native Schriftformatierung verifiziert.');
  });
 }
@@ -1451,7 +1447,7 @@ const controls=()=>{updateRescue();const ready=!!state.engine,doc=ready&&!!state
  $('paragraph-input').disabled=state.busy||!doc;$('append-paragraphs').disabled=state.busy||!doc;
  imageInput.disabled=state.busy||!doc;$('backup-save').disabled=state.busy||!state.bytes;$('backup-restore').disabled=state.busy||!ready;$('backup-delete').disabled=state.busy;
  $('copytext').disabled=state.busy||!doc;$('zoom').disabled=state.busy||!doc;directHint.hidden=!doc;
- nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc||state.format!=='docx';
+ nativeButton.disabled=state.busy||!doc;nativeEdit.disabled=state.busy||!doc;nativeLiteral.disabled=state.busy||!doc;newDoc.disabled=state.busy||!ready;append.disabled=state.busy||!doc;for(const b of fmtBar.children)b.disabled=state.busy||!doc;
  $('insert-anchor').disabled=state.busy||!doc;$('insert-side').disabled=state.busy||!doc;$('insert-value').disabled=state.busy||!doc;$('insert-after').disabled=state.busy||!doc;
  for(const button of selectionTools.children)button.disabled=state.busy||!doc;
  $('caret-cancel').disabled=state.busy;
