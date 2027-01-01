@@ -106,7 +106,8 @@ Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größ
 | Aus Vorlagen reproduziert | Zwei Schriftkonfigurationen stimmen nach Einsetzen von Pfaden bzw. Zusammensetzen zweier Core-Fragmente bytegenau überein. |
 | Aus Build-Regeln erzeugt | Sieben Start- und Versionsdateien sowie zwei Formattabellen stimmen bytegenau mit den Ausgaben der isolierten Regeln überein. |
 | ZIP-Dateien | Zwei Pakete lassen sich unter Verwendung der beobachteten Metadaten bytegenau zusammensetzen. |
-| Nur Struktur und Build-Regeln | 17 XCD- und fünf RDB-Dateien. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
+| Dienstregister | Zwei RDB-Dateien aus Core mit den beobachteten Bibliotheksnamen und der Reihenfolge des Pakets bytegenau reproduziert. |
+| Nur Struktur und Build-Regeln | 17 XCD-Dateien und drei binäre RDB-Typregister. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
 | Innerhalb von `images_colibre.zip` | 4.526 Einträge entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Die 2.308 Verweise in `links.txt` stimmen nach Sortierung mit der Vorlage überein. Diese 4.527 Einträge werden separat gezählt. |
 
 Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
@@ -118,9 +119,22 @@ Nach dem Inventarlauf vergleicht `python3 qa/generated-resources.py` aus dem Rep
 - Die sieben Dateien unter `program/` entstehen aus `instsetoo_native/CustomTarget_setup.mk`. Die Probe setzt die beobachteten Verzeichnis- und Produktwerte und ersetzt die beiden Git-Abfragen durch die Build-ID. Alle sieben Ergebnisse stimmen mit dem Datenpaket überein. Das belegt keine vollständige Buildkonfiguration.
 - Das Skript `preset-definitions-to-shape-types.pl` erzeugt aus den beiden XML-Vorlagen für Formen und Text die identischen Dateien `oox-drawingml-adj-names` und `vml-shape-types`.
 - Die AutoText-Datei enthält einen leeren Eintrag für den Medientyp und zwei unveränderte XML-Dateien. Für Colibre liest die Probe die Quellverweise wie `pack_images.py` und schreibt sie nach Schlüssel sortiert. Beide ZIP-Vergleiche übernehmen Zeitstempel. Colibre verwendet außerdem die vorhandene Reihenfolge und die gegen Git-Blob-IDs geprüften Bilddaten. Ein unabhängiger Neubau beider Archive allein aus den Quellen bleibt offen.
-- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Bericht auf `structure-only`. Die vollständige Erzeugung und Lizenzbewertung bleiben offen.
+- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Inventar auf `structure-only`. Für zwei Dienstregister gibt es zusätzlich den nachstehenden Einzelvergleich.
 
-Die CI erfasst unter `generated` die Build-Regel und das vorgesehene Vergleichsverfahren. Die separate Probe läuft außerhalb der CI. Das Feld ist kein Nachweis einer erfolgreichen Reproduktion im jeweiligen CI-Lauf.
+Die CI erfasst unter `generated` die Build-Regel und das vorgesehene Vergleichsverfahren. Die Probe mit `generated-resources.py` läuft außerhalb der CI. Das Feld ist kein Nachweis einer erfolgreichen Reproduktion im jeweiligen CI-Lauf.
+
+### Dienstregister der Writer-Engine
+
+Der [separate Workflow](../.github/workflows/service-registers-030.yml) vergleicht beide Register mit dem gesperrten npm-Paket. Die Datei `soffice.data` im lokalen Web-Build b78d8e5 hat dieselbe SHA-256-Summe wie das Paket (`8f4e98aa67e108e161cecc7906d7ac0dd3941ef9347f999c3b9dbc049f165020`).
+
+| Pfad unter `/instdir/program/` | Komponenten | Bytes | SHA-256 |
+|---|---:|---:|---|
+| `services.rdb` | 11 | 8.724 | `d6273b6e4fa701074109a8d7df9074832c92543a5b8089735cc8ea82fe878bcb` |
+| `services/services.rdb` | 117 | 162.780 | `12bf0c885103e208d48f493bab5cc857df7c33d28762c2dd3bb751e8a2818e09` |
+
+Nach `npm ci --prefix libreoffice-lab --ignore-scripts --no-audit --no-fund` im Repository-Stamm mit Python und lxml `python3 qa/service-registers.py` ausführen. Für einen Offline-Abgleich mit einem lokalen Quellbaum `--core /pfad/zum/core` ergänzen. Die [Eingabeliste](../qa/service-inputs.sha256) enthält 128 Komponentenbeschreibungen, sieben Listen optionaler Implementierungen, drei XSLT-Dateien und zwei Make-Regeln aus [Core d1c9e0e](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1). Die [Prüfung](../qa/service-registers.py) kontrolliert alle 140 Prüfsummen vor der ersten Transformation. Sie bildet die Make-Regeln in Python nach und nutzt die Original-XSLT-Dateien. Die Auswahl enthält 44 optionale Implementierungen und lässt 33 aus. Gegenüber der vollständigen i18npool-Liste passt die englische Variante. Die VCL-Auswahl entspricht der Headless-Liste.
+
+Die Bibliotheksnamen und die Reihenfolge der Komponenten wurden aus dem vorhandenen Paket abgelesen und in der Eingabeliste festgehalten. Der Vergleich belegt die Reproduktion mit dieser Auswahl. Er klärt weder die tatsächlichen Compileroptionen noch den vollständigen Quellstand des WASM-Moduls oder die Erfüllung aller Lizenzpflichten.
 
 ### Schriftkonfiguration und Sprachdaten
 
