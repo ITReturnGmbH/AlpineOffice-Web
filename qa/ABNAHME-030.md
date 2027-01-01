@@ -23,6 +23,8 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Für 3ec96a0 bestanden im [Register-Workflow](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53190910286) die Vergleiche von 1.677 Dateien und 4.526 Symbolen mit dem Git-Baum von LibreOffice, elf Bytevergleiche und die vorhandenen Registertests. Lokal wies die Probe eine zusätzliche Leerzeile in `CustomTarget_setup.mk` vor dem Aufruf von Make zurück. Die [Grenzen der ZIP-Rekonstruktion](../suite-030/LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) und die offene Herkunft der WASM-Binärdatei bleiben bestehen. Das Webpaket blieb unverändert.
+
 - Für faa0e50 bestanden das [Writer-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53189064735) und die [Webintegration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53189064698) mit Chromium, Firefox, WebKit und der Rückkehrprobe. Der erneute lokale Writer-Medientest bestätigte die letzte Bearbeitung und sechs pixelgleiche Bilder in korrekter Reihenfolge in DOCX und ODT nach Wiederherstellung.
 
 - Für faa0e50 prüfte der [Importtest](office-import-policy.mjs) neun Paare in sechs Formaten. Die Prüfung lehnte die nicht unterstützten Deklarationen ab und verzeichnete keine Anfragen außerhalb der lokalen Testadresse. Ein eingebettetes ODT-Objekt war vor der Änderung durch die gemeinsame Vorprüfung gelangt. Writer behielt beim Ablehnen die bereits geöffnete ODT-Datei bytegleich.
