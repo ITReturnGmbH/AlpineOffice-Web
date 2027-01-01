@@ -325,8 +325,9 @@ converter build settings and available binary markers. They are not a
 complete or verified list of linked components.
 Fontconfig 2.15.0 and liblangtag 0.6.7 supply configuration and language
 data in soffice.data. The archive links below identify members after #.
-For Unicode CLDR data see also LibreOffice-license.xml.txt and the Unicode
-notices in icu-LICENSE.txt. Data matches do not establish linked code versions.
+The 13 XML files under liblangtag/common match Unicode CLDR 41.
+See cldr-unicode-license.txt below. Terms for the separate IANA language
+subtag registry remain under review. Data matches do not establish linked code versions.
 Additional patches, build inputs and third-party notices still require review.
 This experimental build is not cleared for distribution.
 

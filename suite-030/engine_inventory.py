@@ -39,7 +39,7 @@ def runtime_notices(archive):
     runtime=manifest['runtimeNotices']
     if set(runtime)!={'fontconfig-COPYING.txt','liblangtag-README.txt','liblangtag-COPYING.txt',
                       'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
-                      'icu-LICENSE.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
+                      'icu-LICENSE.txt','cldr-unicode-license.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
         raise ValueError('Review runtime notice set')
     product=(engine/'ENGINE-NOTICE.txt').read_bytes()
     if b'\nThis software is based in part on the work of the Independent JPEG Group.\n' not in product:
@@ -159,6 +159,16 @@ with (engine/'wasm'/'soffice.data').open('rb') as data:
             name=font['name'].getDebugName
             fonts.append(dict(file=path,sha256=hashlib.sha256(raw).hexdigest(),
                               family=name(1),copyright=name(0),licenseText=name(13),licenseUrl=name(14)))
+cldr=manifest['cldr']
+prefix='/instdir/share/liblangtag/'
+embedded={r['path'].removeprefix(prefix):r['sha256'] for r in resources
+          if r['path'].startswith(prefix+'common/')}
+revision='1e28c0fbb43b719b43127432f0a86323578789a4'
+if (cldr['release']!=41 or cldr['commit']!=revision or len(embedded)!=13 or embedded!=cldr['files'] or
+        manifest['runtimeNotices']['cldr-unicode-license.txt']['source']!=
+        f'https://github.com/unicode-org/cldr/blob/{revision}/unicode-license.txt'):
+    raise ValueError('Review CLDR 41 resources and licence')
+
 # These references are checked against the pinned archives by qa/config-resources.py.
 # Generated configurations are never counted as unmodified archive members.
 for row in resources:

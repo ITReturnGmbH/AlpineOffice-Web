@@ -4,6 +4,8 @@
 
 ## Aktueller Prüfstand
 
+Writer enthält den Lizenztext von Unicode CLDR 41. Das Inventar prüft alle 13 eingebetteten CLDR-Dateien. Der separate Abgleich mit dem Unicode-Repository ist in der [Lizenzprüfung](LICENSE-REVIEW.md) beschrieben. Die Bedingungen des IANA-Sprachregisters und der vollständige WASM-Build bleiben offen.
+
 ### Writer-Labor – Entwurf bei verzögerter Cursorbewegung
 
 Bei aktiver Entwurfssicherung konnte während einer laufenden Bewegung ohne vorherige Texteingabe der Sicherungsplatz leer bleiben. Writer sichert den Folgetext nach der Schreibpause zusammen mit den zuletzt bestätigten Dokumentbytes. Solange die Zielposition ungeklärt ist, bleibt der Entwurf nur über die ZIP-Datei verfügbar. So wird er keiner unbestätigten Einfügestelle zugeordnet.

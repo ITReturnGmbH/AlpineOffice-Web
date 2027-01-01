@@ -95,3 +95,37 @@ with (writer/'wasm/soffice.data').open('rb') as stream:
         check(stream.read(row['size'])==expected, row['path'])
 check(counts=={'fontconfig': 41, 'liblangtag': 14, 'derived': 2}, 'source counts')
 print('PASS embedded resources', counts)
+
+
+def children(revision):
+    url = 'https://api.github.com/repos/unicode-org/cldr/git/trees/'+revision
+    result = json.loads(fetch(url, 2_000_000))
+    check(not result['truncated'], url)
+    return {entry['path']: entry['sha'] for entry in result['tree']}
+
+
+def git_blob(data):
+    return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
+
+
+revision = '1e28c0fbb43b719b43127432f0a86323578789a4'
+cldr = manifest['cldr']
+check(cldr['commit']==revision and cldr['release']==41, 'CLDR release')
+tree = children(revision)
+with ZipFile(writer/'converter-sources.zip') as archive:
+    license_text = archive.read('licenses/runtime/cldr-unicode-license.txt')
+    check(git_blob(license_text)==tree['unicode-license.txt'] and license_text in notices, 'CLDR licence')
+common = children(tree['common'])
+verified = {}
+for directory, count in [('bcp47', 11), ('supplemental', 2)]:
+    blobs = children(common[directory])
+    prefix = 'liblangtag-0.6.7/data/'
+    members = [r['archiveMember'] for r in report['resources']
+               if r.get('archiveMember', '').startswith(prefix+'common/'+directory+'/')]
+    check(len(members)==count, directory)
+    for member in members:
+        raw = sources[member]
+        check(git_blob(raw)==blobs[Path(member).name], member)
+        verified[member.removeprefix(prefix)] = hashlib.sha256(raw).hexdigest()
+check(len(verified)==13 and verified==cldr['files'], 'CLDR file inventory')
+print('PASS CLDR 41 licence and 13 embedded data files')

@@ -540,6 +540,11 @@ test('converter refuses incomplete runtime notices and altered licence or Core d
  const manifest=JSON.parse(await readFile(new URL('engine-sources.json',import.meta.url)));
  const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
  const build=()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js');
+ const unicode=manifest.runtimeNotices['cldr-unicode-license.txt'];
+ const original=unicode.sha256;
+ unicode.sha256='0'.repeat(64);
+ await assert.rejects(build,{message:'Review runtime source cldr-unicode-license.txt'});
+ unicode.sha256=original;
  const license='libpng-LICENSE.txt';
  manifest.coreDownloadsSha256='0'.repeat(64);
  await assert.rejects(build,{message:'Review runtime source download.lst'});
