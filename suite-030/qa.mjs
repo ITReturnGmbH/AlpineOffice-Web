@@ -2583,7 +2583,8 @@ try{
   const field=label('Text im Feld');
   await field.waitFor();
   assert.equal(await field.inputValue(),'Zweite Zeile');
-  assert.ok(await field.evaluate(el=>document.activeElement===el&&el.selectionStart===0&&el.selectionEnd===el.value.length));
+  assert.deepEqual(await field.evaluate(el=>[document.activeElement===el,el.selectionStart,el.selectionEnd]),
+   [true,0,'Zweite Zeile'.length],'Direct edit selects the full label');
   await page.keyboard.insertText('Kopie');
   await click('Als Kopie einfügen');
   assert.equal(await overlay.count(),3);
@@ -2591,16 +2592,22 @@ try{
   assert.equal(await overlay.last().textContent(),'Kopie');
   await layout(overlay.last(),'end',350,false);
   assert.equal(await groups.last().getAttribute('transform'),'translate(60 422)');
-  assert.ok(await groups.last().evaluate(el=>document.activeElement===el));
+  assert.ok(await groups.last().evaluate(el=>document.activeElement===el),'Copied label receives focus');
   await groups.last().press('F2');
   await field.fill('Nachtrag');await field.press('Enter');
   assert.equal(await overlay.last().textContent(),'Nachtrag');
   await groups.last().press('Enter');
   await field.fill('Entwurf');
-  await field.dispatchEvent('compositionstart',{data:'候'});
-  await field.dispatchEvent('keydown',{key:'Escape',isComposing:false});
-  assert.ok(await field.isVisible());
-  await field.dispatchEvent('compositionend',{data:''});
+  const protectedDraft=await field.evaluate(el=>{
+   const dialog=el.closest('dialog');
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:'候'}));
+   el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   const prevented=!dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+   return [dialog.open,prevented,el.value];
+  });
+  assert.deepEqual(protectedDraft,[true,true,'Entwurf'],'Escape during label composition');
+  assert.ok(await field.isVisible(),'Label input remains visible after composition');
   await field.press('Escape');
   await field.waitFor({state:'hidden'});
   assert.equal(await overlay.last().textContent(),'Nachtrag');
@@ -4379,7 +4386,7 @@ try{
  console.log('PASS six narrow viewports');
 }catch(error){
  if(process.env.GITHUB_ACTIONS==='true'){
-  const detail=String(error.message).split('\n').slice(0,5).join(' ').slice(0,350).replaceAll('%','%25').replaceAll('\r',' ');
+  const detail=(String(error.stack).split('\n').find(line=>line.includes('qa.mjs:'))?.trim()+' '+String(error.message)).split('\n').slice(0,5).join(' ').slice(0,350).replaceAll('%','%25').replaceAll('\r',' ');
   console.error('::error title='+engine+' '+phase+'::'+detail);
  }
  throw error;
