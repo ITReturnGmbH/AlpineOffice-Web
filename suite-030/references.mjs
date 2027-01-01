@@ -86,7 +86,7 @@ export function qualified030(tokens,index,read,range){
  return {length:4,value:()=>range(start,b.replaceAll('$',''),name)};
 }
 
-export function calculate030(sheets,cells,address,parse,numeric,forExport=false,ranges){
+export function calculate030(sheets,cells,address,parse,numeric,forExport=false,ranges,onGap){
  const memo=new Map(),active=new Set(),indices=new Map();
  const start=sheets.findIndex(s=>s.cells===cells);
  // Keep JS recursion short. Suspend only on a dependency the parser
@@ -134,7 +134,7 @@ export function calculate030(sheets,cells,address,parse,numeric,forExport=false,
      indices.set(key,sheets.indexOf(matches[0]));
     }
     return evaluate(indices.get(key),target);
-   },ranges&&active.size===1?range:undefined);
+   },ranges&&active.size===1?range:undefined,onGap&&(()=>onGap(sheet.name,key)));
    if(Array.isArray(result))throw Error('#WERT!');
    if(typeof result==='number'&&!Number.isFinite(result))throw Error('#ZAHL!');
    memo.set(id,result);
@@ -316,7 +316,7 @@ export function text030(name,args){
 
 // Keep the fallback lazy. Flattening rectangles or mixing a row with a
 // column would silently pair unrelated cells instead of returning an error.
-export function xlookup030(args,criterion){
+export function xlookup030(args,criterion,onGap){
  if(args.length<3||args.length>6)throw Error('#FORMEL!');
  const key=args[0]();
  const vector=read=>{
@@ -353,6 +353,7 @@ export function xlookup030(args,criterion){
  const approximate=mode===-1||mode===1;
  // Mixed data needs an ordering contract across spreadsheet applications.
  if(approximate&&(!Number.isFinite(key)||keys.some(item=>item!==''&&!Number.isFinite(item))))throw Error('#WERT!');
+ if(onGap&&approximate&&keys.includes(''))onGap();
  const pattern=mode===2&&typeof key==='string'&&/[*?~]/.test(key)?criterion('='+key):null;
  const normalize=value=>typeof value==='string'?fold(value):value;
  const wanted=normalize(key);

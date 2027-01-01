@@ -12,16 +12,32 @@ export function rememberSource(data,file){
  sources.set(data,{file,sheets:structuredClone(data.sheets)});
 }
 export function attachLayoutExport(doc,view,calculate){
+ // Only the evaluator can tell whether a branch ran and whether a
+ // calculated or cross-sheet lookup vector actually contained a gap.
+ const checkLookups=()=>{
+  const sheets=doc.data.sheets;
+  for(const sheet of sheets){
+   for(const [key,raw] of Object.entries(sheet.cells)){
+    if(sheet.textCells?.[key]||!raw.startsWith('=')||!/XVERWEIS\s*\(/i.test(raw))continue;
+    let address;
+    calculate(sheet.cells,key,sheet.textCells,sheets,true,undefined,(name,cell)=>{address??=name+' · '+cell;});
+    if(address)return confirm('XVERWEIS in '+address+' sucht näherungsweise in einem Bereich mit leeren Suchzellen. AlpineCalc überspringt diese Zellen. LibreOffice kann beim Neuberechnen ein anderes Ergebnis liefern. Formeln trotzdem exportieren?');
+   }
+  }
+  return true;
+ };
+ const ods='OpenDocument-Tabelle (.ods)',saveOds=view.output[ods];
+ view.output[ods]=()=>{if(checkLookups())return saveOds();};
  const checkDates=()=>{
   const address=earlyExcelDate(doc.data.sheets,calculate);
   return !address||confirm('Historisches Excel-Datum in '+address+'. LibreOffice kann Daten vor dem 1. März 1900 um einen Tag versetzt anzeigen. Der 29. Februar 1900 ist ein fiktiver Excel-Tag. XLSX mit unveränderten Excel-Zahlenwerten speichern?');
  };
  const key='Excel-Arbeitsmappe (.xlsx)',save=view.output[key];
- view.output[key]=()=>{if(checkDates())return save();};
+ view.output[key]=()=>{if(checkDates()&&checkLookups())return save();};
  const source=sources.get(doc.data);
  if(!source)return;
  view.output['XLSX mit Originallayout (Zahlen und Text)']=async()=>{
-  if(!checkDates()||!confirm('Diese Kopie behält auch ausgeblendete Informationen des Originals. Formeln müssen beim Öffnen neu berechnet werden. Weiter?'))return;
+  if(!checkDates()||!checkLookups()||!confirm('Diese Kopie behält auch ausgeblendete Informationen des Originals. Formeln müssen beim Öffnen neu berechnet werden. Weiter?'))return;
   const copy=await layoutCopy(source.file,source.sheets,structuredClone(doc.data.sheets),calculate);
   download(doc.title+'-Layout.xlsx',copy);
  };

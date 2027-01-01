@@ -13,10 +13,12 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
+ let cancelGap=false;
  let cancelAxis=false,cancelReview=false,cancelSheet=false,cancelPicture=false,cancelDate=false;
  const pictureWarning='Nicht alle Bilder wurden übernommen';
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
  page.on('dialog',d=>cancelAxis&&d.message().startsWith('Spalte ')||d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+  cancelGap&&d.message().startsWith('XVERWEIS in ')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
   cancelReview&&/^(Eingeschränkte Writer-Kopie|Kopie ohne ausgeblendeten Text)/.test(d.message())||
   cancelPicture&&d.message().startsWith(pictureWarning)||
@@ -723,6 +725,41 @@ try{
   await open('conditions-copy.xlsx');
   await values([0,3,3,12]);
   console.log('PASS quoted criteria, IFERROR, COUNTIF and SUMIF via ODS and XLSX');
+ }
+ phase='Calc empty lookup keys';
+ {
+  await open('tiers-gap.xlsx');
+  const checkTiers=async(filled=false)=>{
+   const values=[51,52,80,52,filled?20:77,51,52,77,77];
+   for(const [i,value] of values.entries())assert.equal(await label('C'+(i+1)).inputValue(),String(value));
+  };
+  const notices=[],downloads=[];
+  const notice=d=>{if(d.message().startsWith('XVERWEIS in '))notices.push(d.message());};
+  const track=d=>downloads.push(d.suggestedFilename());
+  page.on('dialog',notice);page.on('download',track);
+  await checkTiers();
+  await click('Datei');
+  for(const name of [/OpenDocument-Tabelle/,/Excel-Arbeitsmappe/,/XLSX mit Originallayout/]){
+   cancelGap=true;
+   const warning=page.waitForEvent('dialog',d=>d.message().startsWith('XVERWEIS in '));
+   await click(name);
+   assert.match((await warning).message(),/Preise · C1/);
+   cancelGap=false;
+   await checkTiers();
+  }
+  assert.equal(downloads.length,0);
+  await save(/OpenDocument-Tabelle/,'tiers-gap.ods');
+  await open('tiers-gap.ods');await checkTiers();
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'tiers-copy.xlsx');
+  await open('tiers-copy.xlsx');await checkTiers();
+  assert.equal(notices.length,5);
+  assert.equal(downloads.length,2);
+  await label('A2').fill('-2');await label('A2').press('Tab');await checkTiers(true);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'tiers-filled.ods');
+  assert.equal(notices.length,5);
+  await label('A2').fill('');await label('A2').press('Tab');await checkTiers();
+  page.off('dialog',notice);page.off('download',track);
+  console.log('PASS blank XLOOKUP key, cancellation, recalc and numeric export without warning');
  }
  phase='Calc cross-sheet references';
  await open('linked.xlsx');

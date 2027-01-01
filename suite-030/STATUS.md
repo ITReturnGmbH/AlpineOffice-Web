@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Leere Suchzellen beim Export
+
+Bei der linearen Näherungssuche mit XVERWEIS überspringt AlpineCalc leere Einträge. LibreOfficeDev lieferte in fünf von neun Vergleichsfällen mit einer Lücke andere Werte. Vor dem Export einer ODS- oder XLSX-Datei einschließlich der XLSX-Layoutkopie nennt Calc beim ersten erkannten Fall Blatt und Formelzelle. Der Abbruch lässt die Arbeitsmappe geöffnet. Die Prüfung wertet die Formel aus und berücksichtigt dadurch auch Blattbezüge und bedingte Verzweigungen. Sie deckt nur ausführbare Formeln des AlpineCalc-Rechenwerks ab.
+
+Der Browsertest verwirft alle drei Exporte und prüft dann den bestätigten Wechsel von XLSX zu ODS und zurück. openpyxl und odfpy prüfen die neun Formeln und ihre gespeicherten Ergebnisse. Nach Eintragen von −2 in A2 ändert sich der fünfte Wert von 77 auf 20 und der Hinweis entfällt. Das Leeren der Zelle stellt das ursprüngliche Ergebnis wieder her.
+
 ### Writer – Leere Absätze und einzelne Zeilenumbrüche
 
 Beim Öffnen von DOCX und ODT kennzeichnet Writer Platzhalter für die Einfügemarke in leeren Absätzen. Nach Enter berücksichtigt er bei einfacher Eingabe auch neu angelegte Platzhalter. Erzeugt der Browser nach einmaligem Umschalt+Enter zwei neue Umbrüche am Absatzende, kennzeichnet Writer den zweiten als Platzhalter. Beim Export entfernt er den markierten Platzhalter nur aus der Kopie eines sonst leeren Absatzes oder am Ende einer Umbruchfolge. Unmarkierte Umbrüche in älteren Projekten bleiben erhalten.

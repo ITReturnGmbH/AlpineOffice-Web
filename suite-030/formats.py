@@ -18,6 +18,7 @@ from pptx.enum.dml import MSO_THEME_COLOR
 from pptx.dml.color import RGBColor
 
 root=Path(__file__).parent/'results'
+tier_cases=[(6,-1,1),(6,-1,-1),(6,1,1),(0,1,-1),(0,-1,1),(5,1,1),(5,-1,-1),(-3,-1,1),(10,1,1)]
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
     drawing='<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">'
@@ -631,6 +632,13 @@ if argv[1]=='generate':
     for row in range(2,201):
         steps.append([f'=A{row-1}+1'])
     chain.save(root/'chain.xlsx')
+    tiers=Workbook()
+    tiers.active.title='Preise'
+    for pair in [(9,90),(None,20),(5,51),(5,52),(8,80)]:
+        tiers.active.append(pair)
+    for index,(key,mode,order) in enumerate(tier_cases,1):
+        tiers.active[f'C{index}']=f'=_xlfn.XLOOKUP({key},A1:A5,B1:B5,77,{mode},{order})'
+    tiers.save(root/'tiers-gap.xlsx')
     linked=Workbook()
     overview=linked.active
     overview.title='Bericht'
@@ -1149,6 +1157,18 @@ elif argv[1]=='verify':
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['H1'].value==75
     print('PASS VLOOKUP, HLOOKUP, XLOOKUP, MATCH and INDEX through XLSX and ODS')
     print('PASS ODS and XLSX cross-sheet formulas and recalculated values')
+    prices=load_workbook(root/'tiers-copy.xlsx').active
+    amounts=load_workbook(root/'tiers-copy.xlsx',data_only=True).active
+    assert prices['A2'].value is None and prices['B2'].value==20
+    gaps=load(str(root/'tiers-gap.ods')).spreadsheet.getElementsByType(TableCell)
+    formulas=[cell for cell in gaps if cell.getAttribute('formula')]
+    assert len(formulas)==len(tier_cases)
+    for i,((key,mode,order),value) in enumerate(zip(tier_cases,[51,52,80,52,77,51,52,77,77]),1):
+        assert prices[f'C{i}'].value==f'=_xlfn.XLOOKUP({key},A1:A5,B1:B5,77,{mode},{order})'
+        assert amounts[f'C{i}'].value==value
+        assert formulas[i-1].getAttribute('formula')==f'of:=COM.MICROSOFT.XLOOKUP({key};[.A1:.A5];[.B1:.B5];77;{mode};{order})'
+        assert float(formulas[i-1].getAttribute('value'))==value
+    print('PASS nine XLOOKUP formulas and cached results with a blank key in ODS and XLSX')
     for mode in ('copy','layout'):
         path=root/('grouped-'+mode+'.xlsx')
         sheet=load_workbook(path).active

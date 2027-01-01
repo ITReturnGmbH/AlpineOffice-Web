@@ -777,3 +777,25 @@ test('binary lookup agrees with a linear oracle on increasing and decreasing vec
   }
  }
 });
+
+test('XVERWEIS export reports only evaluated approximate lookups with missing keys',()=>{
+ const {sheets}=sample();
+ const sheet=sheets[0],gaps=[];
+ const run=expr=>{
+  sheet.cells.C1=expr;
+  return evaluate(sheet.cells,'C1',{},sheets,true,undefined,(name,key)=>gaps.push([name,key]));
+ };
+ const lookup=mode=>"XVERWEIS(4;'O''Brien & Co'!A1:A3;B1:B3;77;"+mode+")";
+ Object.assign(sheet.cells,{B1:'30',B2:'50',B3:'90'});
+ assert.equal(run('=WENN(1=1;7;'+lookup(-1)+')'),7);
+ assert.equal(run('='+lookup(0)),77);
+ assert.equal(run('='+lookup(2)),77);
+ assert.deepEqual(gaps,[]);
+ sheet.cells.D1='='+lookup(-1);
+ assert.equal(run('=D1'),30);
+ assert.equal(run('='+lookup(1)),50);
+ assert.deepEqual(gaps,[['Bericht','D1'],['Bericht','C1']]);
+ sheets[1].cells.A3='0';
+ assert.equal(run('='+lookup(-1)),30);
+ assert.equal(gaps.length,2);
+});

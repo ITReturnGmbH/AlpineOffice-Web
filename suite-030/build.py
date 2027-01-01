@@ -223,12 +223,12 @@ end=code.index('if(/\\.txt$/i.test(t.name))',begin)
 patch(code[begin:end],r'if(/\.(csv|tsv)$/i.test(t.name))return Q(`calc`,n,await readDelimited(t));let r=await t.text();')
 # Retain the existing expression grammar and function implementations. Sheet
 # tokens are resolved lazily, so WENN and WENNFEHLER keep their semantics.
-patch('function j(e,t,n){let r=new Set', 'const isCalcNumber030=value=>O(value);function j(e,t,n,sheets,forExport,ranges){if(sheets)return calculate030(sheets,e,t,ie,O,forExport,ranges);let r=new Set')
+patch('function j(e,t,n){let r=new Set', 'const isCalcNumber030=value=>O(value);function j(e,t,n,sheets,forExport,ranges,onGap){if(sheets)return calculate030(sheets,e,t,ie,O,forExport,ranges,onGap);let r=new Set')
 patch('c=e=>j(s().cells,e,s().textCells)','c=(e,ranges)=>j(s().cells,e,s().textCells,i.sheets,false,ranges)')
 patch('let n=(e.match(/"(?:[^"]|"")*"|','let n=tokens030(e,e=>(e.match(/"(?:[^"]|"")*"|')
 patch('e:e.toUpperCase()),r=0,i=e=>n[r]', 'e:e.toUpperCase())),r=0,i=e=>n[r]')
 patch('if(e.message===`#KREIS!`||e.message===`#LIMIT!`)throw e;', 'if(e.pendingCell||e.message===`#KREIS!`||e.message===`#LIMIT!`)throw e;')
-patch('function ie(e,t){if(e.length>', 'function ie(e,t,sharedRange){if(e.length>')
+patch('function ie(e,t){if(e.length>', 'function ie(e,t,sharedRange,onGap){if(e.length>')
 patch('function c(e,n){let[r,i]=ee(e)', 'function c(e,n,sheetName){return sharedRange?sharedRange(e,n,sheetName,readRange):readRange(e,n,sheetName)}function readRange(e,n,sheetName){let[r,i]=ee(e)')
 patch('s.push(t(te(n)+e));return s','s.push(t(te(n)+e,sheetName));s.width=Math.abs(r-a)+1;return s')
 begin=code.index('if(e===`ZÄHLENWENN`||e===`SUMMEWENN`)')
@@ -240,7 +240,7 @@ patch('E={ABS:([e])', 'E={AUFRUNDEN:([v,d])=>directedRound030(v,d,true),ABRUNDEN
 patch('D=new Set([`POTENZ`,`RUNDEN`])','D=new Set([`POTENZ`,`RUNDEN`,`AUFRUNDEN`,`ABRUNDEN`])')
 begin=code.index('if(e===`XVERWEIS`){n(3,5);')
 end=code.index('if(["ZÄHLENWENN"',begin)
-patch(code[begin:end],'if(["KGRÖSSTE","KKLEINSTE"].includes(e))return rankValue030(e,t);if(["DATUM","EDATUM","MONATSENDE","WOCHENTAG","JAHR","MONAT","TAG","ZEIT","STUNDE","MINUTE","SEKUNDE"].includes(e))return calendar030(e,t.map(f=>f()));if(["LINKS","RECHTS","TEIL","LÄNGE","GROSS","KLEIN","GLÄTTEN","SÄUBERN","FINDEN","ERSETZEN","WECHSELN"].includes(e))return text030(e,t.map(f=>f()));if(["INDEX","SVERWEIS","WVERWEIS","VERGLEICH"].includes(e))return lookup030(e,t.map(f=>f()),re);if(e===`XVERWEIS`)return xlookup030(t,re);')
+patch(code[begin:end],'if(["KGRÖSSTE","KKLEINSTE"].includes(e))return rankValue030(e,t);if(["DATUM","EDATUM","MONATSENDE","WOCHENTAG","JAHR","MONAT","TAG","ZEIT","STUNDE","MINUTE","SEKUNDE"].includes(e))return calendar030(e,t.map(f=>f()));if(["LINKS","RECHTS","TEIL","LÄNGE","GROSS","KLEIN","GLÄTTEN","SÄUBERN","FINDEN","ERSETZEN","WECHSELN"].includes(e))return text030(e,t.map(f=>f()));if(["INDEX","SVERWEIS","WVERWEIS","VERGLEICH"].includes(e))return lookup030(e,t.map(f=>f()),re);if(e===`XVERWEIS`)return xlookup030(t,re,onGap);')
 patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){const ref=qualified030(n,r,t,c);r+=ref.length;return Object.assign(ref.value,{reference:true})}let e=n[r++];if(o(e))return Object.assign(()=>t(s(e)),{reference:true});')
 patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);if(e===`ODER`)return r.some(Boolean);',
       'if(e===`UND`||e===`ODER`)return logical030(e,t);let r=t.flatMap(e=>e());')
