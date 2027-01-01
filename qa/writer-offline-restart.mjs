@@ -110,24 +110,36 @@ try{
  await step('Control+Enter',/^Auswahl ersetzt/);
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
  const saved=await exportOdt();
- const zip=await JSZip.loadAsync(saved,{checkCRC32:true});
- const paragraphs=await page.evaluate(source=>{
-  const xml=new DOMParser().parseFromString(source,'application/xml');
-  return Array.from(xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
- },await zip.file('content.xml').async('string'));
- assert.deepEqual(paragraphs,['Grüße aus Graz','','Weiter nach Wien']);
- // Exercise virtual history with automatic backups and no running server.
- // The last redo must survive a complete browser restart.
- for(const [type,expected] of [['historyUndo',manual],['historyRedo',saved]]){
+ async function paragraphs(bytes){
+  const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});
+  return page.evaluate(source=>{
+   const xml=new DOMParser().parseFromString(source,'application/xml');
+   return Array.from(xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
+  },await zip.file('content.xml').async('string'));
+ }
+ assert.deepEqual(await paragraphs(saved),['Grüße aus Graz','','Weiter nach Wien']);
+ async function virtual(type,expected){
   await field.focus();
   assert.equal(await field.evaluate((el,inputType)=>el.dispatchEvent(
    new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true})),type),false,type);
   await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
-  assert.match(await page.locator('#status').innerText(),/^Dokumentstand wiederhergestellt/);
+  assert.match(await page.locator('#status').innerText(),expected);
   await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
+ }
+ // Exercise virtual history with automatic backups and no running server.
+ // The final undo must survive a complete browser restart.
+ for(const [type,expected] of [['historyUndo',manual],['historyRedo',saved]]){
+  await virtual(type,/^Dokumentstand wiederhergestellt/);
   assert.deepEqual(await exportOdt(),expected);
   console.log('PASS offline byte-exact ODT',type);
  }
+ await step('Control+End',/^Einfügemarke am Dokumentende/);
+ for(let i=0;i<2;i++)await step('ArrowLeft',/^Einfügemarke/);
+ await virtual('deleteHardLineBackward',/^Absatzbereich gelöscht/);
+ assert.deepEqual(await paragraphs(await exportOdt()),['Grüße aus Graz','','en']);
+ await virtual('historyUndo',/^Dokumentstand wiederhergestellt/);
+ assert.deepEqual(await exportOdt(),saved);
+ console.log('PASS offline hard-line deletion preserves blank paragraph and suffix, undo autosaved');
  await context.close();
  console.log('PASS offline after restart, ODT paragraphs joined, multiline selection replacement verified and autosaved');
  await startOffline();
