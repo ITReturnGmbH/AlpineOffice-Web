@@ -127,11 +127,32 @@ const inline=document.createElement('form');inline.id='inline-edit';inline.class
 inline.innerHTML='<label for="inline-text">Text ändern</label><input id="inline-text" autocomplete="off"><button type="submit">Übernehmen</button><button type="button" id="inline-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(inline);
 let pendingPoint=null,composingWord=false;
-$('inline-text').addEventListener('compositionstart',()=>{composingWord=true;});
+// An interrupted IME can blur without compositionend. Roll back the
+// provisional range before recovery or a waiting engine response reads it.
+function watchComposition(field,setActive){
+ let before;
+ field.addEventListener('compositionstart',()=>{
+  if(before)return;
+  before={value:field.value,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection};
+  setActive(true);
+ });
+ field.addEventListener('compositionend',()=>{
+  before=undefined;
+  setActive(false);
+ });
+ field.addEventListener('blur',()=>{
+  if(!before)return;
+  field.value=before.value;
+  field.setSelectionRange(before.start,before.end,before.direction);
+  before=undefined;
+  setActive(false);
+  updateRescue();
+  recovery.changed();
+ });
+}
+watchComposition($('inline-text'),active=>{composingWord=active;});
 for(const type of ['input','compositionstart'])
  $('inline-text').addEventListener(type,()=>{if(pendingPoint)pendingPoint.edited=true;});
-for(const type of ['compositionend','blur'])
- $('inline-text').addEventListener(type,()=>{composingWord=false;});
 function closeInline(){inline.hidden=true;pendingPoint=null;updateRescue();}
 $('inline-cancel').onclick=()=>cancelDraft(inline,closeInline);
 $('canvas').ondblclick=e=>{if(dragged||state.busy||!state.engine||!state.bytes||keepDraft())return;closeCaret();const rect=e.currentTarget.getBoundingClientRect(),paper=document.querySelector('.paper').getBoundingClientRect();
@@ -179,13 +200,12 @@ let submittedDraft=null;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
 let composingDraft=false;
-$('caret-text').addEventListener('compositionstart',()=>{
- composingDraft=true;
+watchComposition($('caret-text'),active=>{
+ composingDraft=active;
+ if(!active)return;
  if(pendingCaret)pendingCaret.compositionStarted=true;
  if(requestedDraft!==null)requestNext(null);
 });
-for(const type of ['compositionend','blur'])
- $('caret-text').addEventListener(type,()=>{composingDraft=false;});
 
 // Setting textarea.value while an IME owns a range commits the provisional
 // spelling. Wait for the browser to replace or cancel it before prepending

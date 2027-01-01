@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Fokusverlust während der Zeichenumwandlung
+
+Bei simuliertem Fokusverlust ohne Abschlussereignis schrieb die freiwillige Entwurfssicherung den Zwischenstand „Wien仮“ statt „Wien“. Das Labor merkt sich nun Text, Auswahlgrenzen und Auswahlrichtung beim Beginn der Umwandlung. Bei einem Abbruch stellt es diesen Stand vor der nächsten Sicherung und vor der Verarbeitung einer wartenden Engine-Antwort wieder her.
+
+Die Chromium-Probe prüft freie Eingabe, Wortersatz und den Folgetext während einer zurückgehaltenen Auswahlersetzung. Die Unterbrechung wird simuliert. Ein realer Prozessabsturz prüft anschließend die Wiederherstellung. Physische Mobilgeräte bleiben offen.
+
 ### PPTX – Bestätigte Eingaben in Text und Sprechernotizen
 
 Vor der Korrektur gelangte in Chromium der Vorschlag „仮“ durch ein simuliertes Strg+S ohne Umwandlungskennzeichen in die Notizen der heruntergeladenen Kopie. Jetzt bleiben Vorschläge im Feld. Der Dialog sperrt den Download bis zum Ende der Umwandlung. Ein Abbruch ohne Abschlussereignis stellt den vorherigen Text wieder her.

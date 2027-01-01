@@ -32,6 +32,20 @@ async function open(file='qa-output/fixture.odt'){
  await el('canvas').click({position:{x:110,y:100}});
  await el('caret-text').waitFor();
 }
+async function interruptComposition(field,expected,snapshot=expected){
+ await field.focus();
+ const restored=await field.evaluate(input=>{
+  input.setSelectionRange(0,2,'backward');
+  input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+  input.setRangeText('仮',0,2,'end');
+  input.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+  input.blur();
+  return [input.value,input.selectionStart,input.selectionEnd,input.selectionDirection];
+ });
+ assert.deepEqual(restored,[expected,0,2,'backward']);
+ await wait('lokal gesichert');
+ assert.deepEqual(await read(),[['pending'],snapshot]);
+}
 async function crash(session){
  const closed=context.waitForEvent('close',{timeout:20000});
  const stopped=session.send('Browser.crash').catch(()=>{});
@@ -95,6 +109,8 @@ async function recoverSelection(){
  assert.equal(await el('caret-text').inputValue(),'ße');
  await wait('lokal gesichert');
  const session=await context.newCDPSession(page);
+ await interruptComposition(el('caret-text'),'ße','Grüße');
+ await el('caret-text').focus();
  await session.send('Input.imeSetComposition',{text:'仮',selectionStart:1,selectionEnd:1});
  await wait('Keine neue Sicherung');
  assert.deepEqual(await read(),[['pending'],'Grüße']);
@@ -161,6 +177,7 @@ async function recoverWord(){
  await el('pending-toggle').check();
  await wait('lokal gesichert');
  assert.deepEqual(await read(),[['pending'],replacement]);
+ await interruptComposition(field,replacement);
  await crash(await context.newCDPSession(page));
  context=await launch();page=await context.newPage();await page.goto(url);
  await wait('vorhanden');
@@ -217,7 +234,8 @@ try{
  await el('pending-toggle').check();
  await wait('lokal gesichert');
  const session=await context.newCDPSession(page);
- await el('caret-text').focus();
+ await interruptComposition(el('caret-text'),'Entwurf');
+ await el('caret-text').focus();await el('caret-text').press('End');
  await session.send('Input.imeSetComposition',{text:'仮',selectionStart:1,selectionEnd:1});
  await page.waitForTimeout(800);
  assert.deepEqual(await read(),[['pending'],'Entwurf']);
