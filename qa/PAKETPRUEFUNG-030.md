@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 1227585
+# Paketquellen im Entwicklungsbuild dacf6dc
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -50,3 +50,7 @@ Nach der Inventarerstellung vergleicht `python3 qa/config-resources.py` die drei
 13 XML-Dateien und der zugehörige Lizenztext stimmen mit Unicode CLDR 41 überein. Das vierzehnte XML enthält das Sprachregister vom 16. Oktober 2023. Das Skript vergleicht es mit der Textfassung im selben liblangtag-Archiv. Es löst vier reservierte Bereiche auf und prüft je Eintrag Typ und alle Feldwerte einschließlich Wiederholungen. Aus 9.245 Einträgen entstehen so 9.851 passende Datensätze. Dieser Vergleich belegt weder die Herkunft aus einer unabhängigen IANA-Quelle noch die Nutzungsbedingungen des Registers. Die [Quellenprüfung](../suite-030/LICENSE-REVIEW.md#schriftkonfiguration-und-sprachdaten) beschreibt die Grenzen des Vergleichs.
 
 Die [Prüfung erzeugter Dateien](generated-resources.py) ergänzt die Zuordnung für die übrigen 33 Einträge. Nach dem Inventarlauf prüft `python3 qa/generated-resources.py` 24 Quelldateien gegen festgelegte Prüfsummen, bevor GNU Make und Perl die sieben Startdateien und zwei Formattabellen erzeugen. Diese neun Dateien entsprachen dem Datenpaket. Zwei ZIP-Vergleiche stimmten unter Übernahme der Zeitstempel und bei Colibre auch der Bilddaten und Reihenfolge überein. Für die 22 Register steht der Nachweis über die [Strukturprüfung](../suite-030/LICENSE-REVIEW.md#erzeugte-dateien-im-datenpaket) hinaus noch aus.
+
+## Liberation Sans in Slides
+
+`python3 qa/slide-fonts.py PFAD_ZUR_BASIS` prüft das dortige Archiv `pdfjs-dist-5.6.205.tgz` gegen den SHA-512-Wert aus den [npm-Metadaten](https://registry.npmjs.org/pdfjs-dist/5.6.205). Die vier TTF-Dateien für Normal, Fett, Kursiv und Fett kursiv sowie `LICENSE_LIBERATION` im Verzeichnis `assets/pdfjs/standard_fonts` stimmen bytegenau mit dem Archiv überein. Das Webpaket enthält den Hinweis auf die SIL Open Font License 1.1. Diese Prüfung betrifft die PDF.js-Dateien. Die Herkunft der in LibreOffice-WASM enthaltenen Schriften wird separat geprüft.
