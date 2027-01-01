@@ -1,4 +1,4 @@
-name: Rebuild Writer service registries (no deployment)
+name: Rebuild Writer service and language registries (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
@@ -9,6 +9,8 @@ on:
       - 'qa/type-registers.py'
       - 'qa/test_registry_inputs.py'
       - 'qa/service-inputs.sha256'
+      - 'qa/xcd-registers.py'
+      - 'qa/xcd-inputs.sha256'
       - 'suite-030/engine_resources.py'
       - 'libreoffice-lab/engine-sources.json'
       - 'libreoffice-lab/package-lock.json'
@@ -40,3 +42,5 @@ jobs:
         run: python qa/test_registry_inputs.py
       - name: Rebuild both registers and compare with the pinned engine
         run: python qa/service-registers.py
+      - name: Rebuild five language configuration registries
+        run: python qa/xcd-registers.py

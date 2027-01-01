@@ -4,52 +4,19 @@ The component order and library URIs were observed in the original build.
 No component XML or implementation names are copied from the tested registries.
 """
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from time import sleep
-from urllib.request import urlopen
 
 from lxml import etree
 
-from registry_inputs import registries, require, revision
+from registry_inputs import inputs, registries, require
 
-base = Path(__file__).resolve().parent
 manifest_hash = 'b1f35610add926019e0883fdc65d5f3d4596fdb856ce76435caac194f82cde95'
 registers = {
     'ure': ('/instdir/program/services.rdb', 11),
     'services': ('/instdir/program/services/services.rdb', 117),
 }
-
-
-def inputs(core):
-    listing = (base/'service-inputs.sha256').read_bytes()
-    require(sha256(listing).hexdigest() == manifest_hash, 'source list')
-    rows = [line.split() for line in listing.decode().splitlines()]
-
-    def read(row):
-        digest, path = row[:2]
-        if core:
-            data = (core/path).read_bytes()
-        else:
-            url = f'https://raw.githubusercontent.com/LibreOffice/core/{revision}/{path}'
-            for attempt in range(3):
-                try:
-                    with urlopen(url, timeout=30) as response:
-                        data = response.read(1_000_000)
-                    break
-                except OSError:
-                    if attempt == 2:
-                        raise
-                    sleep(2**attempt)
-        require(sha256(data).hexdigest() == digest, path)
-        return path, data
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        files = dict(pool.map(read, rows))
-    require(len(files) == len(rows) == 140, 'unique Core files')
-    return files, [row[1:] for row in rows if len(row) == 4]
 
 
 def rebuild(files, rows, directory):
@@ -104,5 +71,6 @@ if __name__ == '__main__':
     cli.add_argument('--core', type=Path, help='Local Core source tree, no downloads')
     args = cli.parse_args()
     with TemporaryDirectory(prefix='writer-registers-') as name:
-        generated = rebuild(*inputs(args.core), Path(name).resolve())
+        files, rows = inputs(args.core, 'service-inputs.sha256', manifest_hash, 140)
+        generated = rebuild(files, rows, Path(name).resolve())
     compare(generated)
