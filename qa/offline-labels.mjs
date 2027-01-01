@@ -1,0 +1,67 @@
+// Verify the slide label limit, separate copies and retained styles offline.
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(new URL('../office-modules-lab/package.json',import.meta.url))('playwright-core');
+const url=new URL(process.env.SUITE_URL||'http://127.0.0.1:4181/');
+assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
+ const page=await ctx.newPage(),errors=[];
+ ctx.on('weberror',issue=>errors.push(issue.error().message));
+ await page.goto(url.href);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:150000});
+ await ctx.setOffline(true);
+ assert.ok((await page.reload()).fromServiceWorker());
+ const button=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first();
+ const field=name=>page.getByLabel(name,{exact:true}).first();
+ const boxes=page.locator('.editor-stage .slide-labels g');
+ const copy=button('Als Kopie einfügen');
+ await button(/^AlpineSlides/).tap();
+ await button('Textfelder').tap();
+ assert.ok(await copy.isDisabled());
+ await field('Text im Feld').fill('Original');
+ await field('Schriftschnitt').selectOption('BoldItalic');
+ await field('Unterstreichung').selectOption('single');
+ await field('Schriftgröße (pt)').selectOption('16');
+ await button('Textfeld übernehmen').tap();
+ const session=await ctx.newCDPSession(page);
+ const input=field('Text im Feld');
+ await boxes.first().press('Enter');
+ await session.send('Input.imeSetComposition',{text:'ゆき',selectionStart:2,selectionEnd:2});
+ assert.equal(await input.inputValue(),'ゆき');
+ await input.dispatchEvent('keydown',{key:'Escape',isComposing:false});
+ assert.ok(await input.isVisible());
+ await session.send('Input.insertText',{text:'雪'});
+ assert.equal(await input.inputValue(),'雪');
+ await input.press('Escape');
+ await input.waitFor({state:'hidden'});
+ assert.equal(await boxes.first().textContent(),'Original');
+ console.log('PASS offline Chromium IME conversion and cancellation leave the label unchanged');
+ const expected=['Original'];
+ for(let i=1;i<12;i++){
+  await boxes.last().press('F2');
+  const text='Kopie <'+i+'>';
+  await field('Text im Feld').fill(text);
+  await copy.tap();
+  expected.push(text);
+  assert.deepEqual(await boxes.allTextContents(),expected);
+ }
+ await boxes.last().press('Enter');
+ assert.ok(await copy.isDisabled());
+ assert.equal(await field('Textfeld auswählen').locator('option').count(),12);
+ await field('Text im Feld').press('Escape');
+ await button('Rückgängig').tap();
+ assert.equal(await boxes.count(),11);
+ await button('Wiederholen').tap();
+ await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ assert.ok((await page.reload()).fromServiceWorker());
+ await page.locator('.file-open').first().tap();
+ await boxes.nth(11).waitFor();
+ assert.deepEqual(await boxes.allTextContents(),expected);
+ const positions=await boxes.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('transform')));
+ assert.equal(new Set(positions).size,12);
+ assert.equal(await boxes.locator('text[font-style="italic"][font-weight="bold"][text-decoration="underline"]').count(),12);
+ assert.deepEqual(errors,[]);
+ console.log('PASS offline touch simulation at 390 px, twelve independent labels, limit, history, style and reload');
+}finally{await browser.close();}
