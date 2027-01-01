@@ -4,8 +4,19 @@ const palette=new Map([['175AA6','Blau'],['127456','Grün'],['872E65','Violett']
 const limit=12;
 const alignments=new Map([['center','Zentriert'],['left','Linksbündig'],['right','Rechtsbündig']]);
 // Match the embedded PDF face where the system provides it.
-export const labelFont='DejaVu Sans';
-const fontFamily=labelFont+', sans-serif';
+const faces=new Map([
+ ['default',{family:'DejaVu Sans',name:'Standard'}],
+ ['Regular',{name:'Normal'}],['Bold',{name:'Fett',bold:true}],
+ ['Italic',{name:'Kursiv',italic:true}],['BoldItalic',{name:'Fett kursiv',bold:true,italic:true}]
+]);
+// Only these four Liberation faces ship with the local PDF renderer.
+export function labelFace(key='default'){
+ const face=faces.get(key);
+ if(!face)throw Error('Ungültiger Schriftschnitt.');
+ const family=face.family??'Liberation Sans';
+ return {family,css:face.family?family+', sans-serif':'AlpineSlideSans, Liberation Sans, Arial, sans-serif',
+  bold:!!face.bold,italic:!!face.italic,file:face.family?null:'LiberationSans-'+key+'.ttf'};
+}
 export const labelInset=10;
 export function labelOffset(width,advance,align){
  if(align==='left')return labelInset;
@@ -16,6 +27,7 @@ export function validLabels(items){
  return items===undefined||Array.isArray(items)&&items.length<=limit&&items.every(item=>
   !!item&&typeof item.text==='string'&&item.text.length<=80&&!!item.text.trim()&&
   !/[\x00-\x1f\x7f\u2028\u2029]/.test(item.text)&&palette.has(item.color)&&
+  (item.face===undefined||faces.has(item.face))&&
   (item.align===undefined||alignments.has(item.align))&&
   (item.underline===undefined||typeof item.underline==='boolean')&&
   [16,20,24,32].includes(item.size)&&[item.x,item.y,item.width].every(Number.isInteger)&&
@@ -32,12 +44,15 @@ function layer(items){
  const root=svg('svg',{viewBox:'0 0 960 540',preserveAspectRatio:'xMidYMid meet',class:'slide-labels',role:'img',
   'aria-label':items.map(item=>item.text).join(' · ')});
  root.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
- for(const {text,x,y,width,size,color,align,underline} of items){
+ for(const {text,x,y,width,size,color,align,underline,face} of items){
+  const font=labelFace(face);
   const height=labelHeight(size);
   const group=svg('g',{transform:'translate('+x+' '+y+')'});
   const anchor=align==='left'?'start':align==='right'?'end':'middle';
   const label=svg('text',{x:labelOffset(width,0,align),y:size*1.35,'text-anchor':anchor,
-   fill:'white','font-size':size,'font-family':fontFamily});
+   fill:'white','font-size':size,'font-family':font.css});
+  if(font.bold)label.setAttribute('font-weight','bold');
+  if(font.italic)label.setAttribute('font-style','italic');
   if(underline)label.setAttribute('text-decoration','underline');
   label.textContent=text;label.style.whiteSpace='pre';
   group.append(svg('rect',{width,height,fill:'#'+color}),label);
@@ -191,6 +206,7 @@ export function editLabels(ctx,page,apply){
  const size=select('Schriftgröße (pt)',[16,20,24,32].map(n=>[n,n]));
  const color=select('Feldfarbe',palette);
  const align=select('Textausrichtung',alignments);
+ const face=select('Schriftschnitt',Array.from(faces,([key,item])=>[key,labelFace(key).family+' · '+item.name]));
  const underline=select('Unterstreichung',[['none','Keine'],['single','Einfach']]);
  const order=select('Textfeldebene',[]);
  const status=document.createElement('p');status.role='alert';
@@ -198,11 +214,26 @@ export function editLabels(ctx,page,apply){
  save.textContent='Textfeld übernehmen';remove.type='button';remove.textContent='Textfeld entfernen';
  form.append(status,save,remove);
  const read=()=>({text:text.value,x:x.valueAsNumber,y:y.valueAsNumber,width:width.valueAsNumber,size:Number(size.value),color:color.value,
+  ...(face.value==='default'?{}:{face:face.value}),
   ...(align.value==='center'?{}:{align:align.value}),...(underline.value==='single'?{underline:true}:{})});
  const measure=document.createElement('canvas').getContext('2d');
+ const loading=new Map();
  function preview(){
   const draft=read(),destination=order.selectedIndex;
-  measure.font=draft.size+'px '+fontFamily;
+  const font=labelFace(draft.face);
+  measure.font=(font.italic?'italic ':'')+(font.bold?'bold ':'')+draft.size+'px '+font.css;
+  // Measure the exact face used by the PDF export, even on devices
+  // without a local installation. A late load may only refresh this form.
+  if(font.file&&!loading.has(font.file)){
+   const key=font.file;
+   loading.set(key,'pending');
+   document.fonts.load(measure.font).then(loaded=>loaded.length>0,()=>false).then(ok=>{
+    loading.set(key,ok?'ready':'failed');
+    if(form.isConnected&&labelFace(face.value).file===key)preview();
+   });
+  }
+  const state=loading.get(font.file);
+  save.disabled=state==='pending'||state==='failed';
   const geometry=validLabels([{...draft,text:'A'}]);
   const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
   const next=geometry?orderedLabels(items,list.selectedIndex,destination,
@@ -215,10 +246,12 @@ export function editLabels(ctx,page,apply){
     fill:'none',class:'current-label','aria-hidden':'true'});
    root.append(outline);
   }
-  status.textContent=!geometry?'Das Feld muss auf die Folie von 960 × 540 pt passen.':
+  status.textContent=state==='pending'?'Schrift wird geladen …':
+   state==='failed'?'Schrift konnte nicht geladen werden. Bitte den Standardschnitt wählen.':
+   !geometry?'Das Feld muss auf die Folie von 960 × 540 pt passen.':
    !fits?'Bitte das Feld verbreitern oder den Text kürzen.':
    'Feld ziehen oder mit Pfeiltasten verschieben. Die Vorschau zeigt nur Textfelder.';
-  return geometry&&fits&&validLabels(next)&&validLabels([draft])?next:null;
+  return !save.disabled&&geometry&&fits&&validLabels(next)&&validLabels([draft])?next:null;
  }
  let selected,initial;
  const snapshot=()=>JSON.stringify([read(),order.selectedIndex]);
@@ -226,6 +259,7 @@ export function editLabels(ctx,page,apply){
   selected=list.selectedIndex;
   const item=items[list.selectedIndex]??{text:'',x:60,y:470-items.length*38,width:360,size:20,color:'175AA6'};
   text.value=item.text;x.value=item.x;y.value=item.y;width.value=item.width;size.value=item.size;color.value=item.color;
+  face.value=item.face??'default';
   align.value=item.align??'center';underline.value=item.underline?'single':'none';
   const count=items.length+Number(list.value==='new');
   order.replaceChildren();

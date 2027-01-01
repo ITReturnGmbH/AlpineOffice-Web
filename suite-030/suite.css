@@ -258,6 +258,10 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 #modal .draw-properties p:empty { display: none; }
 
 .has-labels {position:relative;aspect-ratio:16/9}
+@font-face {font-family:AlpineSlideSans;src:url("./pdfjs/standard_fonts/LiberationSans-Regular.ttf") format("truetype");font-weight:normal;font-style:normal}
+@font-face {font-family:AlpineSlideSans;src:url("./pdfjs/standard_fonts/LiberationSans-Bold.ttf") format("truetype");font-weight:bold;font-style:normal}
+@font-face {font-family:AlpineSlideSans;src:url("./pdfjs/standard_fonts/LiberationSans-Italic.ttf") format("truetype");font-weight:normal;font-style:italic}
+@font-face {font-family:AlpineSlideSans;src:url("./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf") format("truetype");font-weight:bold;font-style:italic}
 .slide-label-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
 .slide-label-form :is(label:nth-child(-n+2),.label-board,p) {grid-column:1/-1}
 .slide-label-form label {display:grid;min-width:0;gap:.25rem}

@@ -1,4 +1,4 @@
-import {labelHeight,labelInset,labelOffset} from './slide-labels.js';
+import {labelHeight,labelInset,labelOffset,labelFace} from './slide-labels.js';
 import {tableRows} from './slide-table.js';
 import {pictureBox,shapeBox} from './slide-image.js';
 import {slideInk} from './slide-color.js';
@@ -50,17 +50,26 @@ export async function slidesPdf(title,slides){
  const pdf=await PDFDocument.create();
  const {default:fontkit}=await import('./pdf-tools/fontkit-0200.js');
  pdf.registerFontkit(fontkit);
- const response=await fetch(new URL('./pdf-tools/DejaVuSans.ttf',import.meta.url));
- if(!response.ok)throw Error('PDF-Schrift fehlt.');
- const font=await pdf.embedFont(await response.arrayBuffer(),{subset:true});
- const supported=new Set(font.getCharacterSet());
+ const fonts=new Map();
+ async function loadFont(file){
+  if(!fonts.has(file)){
+   const response=await fetch(new URL(file,import.meta.url));
+   if(!response.ok)throw Error('PDF-Schrift fehlt.');
+   const font=await pdf.embedFont(await response.arrayBuffer(),{subset:true});
+   fonts.set(file,{font,supported:new Set(font.getCharacterSet())});
+  }
+  return fonts.get(file);
+ }
+ function checkText(text,supported){
+  for(const char of text)if(!/[\r\n\t]/.test(char)&&!supported.has(char.codePointAt(0)))
+   throw Error('Zeichen „'+char+'“ fehlt in der PDF-Schrift.');
+ }
+ const regular=await loadFont('./pdf-tools/DejaVuSans.ttf');
+ const {font}=regular;
  for(const [index,slide] of slides.entries()){
   try{
    if(slide.title.length+slide.text.length>20000)throw Error('Zu viel Text für eine Folie.');
-   for(const char of slide.title+slide.text+(slide.labels??[]).map(item=>item.text).join('')){
-    if(!/[\r\n\t]/.test(char)&&!supported.has(char.codePointAt(0)))
-     throw Error('Zeichen „'+char+'“ fehlt in der PDF-Schrift.');
-   }
+   checkText(slide.title+slide.text,regular.supported);
    const ink=slideInk(slide.color)==='#000000'?rgb(0,0,0):rgb(1,1,1);
    const color=rgb(...slide.color.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255));
    const page=pdf.addPage([960,540]);
@@ -86,7 +95,10 @@ export async function slidesPdf(title,slides){
     const image=await pdf.embedPng(slide.picture.data);
     page.drawImage(image,{x,y:540-y-height,width,height});
    }
-   for(const {text,x,y,width,size,color,align,underline} of slide.labels??[]){
+   for(const {text,x,y,width,size,color,align,underline,face} of slide.labels??[]){
+    const {file}=labelFace(face);
+    const {font,supported}=file?await loadFont('./pdfjs/standard_fonts/'+file):regular;
+    checkText(text,supported);
     const advance=font.widthOfTextAtSize(text,size),height=labelHeight(size);
     if(advance>width-(align&&align!=='center'?2*labelInset:8))throw Error('Textfeld zu schmal. Bitte das Feld verbreitern oder den Text kürzen.');
     page.drawRectangle({x,y:540-y-height,width,height,color:rgb(...color.match(/../g).map(pair=>parseInt(pair,16)/255))});

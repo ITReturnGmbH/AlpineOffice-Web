@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Schriftschnitte in freien Textfeldern
+
+Die neuen Optionen Normal, Fett, Kursiv und Fett kursiv nutzen die bereits mit PDF.js ausgelieferten vier Liberation-Sans-Dateien. Die Vorschau misst neue Felder mit dem gewählten Schnitt. Bestehende Felder ohne diese Angabe behalten DejaVu Sans. Die Auswahl gilt für das gesamte Feld.
+
+Chromium prüft den Wechsel, Rücknahme, Wiederholung, erneutes Öffnen, HTML, PDF und PPTX. Die Offline-Probe verwendet Fett kursiv. Impress bestätigte alle vier Schnitte sowohl nach der Erstausgabe als auch nach einer weiteren Bearbeitung der PPTX-Kopie. HTML und PPTX benötigen eine passende Schrift am Zielgerät. Komplexe Zeichenfolgen und die Anzeige in Microsoft PowerPoint bleiben offen.
+
 ### Writer-Labor – Dokumentanfang und Dokumentende
 
 Strg+Pos1 und Strg+Ende nutzen bei leerem Eingabefeld die direkten LibreOffice-Befehle. Vor dem Anzeigen des Cursors wird die gemeldete Position in einer temporären Kopie erneut angeklickt. Ein zufälliger Prüftext muss dort genau am erwarteten Rand erscheinen. Die Arbeitskopie bleibt unberührt.

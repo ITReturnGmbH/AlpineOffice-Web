@@ -1553,6 +1553,24 @@ elif argv[1]=='verify':
     assert overlap.getpixel((65,475))==(23,90,166)
     assert overlap.getpixel((260,475))==overlap.getpixel((600,475))==(18,116,86)
     print('PASS editable PPTX text field stacking and visible overlap in PDF')
+    faceNames=['Regular','Bold','Italic','BoldItalic']
+    for name in ['faces.pptx','faces-edited.pptx']:
+        slide=Presentation(root/name).slides[0]
+        boxes=[shape for shape in slide.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+        assert [box.text for box in boxes]==['Grüße '+style for style in faceNames]+(['Nachtrag'] if name=='faces-edited.pptx' else [])
+        for box,style in zip(boxes,faceNames):
+            face=box.text_frame.paragraphs[0].runs[0].font
+            assert face.name=='Liberation Sans' and face.size==Pt(20)
+            assert bool(face.bold)==('Bold' in style)
+            assert bool(face.italic)==('Italic' in style)
+    faceText=check_output(['pdftotext','-enc','UTF-8',root/'faces.pdf','-']).decode()
+    assert faceText.strip().splitlines()==['Grüße '+style for style in faceNames]
+    fontRows=check_output(['pdffonts',root/'faces.pdf']).decode().splitlines()[2:]
+    for style in faceNames:
+        prefix='LiberationSans'+('' if style=='Regular' else '-'+style)+'-'
+        assert any(row.startswith(prefix) and row.split()[0][len(prefix):].isdigit()
+                   and row.split()[-5]=='yes' for row in fontRows),fontRows
+    print('PASS native text styles, PPTX re-edit and four embedded PDF fonts')
     labels=Presentation(root/'labels.pptx')
     assert len(labels.slides)==3
     for i,slide in enumerate(labels.slides):

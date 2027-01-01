@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
+import {labelFace,validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
 
 test('free slide labels fit the page and use a fixed color palette',()=>{
  const field={text:'Grüße <Tirol> & Wien',size:24,x:600,y:492,width:360,color:'127456'};
@@ -44,4 +44,22 @@ test('paint order moves only the chosen label and never mutates the saved page',
  for(const [from,to] of [[-1,0],[0,-1],[0,4],[4,5],[5,0],[1.5,2],[0,NaN]])
   assert.throws(()=>orderedLabels(items,from,to,'x'));
  assert.throws(()=>orderedLabels(Array(12),12,0,'extra'));
+});
+
+test('slide typefaces accept only packaged variants and keep legacy labels unchanged',()=>{
+ const field={text:'Österreich',size:20,x:60,y:120,width:360,color:'175AA6'};
+ assert.equal(labelFace().family,'DejaVu Sans');
+ assert.equal(labelFace().file,null);
+ for(const face of ['Regular','Bold','Italic','BoldItalic']){
+  assert.ok(validLabels([{...field,face}]));
+  const font=labelFace(face);
+  assert.equal(font.family,'Liberation Sans');
+  assert.equal(font.bold,face.includes('Bold'));
+  assert.equal(font.italic,face.includes('Italic'));
+  assert.equal(font.file,'LiberationSans-'+face+'.ttf');
+ }
+ for(const face of [null,1,false,'../Bold','inherit','constructor',['Bold']]){
+  assert.equal(validLabels([{...field,face}]),false);
+  assert.throws(()=>labelFace(face));
+ }
 });

@@ -88,6 +88,11 @@ try{
  assert.ok(found);
  await page.getByRole('button',{name:/^AlpineSlides/}).first().click();
  await page.getByLabel('Folientitel',{exact:true}).fill('Österreich');
+ await page.getByRole('button',{name:'Textfelder',exact:true}).first().click();
+ await page.getByLabel('Text im Feld',{exact:true}).fill('Grüße aus Wien');
+ await page.getByLabel('Schriftschnitt',{exact:true}).selectOption('BoldItalic');
+ await page.getByRole('button',{name:'Textfeld übernehmen',exact:true}).click();
+ assert.ok(await page.evaluate(()=>document.fonts.check('italic bold 20px AlpineSlideSans')));
  await page.getByRole('button',{name:'Datei',exact:true}).first().click();
  const saved=page.waitForEvent('download');
  await page.getByRole('button',{name:'Folien als PDF (.pdf)',exact:true}).click();

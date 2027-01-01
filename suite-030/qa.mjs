@@ -2487,6 +2487,58 @@ try{
   await click('Schließen');
   console.log('PASS native text fields, history, copy, table, presentation, reload and editable exports');
  }
+ phase='Native slide typefaces';
+ {
+  await start('Slides');
+  const styles=['Regular','Bold','Italic','BoldItalic'];
+  const overlay=page.locator('.editor-stage .slide-labels text');
+  const check=async(node,style)=>{
+   assert.match(await node.getAttribute('font-family'),/Liberation Sans/);
+   assert.equal(await node.getAttribute('font-weight'),style.includes('Bold')?'bold':null);
+   assert.equal(await node.getAttribute('font-style'),style.includes('Italic')?'italic':null);
+  };
+  for(const [index,style] of styles.entries()){
+   await click('Textfelder');
+   if(index)await label('Textfeld auswählen').selectOption('new');
+   assert.equal(await label('Schriftschnitt').inputValue(),'default');
+   await label('Text im Feld').fill('Grüße '+style);
+   await label('Oben (pt)').fill(String(240+index*60));
+   await label('Schriftschnitt').selectOption(style);
+   await check(page.locator('.label-board text').last(),style);
+   await click('Textfeld übernehmen');
+   await check(overlay.last(),style);
+  }
+  await click('Rückgängig');assert.equal(await overlay.count(),3);
+  await click('Wiederholen');await check(overlay.last(),'BoldItalic');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  await click('Textfelder');
+  for(const [index,style] of styles.entries()){
+   await label('Textfeld auswählen').selectOption({index});
+   assert.equal(await label('Schriftschnitt').inputValue(),style);
+   await check(overlay.nth(index),style);
+  }
+  await click('Textfeld übernehmen');
+  await click('Datei');await save(/PowerPoint/,'faces.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','faces.pdf');
+  await click('Datei');await save('Folien (.html)','faces.html');
+  const html=await readFile(root+'faces.html','utf8');
+  assert.equal((html.match(/font-weight="bold"/g)??[]).length,2);
+  assert.equal((html.match(/font-style="italic"/g)??[]).length,2);
+  // DejaVu Sans contains the snowman, the packaged bold face does not.
+  const missing=await page.evaluate(async()=>{
+   const {slidesPdf}=await import('./assets/page-pdf.js');
+   const field={text:'☃',x:20,y:60,width:200,size:20,face:'Bold',color:'175AA6'};
+   try{await slidesPdf('Test',[{title:'',text:'',color:'#ffffff',labels:[field]}]);}
+   catch(error){return error.message;}
+  });
+  assert.match(missing,/Folie 1 .*☃.*fehlt in der PDF-Schrift/);
+  await open('faces.pptx');await button('Textfeld 3').first().waitFor();
+  await click('Textfeld einfügen');await page.keyboard.insertText('Nachtrag');
+  await save('PPTX-Kopie herunterladen','faces-edited.pptx');
+  await click('Schließen');
+  console.log('PASS native font styles, history, reload, HTML, PDF and editable PPTX');
+ }
  phase='Native slide label order';
  {
   await start('Slides');
