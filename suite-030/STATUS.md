@@ -10,7 +10,7 @@ Jedes native Textfeld hat im Editor einen eigenen Breitenregler. Der Griff am re
 
 Die Untergrenze verwendet die im Browser gemessene Schriftbreite mit zehn Punkt Rand je Seite. Bei abweichenden Schriftmaßen auf anderen Geräten bleibt die bisherige Breite zunächst erhalten. Solange die Schrift noch lädt, kann der Griff das Feld nur erweitern. Der PDF-Export prüft die tatsächliche Breite mit der eingebetteten Schrift gesondert. Importierte PPTX-Dateien behalten ihren eigenen Bearbeitungsdialog.
 
-Im Offline-Test mit 390 CSS-Pixeln Breite gelangen langsames Ziehen, Rücknahme, Wiederholung und erneutes Öffnen mit zwölf Textfeldern. Bei einer sehr schnellen synthetischen Bewegung mit nur einem Zwischenschritt erhielt die Schaltfläche für Rückgängig beim nächsten Tippen Zeigerereignisse, aber kein Klickereignis. Die Ursache und das Verhalten auf echter Touch-Hardware bleiben offen.
+Im Offline-Test mit 390 CSS-Pixeln Breite gelangen langsames Ziehen, Rücknahme, Wiederholung und erneutes Öffnen mit zwölf Textfeldern. Bei einer sehr schnellen synthetischen Bewegung mit nur einem Zwischenschritt erhielt die Schaltfläche für Rückgängig beim nächsten Tippen Zeigerereignisse, aber kein Klickereignis. Das trat auch auf einer leeren Testseite mit nur einer Schaltfläche und einer Ziehfläche auf. Der Editor unterbindet während einer aktiven Ziehbewegung mit einem Finger die Standardaktion des Browsers für abbrechbare Bewegungsereignisse. In zwei Offline-Durchläufen funktionierte das erste Tippen auf Rückgängig anschließend bei langsamer und schneller Bewegung. Die Abnahme auf echter Touch-Hardware bleibt offen.
 
 ### Writer-Labor – Wiederholtes Ausschneiden im Eingabefeld
 

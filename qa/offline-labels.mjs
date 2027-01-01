@@ -72,25 +72,32 @@ try{
  // Show the grip on the selected object and drag only its right edge.
  await boxes.first().tap();
  const grip=boxes.first().getByRole('slider');
- const bounds=await grip.boundingBox();
- const start={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2};
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
- await touch('touchStart',[start]);
- // Model a slow drag with a stationary release instead of a fling.
- for(let dx=2;dx<=24;dx+=2){
-  await touch('touchMove',[{...start,x:start.x+dx}]);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+ let width;
+ for(const fast of [true,false]){
+  await boxes.first().focus();
+  await grip.scrollIntoViewIfNeeded();
+  const bounds=await grip.boundingBox();
+  const start={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2};
+  await touch('touchStart',[start]);
+  if(fast)await touch('touchMove',[{...start,x:start.x+24}]);
+  else{
+   for(let dx=2;dx<=24;dx+=2){
+    await touch('touchMove',[{...start,x:start.x+dx}]);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+   }
+   await page.waitForTimeout(150);
+  }
+  await touch('touchEnd',[]);
+  width=Number(await grip.getAttribute('aria-valuenow'));
+  assert.ok(width>360&&width<900,String(width));
+  assert.equal(await boxes.first().getAttribute('transform'),'translate(60 470)');
+  await button('Rückgängig').tap();
+  await boxes.first().locator('[role=slider][aria-valuenow="360"]').waitFor({timeout:4000});
+  console.log('PASS offline touch resize and first undo tap at 390 px',fast?'fast':'slow',width);
  }
- await page.waitForTimeout(150);
- await touch('touchEnd',[]);
- const width=Number(await grip.getAttribute('aria-valuenow'));
- assert.ok(width>360&&width<900,String(width));
- assert.equal(await boxes.first().getAttribute('transform'),'translate(60 470)');
- await button('Rückgängig').tap();
- await boxes.first().locator('[role=slider][aria-valuenow="360"]').waitFor({timeout:4000});
  await button('Wiederholen').tap();
  await boxes.first().locator('[role=slider][aria-valuenow="'+width+'"]').waitFor({timeout:4000});
- console.log('PASS offline touch resize, undo and redo at 390 px',width);
  const expected=['Original'];
  for(let i=1;i<12;i++){
   await boxes.last().press('F2');

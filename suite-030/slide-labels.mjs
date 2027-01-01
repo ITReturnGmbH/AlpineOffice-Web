@@ -167,6 +167,11 @@ export function enableMovement(root,items,change,move,describe,makeResize){
  root.setAttribute('aria-label','Objekte verschieben');
  root.classList.add('movable-labels');
  let drag;
+ // A fast touch drag can suppress the click on the next toolbar tap
+ // in Chromium even with touch-action:none. Keep other touches native.
+ root.addEventListener('touchmove',event=>{
+  if(drag&&drag.touch&&event.touches.length===1&&event.cancelable)event.preventDefault();
+ },{passive:false});
  function paint(node,{x,y}){
   node.setAttribute('transform','translate('+x+' '+y+')');
  }
@@ -229,7 +234,7 @@ export function enableMovement(root,items,change,move,describe,makeResize){
    if(sizing)resize.refresh();
    (sizing?resize.handle:node).focus({preventScroll:true});
    node.setPointerCapture(event.pointerId);
-   drag={node,item,sizing,resize,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
+   drag={node,item,sizing,resize,touch:event.pointerType==='touch',id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
    node.classList.add('moving');
    window.addEventListener('keydown',escape,true);
    window.addEventListener('blur',cancel);
