@@ -533,3 +533,18 @@ test('ranked values count duplicates, ignore non-numbers and respect references'
  assert.equal(read('=KKLEINSTE(A1:B4)'),'#FORMEL!');
  assert.equal(read('=KGRÖSSTE(A1:D4;1)'),'#KREIS!');
 });
+
+test('case conversion and whitespace functions distinguish spaces and controls',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells.A1='  Straße   Süd\t\n\u00a0  ';
+ assert.equal(read('=GROSS("Straße Süd")'),'STRASSE SÜD');
+ assert.equal(read('=KLEIN("ÜBER")'),'über');
+ assert.equal(read('=GLÄTTEN(A1)'),'Straße Süd\t\n\u00a0');
+ assert.equal(read('=SÄUBERN(A1)'),'  Straße   Süd\u00a0  ');
+ assert.equal(read('=KLEIN(GLÄTTEN(SÄUBERN(A1)))'),'straße süd\u00a0');
+ assert.equal(read('=GLÄTTEN("    ")'),'');
+ assert.equal(read('=GROSS(12,5)'),'12,5');
+ assert.equal(read('=KLEIN(A1:A2)'),'#WERT!');
+ assert.equal(read('=SÄUBERN(A1;1)'),'#FORMEL!');
+ assert.equal(read('=WENNFEHLER(GROSS(1/0);"Fehler")'),'Fehler');
+});

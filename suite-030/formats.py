@@ -456,6 +456,10 @@ if argv[1]=='generate':
     strings.active.append(['=IF(B1="Büro","#Intern","=1+2")','=IFERROR(1/0,"Grüße & <Ö>")','=IF(E1=8,"","Neu")'])
     strings.active['D2']='=IF(E1=8,"offen",7.5)'
     strings.active['D2'].number_format='0.00'
+    strings.active['A4']='  Tirol   Süd  '
+    strings.active['A5']='Alp\ten\nsee'
+    for key,expr in [('B4','=UPPER(A1)'),('C4','=LOWER(A1)'),('D4','=TRIM(A4)'),('E4','=CLEAN(A5)')]:
+        strings.active[key]=expr
     strings.save(root/'text-results.xlsx')
     search=Workbook()
     search.active.title='Wien'
@@ -779,17 +783,18 @@ elif argv[1]=='verify':
     assert [c.getAttribute('formula') for c in text_formulas]==[
         'of:=LEFT([.A1];4)','of:=RIGHT([.A1];3)','of:=MID([.A1];2;3)','of:=LEN([.A1])',
         'of:=IF([.B1]="Büro";"#Intern";"=1+2")','of:=IFERROR(1/0;"Grüße & <Ö>")',
-        'of:=IF([.E1]=8;"";"Neu")','of:=IF([.E1]=8;"offen";7.5)']
-    assert [c.getAttribute('valuetype') for c in text_formulas]==['string']*3+['float']+['string']*4
-    assert [teletype.extractText(c) for c in text_formulas]==['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen']
+        'of:=IF([.E1]=8;"";"Neu")','of:=IF([.E1]=8;"offen";7.5)',
+        'of:=UPPER([.A1])','of:=LOWER([.A1])','of:=TRIM([.A4])','of:=CLEAN([.A5])']
+    assert [c.getAttribute('valuetype') for c in text_formulas]==['string']*3+['float']+['string']*8
+    assert [teletype.extractText(c) for c in text_formulas]==['Büro','042','üro','8','#Intern','Grüße & <Ö>','','offen','BÜRO-042','büro-042','Tirol Süd','Alpensee']
     text_source=load_workbook(root/'text-results.xlsx').active
     for filename,values in [
-        ('text-first.xlsx',['Büro','042','üro',8,'#Intern','Grüße & <Ö>',None,'offen']),
-        ('text-copy.xlsx',['Seil','270','eil',9,'=1+2','Grüße & <Ö>','Neu',7.5])]:
+        ('text-first.xlsx',['Büro','042','üro',8,'#Intern','Grüße & <Ö>',None,'offen','BÜRO-042','büro-042','Tirol Süd','Alpensee']),
+        ('text-copy.xlsx',['Seil','270','eil',9,'=1+2','Grüße & <Ö>','Neu',7.5,'SEIL-1270','seil-1270','Tirol Süd','Alpensee'])]:
         saved_formulas=load_workbook(root/filename).active
         saved_values=load_workbook(root/filename,data_only=True).active
         assert saved_values['D2'].number_format=='0.00'
-        for key,result in zip(['B1','C1','D1','E1','A2','B2','C2','D2'],values):
+        for key,result in zip(['B1','C1','D1','E1','A2','B2','C2','D2','B4','C4','D4','E4'],values,strict=True):
             assert saved_formulas[key].value==text_source[key].value,(filename,key)
             assert saved_values[key].value==result,(filename,key,saved_values[key].value)
     print('PASS text formula results, leading zeros and switch to formatted number')

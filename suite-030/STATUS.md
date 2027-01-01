@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Schreibweise und Textbereinigung
+
+GROSS, KLEIN, GLÄTTEN und SÄUBERN funktionieren im Zellmodell und als UPPER, LOWER, TRIM und CLEAN in XLSX und ODS. Die Browserprobe öffnet eine mit openpyxl erzeugte Datei, schreibt ODS und XLSX, ändert nach dem Öffnen der ODS-Datei die Quelle und liest die neue XLSX-Kopie erneut ein. openpyxl und odfpy prüfen Formeln und gespeicherte Ergebnisse.
+
+Desktop-LibreOffice speicherte beide Ausgaben lokal als XLSX mit unveränderten Formeln und erwarteten Werten. Die Schreibweise folgt der Unicode-Umwandlung des Browsers. Sprachabhängige Sonderregeln und Microsoft Excel sind nicht geprüft.
+
 ### Writer-Labor – Fokusverlust während der Zeichenumwandlung
 
 Bei simuliertem Fokusverlust ohne Abschlussereignis schrieb die freiwillige Entwurfssicherung den Zwischenstand „Wien仮“ statt „Wien“. Das Labor merkt sich nun Text, Auswahlgrenzen und Auswahlrichtung beim Beginn der Umwandlung. Bei einem Abbruch stellt es diesen Stand vor der nächsten Sicherung und vor der Verarbeitung einer wartenden Engine-Antwort wieder her.

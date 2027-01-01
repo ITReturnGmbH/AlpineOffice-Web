@@ -68,3 +68,10 @@ test('rank functions with umlauts round-trip without rewriting text',()=>{
  assert.equal(formula(of,false),expr);
  assert.equal(formula('="KGRÖSSTE"',true),'of:="KGRÖSSTE"');
 });
+
+test('case and whitespace functions preserve literal names in OpenFormula',()=>{
+ const calc='=GROSS(KLEIN(GLÄTTEN(SÄUBERN("TRIM  CLEAN"))))';
+ const ods='of:=UPPER(LOWER(TRIM(CLEAN("TRIM  CLEAN"))))';
+ assert.equal(formula(calc,true),ods);
+ assert.equal(formula(ods,false),calc);
+});

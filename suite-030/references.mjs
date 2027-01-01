@@ -223,11 +223,17 @@ export function calendar030(name,args){
 
 export function text030(name,args){
  const mid=name==='TEIL',size=name==='LÄNGE';
- if(args.length<(mid?3:1)||args.length>(mid?3:size?1:2))throw Error('#FORMEL!');
+ const unary=size||['GROSS','KLEIN','GLÄTTEN','SÄUBERN'].includes(name);
+ if(args.length<(mid?3:1)||args.length>(mid?3:unary?1:2))throw Error('#FORMEL!');
  const [input,first,last]=args;
  if(Array.isArray(input))throw Error('#WERT!');
  const string=typeof input==='boolean'?(input?'WAHR':'FALSCH'):
   typeof input==='number'?String(input).replace('.',','):input;
+ // Spreadsheet TRIM targets ASCII spaces only. Preserve NBSP and tabs.
+ if(name==='GLÄTTEN')return string.replace(/ +/g,' ').replace(/^ | $/g,'');
+ if(name==='SÄUBERN')return string.replace(/[\x00-\x1f]/g,'');
+ if(name==='GROSS')return string.toUpperCase();
+ if(name==='KLEIN')return string.toLowerCase();
  // Work in code points so that extracting text cannot leave a lone surrogate.
  const chars=Array.from(string);
  if(size)return chars.length;
