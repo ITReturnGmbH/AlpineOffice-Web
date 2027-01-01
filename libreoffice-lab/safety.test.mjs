@@ -827,3 +827,21 @@ test('selection can cross direct DOCX styles without permitting destructive edit
  b.children.push(node('pPr',node('pageBreakBefore')));
  assert.equal(selectable().size,0);
 });
+
+test('only empty ODT automatic page hints allow selection and never authorize a join',()=>{
+ const namespaceURI='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+ const body={ownerDocument:{getElementsByTagNameNS:()=>[]}};
+ const hint={namespaceURI,localName:'soft-page-break',attributes:[],hasChildNodes:()=>false};
+ const a={namespaceURI,parentElement:body,localName:'p',children:[],getAttributeNS:()=>null};
+ const b={...a,children:[hint]};
+ a.nextElementSibling=b;
+ const breaks=options=>bodyBreaks(body,[a,b],['Ende','Anfang'],options);
+ assert.deepEqual([...breaks({selectionOnly:true})],[4]);
+ assert.deepEqual([...breaks({navigationOnly:true})],[4]);
+ assert.equal(breaks().size,0);
+ hint.attributes.push({});
+ assert.equal(breaks({selectionOnly:true}).size,0);
+ hint.attributes=[];
+ hint.hasChildNodes=()=>true;
+ assert.equal(breaks({selectionOnly:true}).size,0);
+});

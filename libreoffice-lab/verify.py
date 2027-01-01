@@ -251,6 +251,38 @@ def run_flags(root):
    flags.extend([(ch,*bits) for ch in node.text or ''])
  return flags
 
+# The last digit on page one and first letter on page two are the
+# only characters that may have changed. Layout varies between formats.
+page_lines=[f'Zeile {i:03d}' for i in range(1,131)]
+for ext in ('odt','docx'):
+ boundary=int((p/f'page-format-{ext}.txt').read_text())
+ assert 10<boundary<len(page_lines)
+ for key,kind in zip('biu',('bold','italic','underline')):
+  with ZipFile(p/f'page-format-{key}.{ext}') as source:
+   xml=ET.fromstring(source.read('word/document.xml' if ext=='docx' else 'content.xml'))
+  if ext=='docx':
+   assert paras(xml)==page_lines
+   mid=len(''.join(page_lines[:boundary]))
+   assert run_flags(xml)==[(ch,*(i in (mid-1,mid) and k==key for k in 'biu'))
+                           for i,ch in enumerate(''.join(page_lines))]
+  else:
+   styles={s.get(style_ns+'name'):s.find(style_ns+'text-properties') for s in xml.iter(style_ns+'style')
+           if s.get(style_ns+'family')=='text'}
+   paragraphs=list(xml.iter(text_ns+'p'))
+   assert len(paragraphs)==len(page_lines)
+   for i,para in enumerate(paragraphs):
+    assert para.get(text_ns+'style-name')=='Standard'
+    assert ''.join(para.itertext())==page_lines[i]
+    spans=list(para.iter(text_ns+'span'))
+    if i not in (boundary-1,boundary):
+     assert not spans
+     continue
+    span,=spans
+    assert span.text==(page_lines[i][-1] if i<boundary else 'Z')
+    props=styles[span.get(text_ns+'style-name')]
+    assert [flag for flag,(attr,value) in odt_attrs.items() if props.get(attr)==value]==[kind]
+print('PASS independent automatic page boundary character formatting in DOCX and ODT')
+
 # Only 'ien' of the second Wien and its following Graz are selected.
 # ODT records the partial run and the entire paragraph in different styles.
 for stem,keys in [('paragraph-format-'+key,key) for key in 'biu']+[('combined-2','biu'),('combined-3','iu')]:

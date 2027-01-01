@@ -360,7 +360,8 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false,selectionOn
    if(!standard.has(p.getAttributeNS(textNS,'style-name')))return false;
    // Navigation probes the destination offset in a disposable copy.
    // Formatting accepts only known direct styles. Joins still exclude spans.
-   const space=n=>n.namespaceURI===textNS&&n.localName==='s';
+   const space=n=>n.namespaceURI===textNS&&(n.localName==='s'||
+    (navigationOnly||selectionOnly)&&n.localName==='soft-page-break'&&!n.hasChildNodes()&&!n.attributes.length);
    return Array.from(p.children).every(n=>space(n)||
     n.namespaceURI===textNS&&n.localName==='span'&&Array.from(n.children).every(space)&&
     (navigationOnly||selectionOnly&&spans.has(n.getAttributeNS(textNS,'style-name'))));

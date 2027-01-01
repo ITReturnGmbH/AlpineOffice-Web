@@ -405,15 +405,19 @@ function checkSelectionEdit(position,unit,replacement=''){
  if(position.selection?.formatOnly&&unit!=='format')
   throw Error('Formatierte Absatzgrenze. Bitte nur kopieren oder formatieren.');
  if(!spansPages(position))return;
+ if(unit==='format'){
+  if(singlePageBreak(position))return;
+  throw Error('Seitenübergreifende Formatierung nur über einen einfachen Absatzwechsel möglich.');
+ }
  if(!singlePageBreak(position)||!['character','word','selection'].includes(unit)||replacement.includes('\n'))
   throw Error('Seitenübergreifende Auswahl nur bei einem einfachen Absatzwechsel einzeilig ersetzen oder löschen.');
 }
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
  const across=spansPages(position),formatOnly=!!position.selection?.formatOnly;
- const copyOnly=across&&(!singlePageBreak(position)||formatOnly);
+ const copyOnly=across&&!singlePageBreak(position);
  $('caret-text').readOnly=formatOnly&&!$('caret-text').value;
- selectionTools.hidden=across||!position.selection||!(/[^\n]/.test(position.selection.value));
+ selectionTools.hidden=copyOnly||!position.selection||!(/[^\n]/.test(position.selection.value));
  selectedText.hidden=!position.selection;
  selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':formatOnly?'Kopieren oder formatieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
  selectedText.scrollTop=0;
@@ -635,6 +639,12 @@ async function finishInsertion(modified,after,position,end,repeated=false){
   throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
  commitCaret(modified,next,end===null?null:position,end);
 }
+async function verifyEndpoints(pkg,text,anchor,snapshot){
+  if(await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
+   throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
+  if(snapshot&&await probeOffset(state.bytes,pkg,snapshot.point,{text})!==snapshot.offset)
+   throw Error('Auswahlende unklar. Arbeitskopie bleibt unverändert.');
+}
 async function probeOffset(bytes,pkg,point,{anchor,text}={}){
  // A second probe must include the complete serialized document, even
  // when the comparison excluded a new empty paragraph after a table.
@@ -731,10 +741,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const plan=erase?replacementPlan(pkg,lines,start,target.value,replacement):null;
   if(erase&&!plan)throw Error('Absatzwechsel beim Ersetzen nur in einfachen Textabsätzen möglich.');
   const multiline=replacement.includes('\n');
-  if((multiline||pageEdit)&&await probeOffset(state.bytes,pkg,anchor.point,{text})!==anchor.offset)
-   throw Error('Auswahlposition unklar. Arbeitskopie bleibt unverändert.');
-  if(pageEdit&&await probeOffset(state.bytes,pkg,snapshot.point,{text})!==snapshot.offset)
-   throw Error('Auswahlende unklar. Arbeitskopie bleibt unverändert.');
+  if(multiline||pageEdit)await verifyEndpoints(pkg,text,anchor,pageEdit?snapshot:null);
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   const origin=extend||editing?anchor:snapshot;
   let result,modified;
@@ -1020,6 +1027,8 @@ function odtFlags(pkg,text){
  const result=new Uint8Array(text.length);
  let offset=0;
  function add(node,bits){
+  // Kit records automatic page boundaries as empty layout hints.
+  if(node.namespaceURI===ODF&&node.localName==='soft-page-break'&&!node.hasChildNodes()&&!node.attributes.length)return;
   if(node.nodeType!==3&&(node.namespaceURI!==ODF||!['s','line-break','tab'].includes(node.localName)))throw unsupported();
   const value=flatten(node,'odt');
   if(!text.startsWith(value,offset))throw unsupported();
@@ -1058,6 +1067,7 @@ function formatSelection(kind){
   if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
   const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind,value);
   if(!expected)throw Error('Ungültige Auswahl für diese Formatierung.');
+  if(spansPages(snapshot))await verifyEndpoints(pkg,text,anchor,snapshot);
   await nativeTransform('alpineCaretStep',[...anchor.point,target.direction,value,false,target.steps,'',kind],text,(_,after)=>{
    if(after.paragraphs.length!==paragraphs.length||
       after.paragraphs.some((p,i)=>flatten(p,state.format)!==paragraphs[i]))return false;

@@ -4,9 +4,15 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Formatieren über einen automatischen Seitenwechsel
+
+Bei Tastaturauswahl über genau eine einfache Absatzgrenze zwischen zwei benachbarten Seiten prüft Writer beide Enden in temporären Kopien. Die Prüfung akzeptiert leere ODT-Layoutmarken ohne Attribute. Manuelle Umbrüche bleiben geschützt. Bei unklarer Position bleibt die Arbeitskopie unverändert.
+
+Chromium und die unabhängige XML-Prüfung bestätigen Fett, Kursiv und Unterstrichen in ODT und DOCX. Die Browserprobe prüft auch Rückgängig und Wiederholen sowie eine gestörte zweite Positionsprüfung und die Sperre bei mehreren Absatzwechseln.
+
 ### Writer-Labor – Zeichenstile über Absatzgrenzen kombinieren
 
-Bei einfachen direkten Zeichenstilen lässt sich derselbe Bereich erneut markieren. Die Anzeige „Kopieren oder formatieren“ kennzeichnet eine geschützte Auswahl. Ersetzen, Löschen und Ausschneiden bleiben gesperrt. Eine Auswahl über Seitengrenzen lässt sich weiterhin nicht formatieren.
+Bei einfachen direkten Zeichenstilen lässt sich derselbe Bereich erneut markieren. Die Anzeige „Kopieren oder formatieren“ kennzeichnet eine geschützte Auswahl. Ersetzen, Löschen und Ausschneiden bleiben gesperrt. Die damalige Beschränkung auf eine Seite wurde für den oben beschriebenen Fall aufgehoben.
 
 Die Chromium-Probe kombiniert in DOCX und ODT Fett, Kursiv und Unterstreichen und entfernt anschließend nur Fett. Die unabhängige XML-Prüfung vergleicht den markierten Teil des dritten Absatzes, den vollständigen vierten Absatz und den unmarkierten Text. Nach vier Rücknahmen stimmen die Dateibytes mit dem Ausgangsstand überein. Komplexe Vorlagen und abweichende Unterstreichungen wie Doppellinien bleiben außerhalb dieses Umfangs.
 

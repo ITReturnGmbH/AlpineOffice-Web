@@ -157,6 +157,44 @@ try{
   const {x,y,count}=await lastLine();
   assert.ok(count>10&&count<lines.length);
   console.log(ext,count,'lines on first page');
+  // Select exactly the last digit, the separator and the next line's Z.
+  // Compute the boundary from Kit's actual layout, not a fixed page size.
+  for(const key of ['b','i','u']){
+   const reverse=key==='i';
+   await canvas.click({position:{x,y}});
+   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
+   if(reverse){
+    await step('ArrowRight',/^Einfügemarke auf Seite/,2);
+    await step('ArrowRight',/^Einfügemarke/,2);
+   }else await step('ArrowLeft',/^Einfügemarke/,1);
+   for(const n of [0,1,2])await step(reverse?'Shift+ArrowLeft':'Shift+ArrowRight',/^Textauswahl/,
+    reverse?(n===0?2:1):(n===0?1:2));
+   assert.equal(await selection.textContent(),'Auswahl „'+lines[count-1].slice(-1)+'\nZ“');
+   assert.ok(await page.locator('#selection-tools').isVisible());
+   if(key==='b'){
+    // Collide with the second probe only. No mutation or undo entry.
+    await page.evaluate(()=>{
+     const uuid=crypto.randomUUID.bind(crypto);
+     let calls=0;
+     Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>++calls===2?'Zeile':uuid()});
+    });
+    await step('Control+b',/^Fehler: Auswahlende unklar/,2);
+    await page.evaluate(()=>{delete crypto.randomUUID;});
+    assert.ok(source.equals(await save()));
+    assert.ok(await page.locator('#undo').isDisabled());
+   }
+   await field.press('Control+'+key);await ready();
+   assert.match(await status.innerText(),/^Auswahl formatiert/);
+   const formatted=await download();
+   await writeFile('qa-output/page-format-'+key+'.'+ext,formatted);
+   await page.locator('#undo').click();await ready();
+   assert.deepEqual(await download(),source);
+   await page.locator('#redo').click();await ready();
+   assert.deepEqual(await download(),formatted);
+   await load('Seiten-'+key+'.'+ext,source);
+   console.log('PASS page boundary formatting and exact history',ext,key);
+  }
+  await writeFile('qa-output/page-format-'+ext+'.txt',String(count));
   await canvas.click({position:{x,y}});
   await step('Control+ArrowDown',/^Einfügemarke am Absatzende/,1);
   await field.fill('\nFortsetzung');
@@ -186,6 +224,8 @@ try{
   assert.equal(await selection.textContent(),'Auswahl „\n'+lines[count]+'“');
   await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
   assert.ok(await page.locator('#caret-edit button[type=submit]').isHidden());
+  assert.ok(await page.locator('#selection-tools').isHidden());
+  await step('Control+b',/^Fehler: Seitenübergreifende Formatierung/,2);
   await step('Delete',/^Fehler: Seitenübergreifende/,2);
   assert.ok(source.equals(await save()));
   await step('ArrowLeft',/^Auswahl aufgehoben/,1);
