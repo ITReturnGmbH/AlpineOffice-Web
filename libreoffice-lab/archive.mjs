@@ -205,6 +205,13 @@ async function checkOpenDocument(zip,format,content,manifest){
  if(!manifest)return;
  if(manifest.namespaceURI!==ns||manifest.localName!=='manifest')inconsistent();
  const files=Array.from(manifest.getElementsByTagNameNS(ns,'file-entry'));
+ // A nested document can be declared separately from its drawing element.
+ // Only the package root may carry the OpenDocument media type.
+ for(const node of files){
+  if(node.getAttributeNS(ns,'full-path')==='/')continue;
+  const type=node.getAttributeNS(ns,'media-type')?.trim()??'';
+  if(/^application\/vnd\.(?:oasis\.opendocument\.|sun\.xml\.|sun\.star\.oleobject(?:$|;))/i.test(type))rejectActive();
+ }
  for(const [path,type] of [['/',mime],['content.xml','text/xml']]){
   const entries=files.filter(node=>node.getAttributeNS(ns,'full-path')===path);
   if(entries.length!==1||entries[0].parentElement!==manifest||
@@ -220,6 +227,7 @@ const blockedRoles=new Set([
  'connections','querytable','externallink','externallinkpath'
 ]);
 const activePart=/macroEnabled|vbaProject|activeX|oleObject|\.(?:connections|queryTable|externalLink|macroSheet|intlMacroSheet|webExtension)\+xml(?:$|;)/i;
+const odfDrawing='urn:oasis:names:tc:opendocument:xmlns:drawing:1.0';
 const odfTable='urn:oasis:names:tc:opendocument:xmlns:table:1.0';
 const odfSources=new Set(['database-source-sql','database-source-table','database-source-query','source-service']);
 function rejectActive(){
@@ -274,6 +282,7 @@ export async function readOfficePackage(bytes,part,JSZip,format){
     const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
     if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
      throw Error('Datei mit externen Verknüpfungen abgelehnt.');
+    if(node.namespaceURI===odfDrawing&&(node.localName==='object'||node.localName==='floating-frame'))rejectActive();
     if(node.namespaceURI===odfTable&&odfSources.has(node.localName))rejectActive();
     if(['event-listener','script','applet','plugin','encryption-data','dde-link','dde-source','dde-connection','dde-connection-decl','object-ole'].includes(node.localName))
      throw Error('Aktive oder verschlüsselte ODT-Inhalte werden nicht unterstützt.');

@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Import – Eingebettete Dokumente in ODT und ODS
+
+Die gemeinsame Prüfung für die Web-Suite und das Writer-Labor weist `draw:object` und `draw:floating-frame` auch mit anderen XML-Präfixen ab. Die Prüfung umfasst neben dem Inhalt die Formatvorlagen und weitere XML-Dateien. Im Manifest werden Unterdokumente mit OpenDocument-, älteren Sun-XML- und OLE-Medientypen abgelehnt. Gewöhnliche Bildrahmen bleiben zulässig. Die Prüfung ist konservativ, kann legitime eingebettete Diagramme ausschließen und ersetzt keinen vollständigen Sicherheitstest.
+
 ### Writer-Labor – Entwurf bei unmittelbar folgender Zeichenumwandlung
 
 Begann die nächste Zeichenumwandlung innerhalb der 450 ms bis zur freiwilligen lokalen Sicherung, konnte der vorher bestätigte Text fehlen. Bei aktivierter Sicherung verwendet Writer jetzt den Stand vor der laufenden Umwandlung. Weitere Zwischenstände starten die Wartezeit nicht neu. Die Anzeige nennt ausdrücklich den gesicherten Stand. Beim Verlassen bleibt die Warnung aktiv, auch wenn der Zeichenvorschlag das Feld vorübergehend leert oder beim Wortersatz wieder dem ursprünglichen Wort entspricht. Der Schutz greift nach erfolgreichem Schreiben in IndexedDB. Ein Absturz davor kann weiterhin die letzte Eingabe verlieren.

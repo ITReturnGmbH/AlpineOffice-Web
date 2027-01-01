@@ -222,7 +222,7 @@ try{
  }
  console.log('PASS inconsistent Office type, root relationship, XML, manifest and body refused before import');
  phase='Unsupported active Office content';
- for(const file of ['data-source.xlsx','embedded.pptx','import-part.docx','source.ods','source.odt']){
+ for(const file of ['data-source.xlsx','embedded.pptx','import-part.docx','source.ods','source.odt','nested-object.odt','floating-frame.ods','nested-chart.ods']){
   await open(file);
   await page.getByText(/Aktive Office-Inhalte/).first().waitFor();
   assert.equal(await projectCount(),0,file+' should not create a project');

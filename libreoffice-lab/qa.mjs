@@ -457,14 +457,18 @@ try{
  const inactive=await JSZip.loadAsync(await readFile(out+'/fixture.odt'));
  const sourceXml=await inactive.file('content.xml').async('text');
  const query='<t:database-source-sql xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0"/>';
- inactive.file('content.xml',sourceXml.replace('<office:text>','<office:text>'+query));
- await page.locator('#file').setInputFiles({name:'database.odt',mimeType:'application/vnd.oasis.opendocument.text',
-  buffer:await inactive.generateAsync({type:'nodebuffer'})});
- await page.locator('#status').filter({hasText:'Aktive Office-Inhalte'}).waitFor();
- assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
- await download('ODT','after-database-declaration.odt');
- assert.deepEqual(await readFile(out+'/after-database-declaration.odt'),await readFile(out+'/multipage.odt'));
- console.log('PASS ODT data source refused with exact retention of current Writer document');
+ const embedded='<d:object xmlns:d="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"/>';
+ for(const [name,declaration] of [['database',query],['nested-object',embedded]]){
+  inactive.file('content.xml',sourceXml.replace('<office:text>','<office:text>'+declaration));
+  await page.locator('#file').setInputFiles({name:name+'.odt',mimeType:'application/vnd.oasis.opendocument.text',
+   buffer:await inactive.generateAsync({type:'nodebuffer'})});
+  await page.locator('#status').filter({hasText:'Aktive Office-Inhalte'}).waitFor();
+  assert.equal(await page.locator('#filename').innerText(),'multipage.odt');
+  const output='after-'+name+'-declaration.odt';
+  await download('ODT',output);
+  assert.deepEqual(await readFile(out+'/'+output),await readFile(out+'/multipage.odt'));
+  console.log('PASS ODT declaration refused with exact retention of current Writer document',name);
+ }
  // A ZIP bomb-like ODT is tiny on disk but expands its document XML to
  // 12 MiB. It must be rejected before native WASM gets the data, with exact
  // retention of the user's prior valid document and its filename.

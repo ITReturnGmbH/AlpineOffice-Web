@@ -67,6 +67,8 @@ Die lokale Integration ist an die Worker-Schnittstelle von `@matbee/libreoffice-
 
 Die Tests mit `node --test safety.test.mjs` prüfen Fehlerpfade und Unicode ohne Browser. Für die Browserprüfung im Laborverzeichnis nach `npm ci`, `npm run build` und `python3 fixture.py` den Server mit `node serve.mjs` starten. In einem zweiten Terminal im selben Verzeichnis mit gesetztem `CHROME_PATH` die Tests starten. `npm test` führt alle Gruppen aus. Für die Fehlersuche kann `WRITER_SUITE` auf `editing`, `long` oder `portable` gesetzt werden. Jede Gruppe öffnet ihre eigene Ausgangsdatei. Eine blockierte Vorschau kann nach einem Neustart einmal erneut aus denselben Bytes gerendert werden. Der Test wartet auf das endgültige Ergebnis der Anwendung. Die unabhängige Prüfung mit `python3 verify.py` setzt die Ausgaben aller Gruppen und Poppler voraus.
 
+Bei ODT-Dateien prüft Writer vor dem Öffnen auch die XML-Dateien auf eingebettete Dokumente und schwebende Rahmen sowie das Manifest auf Unterdokumente. Dateien mit solchen Objekten können abgewiesen werden, auch wenn sie etwa nur ein eingebettetes Diagramm enthalten. Beim Ablehnen bleibt die geöffnete Arbeitskopie erhalten.
+
 Neue lokale Sicherungen enthalten SHA-256-Prüfsummen für Namen, Format und beide Dokumentstände. Alte Sicherungen bleiben nach der Archivprüfung lesbar. Prüfsummen erkennen zufällige Beschädigung, bieten aber weder Verschlüsselung noch Herkunftsnachweis. Vor dem Öffnen vergleicht der ZIP-Prüfer Verzeichnis und lokale Header und weist bekannte aktive Office-Bestandteile ab. Die Prüfung deckt nicht alle möglichen aktiven Inhalte ab.
 
 ## Repeatable cold-start check
