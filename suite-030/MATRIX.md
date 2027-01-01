@@ -133,7 +133,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zellen einfügen|Tabgetrennte Bereiche mit Bestätigung und Verlauf geprüft, Formatübernahme auch zwischen Blättern|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Rückgängig und Wiederholen|Fortlaufende Eingabe, Zellbereiche und Strukturänderungen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Suchen und Ersetzen|Blattübergreifende Suche, wörtlicher Textersatz im aktiven Blatt oder in allen Blättern mit Vorschau, Schutz zusammengesetzter Zeichen und gemeinsamer Rücknahme, Formeln und Zahlen ausgenommen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Formelleiste|Mehrzeilige Eingabe und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Formelleiste|Mehrzeilige Eingabe, bestätigte Zeichenumwandlung, Abbruch und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Geänderte Zellwerte in sechs Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -328,7 +328,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|Gemeinsamer Schalter, manuelle Sicherung bei ausgeschalteter Automatik, Wiederholung und Konfliktschutz in zwei Writer-Labortabs geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Browserabsturz|Notes und beide Writer-Editoren in Chromium geprüft, Haupteditor mit manuellem Sicherungsstand als Kopie, Labor mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Calc mit bestätigten Eingaben aus Raster und Formelleiste, Notes und beide Writer-Editoren in Chromium geprüft, Haupteditor mit manuellem Sicherungsstand als Kopie, Labor mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie und beide Writer-Editoren nach abgebrochenem Schreibvorgang und erfolgreicher Wiederholung in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

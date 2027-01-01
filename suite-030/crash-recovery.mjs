@@ -36,7 +36,7 @@ try{
      const req=db.transaction('documents').objectStore('documents').getAll();
      req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
     });
-    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='writer'?d.data.html:d.data.pages[0].text}));
+    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='calc'?d.data.sheets[0].cells.B3:kind==='writer'?d.data.html:d.data.pages[0].text}));
    }finally{db.close();}
   },kind);
  }
@@ -123,6 +123,32 @@ try{
  assert.deepEqual(copies.find(doc=>doc.id===committed.id),committed);
  assert.ok(copies.some(doc=>doc.id!==committed.id&&doc.text===checkpoint.text));
  console.log('PASS Writer crash during composition preserves committed text and restores manual checkpoint separately');
+ await page.goto(root);await click(/^AlpineCalc/);
+ const cell=()=>page.getByLabel('B3',{exact:true}).first();
+ const formula=()=>page.getByLabel('Formelleiste',{exact:true}).first();
+ await cell().click();await page.keyboard.insertText('Wien');await saved();
+ const calc=await context.newCDPSession(page);
+ const candidate=text=>calc.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+ await candidate('ゆき');await pending();
+ assert.equal(await formula().inputValue(),'Wien');
+ assert.equal((await texts('calc'))[0].text,'Wien');
+ await calc.send('Input.insertText',{text:'雪'});await saved();
+ assert.equal(await formula().inputValue(),'Wien雪');
+ await formula().focus();await page.keyboard.press('End');
+ await candidate('あめ');await pending();
+ await calc.send('Input.insertText',{text:'雨'});await saved();
+ const confirmed=await texts('calc');
+ assert.equal(confirmed[0].text,'Wien雪雨');
+ await candidate('仮');await pending();
+ assert.equal(await formula().inputValue(),'Wien雪雨仮');
+ assert.deepEqual(await texts('calc'),confirmed);
+ await restartAfterCrash(calc);
+ await page.goto(root);await page.locator('.file-open').first().click();
+ await cell().click();
+ assert.equal(await cell().inputValue(),'Wien雪雨');
+ assert.equal(await formula().inputValue(),'Wien雪雨');
+ assert.deepEqual(await texts('calc'),confirmed);
+ console.log('PASS Calc cell and formula bar retain confirmed input after crash during composition');
 }finally{
  await context?.close().catch(()=>{});
  await rm(profile,{recursive:true,force:true,maxRetries:3});

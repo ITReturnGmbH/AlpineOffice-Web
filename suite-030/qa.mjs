@@ -776,6 +776,44 @@ try{
  await checkLookups();
  await click('Datei');await save(/Excel-Arbeitsmappe/,'shifted-back.xlsx');
  console.log('PASS Calc row and column edits, history, linked formulas, XLSX and ODS');
+ phase='Calc composition';
+ {
+  await start('Calc');
+  const status=page.locator('#save-state');
+  const saved=status.filter({hasText:'Lokal gespeichert'});
+  await label('B3').click();
+  await label('B3').fill('=1+2');
+  await saved.waitFor();
+  for(const name of ['B3','Formelleiste']){
+   const field=label(name);
+   const preview=()=>field.evaluate(el=>{
+    el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+    el.value='仮';
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'仮'}));
+   });
+   await field.focus();await preview();
+   assert.equal(await status.innerText(),'Zeicheneingabe noch nicht bestätigt');
+   await field.blur();await saved.waitFor();
+   await label('B3').focus();
+   assert.equal(await label('B3').inputValue(),'=1+2');
+   assert.equal(await label('Formelleiste').inputValue(),'=1+2');
+   await field.focus();await preview();
+   await field.evaluate(el=>{
+    el.value='=1+2';
+    el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+   });
+   await saved.waitFor();
+  }
+  await label('Formelleiste').evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.value='雪';
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'雪'}));
+  });
+  await saved.waitFor();await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await label('B3').inputValue(),'雪');
+  console.log('PASS Calc composition, interrupted blur, formula preservation and confirmed reload');
+ }
  phase='Calc live save';
  await start('Calc');
  const calcSaved=()=>page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();

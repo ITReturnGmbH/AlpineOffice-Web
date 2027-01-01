@@ -368,10 +368,34 @@ function workbookHistory(ctx,view,tool){
   }
   persist();
  };
+ const isEditor=field=>field.matches('.sheet textarea,.formula textarea');
+ function pending(field){
+  if(field.hasAttribute('data-calc-composing'))return;
+  field.setAttribute('data-calc-composing','');
+  view.syncSaveState();
+ }
+ function finish(field){
+  field.removeAttribute('data-calc-composing');
+  view.syncSaveState();
+ }
+ view.body.addEventListener('compositionstart',({target})=>{
+  if(isEditor(target)&&document.activeElement===target)pending(target);
+ });
+ // Restore the last accepted raw value before the grid's own blur handler
+ // if the input method disconnects without sending compositionend.
+ view.body.addEventListener('blur',({target})=>{
+  if(!target.hasAttribute('data-calc-composing'))return;
+  target.value=sheets[view.sheetIndex()].cells[view.activeCell()]??'';
+  finish(target);
+ },true);
  function edited(event){
   const field=event.target;
-  if(!field.matches('.sheet textarea,.formula textarea')||event.isComposing||
-     document.activeElement!==field)return;
+  if(!isEditor(field)||document.activeElement!==field)return;
+  if(event.isComposing)return pending(field);
+  if(field.hasAttribute('data-calc-composing')){
+   if(event.type!=='compositionend')return;
+   finish(field);
+  }
   // Local textarea undo must also restore imported literal types and CRLF.
   const restored=initial?.field===field&&initial.raw.replace(/\r\n?/g,'\n')===field.value;
   view.editCell(restored?initial.raw:field.value,field,restored&&initial.literal);

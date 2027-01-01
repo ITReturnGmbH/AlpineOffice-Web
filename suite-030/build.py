@@ -178,7 +178,7 @@ patch('function Vn(e){e.updated=Date.now();','function Vn(e){e.updated=Math.max(
 patch('En.set(e.id,t),Hn(h(`Wird gespeichert …`))','En.set(e.id,t),Hn(h(`Wird gespeichert …`),e.id)')
 patch('.catch(t=>{Hn(h(`Speichern fehlgeschlagen`),e.id),Z(h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+t.message)})',
       '.catch(error=>{if(En.get(e.id)!==t)return;t.failed=true;t.quota=error.name==="QuotaExceededError";t.conflict=error.name==="VersionError";Hn(saveStatus030(t,h),e.id);Z(t.quota?h("Zu wenig Speicherplatz im Browser. Tab geöffnet lassen und die Projektkopie herunterladen. Die Kopie ist unverschlüsselt. Danach Speicherplatz freigeben und erneut speichern."):t.conflict?error.message+" Bitte als Kopie sichern.":h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+error.message)})')
-patch('t&&(t.textContent=e)}}function Un(e)', 't&&(t.textContent=document.querySelector("article.paper[data-writer-composing]")&&!En.get(Y)?.failed?"Zeicheneingabe noch nicht bestätigt":e);retry030(document.getElementById("retry-save"),En.get(Y))}}function Un(e)')
+patch('t&&(t.textContent=e)}}function Un(e)', 't&&(t.textContent=document.querySelector("article.paper[data-writer-composing],textarea[data-calc-composing]")&&!En.get(Y)?.failed?"Zeicheneingabe noch nicht bestätigt":e);retry030(document.getElementById("retry-save"),En.get(Y))}}function Un(e)')
 patch('En.has(n.id)?h(`Speichern ausstehend`):h(`Lokal gespeichert`)),d.zoomControls',
       'saveStatus030(En.get(n.id),h)),e("button",{id:"retry-save",type:"button",hidden:!En.get(n.id)?.failed,onclick:$(()=>{if(En.get(n.id)?.conflict)return fork030(J,n,En,q,Tn,Dn,id=>{if(Y===n.id)Y=id;yr();Z("Konfliktkopie gespeichert. Original nach Neuladen verfügbar.")});if(En.get(n.id)?.failed)Vn(n)})},En.get(n.id)?.conflict?"Als Kopie sichern":h("Erneut speichern")),e("button",{id:"quota-download",type:"button",hidden:!En.get(n.id)?.quota,onclick:$(()=>{if(En.get(n.id)?.quota)rescueProject030(n)})},h("Projektkopie herunterladen (unverschlüsselt)")),d.zoomControls')
 patch('async function or(e){if(On.has(e.id))','async function or(e){if(En.get(e.id)?.conflict)return Z("Speicherkonflikt. Bitte als Kopie sichern.");if(On.has(e.id))')
@@ -261,7 +261,7 @@ patch('return _(),{toolbar:[t(h(`Blatt hinzufügen`)', 'return _(),{sheetIndex:(
 patch('e.sheets.every(e=>typeof e?.name==`string`&&e.cells','e.sheets.every(e=>validFormats(e?.formats)&&validTypography(e?.typography)&&typeof e?.name==`string`&&e.cells')
 # Keep edits and CSV output on raw values. Localized formatting applies to
 # the grid and print copy, including evaluated formula results.
-patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,editCell:g,refreshCells:(edit=true)=>m(edit),sheetIndex:()=>a')
+patch('return _(),{sheetIndex:()=>a','const numberTools=formatTools(r,s,()=>o,m);return _(),{numberTools,syncSaveState:()=>Hn(saveStatus030(En.get(r.doc.id),h),r.doc.id),editCell:g,refreshCells:(edit=true)=>m(edit),sheetIndex:()=>a')
 # Keep number localization identical without constructing thousands of
 # Intl formatters. A single cell edit only invalidates itself and formulas.
 patch('e.toLocaleString(m(),{useGrouping:!1,maximumFractionDigits:12})','plainNumber(e,m())')

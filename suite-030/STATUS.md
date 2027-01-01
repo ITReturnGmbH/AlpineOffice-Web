@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Zeichenumwandlung in Zelle und Formelleiste
+
+Während eines Eingabevorschlags zeigte Chromium bisher „Lokal gespeichert“, obwohl die Datenbank noch den letzten bestätigten Stand enthielt. Jetzt weist Calc auf die ausstehende Bestätigung hin. Fehlt beim Fokusverlust das Abschlussereignis, stellt Calc vor der normalen Zellberechnung den bestätigten Rohwert wieder her.
+
+Der lokale Chromium-Test bestätigte „雪“ in B3 und „雨“ in der Formelleiste. Nach einem Prozessabsturz während des Vorschlags „仮“ enthielten beide Felder und die Datenbank „Wien雪雨“. Der simulierte Abbruch in beiden Feldern erhielt die Formel `=1+2`. Diese Prüfung deckt keine physischen Mobilgeräte ab.
+
 ### Writer – Bestätigte Zeicheneingabe und manueller Sicherungsstand
 
 Der Haupteditor speicherte bislang schon den unbestätigten Vorschlag „ゆき“ in der lokalen Datenbank. Während einer Zeichenumwandlung bleiben jetzt der bestätigte Projektinhalt und die vorherigen Wiederherstellungspunkte erhalten. Unter „Überprüfen“ lässt sich zusätzlich ein manueller Sicherungsstand anlegen. Die [Absturzprobe](crash-recovery.mjs) sichert „Wien“, bestätigt die Eingabe „雪“ und beendet den isolierten Chromium-Prozess während der nächsten Zeichenumwandlung. Nach dem Neustart enthält das Projekt „Wien雪“. Die Wiederherstellung öffnet „Wien“ als unabhängige Kopie. Die [Browserprobe](qa.mjs) protokolliert die Datenbankschreibvorgänge bei synthetischen Eingabeereignissen. Unbestätigte Zeichen gehen bei einem Absturz weiterhin verloren.
