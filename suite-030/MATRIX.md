@@ -63,7 +63,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Einfügen|Haupteditor und Labor mit DOCX und ODT geprüft, im Labor als Text mit Bestätigung|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Rückgängig|Haupteditor und Writer-Labor, Strg+Z mit bestätigter Cursorposition sowie separater Tabellenverlauf im Haupteditor geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Wiederholen|Haupteditor und Writer-Labor, Dokumentverlauf und Textentwurf getrennt geprüft, Wiederholung von Tabellenänderungen mit aktuellen Zellinhalten|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Eingabe von Sonderzeichen|Getestet im Writer-Labor, synthetisch|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Eingabe von Sonderzeichen|Im Haupteditor Eingabeumwandlung mit Abbruch und Bestätigung geprüft, Chromium-Prozessabsturz während einer weiteren Umwandlung. Im Writer-Labor synthetisch geprüft|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Eingabe von Umlauten|Im Writer-Labor einschließlich doppeltem Ö am Wortanfang und vorgemerkter Eingabe in ODT und DOCX geprüft|0.3.0|P0|H|H|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bearbeitung größerer Dokumente|160 Zeilen mit Neuladen im Haupteditor, 1200 Absätze im Writer-Labor, weitere Lasttests offen|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Mehrseitige Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
@@ -328,7 +328,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|Gemeinsamer Schalter, manuelle Sicherung bei ausgeschalteter Automatik, Wiederholung und Konfliktschutz in zwei Writer-Labortabs geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Browserabsturz|Notes und Writer-Labor in Chromium geprüft, Writer mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Notes und beide Writer-Editoren in Chromium geprüft, Haupteditor mit manuellem Sicherungsstand als Kopie, Labor mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie und beide Writer-Editoren nach abgebrochenem Schreibvorgang und erfolgreicher Wiederholung in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

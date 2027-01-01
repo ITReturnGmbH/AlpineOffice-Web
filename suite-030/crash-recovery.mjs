@@ -25,8 +25,8 @@ try{
   await click(/^AlpineNotes/);
   await body().waitFor();
  }
- async function texts(){
-  return page.evaluate(async()=>{
+ async function texts(kind='notes'){
+  return page.evaluate(async kind=>{
    const db=await new Promise((ok,fail)=>{
     const req=indexedDB.open('alpineoffice');
     req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
@@ -36,9 +36,9 @@ try{
      const req=db.transaction('documents').objectStore('documents').getAll();
      req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
     });
-    return docs.filter(d=>d.kind==='notes').map(d=>({id:d.id,text:d.data.pages[0].text}));
+    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='writer'?d.data.html:d.data.pages[0].text}));
    }finally{db.close();}
-  });
+  },kind);
  }
  await notes();
  assert.equal(await page.locator("#retry-save").isVisible(),false);
@@ -71,14 +71,14 @@ try{
  const original=await texts();
  assert.equal(original.length,1);
  assert.equal(original[0].text,'Letzte gespeicherte Änderung');
- const session=await context.newCDPSession(page);
- const closed=context.waitForEvent('close',{timeout:20000});
- // Force an abnormal termination after both IndexedDB commits, without
- // invoking beforeunload or a graceful Playwright shutdown.
- const stopped=session.send('Browser.crash').catch(()=>{});
- await closed;await stopped;
- context=await launch();
- page=await context.newPage();
+ async function restartAfterCrash(session){
+  const closed=context.waitForEvent('close',{timeout:20000});
+  const stopped=session.send('Browser.crash').catch(()=>{});
+  await closed;await stopped;
+  context=await launch();
+  page=await context.newPage();
+ }
+ await restartAfterCrash(await context.newCDPSession(page));
  await notes();
  assert.equal(await page.locator("#retry-save").isVisible(),false);
  assert.deepEqual((await texts()).find(d=>d.id===original[0].id),original[0]);
@@ -90,6 +90,39 @@ try{
  assert.deepEqual(after.find(d=>d.id===original[0].id),original[0]);
  assert.ok(after.some(d=>d.id!==original[0].id&&d.text==='Sicherung vor Absturz – äöü'));
  console.log('PASS IndexedDB abort and retry, Chromium process crash, latest committed Notes draft and separate recovery copy');
+
+ // Preserve a deliberate checkpoint independently of later live edits.
+ await page.goto(root);await click(/^AlpineWriter/);
+ const paper=()=>page.locator('article.paper[contenteditable]').first();
+ await paper().click();await page.keyboard.insertText('Wien');
+ await saved();
+ const [checkpoint]=await texts('writer');
+ await click('Überprüfen');await click('Sicherungsstand');
+ await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ await paper().click();await page.keyboard.press('Control+End');
+ const writer=await context.newCDPSession(page);
+ const compose=text=>writer.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+ const pending=()=>page.locator('#save-state').filter({hasText:'Zeicheneingabe noch nicht bestätigt'}).waitFor();
+ await compose('ゆき');await pending();
+ assert.equal(await paper().innerText(),'Wienゆき');
+ assert.deepEqual(await texts('writer'),[checkpoint]);
+ await writer.send('Input.insertText',{text:'雪'});await saved();
+ const [committed]=await texts('writer');
+ assert.ok(committed.text.includes('Wien雪'));
+ await compose('仮');await pending();
+ assert.deepEqual(await texts('writer'),[committed]);
+ await restartAfterCrash(writer);
+ await page.goto(root);await page.locator('.file-open').first().click();
+ await paper().waitFor();
+ assert.equal(await paper().innerText(),'Wien雪');
+ await click('Überprüfen');await click('Wiederherstellung');
+ await page.locator('#modal').getByText(/Als Kopie öffnen/).first().click();
+ await page.getByText('Wiederherstellung als separate Kopie geöffnet.',{exact:true}).waitFor();
+ assert.equal(await paper().innerText(),'Wien');
+ const copies=await texts('writer');
+ assert.deepEqual(copies.find(doc=>doc.id===committed.id),committed);
+ assert.ok(copies.some(doc=>doc.id!==committed.id&&doc.text===checkpoint.text));
+ console.log('PASS Writer crash during composition preserves committed text and restores manual checkpoint separately');
 }finally{
  await context?.close().catch(()=>{});
  await rm(profile,{recursive:true,force:true,maxRetries:3});

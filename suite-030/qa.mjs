@@ -3132,6 +3132,46 @@ try{
  await label('Inhalt').waitFor();
  assert.equal(await label('Inhalt').inputValue(),'Mit automatischem Stand');
  console.log('PASS invalid recovery entries skipped and latest valid copy opened');
+ phase='Writer composition';
+ {
+  await start('Writer');
+  const paper=page.locator('article.paper[contenteditable]').first();
+  const saved=page.locator('#save-state').filter({hasText:'Lokal gespeichert'});
+  await saved.waitFor();
+  await paper.click();await page.keyboard.insertText('Wien');
+  await saved.waitFor();
+  await paper.evaluate(el=>{
+   const put=IDBObjectStore.prototype.put;
+   window.writerWrites=[];
+   window.beforeComposition=el.innerHTML;
+   IDBObjectStore.prototype.put=function(doc,...args){
+    if(this.name==='documents'&&doc.kind==='writer')window.writerWrites.push(doc.data.html);
+    return put.call(this,doc,...args);
+   };
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.textContent='Wien仮';
+   el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+  });
+  assert.equal(await page.locator('#save-state').innerText(),'Zeicheneingabe noch nicht bestätigt');
+  await paper.evaluate(el=>{
+   el.innerHTML=window.beforeComposition;
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+  });
+  await saved.waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.writerWrites),[]);
+  await paper.evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.textContent='Wienゆき';
+   el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'ゆき'}));
+   el.textContent='Wien雪';
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'雪'}));
+  });
+  await saved.waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.writerWrites),['Wien雪']);
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await paper.innerText(),'Wien雪');
+  console.log('PASS Writer composition cancellation, no provisional writes and confirmed text after reload');
+ }
  phase='Writer import';
  for(const name of ['input.docx','input.odt']){
   await open(name);

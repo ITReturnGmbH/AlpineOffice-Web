@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Bestätigte Zeicheneingabe und manueller Sicherungsstand
+
+Der Haupteditor speicherte bislang schon den unbestätigten Vorschlag „ゆき“ in der lokalen Datenbank. Während einer Zeichenumwandlung bleiben jetzt der bestätigte Projektinhalt und die vorherigen Wiederherstellungspunkte erhalten. Unter „Überprüfen“ lässt sich zusätzlich ein manueller Sicherungsstand anlegen. Die [Absturzprobe](crash-recovery.mjs) sichert „Wien“, bestätigt die Eingabe „雪“ und beendet den isolierten Chromium-Prozess während der nächsten Zeichenumwandlung. Nach dem Neustart enthält das Projekt „Wien雪“. Die Wiederherstellung öffnet „Wien“ als unabhängige Kopie. Die [Browserprobe](qa.mjs) protokolliert die Datenbankschreibvorgänge bei synthetischen Eingabeereignissen. Unbestätigte Zeichen gehen bei einem Absturz weiterhin verloren.
+
 ### Writer – Entwurf während der Prüfung einer Ersetzung
 
 Bei eingeschalteter Entwurfssicherung kann nach der Schreibpause auch eine noch ausstehende Änderung mit dem anschließend eingetippten Text gesichert werden. Die [Absturzprobe](../libreoffice-lab/draft-recovery.mjs) hält die nächste Anfrage an den Worker zurück. Writer sichert den Ersatz „Grü“ für das erste „A“ in „ABA“ und anschließend „ße“. Die ZIP-Datei enthält die unveränderte Arbeitskopie und bei einer vorgemerkten Cursorbewegung einen Hinweis auf die Trennstelle. Nach Abbruch der Bewegung und einem Prozessabsturz während einer Zeichenumwandlung bleibt „Grüße“ ohne vorläufigen Vorschlag erhalten. Die Wiederherstellung lehnt das zweite „A“ ab und ergibt nach Bestätigung am ursprünglichen Ort „GrüßeBA“. Die Option bleibt standardmäßig aus. Vor dem Abschluss des lokalen Schreibvorgangs ist ein Verlust weiterhin möglich.

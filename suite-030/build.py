@@ -33,6 +33,26 @@ function loadPatterns030(){
   ({hyphenateDe,hyphenateEn}=module);
  },()=>{hyphenateDe=hyphenateEn=null;});
 }''')
+# Keep provisional input in the editable DOM. Chromium sends its last
+# composing input before compositionend, without a final normal input.
+patch('spellcheck:`true`,oninput:()=>{if(u)for(let e of i.querySelectorAll',
+      '''spellcheck:`true`,
+ oncompositionstart:()=>{
+  i.dataset.writerComposing="true";
+  Hn(saveStatus030(En.get(r.doc.id),h),r.doc.id);
+ },
+ oncompositionend:()=>{
+  delete i.dataset.writerComposing;
+  if(!i.isConnected)return;
+  if(G(i.innerHTML)!==r.doc.data.html)i.dispatchEvent(new Event("input",{bubbles:true}));
+  else Hn(saveStatus030(En.get(r.doc.id),h),r.doc.id);
+  alpScheduleFlow();
+ },
+ oninput:event=>{
+  if(event.isComposing||i.dataset.writerComposing)return;
+  if(u)for(let e of i.querySelectorAll''')
+patch('alpButton("Wiederherstellung","↶",()=>alpRecoveryDialog())',
+      'alpButton("Sicherungsstand","◷",()=>i.dataset.writerComposing?r.notice("Bitte zuerst die Zeicheneingabe abschließen."):alpQueueRecovery(r.doc,true)),alpButton("Wiederherstellung","↶",()=>alpRecoveryDialog())')
 # A bare first line can be a text node directly inside the paper. Do
 # not treat the outer editor wrapper as its paragraph during selection.
 patch('const protectedBlock=node=>{if(!range)return false;const block=node.closest(',
@@ -44,6 +64,7 @@ patch('&&!protectedBlock(el))nodes.push(node)', '&&!protectedBlock(node))nodes.p
 # Schedule the regular layout pass, which protects the active text block.
 patch('function alpRunFlow(){alpFlowStarted=0;', '''let waitingPatterns030=false;
 function alpRunFlow(){
+ if(i.dataset.writerComposing)return;
  if(M.alpHyphenation===true&&hyphenateDe===undefined&&!waitingPatterns030){
   waitingPatterns030=true;
   loadPatterns030().then(()=>{
@@ -157,7 +178,7 @@ patch('function Vn(e){e.updated=Date.now();','function Vn(e){e.updated=Math.max(
 patch('En.set(e.id,t),Hn(h(`Wird gespeichert …`))','En.set(e.id,t),Hn(h(`Wird gespeichert …`),e.id)')
 patch('.catch(t=>{Hn(h(`Speichern fehlgeschlagen`),e.id),Z(h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+t.message)})',
       '.catch(error=>{if(En.get(e.id)!==t)return;t.failed=true;t.quota=error.name==="QuotaExceededError";t.conflict=error.name==="VersionError";Hn(saveStatus030(t,h),e.id);Z(t.quota?h("Zu wenig Speicherplatz im Browser. Tab geöffnet lassen und die Projektkopie herunterladen. Die Kopie ist unverschlüsselt. Danach Speicherplatz freigeben und erneut speichern."):t.conflict?error.message+" Bitte als Kopie sichern.":h(`Speichern fehlgeschlagen. Bitte die Projektdatei exportieren. `)+error.message)})')
-patch('t&&(t.textContent=e)}}function Un(e)', 't&&(t.textContent=e);retry030(document.getElementById("retry-save"),En.get(Y))}}function Un(e)')
+patch('t&&(t.textContent=e)}}function Un(e)', 't&&(t.textContent=document.querySelector("article.paper[data-writer-composing]")&&!En.get(Y)?.failed?"Zeicheneingabe noch nicht bestätigt":e);retry030(document.getElementById("retry-save"),En.get(Y))}}function Un(e)')
 patch('En.has(n.id)?h(`Speichern ausstehend`):h(`Lokal gespeichert`)),d.zoomControls',
       'saveStatus030(En.get(n.id),h)),e("button",{id:"retry-save",type:"button",hidden:!En.get(n.id)?.failed,onclick:$(()=>{if(En.get(n.id)?.conflict)return fork030(J,n,En,q,Tn,Dn,id=>{if(Y===n.id)Y=id;yr();Z("Konfliktkopie gespeichert. Original nach Neuladen verfügbar.")});if(En.get(n.id)?.failed)Vn(n)})},En.get(n.id)?.conflict?"Als Kopie sichern":h("Erneut speichern")),e("button",{id:"quota-download",type:"button",hidden:!En.get(n.id)?.quota,onclick:$(()=>{if(En.get(n.id)?.quota)rescueProject030(n)})},h("Projektkopie herunterladen (unverschlüsselt)")),d.zoomControls')
 patch('async function or(e){if(On.has(e.id))','async function or(e){if(En.get(e.id)?.conflict)return Z("Speicherkonflikt. Bitte als Kopie sichern.");if(On.has(e.id))')
