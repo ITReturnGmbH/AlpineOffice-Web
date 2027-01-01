@@ -1279,7 +1279,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 | 3 | Gestaltung nach AlpineWriter | Gemeinsame Oberfläche vorhanden. Menüband, Tastatur, Kontrast und Touch modulübergreifend abnehmen. |
 | 4 | Alle Pflichtprüfungen | Automatisierte Linux-Tests vorhanden. Geräte- und Plattformabnahme sowie umfassende Regressionstests fehlen. |
 | 5 | Keine kritischen Fehler | Wiederholte erfolgreiche Kaltstarts. Last, große Dateien und Einsatz unter den Headern des Zielservers offen. |
-| 6 | Kein reproduzierbarer Datenverlust | Testprojekte nach Rückkehr, Notes nach Browserabsturz und parallele Writer-Änderungen erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
+| 6 | Kein reproduzierbarer Datenverlust | Testprojekte nach Rückkehr, gespeicherte Stände aller sechs Module nach Chromium-Absturz und parallele Writer-Änderungen erhalten. Formatverluste bei Datenkopien und komplexe Dokumente gesondert beurteilen. |
 | 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
 | 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
 | 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. LibreOfficeDev mit synthetischen Dateien geprüft. Komplexe Fremddateien und Microsoft Office offen. |
@@ -1363,6 +1363,14 @@ Der vollständige lokale Chromium-156-Durchlauf für den Kit-Start aus 62ce704 b
 ## Abnahme des Zwischenstands 5c7467d
 
 Die GitHub-Prüfungen [Writer](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987230) und [Web-Suite](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52787987234) bestanden. Der lokale Rückwechsel auf 0.2.13 bestätigte unveränderte Projektdaten und Sicherungseinträge online und offline. Die Prüfung umfasst zwölf Projekte mit Bearbeitung in fünf Modulen je Stand sowie je einen leeren PDF-Arbeitsbereich. Die zusätzlichen Schrift- und Lizenznachweise sind im [Lizenzbericht](LICENSE-REVIEW.md) beschrieben.
+
+## Absturzprüfung aller sechs Module
+
+Die [Browserprobe](crash-recovery.mjs) verwendet ein temporäres Chromium-Profil. Sie startet den Browser nach jedem erzwungenen Prozessabbruch mit demselben Profil neu. In Notes prüft sie einen Speicherfehler, den erneuten Versuch und eine ältere Kopie. In Writer, Calc und Slides bleibt die bestätigte Eingabe bei einer noch laufenden Zeichenumwandlung erhalten.
+
+In Draw bleibt bei offenem Änderungsdialog die zuletzt übernommene Beschriftung erhalten. Bei PDF dreht die Probe eine Seite, speichert und dreht zurück. Der zweite Schreibauftrag meldet Erfolg, während die IndexedDB-Transaktion durch weitere Lesezugriffe noch offen ist. Der Browser wird in diesem Zeitfenster beendet. Nach dem Neustart müssen die Daten der ersten Drehung, die Seitenansicht und die Miniatur übereinstimmen. In Draw und PDF muss die manuelle Sicherung als eigenständige Kopie wiederherstellbar sein, ohne das aktuelle Projekt zu verändern.
+
+Die Prüfung gilt für die getesteten Daten und diesen Browser. Sie belegt keine Wiederherstellung von unbestätigten Dialogeingaben, bei Ausfall eines Datenträgers oder nach dem Löschen der Browserdaten.
 
 ## Abbruch einer Browserinstanz
 

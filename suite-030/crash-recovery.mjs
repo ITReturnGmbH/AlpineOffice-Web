@@ -1,7 +1,7 @@
 // Isolated Chromium process and disposable profile only. No existing browser,
 // account, user files, or remote site participates in this test.
 import {createRequire} from 'node:module';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
@@ -25,7 +25,8 @@ try{
   await click(/^AlpineNotes/);
   await body().waitFor();
  }
- async function texts(kind='notes'){
+ // Compare the entire project payload, not just the rendered object.
+ async function projects(kind){
   return page.evaluate(async kind=>{
    const db=await new Promise((ok,fail)=>{
     const req=indexedDB.open('alpineoffice');
@@ -36,9 +37,14 @@ try{
      const req=db.transaction('documents').objectStore('documents').getAll();
      req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
     });
-    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='slides'?d.data.pages[0].title:kind==='calc'?d.data.sheets[0].cells.B3:kind==='writer'?d.data.html:d.data.pages[0].text}));
+    return docs.filter(d=>d.kind===kind).map(({id,title,data})=>({id,title,data}));
    }finally{db.close();}
   },kind);
+ }
+ async function texts(kind='notes'){
+  return (await projects(kind)).map(({id,data})=>({id,text:
+   kind==='slides'?data.pages[0].title:kind==='calc'?data.sheets[0].cells.B3:
+   kind==='writer'?data.html:data.pages[0].text}));
  }
  await notes();
  assert.equal(await page.locator("#retry-save").isVisible(),false);
@@ -166,6 +172,100 @@ try{
  assert.equal(await title().inputValue(),'Wien雪');
  assert.deepEqual(await texts('slides'),deck);
  console.log('PASS Slides crash retains confirmed title without provisional replacement');
+
+ async function saveCheckpoint(pdf=false){
+  await click(pdf?'Werkzeuge':'Datei');
+  await click(pdf?'Sicherungsstand erstellen':'Sicherungsstand');
+  await page.getByText('Sicherungsstand lokal gespeichert.',{exact:true}).waitFor();
+ }
+ async function restoreCopy(kind,latest,prior){
+  await click(kind==='pdf'?'Werkzeuge':'Datei');await click('Wiederherstellung');
+  const row=page.locator('#modal .alp-feature-row').filter({
+   has:page.getByText(prior.title,{exact:true})
+  }).first();
+  await row.getByText(/Prüfsumme geprüft/).waitFor();
+  await row.getByRole('button',{name:'Als Kopie öffnen'}).click();
+  await page.getByText('Wiederherstellung als separate Kopie geöffnet.',{exact:true}).waitFor();
+  const result=await projects(kind);
+  assert.equal(result.length,2);
+  assert.deepEqual(result.find(d=>d.id===latest.id),latest);
+  assert.deepEqual(result.find(d=>d.id!==latest.id).data,prior.data);
+ }
+ async function reopenLatest(kind,latest){
+  await restartAfterCrash(await context.newCDPSession(page));
+  await page.goto(root);
+  assert.deepEqual(await projects(kind),[latest]);
+  await page.locator('.file-open').first().click();
+ }
+ await page.goto(root);await click(/^AlpineDraw/);
+ const caption=()=>page.locator('svg.drawing text');
+ const editCaption=async text=>page.getByLabel('Beschriftung',{exact:true}).fill(text);
+ await click('Text einfügen');await editCaption('Alpen & Tal');await click('Text übernehmen');
+ await saved();
+ const [drawing]=await projects('draw');
+ await saveCheckpoint();
+ await click('Start');await click('Text bearbeiten');await editCaption('Wien & 雪');
+ await click('Text übernehmen');await saved();
+ const [revised]=await projects('draw');
+ assert.notDeepEqual(revised.data,drawing.data);
+ await click('Text bearbeiten');await editCaption('Unbestätigt');
+ await reopenLatest('draw',revised);
+ assert.equal(await caption().textContent(),'Wien & 雪');
+ await restoreCopy('draw',revised,drawing);
+ assert.equal(await caption().textContent(),'Alpen & Tal');
+ console.log('PASS Draw crash with a pending dialog preserves committed caption and separate checkpoint');
+
+ // The exported presentation fixture has two landscape pages. Confirm a
+ // rotation independently through the actual PDF view after each restart.
+ const bytes=await readFile(new URL('./results/slides.pdf',import.meta.url));
+ await page.goto(root);
+ const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click(/Öffnen/)]);
+ await chooser.setFiles({name:'Alpen.pdf',mimeType:'application/pdf',buffer:bytes});
+ async function orientation(portrait){
+  await page.getByText('Seite 1 von 2 ·',{exact:false}).first().waitFor();
+  await page.waitForFunction(portrait=>{
+   const thumb=document.querySelector('button[data-page="1"][aria-current="page"] canvas');
+   const view=document.querySelector('.alp-pdf-overlay')?.getBoundingClientRect();
+   return thumb&&view?.width>0&&[thumb,view].every(box=>portrait?box.height>box.width:box.width>box.height);
+  },portrait);
+ }
+ await orientation(false);
+ const [pdf]=await projects('pdf');
+ assert.equal(pdf.data.pdf,bytes.toString('base64'));
+ await saveCheckpoint(true);
+ await click('Seiten');await click('Rechts drehen');await orientation(true);await saved();
+ const [rotated]=await projects('pdf');
+ assert.notEqual(rotated.data.pdf,pdf.data.pdf);
+ // Hold the next write transaction open with chained reads. The put
+ // request succeeds, but Chromium exits before its transaction commits.
+ // The last committed PDF must survive, even after the second rotation.
+ await page.evaluate(()=>{
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   const req=put.apply(this,args);
+   if(this.name==='documents'&&args[0]?.kind==='pdf'){
+    IDBObjectStore.prototype.put=put;
+    req.addEventListener('success',()=>{
+     const deadline=performance.now()+15000;
+     const hold=()=>{
+      if(performance.now()>=deadline){this.transaction.abort();return;}
+      this.getKey(req.result).onsuccess=hold;
+     };
+     hold();window.pdfStaged={id:req.result,bytes:args[0].data.pdf};
+    });
+   }
+   return req;
+  };
+ });
+ await click('Links drehen');
+ await page.waitForFunction(id=>window.pdfStaged?.id===id,rotated.id,{timeout:10000});
+ assert.notEqual(await page.evaluate(()=>window.pdfStaged.bytes),rotated.data.pdf);
+ assert.equal(await page.locator('#save-state').innerText(),'Wird gespeichert …');
+ await reopenLatest('pdf',rotated);
+ await orientation(true);
+ await restoreCopy('pdf',rotated,pdf);
+ await orientation(false);
+ console.log('PASS PDF crash during an uncommitted write retains rotated pages and restores original bytes in a separate project');
 }finally{
  await context?.close().catch(()=>{});
  await rm(profile,{recursive:true,force:true,maxRetries:3});
