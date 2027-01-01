@@ -42,7 +42,26 @@ try{
     const modified=originalStyles.replace('<office:styles>','<office:styles>'+plain);
     if(modified===originalStyles)throw Error('Missing styles fixture');
     zip.file(path,modified);
+    const manifest='META-INF/manifest.xml';
+    const originalManifest=await zip.file(manifest).async('string');
+    const withEntry=(name,type)=>originalManifest.replace('</manifest:manifest>',
+     '<manifest:file-entry manifest:full-path="'+name+'" manifest:media-type="'+type+'"/></manifest:manifest>');
+    zip.file(manifest,withEntry('Configurations2/','application/vnd.sun.xml.ui.configuration'));
     await officeArchive(await zip.generateAsync({type:'uint8array'}),part,format);
+    zip.file('Object 1/content.xml','<o:document-content xmlns:o="urn:oasis:names:tc:opendocument:xmlns:office:1.0"/>');
+    const nested=await zip.generateAsync({type:'uint8array'});
+    zip.remove('Object 1/');
+    let refused=false;
+    try{await officeArchive(nested,part,format);}
+    catch(error){if(!error.message.startsWith('Aktive Office-Inhalte'))throw error;refused=true;}
+    if(!refused)throw Error('Nested document accepted');
+    for(const mime of ['application/vnd.sun.xml.calc','application/vnd.sun.star.oleobject']){
+     zip.file(manifest,withEntry('Object 2/',mime));
+     const data=await zip.generateAsync({type:'uint8array'});
+     try{await officeArchive(data,part,format);}
+     catch(error){if(error.message.startsWith('Aktive Office-Inhalte'))continue;throw error;}
+     throw Error('Unsupported declaration accepted: '+mime);
+    }
    }
    if(format==='dotx'){
     // Strict Word namespace in a secondary part, with a different prefix.

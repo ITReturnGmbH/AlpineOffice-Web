@@ -209,8 +209,12 @@ async function checkOpenDocument(zip,format,content,manifest){
  // Only the package root may carry the OpenDocument media type.
  for(const node of files){
   if(node.getAttributeNS(ns,'full-path')==='/')continue;
-  const type=node.getAttributeNS(ns,'media-type')?.trim()??'';
-  if(/^application\/vnd\.(?:oasis\.opendocument\.|sun\.xml\.|sun\.star\.oleobject(?:$|;))/i.test(type))rejectActive();
+  // Configurations2/ uses application/vnd.sun.xml.ui.configuration
+  // even in ordinary Writer and Calc exports. Match legacy documents only.
+  const type=(node.getAttributeNS(ns,'media-type')??'').split(';',1)[0].trim().toLowerCase();
+  if(type.startsWith('application/vnd.oasis.opendocument.')||
+     type==='application/vnd.sun.star.oleobject'||
+     /^application\/vnd\.sun\.xml\.(?:writer(?:\.global)?|calc|impress|draw|chart|math)(?:\.template)?$/.test(type))rejectActive();
  }
  for(const [path,type] of [['/',mime],['content.xml','text/xml']]){
   const entries=files.filter(node=>node.getAttributeNS(ns,'full-path')===path);
@@ -276,13 +280,18 @@ export async function readOfficePackage(bytes,part,JSZip,format){
    }
   }else if(part==='content.xml'&&/\.xml$/i.test(entry.name)){
    const xml=parseXml(await entry.async('text'));
+   // An embedded chart can occur before the main file and its manifest.
+   // Classify its document root before inspecting its parent reference.
    if(entry.name==='content.xml')content=xml.documentElement;
+   else if(xml.documentElement.namespaceURI==='urn:oasis:names:tc:opendocument:xmlns:office:1.0'&&
+           xml.documentElement.localName==='document-content')rejectActive();
    if(entry.name==='META-INF/manifest.xml')manifest=xml.documentElement;
    for(const node of xml.getElementsByTagName('*')){
+    // A subdocument target names a directory, not an external file.
+    if(node.namespaceURI===odfDrawing&&(node.localName==='object'||node.localName==='floating-frame'))rejectActive();
     const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
     if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
      throw Error('Datei mit externen Verknüpfungen abgelehnt.');
-    if(node.namespaceURI===odfDrawing&&(node.localName==='object'||node.localName==='floating-frame'))rejectActive();
     if(node.namespaceURI===odfTable&&odfSources.has(node.localName))rejectActive();
     if(['event-listener','script','applet','plugin','encryption-data','dde-link','dde-source','dde-connection','dde-connection-decl','object-ole'].includes(node.localName))
      throw Error('Aktive oder verschlüsselte ODT-Inhalte werden nicht unterstützt.');
