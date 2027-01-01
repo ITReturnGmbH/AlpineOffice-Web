@@ -1,6 +1,6 @@
 # Prüfbericht AlpineOffice Web 0.3.0-alpha.1
 
-**Empfehlung für den Stand 5b2d756 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
+**Empfehlung für den Stand 3641f40 – Veröffentlichung gesperrt.** Nur die Integration der sechs Web-Module ist als vollständiges Freigabekriterium nachgewiesen. Die [zwölf Einzelentscheidungen](../suite-030/STATUS.md#zwölf-voraussetzungen-für-die-freigabe) und die [Funktionsmatrix](../suite-030/MATRIX.md) bleiben maßgeblich. Dieser Zwischenbericht gilt für die Entwicklung auf `experimental/libreoffice-030`. Er enthält keine Freigabe und keine Prüfsumme eines Release-Builds.
 
 ## 1. Umgesetzt und im angegebenen Umfang geprüft
 
@@ -23,6 +23,8 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 
 ## 4. Testergebnisse
 
+- Die [Web-Integration für 3641f40](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53068260604) bestand mit Chromium, Firefox und WebKit, unabhängiger Dateiprüfung, Rückkehrprobe und Inventarvergleich. Lokal bestanden 179 JavaScript- und vier Python-Tests.
+- Writer 3641f40. Im Haupteditor blieb der vorherige Datenbankstand während der Umwandlung von „ゆき“ in „雪“ unverändert. Die [Absturzprobe](../suite-030/crash-recovery.mjs) beendete Chromium während der nächsten Umwandlung. Nach dem Neustart öffnete Writer „Wien雪“. Der manuelle Sicherungsstand stellte „Wien“ als unabhängige Kopie wieder her. In allen drei Browsern prüften synthetische Ereignisse Abbruch und Bestätigung. Echte mobile Tastaturen stehen noch aus. Unbestätigte Zeichen können bei einem Absturz verloren gehen.
 - Für 5b2d756 bestanden das [Writer-Labor](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53066483839) einschließlich drei Kaltstarts und die [Web-Integration](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53066483793) mit Chromium, Firefox und WebKit. Lokal bestanden 179 JavaScript-Tests.
 - Writer 5b2d756. Die [Chromium-Absturzprobe](../libreoffice-lab/draft-recovery.mjs) unterbricht die Weitergabe einer Auswahlersetzung an den Worker. Nach 450 ms Schreibpause kann die freiwillige Entwurfssicherung den abgeschickten Text mit der Folgeeingabe und dem unveränderten Dokument sichern. Die ZIP-Datei nennt bei vorgemerkter Cursorbewegung die Trennstelle. Nach Esc und einem Absturz während einer Zeichenumwandlung ließ sich „Grüße“ am ursprünglichen „A“ in „ABA“ einsetzen. Das zweite „A“ wurde als Ziel abgewiesen. Vor dem Abschluss des lokalen Schreibvorgangs bleibt ein Verlustrisiko. Die Option ist standardmäßig aus.
 - Die [Web-Integration für b4e7921](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53064375783) bestand mit Chromium, Firefox und WebKit, unabhängiger Dateiprüfung, Rückkehrprobe und Inventarvergleich. Lokal bestanden 179 JavaScript- und vier Python-Tests.
@@ -481,7 +483,7 @@ Das optionale Writer-Labor benötigt eine isolierte Browserumgebung und beim ers
 - [Kopf- und Fußzeilen für 191b3f0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/52850293683) in drei Browsern geprüft. Für diesen Stand bestanden lokal auch der vollständige Chromium-Lauf, die unabhängige Dateiprüfung, der strenge Vergleich der Absatzseiten sowie die Calc- und Impress-Tabellenprüfung.
 - Lokal für 983cda1 bestanden 72 Node-Tests, der gezielte LibreOfficeKit-Test und die Touch-Simulation in Chromium mit 390 und 1024 Pixel Breite. Beim Offline-Neustart blieben 379 Cache-Einträge verfügbar. Calc und Slides exportierten die Testtabellen auch ohne Netzwerk. [Messwerte und Grenzen](WEB-030.md) sind getrennt nach Teststand dokumentiert.
 
-Die [Prüfsummenliste des Entwicklungsbuilds](web-5b2d756.sha256) enthält 472 Dateien. Zwei lokale Builds von 5b2d756 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `10d540afc82f09dea0b6d5eb9540c2409e80181218ca3cacad722de4bbca4e54`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-5b2d756.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
+Die [Prüfsummenliste des Entwicklungsbuilds](web-3641f40.sha256) enthält 472 Dateien. Zwei lokale Builds von 3641f40 in unterschiedlichen Arbeitsverzeichnissen mit derselben archivierten Basis ergaben identische Dateien. Die SHA-256-Prüfsumme der Liste ist `dcd58cbd9f9b28203c1566e4b94c199b60ffdbbe6fa52856ee31bfd20cc6e298`. Zum Prüfen eines entsprechenden Builds im Ordner `suite-030/dist` den Befehl `sha256sum --quiet -c ../../qa/web-3641f40.sha256` verwenden. Der zusätzliche Inventarvergleich mit `python3 suite-030/verify_build.py` aus dem Repository-Stamm entdeckt auch hinzugekommene Dateien gegenüber dem beim Bau erstellten Inventar.
 
 ## 5. Browser und Geräte
 
@@ -551,7 +553,7 @@ Die [Komponentenprüfung](../suite-030/LICENSE-REVIEW.md) weist Eingabedateien, 
 
 ## 9. Risiken und Rückkehr
 
-Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für 5b2d756 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
+Vor einem Wechsel den letzten produktiven Stand `76bc476` samt Cache und Datensicherung auf separatem Ziel prüfen. Die lokale Probe und die GitHub-Probe für 3641f40 erhielten alle zwölf synthetischen Projekte, die Sicherungseinträge und zwölf unabhängige Kopien einschließlich Folientabelle, Dreieck, Notizbild und Draw-Beschriftung. Alte Versionen können zusätzliche Eigenschaften speichern, ohne sie darzustellen. Keine produktiven Daten für den Test verwenden. Die Header auf dem Zielserver konnten aus der Cloud nicht verifiziert werden.
 
 **Wichtig für Vorführungen nach der Rückkehr.** 0.2.13 berücksichtigt die neue Kennzeichnung für ausgeblendete Folien nicht. Der alte Präsentations-, Druck- und HTML-Code verarbeitet sämtliche Folien. Vor einer Vorführung oder Weitergabe in 0.2.13 die Inhalte kontrollieren und nicht benötigte Folien in einer separaten Kopie entfernen. Ausblenden ist kein Zugriffsschutz.
 
