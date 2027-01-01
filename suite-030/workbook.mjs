@@ -1,4 +1,4 @@
-import {validTypography,earlyExcelDate} from './number-format.js';
+import {borderSides,borderValue,cellEdges,validTypography,earlyExcelDate} from './number-format.js';
 import {download,officeArchive,parseXml} from './presentation.js';
 
 // Keep the original file only for this open document and browser session.
@@ -161,7 +161,6 @@ async function part(zip,path){
  return parseXml(await entry.async('text'));
 }
 const styleIndex=s=>s&&/^\d{1,5}$/.test(s)?Number(s):0;
-const edges=['left','right','top','bottom'];
 function rgb(node){
  const color=node?.getAttribute('rgb');
  if(/^(?:ff)?[0-9a-f]{6}$/i.test(color))return '#'+color.slice(-6).toLowerCase();
@@ -217,16 +216,17 @@ async function typographyFormats(zip){
   const pattern=first(fill,'patternFill');
   if(pattern?.getAttribute('patternType')==='solid')return rgb(first(pattern,'fgColor'));
  });
- const borders=Array.from(first(styles,'borders')?.children??[],border=>edges.every(side=>{
+ const borders=Array.from(first(styles,'borders')?.children??[],border=>borderValue(borderSides.filter(side=>{
   const edge=first(border,side);
   return edge?.getAttribute('style')==='thin'&&rgb(first(edge,'color'))==='#475569';
- }));
+ })));
  const formats=Array.from(first(styles,'cellXfs')?.children??[],xf=>{
   const id=styleIndex(xf.getAttribute('fontId'));
   const props=id&&xf.getAttribute('applyFont')!=='0'?{...fonts[id]}:{};
   const fill=fills[styleIndex(xf.getAttribute('fillId'))];
   if(fill&&validTypography({A1:{fill}})&&xf.getAttribute('applyFill')!=='0')props.fill=fill;
-  if(borders[styleIndex(xf.getAttribute('borderId'))]&&xf.getAttribute('applyBorder')!=='0')props.border='1px solid #475569';
+  const border=borders[styleIndex(xf.getAttribute('borderId'))];
+  if(border&&xf.getAttribute('applyBorder')!=='0')props.border=border;
   if(xf.getAttribute('applyAlignment')!=='0'&&['1','true'].includes(first(xf,'alignment')?.getAttribute('wrapText')))props.wrap='pre-wrap';
   const align=first(xf,'alignment')?.getAttribute('horizontal');
   if(['left','center','right'].includes(align)&&xf.getAttribute('applyAlignment')!=='0')props.align=align;
@@ -332,7 +332,7 @@ export async function styledXlsx(data,encode){
  const fonts=first(styles,'fonts'),formats=first(styles,'cellXfs');
  const fills=first(styles,'fills'),borders=first(styles,'borders');
  const fontIds=new Map(),formatIds=new Map(),fillIds=new Map();
- let borderId;
+ const borderIds=new Map();
  const argb=color=>'FF'+color.slice(1).toUpperCase();
  function element(parent,tag,attributes={}){
   const node=parent.ownerDocument.createElementNS(ns,tag);
@@ -362,19 +362,19 @@ export async function styledXlsx(data,encode){
    pattern.append(element(pattern,'fgColor',{rgb:argb(fill)}),element(pattern,'bgColor',{indexed:64}));
    node.append(pattern);fillIds.set(fill,fills.childElementCount);fills.append(node);
   }
-  if(border&&borderId===undefined){
+  if(border&&!borderIds.has(border)){
    const node=element(borders,'border');
-   for(const side of edges){
+   for(const side of cellEdges(border)){
     const edge=element(node,side,{style:'thin'});
     edge.append(element(edge,'color',{rgb:'FF475569'}));node.append(edge);
    }
-   borderId=borders.childElementCount;borders.append(node);
+   borderIds.set(border,borders.childElementCount);borders.append(node);
   }
   const key=JSON.stringify([base,fontId,align,fill,border,wrap]);
   if(!formatIds.has(key)){
    const xf=formats.children[base].cloneNode(true);
    if(fill){xf.setAttribute('fillId',fillIds.get(fill));xf.setAttribute('applyFill','1');}
-   if(border){xf.setAttribute('borderId',borderId);xf.setAttribute('applyBorder','1');}
+   if(border){xf.setAttribute('borderId',borderIds.get(border));xf.setAttribute('applyBorder','1');}
    if(fontId){xf.setAttribute('fontId',fontId);xf.setAttribute('applyFont','1');}
    if(align||wrap){
     xf.setAttribute('applyAlignment','1');

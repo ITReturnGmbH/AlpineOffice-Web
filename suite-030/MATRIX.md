@@ -172,7 +172,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Fett, Kursiv und Unterstrichen|Einzeln und gemeinsam im Bereich im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftfarben|Fünf Farben, Datenkopien in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellhintergründe|Fünf Hintergrundfarben, 25 Kontrastpaare geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Rahmen|Vier dünne Kanten je Zelle in ODS und XLSX geprüft, einzelne Kanten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Rahmen|Alle 15 Kombinationen dünner Kanten im Raster, in der Druckansicht, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, XLSX mit openpyxl|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Währungen|Euro und USD in ODS geprüft, Euro-Formel über XLSX und ODS|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Prozentwerte|ODS und XLSX mit unskaliertem Zahlenwert geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

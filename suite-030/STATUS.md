@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Einzelne Rahmenkanten
+
+Unter **Format → Zellgestaltung → Rahmen** lassen sich alle 15 Kombinationen der vier Zellseiten wählen und entfernen. Die Einstellung gilt für jede ausgewählte Zelle. Bestehende Projekte behalten den bisherigen Wert für alle vier Kanten.
+
+Die Browserprobe liest eine mit openpyxl erzeugte XLSX-Datei, prüft Raster und Druckelemente, ändert und entfernt Kanten, nimmt beides zurück und öffnet die ODS- und XLSX-Kopien erneut. odfpy und openpyxl prüfen die Seiten einzeln. Nach lokalem Speichern der ODS-Kopie als XLSX in Desktop-LibreOffice blieben alle 15 Kombinationen samt Farbe erhalten. Die Prüfung umfasst dünne Linien in `#475569`. Andere Stile und Microsoft Excel sind offen.
+
 ### Calc – Schreibweise und Textbereinigung
 
 GROSS, KLEIN, GLÄTTEN und SÄUBERN funktionieren im Zellmodell und als UPPER, LOWER, TRIM und CLEAN in XLSX und ODS. Die Browserprobe öffnet eine mit openpyxl erzeugte Datei, schreibt ODS und XLSX, ändert nach dem Öffnen der ODS-Datei die Quelle und liest die neue XLSX-Kopie erneut ein. openpyxl und odfpy prüfen Formeln und gespeicherte Ergebnisse.

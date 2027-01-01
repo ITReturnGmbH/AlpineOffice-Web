@@ -196,3 +196,20 @@ test('grid discards its shared range cache before the next edit',()=>{
  assert.notEqual(calls[1],calls[2]);
  assert.equal(calls[2],calls[3]);
 });
+
+test('cell border choices reject duplicate sides, unknown CSS and noncanonical order',()=>{
+ const sheet={};
+ for(const border of ['left','right top','left right bottom','1px solid #475569']){
+  changeTypography(sheet,['A1','B2'],'border',border);
+  assert.ok(validTypography(sheet.typography));
+  assert.equal(sheet.typography.B2.border,border);
+ }
+ const before=structuredClone(sheet);
+ for(const border of ['top top','bottom left','left right top bottom','top; color:red','diagonal']){
+  assert.equal(validTypography({A1:{border}}),false);
+  assert.throws(()=>changeTypography(sheet,['A1'],'border',border));
+  assert.deepEqual(sheet,before);
+ }
+ changeTypography(sheet,['A1','B2'],'border','');
+ assert.equal(sheet.typography,undefined);
+});

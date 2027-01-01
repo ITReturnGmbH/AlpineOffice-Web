@@ -451,6 +451,13 @@ if argv[1]=='generate':
     inline.active['A1']='Innsbruck'
     inline.active['A1'].style='Headline 1'
     inline.save(root/'inline.xlsx')
+    from openpyxl.styles import Border, Side
+    framed=Workbook()
+    edge=Side(style='thin',color='FF475569')
+    for mask in range(1,16):
+        cell=framed.active.cell(mask,1,mask)
+        cell.border=Border(**{side:edge for i,side in enumerate(('left','right','top','bottom')) if mask & (1<<i)})
+    framed.save(root/'borders.xlsx')
     strings=Workbook()
     strings.active.append(['Büro-042','=LEFT(A1,4)','=RIGHT(A1,3)','=MID(A1,2,3)','=LEN(A1)'])
     strings.active.append(['=IF(B1="Büro","#Intern","=1+2")','=IFERROR(1/0,"Grüße & <Ö>")','=IF(E1=8,"","Neu")'])
@@ -606,6 +613,22 @@ elif argv[1]=='verify':
     assert load_workbook(root/'typography-extra.xlsx').worksheets[1]['F9'].alignment.horizontal=='left'
     assert load_workbook(root/'typography-extra.xlsx').worksheets[1]['F9'].value is None
     print('PASS XLSX formula cache, multiple sheets and styled blank beyond data bounds')
+    framed=load(str(root/'borders.ods'))
+    frames={s.getAttribute('name'):s for s in framed.automaticstyles.getElementsByType(Style)}
+    cells=framed.spreadsheet.getElementsByType(TableCell)
+    assert len(cells)==15
+    copied=load_workbook(root/'borders-copy.xlsx').active
+    for mask,cell in enumerate(cells,1):
+        props,=frames[cell.getAttribute('stylename')].getElementsByType(TableCellProperties)
+        assert copied.cell(mask,1).value==mask
+        for i,side in enumerate(('left','right','top','bottom')):
+            expected=bool(mask & (1<<i))
+            line=props.getAttribute('border'+side) or props.getAttribute('border')
+            assert line==('0.75pt solid #475569' if expected else None),(mask,side,line)
+            edge=getattr(copied.cell(mask,1).border,side)
+            assert (edge and edge.style)==('thin' if expected else None),(mask,side,edge)
+            if expected: assert edge.color.rgb=='FF475569'
+    print('PASS 15 border combinations in ODS and XLSX')
     typed=load(str(root/'typography.ods'))
     attrs={s.getAttribute('name'):s for s in typed.automaticstyles.getElementsByType(Style)}
     styled=typed.spreadsheet.getElementsByType(TableCell)

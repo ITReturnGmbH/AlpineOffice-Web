@@ -847,6 +847,31 @@ try{
  await click('Wiederholen');
  assert.equal(await label('A1').inputValue(),'33');
  console.log('PASS Calc live save, grid and formula reload without blur and one history step');
+ phase='Calc borders';
+ {
+  const edges=key=>label(key).evaluate(field=>[field,field.nextElementSibling].map(el=>
+   ['Left','Right','Top','Bottom'].reduce((mask,side,i)=>
+    mask|(el.style['border'+side+'Style']==='solid'?1<<i:0),0)));
+  const check=async()=>{
+   for(let mask=1;mask<=15;mask++)assert.deepEqual(await edges('A'+mask),[mask,mask],'A'+mask);
+  };
+  await open('borders.xlsx');await check();
+  await label('A15').click();await click('Format');await click('Zellgestaltung');
+  await label('Rahmen').selectOption('top bottom');
+  await click('Gestaltung übernehmen');
+  assert.deepEqual(await edges('A15'),[12,12]);
+  await click('Zellgestaltung');await label('Rahmen').selectOption('');
+  await click('Gestaltung übernehmen');
+  assert.deepEqual(await edges('A15'),[0,0]);
+  await click('Bearbeiten');await click('Rückgängig');
+  assert.deepEqual(await edges('A15'),[12,12]);
+  await click('Rückgängig');await check();
+  await click('Datei');await save(/OpenDocument-Tabelle/,'borders.ods');
+  await open('borders.ods');await check();
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'borders-copy.xlsx');
+  await open('borders-copy.xlsx');await check();
+  console.log('PASS 15 Calc border combinations in grid, print, history, ODS and XLSX');
+ }
  phase='Calc text formatting';
  await start('Calc');
  await label('A1').fill('Titel');

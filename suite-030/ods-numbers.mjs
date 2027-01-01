@@ -1,4 +1,4 @@
-import {clockFormat,clockText,validTypography,excelFormat,formatCode,formatSpec,odsDate,odsDateTime,showNumber} from './number-format.js';
+import {borderSides,borderValue,cellEdges,clockFormat,clockText,validTypography,excelFormat,formatCode,formatSpec,odsDate,odsDateTime,showNumber} from './number-format.js';
 
 const ns='urn:oasis:names:tc:opendocument:xmlns:';
 export const number=ns+'datastyle:1.0',style=ns+'style:1.0';
@@ -41,7 +41,8 @@ function textStyle(data){
  const {align,weight,slant,underline,size,family,color,fill,border}=data;
  const direction=align==='left'?'start':align==='right'?'end':align;
  const cell=[data.wrap&&'fo:wrap-option="wrap"',direction&&'style:text-align-source="fix"',fill&&'fo:background-color="'+fill+'"',
-  border&&'fo:border="0.75pt solid #475569"'].filter(Boolean);
+  ...((cellEdges(border).length===4)?['fo:border="0.75pt solid #475569"']:
+   cellEdges(border).map(side=>'fo:border-'+side+'="0.75pt solid #475569"'))].filter(Boolean);
  const paragraph=(cell.length?'<style:table-cell-properties '+cell.join(' ')+'/>':'')+
   (direction?'<style:paragraph-properties fo:text-align="'+direction+'"/>':'');
  const attrs=[
@@ -69,7 +70,11 @@ function readTextStyle(node,faces){
    add('fill',part.getAttributeNS(fo,'background-color')?.toLowerCase());
    // LibreOfficeDev 26.8 writes a thin XLSX edge as 0.74pt.
    const border=part.getAttributeNS(fo,'border')?.toLowerCase();
-   if(['0.74pt solid #475569','0.75pt solid #475569'].includes(border))result.border='1px solid #475569';
+   const sides=borderSides.filter(side=>{
+    const value=part.getAttributeNS(fo,'border-'+side)?.toLowerCase()??border;
+    return ['0.74pt solid #475569','0.75pt solid #475569'].includes(value);
+   });
+   add('border',borderValue(sides));
   }
   if(part.localName!=='text-properties')continue;
   add('color',part.getAttributeNS(fo,'color')?.toLowerCase());

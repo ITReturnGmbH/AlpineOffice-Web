@@ -265,6 +265,20 @@ export function refreshGrid(fields,sheet,active,calculate,plain,edit,focused){
  }
 }
 // Use only a bounded set of presentation values in locally stored projects.
+export const borderSides=['left','right','top','bottom'];
+const line='1px solid #475569';
+const sideNames={left:'Links',right:'Rechts',top:'Oben',bottom:'Unten'};
+// Preserve the original value for a full frame in saved projects.
+export function borderValue(sides){
+ return sides.length===4?line:sides.join(' ');
+}
+const borders=new Map();
+for(const mask of [15,4,8,1,2,12,3,5,6,9,10,7,11,13,14]){
+ const sides=borderSides.filter((_,index)=>mask&(1<<index));
+ borders.set(borderValue(sides),sides);
+}
+export const cellEdges=value=>borders.get(value)??[];
+
 const typography={
  weight:['Fett','fontWeight','bold'],
  slant:['Kursiv','fontStyle','italic'],
@@ -274,7 +288,7 @@ const typography={
  family:['Schriftart','fontFamily','Arial','Georgia','Verdana','monospace','serif','sans-serif'],
  color:['Schriftfarbe','color','#102a43','#164e85','#155838','#822335','#502475'],
  fill:['Zellhintergrund','backgroundColor','#ffffff','#dbeafe','#dcfce7','#fef3c7','#fce7f3'],
- border:['Rahmen','border','1px solid #475569'],
+ border:['Rahmen','border',...borders.keys()],
  size:['Schriftgröße','fontSize','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt']
 };
 export function validTypography(map){
@@ -310,6 +324,13 @@ function renderTypography(field,properties){
   if(field.nextElementSibling)field.nextElementSibling.style[css]='';
  }
  for(const [key,value] of Object.entries(properties??{})){
+  if(key==='border'){
+   for(const side of cellEdges(value)){
+    field.style.setProperty('border-'+side,line);
+    field.nextElementSibling?.style.setProperty('border-'+side,line);
+   }
+   continue;
+  }
   const css=typography[key][1];
   field.style[css]=value;
   if(field.nextElementSibling)field.nextElementSibling.style[css]=value;
@@ -331,13 +352,14 @@ export function textDialog(ctx,sheet,keys,range,refresh){
   const label=document.createElement('label'),select=document.createElement('select');
   const current=new Set(keys.map(address=>sheet.typography?.[address]?.[key]??''));
   if(current.size>1)select.add(new Option('Gemischt beibehalten','mixed'));
-  select.add(new Option(values.length===1?'Aus':'Standard',''));
+  select.add(new Option(key==='border'?'Kein Rahmen':values.length===1?'Aus':'Standard',''));
   for(const value of values){
    const names={'pre-wrap':'Automatisch','#102a43':'Anthrazit','#164e85':'Dunkelblau','#155838':'Dunkelgrün','#822335':'Bordeaux','#502475':'Violett',
     '#ffffff':'Weiß','#dbeafe':'Hellblau','#dcfce7':'Hellgrün','#fef3c7':'Hellgelb','#fce7f3':'Rosa','1px solid #475569':'Alle Seiten',
     bold:'Ein',italic:'Ein',underline:'Ein',left:'Links',center:'Zentriert',right:'Rechts',
     monospace:'Nichtproportional',serif:'Mit Serifen','sans-serif':'Ohne Serifen'};
-   select.add(new Option(names[value]??value,value));
+   const title=key==='border'&&value!==line?cellEdges(value).map(side=>sideNames[side]).join(' + '):names[value]??value;
+   select.add(new Option(title,value));
   }
   select.setAttribute('aria-label',title);
   select.value=current.size>1?'mixed':[...current][0];
