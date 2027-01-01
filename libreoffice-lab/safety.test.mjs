@@ -845,3 +845,23 @@ test('only empty ODT automatic page hints allow selection and never authorize a 
  hint.hasChildNodes=()=>true;
  assert.equal(breaks({selectionOnly:true}).size,0);
 });
+
+test('cross-page draft identity follows both page boundaries in either selection direction',async()=>{
+ const {selectionNote,matchesDraft}=await import('./pending.mjs');
+ const target=(a,b,start,end,value='A\nB')=>({kind:'selection',page:b,point:{
+  point:[b-1,.2,.3],offset:end,selection:{anchor:{point:[a-1,.2,.3],offset:start},value}
+ }});
+ const forward=target(1,2,24,27),reverse=target(2,1,27,24);
+ const record={text:'Neu\nText',note:selectionNote(forward.page,forward.point)};
+ assert.equal(record.note,selectionNote(reverse.page,reverse.point));
+ assert.match(record.note,/^Seiten 1 und 2 – Auswahl ersetzen/);
+ assert.ok(matchesDraft(record,reverse));
+ for(const other of [target(2,3,24,27),target(2,2,24,27),target(1,2,28,31),target(1,2,24,27,'X\nY')])
+  assert.ok(!matchesDraft(record,other));
+ assert.ok(!matchesDraft({...record,note:record.note+'\nFolgetext'},forward));
+ const legacy={...record,note:record.note.replace('Seiten 1 und 2','Seite 2')};
+ assert.ok(matchesDraft(legacy,forward));
+ assert.ok(!matchesDraft(legacy,reverse));
+ assert.throws(()=>selectionNote(1,forward.point));
+ assert.throws(()=>selectionNote(2,target(0,2,24,27).point));
+});

@@ -14,17 +14,32 @@ async function checksum({version,id,format,bytes,text,note}){
 export const wordNote=(page,word)=>'Seite '+page+' – Wort ersetzen\nBisheriges Wort: '+word;
 // Include the verified UTF-16 range, independent of drag direction. Older
 // selection notes lack positions and remain available through ZIP only.
-export function selectionNote(page,point){
+export function selectionPages(page,point){
+ const origin=point.selection.anchor.point;
+ const other=origin?origin[0]+1:page;
+ if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(other)||other<1||
+    point.point&&point.point[0]+1!==page)throw Error('Auswahlseite unklar.');
+ return page===other?'Seite '+page:'Seiten '+Math.min(page,other)+' und '+Math.max(page,other);
+}
+function rangeNote(pages,point){
  const {anchor,value}=point.selection;
  const start=Math.min(anchor.offset,point.offset),end=Math.max(anchor.offset,point.offset);
  if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(end)||!value||end-start!==value.length)
   throw Error('Auswahlposition unklar.');
- return 'Seite '+page+' – Auswahl ersetzen (UTF-16, '+start+' bis vor '+end+')\nAuswahl: '+value;
+ return pages+' – Auswahl ersetzen (UTF-16, '+start+' bis vor '+end+')\nAuswahl: '+value;
+}
+export function selectionNote(page,point){
+ return rangeNote(selectionPages(page,point),point);
 }
 export function matchesDraft(record,target){
  if(!record.text)return false;
- if(target.kind==='selection')return !!target.point?.selection&&!/[\r\t]/.test(record.text)&&
-  record.text!==target.point.selection.value&&record.note===selectionNote(target.page,target.point);
+ if(target.kind==='selection'){
+  const {point,page}=target;
+  if(!point?.selection||/[\r\t]/.test(record.text)||record.text===point.selection.value)return false;
+  // Older range notes stored only the active page. Keep their original
+  // matching rule without relaxing either offset or the selected text.
+  return record.note===selectionNote(page,point)||record.note===rangeNote('Seite '+page,point);
+ }
  if(target.kind==='insert')return /^Seite [1-9][0-9]* – Text einfügen$/u.test(record.note);
  return target.kind==='word'&&!!target.word&&record.text!==target.word&&
   !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);

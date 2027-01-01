@@ -1,8 +1,8 @@
+import {pageFixture,lastRenderedLine} from './test-page-layout.mjs';
 // Test manual and automatic page breaks in empty and populated Writer documents.
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
-import Zip from 'jszip';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
  const page=await browser.newPage({acceptDownloads:true});
@@ -40,25 +40,10 @@ try{
   return bytes;
  }
  for(const ext of ['odt','docx']){
-  const word=ext==='docx',path=word?'word/document.xml':'content.xml';
-  const zip=await Zip.loadAsync(await readFile('qa-output/'+(word?'tabstop.docx':'fixture.odt')));
-  const xml=await zip.file(path).async('string');
-  const tag=word?'w:body':'office:text';
-  const first=xml.indexOf('>',xml.indexOf('<'+tag))+1,last=xml.indexOf('</'+tag+'>');
-  assert.ok(first>0&&last>first);
-  async function makeDocument(content){
-   zip.file(path,xml.slice(0,first)+content.map(line=>word?
-   '<w:p><w:r><w:t>'+line+'</w:t></w:r></w:p>':'<text:p>'+line+'</text:p>').join('')+xml.slice(last));
-   return zip.generateAsync({type:'nodebuffer'});
-  }
+  const {word,path,zip,xml,first,last,makeDocument,readParagraphs}=await pageFixture(ext);
   async function checkText(expected){
    const edited=await save();
-   const copy=await Zip.loadAsync(edited);
-   const paragraphs=await page.evaluate(({xml,word})=>{
-    const doc=new DOMParser().parseFromString(xml,'application/xml');
-    return Array.from(doc.getElementsByTagNameNS('*','p'),p=>word?
-     Array.from(p.getElementsByTagNameNS('*','t'),t=>t.textContent).join(''):p.textContent);
-   },{xml:await copy.file(path).async('string'),word});
+   const paragraphs=await readParagraphs(page,edited);
    assert.deepEqual(paragraphs,expected);
    return edited;
   }
@@ -140,20 +125,7 @@ try{
 
   const source=await makeDocument(lines);
   await load('Seiten.'+ext,source);
-  const lastLine=()=>canvas.evaluate(c=>{
-   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
-   const rows=[];
-   for(let y=0;y<h;y++){
-    let left=0;
-    while(left<w&&data[(y*w+left)*4]>=120)left++;
-    if(left===w)continue;
-    if(!rows.length||y>rows.at(-1).bottom+3)rows.push({top:y,left});
-    const row=rows.at(-1);
-    row.left=Math.min(row.left,left);row.bottom=y;
-   }
-   const row=rows.at(-1);
-   return {x:(row.left-2)*r.width/w,y:(row.top+row.bottom)*r.height/(2*h),count:rows.length};
-  });
+  const lastLine=()=>lastRenderedLine(canvas);
   const {x,y,count}=await lastLine();
   assert.ok(count>10&&count<lines.length);
   console.log(ext,count,'lines on first page');
@@ -224,6 +196,9 @@ try{
   assert.equal(await selection.textContent(),'Auswahl „\n'+lines[count]+'“');
   await step('Control+Shift+ArrowDown',/^Textauswahl/,2);
   assert.ok(await page.locator('#caret-edit button[type=submit]').isHidden());
+  assert.ok(await field.evaluate(el=>el.readOnly));
+  await field.press('x');
+  assert.equal(await field.inputValue(),'');
   assert.ok(await page.locator('#selection-tools').isHidden());
   await step('Control+b',/^Fehler: Seitenübergreifende Formatierung/,2);
   await step('Control+x',/^Fehler: Seitenübergreifende/,2);

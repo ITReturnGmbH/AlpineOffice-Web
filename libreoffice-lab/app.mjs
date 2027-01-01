@@ -1,4 +1,4 @@
-import {installRecovery,wordNote,selectionNote,matchesDraft} from './pending.mjs';
+import {installRecovery,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
 import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
@@ -396,6 +396,9 @@ function singlePageBreak(position){
  return spansPages(position)&&Math.abs(position.selection.anchor.point[0]-position.point[0])===1&&
   position.selection.value.split('\n').length===2;
 }
+function copyOnlyRange(position){
+ return spansPages(position)&&!singlePageBreak(position);
+}
 function formatOnlyRange(pkg,lines,range){
  if(!range.value.includes('\n'))return false;
  const editable=bodyBreaks(pkg.body,pkg.paragraphs,lines);
@@ -415,8 +418,8 @@ function checkSelectionEdit(position,unit){
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
  const across=spansPages(position),formatOnly=!!position.selection?.formatOnly;
- const copyOnly=across&&!singlePageBreak(position);
- $('caret-text').readOnly=formatOnly&&!$('caret-text').value;
+ const copyOnly=copyOnlyRange(position);
+ $('caret-text').readOnly=(formatOnly||copyOnly)&&!$('caret-text').value;
  selectionTools.hidden=copyOnly||!position.selection||!(/[^\n]/.test(position.selection.value));
  selectedText.hidden=!position.selection;
  selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':formatOnly?'Kopieren oder formatieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
@@ -1185,7 +1188,7 @@ const savedRevision={working:null,autosave:null};
 function restoreTarget(){
  const word=!!pendingPoint,point=word?pendingPoint:pendingCaret;
  const field=$(word?'inline-text':'caret-text');
- const ready=()=>point&&!point.selection?.formatOnly&&point.source===state.bytes&&state.engine&&!state.busy&&
+ const ready=()=>point&&!copyOnlyRange(point)&&!point.selection?.formatOnly&&point.source===state.bytes&&state.engine&&!state.busy&&
   !caretBatch&&!composingDraft&&!composingWord&&!pendingMoves.length&&
   (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
    pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdited&&!field.value&&!caretForm.hidden);
@@ -1200,7 +1203,7 @@ function restoreTarget(){
   if(!matchesDraft(record,target))
    return 'Entwurf passt nicht zur Einfügestelle, Auswahl oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
   const prompt=word?'Entwurf für „'+point.word+'“ auf Seite '+target.page+' zur Prüfung laden?':
-   point.selection?'Entwurf für die markierte Auswahl auf Seite '+target.page+' zur Prüfung laden?':
+   point.selection?'Entwurf für die markierte Auswahl auf '+selectionPages(target.page,point)+' zur Prüfung laden?':
    record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden?';
   if(!confirm(prompt+' Das Dokument bleibt zunächst unverändert.'))return 'Laden abgebrochen.';
   field.value=record.text;

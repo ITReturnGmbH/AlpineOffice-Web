@@ -1,3 +1,4 @@
+import {pageFixture,lastRenderedLine} from './test-page-layout.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -221,7 +222,81 @@ async function recoverWord(){
  await context.close();
  console.log('PASS word recovery after crash rejects insertion and simultaneous edits, honors cancellation and commits once');
 }
+async function recoverBoundary(ext){
+ const {makeDocument,readParagraphs}=await pageFixture(ext);
+ const lines=Array.from({length:110},(_,i)=>'Zeile '+String(i+1).padStart(3,'0'));
+ const file={name:'Grenze.'+ext,mimeType:'application/octet-stream',buffer:await makeDocument(lines)};
+ const draft='Alpen\nBüro';
+ async function press(key){
+  await el('caret-text').press(key);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled,null,{timeout:90000});
+  assert.doesNotMatch(await el('status').innerText(),/^Fehler:/,key);
+ }
+ async function select(reverse){
+  await open(file);
+  await el('caret-cancel').click();
+  const {x,y,count}=await lastRenderedLine(el('canvas'));
+  assert.ok(count>10&&count<lines.length);
+  await el('canvas').click({position:{x,y}});
+  await press('Control+ArrowDown');
+  if(reverse){
+   await press('ArrowRight');await press('ArrowRight');
+  }else await press('ArrowLeft');
+  for(let n=0;n<3;n++)await press(reverse?'Shift+ArrowLeft':'Shift+ArrowRight');
+  assert.equal(await el('caret-selection').textContent(),'Auswahl „'+lines[count-1].slice(-1)+'\nZ“');
+  assert.ok((await el('pages').innerText()).startsWith(reverse?'1 /':'2 /'));
+  return count;
+ }
+ context=await launch();page=await context.newPage();await page.goto(url);
+ const count=await select(false);
+ await el('pending-toggle').check();
+ await el('caret-text').fill(draft);await wait('lokal gesichert');
+ assert.deepEqual(await read(),[['pending'],draft]);
+ const saved=page.waitForEvent('download');
+ await el('pending-download').click();
+ const rescue=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+ assert.match(await rescue.file('Hinweise.txt').async('string'),/Seiten 1 und 2 – Auswahl ersetzen/);
+ assert.equal(await rescue.file('Entwurf.txt').async('string'),draft);
+ assert.deepEqual(await rescue.file('Arbeitskopie.'+ext).async('nodebuffer'),file.buffer);
+ await crash(await context.newCDPSession(page));
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await wait('vorhanden');
+ assert.equal(await select(true),count);
+ // A one-character change on the same pair of pages must still be rejected.
+ await press('Shift+ArrowRight');
+ await el('pending-restore').click();await wait('passt nicht');
+ assert.equal(await el('caret-text').inputValue(),'');
+ assert.ok(await el('undo').isDisabled());
+ await press('Shift+ArrowLeft');
+ let prompt;
+ page.once('dialog',d=>{prompt=d.message();return d.accept();});
+ await el('pending-restore').click();
+ await wait('Entwurf geladen');
+ assert.match(prompt,/Seiten 1 und 2/);
+ assert.equal(await el('caret-text').inputValue(),draft);
+ assert.ok(await el('undo').isDisabled());
+ await press('Control+Enter');
+ assert.match(await el('status').innerText(),/^Auswahl ersetzt/);
+ async function save(){
+  const download=page.waitForEvent('download');
+  await press('Control+s');
+  return readFile(await (await download).path());
+ }
+ const paragraphs=await readParagraphs(page,await save());
+ const expected=lines.slice();
+ expected[count-1]=lines[count-1].slice(0,-1)+'Alpen';
+ expected[count]='Büro'+lines[count].slice(1);
+ assert.deepEqual(paragraphs,expected);
+ await press('Control+z');
+ assert.deepEqual(await save(),file.buffer);
+ page.once('dialog',d=>d.accept());
+ await el('pending-delete').click();await wait('gelöscht');
+ await context.close();
+ console.log('PASS cross-page draft restored in reverse after process crash, exact edit and undo',ext);
+}
+
 try{
+ for(const ext of ['odt','docx'])await recoverBoundary(ext);
  context=await launch();page=await context.newPage();await page.goto(url);
  await recoverSelection();
  context=await launch();page=await context.newPage();await page.goto(url);
