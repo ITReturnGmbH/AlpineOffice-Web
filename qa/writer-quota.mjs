@@ -92,4 +92,59 @@ try{
  await check(original+suffix);
  assert.deepEqual(errors,[]);
  console.log('PASS Writer old project readable over quota, project copy reopened in clean profile, retry committed');
+ // Restore a real, checksummed backup to another profile with limited space.
+ const click=(tab,name)=>tab.getByRole('button',{name,exact:true}).first().click();
+ const source=await ctx.newPage();
+ await source.goto(url.href);
+ await click(source,'Einstellungen');
+ await click(source,'Sicherung exportieren');
+ const pending=source.waitForEvent('download');
+ await click(source,'Bestätigen');
+ const buffer=await readFile(await (await pending).path());
+ assert.ok(buffer.length>256*1024);
+ const dest=await browser.newPage({serviceWorkers:'block'});
+ dest.on('pageerror',err=>errors.push(err.message));
+ const limited=await dest.context().newCDPSession(dest);
+ await limited.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:256*1024});
+ await dest.goto(url.href);
+ await dest.getByRole('button',{name:/^AlpineWriter/}).first().click();
+ await editor(dest).click();
+ await dest.keyboard.insertText('Original im Zielprofil');
+ await dest.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+ const records=()=>dest.evaluate(async()=>{
+  const db=await new Promise((ok,fail)=>{
+   const open=indexedDB.open('alpineoffice');
+   open.onsuccess=()=>ok(open.result);open.onerror=()=>fail(open.error);
+  });
+  try{
+   return await new Promise((ok,fail)=>{
+    const read=db.transaction('documents').objectStore('documents').getAll();
+    read.onsuccess=()=>ok(read.result);read.onerror=()=>fail(read.error);
+   });
+  }finally{db.close();}
+ });
+ const before=await records();
+ assert.equal(before.length,1);
+ async function restore(){
+  await dest.goto(url.href);
+  await click(dest,'Einstellungen');
+  const picker=dest.waitForEvent('filechooser');
+  await click(dest,'Sicherung wiederherstellen');
+  await (await picker).setFiles({name:'Writer.json',mimeType:'application/json',buffer});
+  await dest.locator('#modal').getByText(/Prüfsumme bestätigt/).waitFor();
+  await click(dest,'Bestätigen');
+ }
+ await restore();
+ await dest.getByText(/Speicherplatz reicht nicht aus/).waitFor({timeout:8000});
+ assert.deepEqual(await records(),before);
+ await limited.send('Storage.overrideQuotaForOrigin',{origin});
+ await restore();
+ await dest.getByText(/1 Dokumente? wiederhergestellt/).waitFor({timeout:8000});
+ await dest.reload();
+ const after=await records();
+ assert.equal(after.length,2);
+ assert.deepEqual(after.find(d=>d.id===before[0].id),before[0]);
+ assert.ok(after.find(d=>d.id!==before[0].id).data.html===JSON.parse(buffer).documents[0].data.html);
+ assert.deepEqual(errors,[]);
+ console.log('PASS real quota during backup restore, original unchanged, full copy after retry and reload');
 }finally{await browser.close();}
