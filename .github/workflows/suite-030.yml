@@ -2,7 +2,7 @@ name: AlpineOffice Web 0.3 integration (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['suite-030/**', 'qa/writer-media.mjs', 'qa/writer-media.py', 'qa/writer-quota.mjs', 'qa/writer-size-boundary.mjs', 'qa/project-save.mjs', 'qa/linked-project.mjs', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
+    paths: ['suite-030/**', 'qa/writer-media.mjs', 'qa/writer-media.py', 'qa/writer-quota.mjs', 'qa/writer-size-boundary.mjs', 'qa/project-save.mjs', 'qa/linked-project.mjs', 'qa/ribbon-contrast.mjs', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,6 +83,7 @@ jobs:
           check_web node concurrent.mjs
           check_web node writer-keys.mjs
           check_web node accessibility.mjs
+          check_web node ../qa/ribbon-contrast.mjs
           check_web node html-export.mjs
           check_web node isolation.mjs
       - name: Test PDF signing, multiple revisions and independent verification

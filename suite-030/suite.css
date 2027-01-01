@@ -7,6 +7,8 @@
   border-radius: var(--office-radius);
   font-family: inherit;
 }
+/* Alt+F10 can follow a pointer click without matching :focus-visible. */
+.workspace .ribbon-tabs button:focus,
 .workspace :is(button,input,textarea,select):focus-visible,.office-dialog :focus-visible {
   outline: 3px solid var(--office-focus,#1874c7);
   outline-offset: -3px;
