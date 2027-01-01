@@ -396,20 +396,29 @@ function singlePageBreak(position){
  return spansPages(position)&&Math.abs(position.selection.anchor.point[0]-position.point[0])===1&&
   position.selection.value.split('\n').length===2;
 }
+function formatOnlyRange(pkg,lines,range){
+ if(!range.value.includes('\n'))return false;
+ const editable=bodyBreaks(pkg.body,pkg.paragraphs,lines);
+ return range.value.split('').some((ch,i)=>ch==='\n'&&!editable.has(range.start+i));
+}
 function checkSelectionEdit(position,unit,replacement=''){
+ if(position.selection?.formatOnly&&unit!=='format')
+  throw Error('Formatierte Absatzgrenze. Bitte nur kopieren oder formatieren.');
  if(!spansPages(position))return;
  if(!singlePageBreak(position)||!['character','word','selection'].includes(unit)||replacement.includes('\n'))
   throw Error('Seitenübergreifende Auswahl nur bei einem einfachen Absatzwechsel einzeilig ersetzen oder löschen.');
 }
 function beginCaret(position){
  pendingCaret={...position,source:state.bytes};
- const across=spansPages(position),copyOnly=across&&!singlePageBreak(position);
+ const across=spansPages(position),formatOnly=!!position.selection?.formatOnly;
+ const copyOnly=across&&(!singlePageBreak(position)||formatOnly);
+ $('caret-text').readOnly=formatOnly&&!$('caret-text').value;
  selectionTools.hidden=across||!position.selection||!(/[^\n]/.test(position.selection.value));
  selectedText.hidden=!position.selection;
- selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
+ selectedText.textContent=position.selection?(copyOnly?'Nur kopieren – Auswahl „':formatOnly?'Kopieren oder formatieren – Auswahl „':'Auswahl „')+position.selection.value+'“':'';
  selectedText.scrollTop=0;
- caretSubmit.hidden=copyOnly;
- copyButton.hidden=!across;
+ caretSubmit.hidden=copyOnly||formatOnly;
+ copyButton.hidden=!across&&!formatOnly;
  caretSubmit.textContent=position.selection?'Auswahl ersetzen':'Einfügen';
  for(const id of ['caret-backspace','caret-delete'])$(id).hidden=!!position.selection;
  if(!caretBatch){$('caret-text').value='';draftEdited=false;}
@@ -515,7 +524,7 @@ $('canvas').addEventListener('pointerup',event=>{
    const value=hit?.success&&hit.data?.text;
    // Only the package can distinguish an ordinary paragraph boundary
    // from a cell boundary, a manual page start or a soft line break.
-   const breaks=typeof value==='string'&&value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,lines):undefined;
+   const breaks=typeof value==='string'&&value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,lines,{selectionOnly:true}):undefined;
    let selected=hit?.success&&dragRange(text,state.page,hit.data,undefined,breaks);
    if(!selected&&typeof value==='string'&&value.length<=selectionLimit&&!/[\t\r]/.test(value)&&
       text.indexOf(value)!==text.lastIndexOf(value)){
@@ -540,7 +549,7 @@ $('canvas').addEventListener('pointerup',event=>{
    if(!position||position.point.some((v,i)=>v!==focus.point[i])||
       JSON.stringify(selectionBoxes(check.data.cursor))!==JSON.stringify(boxes))
     throw Error('Auswahl nicht eindeutig. Bitte erneut markieren.');
-   verified={...focus,offset:range.offset,selection:{anchor,value:range.value,boxes}};
+   verified={...focus,offset:range.offset,selection:{anchor,value:range.value,boxes,formatOnly:formatOnlyRange(pkg,lines,range)}};
   }finally{await editor?.close();}
   beginCaret(verified);status('Textauswahl geprüft.');
  }).then(ok=>{if(ok&&pendingCaret)$('caret-text').focus({preventScroll:true});});
@@ -706,7 +715,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const atBreak=text[snapshot.offset+(direction<0?-1:0)]==='\n';
   // Explicit page starts are safe to visit, never to merge or select.
   const breaks=atBreak||snapshot.selection?.value.includes('\n')?
-   bodyBreaks(pkg.body,pkg.paragraphs,lines,{navigationOnly:!erase&&!extend}):undefined;
+   bodyBreaks(pkg.body,pkg.paragraphs,lines,{navigationOnly:!erase&&!extend,selectionOnly:extend}):undefined;
   let target=editing?{offset:snapshot.offset}:(paragraph?paragraphTarget:word?wordTarget:adjacentText)(text,snapshot.offset,direction,breaks);
   if(!target)throw Error(paragraph?'Absatzsprung nicht möglich. Bitte die Position anklicken.':word?'Wortsprung an dieser Stelle nicht möglich. Bitte die Position anklicken.':'Absatzgrenze erreicht. Bitte die nächste Position anklicken.');
   if(extend&&target.offset===anchor.offset){
@@ -744,7 +753,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   if((crossed||pageChanged||across)&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
    throw Error('Absatzwechsel nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   if(extend){
-   await revealCaret({...position,offset:target.offset,selection:{anchor,value:target.value,boxes:across?[]:selectionBoxes(cursor)}});
+   await revealCaret({...position,offset:target.offset,selection:{anchor,value:target.value,formatOnly:formatOnlyRange(pkg,lines,target),boxes:across?[]:selectionBoxes(cursor)}});
    status('Textauswahl geprüft.');
   }else if(erase){
    const after=await readPackage(modified,state.format);
@@ -1044,7 +1053,7 @@ function formatSelection(kind){
   const paragraphs=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=paragraphs.join('\n');
   const {anchor,value}=snapshot.selection;
-  const breaks=value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,paragraphs):undefined;
+  const breaks=value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,paragraphs,{selectionOnly:true}):undefined;
   const target=selectionRange(text,anchor.offset,snapshot.offset,breaks);
   if(!target||target.value!==value)throw Error('Auswahl nicht eindeutig.');
   const expected=toggledFlags(flagsFor(pkg,text),target.start,value.length,kind,value);
@@ -1162,7 +1171,7 @@ const savedRevision={working:null,autosave:null};
 function restoreTarget(){
  const word=!!pendingPoint,point=word?pendingPoint:pendingCaret;
  const field=$(word?'inline-text':'caret-text');
- const ready=()=>point&&point.source===state.bytes&&state.engine&&!state.busy&&
+ const ready=()=>point&&!point.selection?.formatOnly&&point.source===state.bytes&&state.engine&&!state.busy&&
   !caretBatch&&!composingDraft&&!composingWord&&!pendingMoves.length&&
   (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
    pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdited&&!field.value&&!caretForm.hidden);

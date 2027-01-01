@@ -272,7 +272,10 @@ try{
   await step('Control+ArrowUp',/^Einfügemarke am Absatzanfang/,1);
   await step('Backspace',/^Fehler: Absatzgrenze/,1);
   await step('ArrowLeft',/^Einfügemarke im benachbarten Absatz/,1);
-  await step('Shift+ArrowRight',/^Fehler: Absatzgrenze/,1);
+  await step('Shift+ArrowRight',/^Textauswahl/,1);
+  assert.ok(await field.evaluate(el=>el.readOnly));
+  await step('Delete',/^Fehler: Formatierte Absatzgrenze/,1);
+  await step('ArrowLeft',/^Auswahl aufgehoben/,1);
   await step('Delete',/^Fehler: Absatzgrenze/,1);
   await step('ArrowRight',/^Einfügemarke im benachbarten Absatz/,1);
   assert.ok(formatted.equals(await save()));

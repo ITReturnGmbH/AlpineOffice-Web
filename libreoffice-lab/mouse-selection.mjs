@@ -471,14 +471,19 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   }
   console.log('PASS repeated paragraph pairs, isolated replacement and exact undo',ext);
   await field.press('Escape');
-  for(const key of ['b','i','u']){
+  async function selectPair(styled){
    await page.evaluate(()=>window.scrollTo(0,0));
    const lines=await renderedLines(canvas);
    await page.mouse.move(lines[3].end,lines[3].y);await page.mouse.down();
    await page.mouse.move(lines[2].x,lines[2].y,{steps:5});await page.mouse.up();await ready();
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
    await step('Shift+ArrowRight',/^Textauswahl/);
-   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „ien\nGraz“');
+   assert.equal(await page.locator('#caret-selection').textContent(),(styled?'Kopieren oder formatieren – ':'')+'Auswahl „ien\nGraz“');
    assert.ok(await page.locator('#selection-tools').isVisible());
+   assert.equal(await field.evaluate(el=>el.readOnly),styled);
+  }
+  for(const key of ['b','i','u']){
+   await selectPair(false);
    await step('Control+'+key,/^Auswahl formatiert/);
    const formatted=await download();
    assert.equal(exportedText(formatted),both);
@@ -488,6 +493,22 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await history('undo');assert.deepEqual(await download(),pairs);
    console.log('PASS partial formatting across repeated paragraphs and exact undo/redo',key,ext);
   }
+  let previous=pairs;
+  for(const [index,key] of ['b','i','u','b'].entries()){
+   await selectPair(index>0);
+   if(index===1){
+    await step('Delete',/^Fehler: Formatierte Absatzgrenze/);
+    await step('Control+x',/^Fehler: Formatierte Absatzgrenze/);
+    assert.deepEqual(await save(),previous);
+   }
+   await step('Control+'+key,/^Auswahl formatiert/);
+   previous=await download();
+   assert.equal(exportedText(previous),both);
+   if(index>=2)await writeFile('qa-output/combined-'+index+'.'+ext,previous);
+  }
+  for(let i=0;i<4;i++)await history('undo');
+  assert.deepEqual(await download(),pairs);
+  console.log('PASS combine paragraph styles, remove bold, protected delete and exact undo',ext);
  }
  await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
  await ready();

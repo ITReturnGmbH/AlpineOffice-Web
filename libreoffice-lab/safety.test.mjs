@@ -807,3 +807,23 @@ test('multi-paragraph character formatting skips separators when setting and cle
  assert.equal(toggledFlags(initial,2,2,'underline','\n\n'),null);
  assert.equal(toggledFlags(initial,1,3,'underline',selection),null);
 });
+
+test('selection can cross direct DOCX styles without permitting destructive edits',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,...children)=>({parentElement:body,localName,namespaceURI,children});
+ const line=node('u');
+ line.attributes=[{namespaceURI,localName:'val',value:'single'}];
+ const a=node('p',node('r',node('rPr',node('b')),node('t')));
+ const b=node('p',node('pPr',node('rPr',line)),node('r',node('t')));
+ a.nextElementSibling=b;
+ const lines=['Wien','Graz'],paragraphs=[a,b];
+ const selectable=()=>bodyBreaks(body,paragraphs,lines,{selectionOnly:true});
+ assert.deepEqual([...selectable()],[4]);
+ assert.equal(bodyBreaks(body,paragraphs,lines).size,0);
+ assert.equal(replacementPlan({body,paragraphs},lines,3,'n\nG','X'),null);
+ line.attributes[0].value='double';
+ assert.equal(selectable().size,0);
+ line.attributes[0].value='single';
+ b.children.push(node('pPr',node('pageBreakBefore')));
+ assert.equal(selectable().size,0);
+});

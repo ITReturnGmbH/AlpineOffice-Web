@@ -304,15 +304,41 @@ export function insertionStarts(starts,prior,actual,end,value){
 // A flattened LF can also be a line break or cell separator. Only accept
 // boundaries between adjacent simple body paragraphs. Do not join lists,
 // fields, nonstandard paragraph styles, tables or manual page breaks.
-function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
+// These are direct character properties emitted by Kit. Selection may
+// cross them, but replacementPlan still requires unstyled boundaries.
+function directAttribute(a){
+ if(a.namespaceURI===foNS)return a.localName==='font-weight'&&['normal','bold'].includes(a.value)||
+  a.localName==='font-style'&&['normal','italic'].includes(a.value);
+ if(a.namespaceURI!==styleNS)return false;
+ return /^font-weight-(asian|complex)$/.test(a.localName)&&['normal','bold'].includes(a.value)||
+  /^font-style-(asian|complex)$/.test(a.localName)&&['normal','italic'].includes(a.value)||
+  a.localName==='text-underline-style'&&['solid','none'].includes(a.value)||
+  a.localName==='text-underline-width'&&a.value==='auto'||
+  a.localName==='text-underline-color'&&a.value==='font-color';
+}
+function directRunProperty(prop,selectionOnly){
+ if(prop.namespaceURI!==wordNS||prop.children.length||!['b','i','u','bCs','iCs'].includes(prop.localName))return false;
+ if(!selectionOnly)return true;
+ const allowed=prop.localName==='u'?['single','none']:['1','0','true','false','on','off'];
+ return Array.from(prop.attributes??[]).every(a=>a.namespaceURI===wordNS&&a.localName==='val'&&allowed.includes(a.value));
+}
+function simpleParagraphs(body,paragraphs,lines,navigationOnly=false,selectionOnly=false){
  if(!body||lines.length!==paragraphs.length)return [];
  // Writer can wrap Standard in an automatic style containing only
  // a revision identifier after a save. Reject actual style overrides.
- const standard=new Set([null,'Standard']);
+ const standard=new Set([null,'Standard']),spans=new Set();
  const style=styleNS;
  if(paragraphs[0]?.namespaceURI===textNS){
-  const seen=new Set();
+  const seen=new Set(),seenSpans=new Set();
   for(const node of body.ownerDocument.getElementsByTagNameNS(style,'style')){
+   if(selectionOnly&&node.getAttributeNS(style,'family')==='text'){
+    const name=node.getAttributeNS(style,'name');
+    if(!name||seenSpans.has(name)){spans.delete(name);continue;}
+    seenSpans.add(name);
+    if(node.attributes.length===2&&Array.from(node.children).every(prop=>
+       prop.namespaceURI===style&&prop.localName==='text-properties'&&!prop.children.length&&
+       Array.from(prop.attributes).every(directAttribute)))spans.add(name);
+   }
    if(node.getAttributeNS(style,'family')!=='paragraph')continue;
    const name=node.getAttributeNS(style,'name');
    if(!name||name==='Standard'||seen.has(name)){standard.delete(name);continue;}
@@ -323,7 +349,7 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
        if(navigationOnly&&prop.localName==='paragraph-properties')
         return prop.attributes.length===1&&prop.getAttributeNS(foNS,'break-before')==='page';
        return prop.localName==='text-properties'&&Array.from(prop.attributes).every(a=>
-        a.namespaceURI==='http://openoffice.org/2009/office'&&a.localName==='paragraph-rsid');
+        a.namespaceURI==='http://openoffice.org/2009/office'&&a.localName==='paragraph-rsid'||selectionOnly&&directAttribute(a));
       }))
     standard.add(name);
   }
@@ -333,10 +359,11 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
   if(p.namespaceURI===textNS){
    if(!standard.has(p.getAttributeNS(textNS,'style-name')))return false;
    // Navigation probes the destination offset in a disposable copy.
-   // Keep styled runs excluded from selections and destructive joins.
+   // Formatting accepts only known direct styles. Joins still exclude spans.
    const space=n=>n.namespaceURI===textNS&&n.localName==='s';
-   return Array.from(p.children).every(n=>space(n)||navigationOnly&&
-    n.namespaceURI===textNS&&n.localName==='span'&&Array.from(n.children).every(space));
+   return Array.from(p.children).every(n=>space(n)||
+    n.namespaceURI===textNS&&n.localName==='span'&&Array.from(n.children).every(space)&&
+    (navigationOnly||selectionOnly&&spans.has(n.getAttributeNS(textNS,'style-name'))));
   }
   if(p.namespaceURI!==wordNS)return false;
   for(const node of p.children){
@@ -344,8 +371,7 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
    for(const prop of node.children){
     if(prop.namespaceURI!==wordNS)return false;
     if(prop.localName==='rPr'&&(!prop.children.length||
-       navigationOnly&&node.localName==='r'&&Array.from(prop.children).every(attr=>
-        attr.namespaceURI===wordNS&&!attr.children.length&&['b','i','u','bCs','iCs'].includes(attr.localName))))continue;
+       (selectionOnly||navigationOnly&&node.localName==='r')&&Array.from(prop.children).every(attr=>directRunProperty(attr,selectionOnly))))continue;
     if(node.localName==='r'&&(prop.localName==='t'||terminalPageBreak(prop)))continue;
     if(node.localName==='pPr'&&(
        navigationOnly&&pageBefore(prop)||
@@ -367,8 +393,8 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false){
 // ordinary separator preceding the paragraph that carries it.
 const endsPage=p=>terminalPageBreak(p.lastElementChild?.lastElementChild);
 
-export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false}={}){
- const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines,navigationOnly);
+export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false,selectionOnly=false}={}){
+ const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines,navigationOnly,selectionOnly);
  if(!allowed.length)return breaks;
  let at=0,previous=false;
  for(const [index,p] of paragraphs.entries()){
