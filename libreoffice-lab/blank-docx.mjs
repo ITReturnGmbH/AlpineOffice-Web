@@ -64,25 +64,28 @@ try{
  await status('Einfügemarke am Dokumentende');
  assert.deepEqual(await snapshot(),original);
  console.log('PASS DOCX Ctrl+Home/End, Shift selection over paragraph boundary and unchanged export');
- for(const direction of ['Backward','Forward']){
-  if(direction==='Forward'){
+ for(const [operation,expected] of [
+  ['WordBackward','Mit'],['WordForward','Mit'],
+  ['HardLineBackward','Grüßen'],['HardLineForward','Mit ']
+ ]){
+  if(operation==='WordForward'){
    await field.press('Control+ArrowLeft');
    await status('Einfügemarke wortweise');
   }
   await field.focus();
-  await erase('deleteWord'+direction);
-  await status('Wortbereich gelöscht');
+  await erase('delete'+operation);
+  await status(operation.startsWith('Word')?'Wortbereich gelöscht':'Absatzbereich gelöscht');
   const zip=await JSZip.loadAsync(await snapshot(),{checkCRC32:true});
   const paragraphs=await page.evaluate(xml=>{
    const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
    const doc=new DOMParser().parseFromString(xml,'application/xml');
-   return Array.from(doc.getElementsByTagNameNS(ns,'p'),p=>p.textContent.trim());
+   return Array.from(doc.getElementsByTagNameNS(ns,'p'),p=>p.textContent);
   },await zip.file('word/document.xml').async('string'));
-  assert.deepEqual(paragraphs,['Wien','Mit']);
+  assert.deepEqual(operation.startsWith('Word')?paragraphs.map(p=>p.trim()):paragraphs,['Wien',expected]);
   await field.press('Control+z');
   await status('Dokumentstand wiederhergestellt');
   assert.deepEqual(await snapshot(),original);
-  console.log('PASS DOCX virtual word deletion and byte-exact undo',direction);
+  console.log('PASS DOCX virtual deletion and byte-exact undo',operation);
  }
  await field.press('Control+ArrowUp');
  await status('Einfügemarke am Absatzanfang');

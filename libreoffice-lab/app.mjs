@@ -824,6 +824,10 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    status('Auswahl aufgehoben.');return;
   }
   const atBreak=text[snapshot.offset+(direction<0?-1:0)]==='\n';
+  if(paragraph&&erase&&!editing&&(atBreak||snapshot.offset===edge)){
+   status('Absatzgrenze erreicht. Text unverändert.');
+   return;
+  }
   if(word&&erase&&!editing&&atBreak)
    throw Error('Wortweises Löschen endet an der Absatzgrenze. Zum Verbinden Rücktaste oder Entf ohne Strg verwenden.');
   // Explicit page starts are safe to visit, never to merge or select.
@@ -931,7 +935,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    if(pageChanged)caretMarker.scrollIntoView({block:'center',inline:'nearest'});
    if(unit==='cut')status('Auswahl als Text ausgeschnitten und geprüft.');
    else if(editing)status(replacement?'Auswahl ersetzt und geprüft.':'Auswahl gelöscht und geprüft.');
-   else status(crossed?'Absätze verbunden und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
+   else status(crossed?'Absätze verbunden und geprüft.':paragraph?'Absatzbereich gelöscht und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
    await revealCaret({...position,offset:target.offset});
    status(pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
@@ -965,11 +969,12 @@ $('caret-text').addEventListener('beforeinput',event=>{
   historyShortcut(redo);
   return;
  }
- const direction=type==='deleteContentBackward'||type==='deleteWordBackward'?-1:
-  type==='deleteContentForward'||type==='deleteWordForward'?1:0;
- if(!direction)return;
+ // Soft line breaks depend on the layout and cannot be inferred from XML.
+ const deletion=/^delete(Content|Word|HardLine)(Backward|Forward)$/.exec(type);
+ if(!deletion)return;
  event.preventDefault();
- stepCaret(pendingCaret,direction,true,type.startsWith('deleteWord')?'word':'character');
+ const unit=deletion[1]==='HardLine'?'paragraph':deletion[1]==='Word'?'word':'character';
+ stepCaret(pendingCaret,deletion[2]==='Backward'?-1:1,true,unit);
 });
 caretForm.addEventListener('keydown',event=>{
  if(composingDraft||event.isComposing||event.keyCode===229)return;

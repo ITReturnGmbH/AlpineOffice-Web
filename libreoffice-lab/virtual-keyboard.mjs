@@ -44,7 +44,8 @@ try{
  await page.keyboard.insertText('Mit Grüß');
  const wordBack='deleteWordBackward',wordForward='deleteWordForward';
  const back='deleteContentBackward',forward='deleteContentForward';
- for(const type of [back,wordBack,wordForward])assert.equal(await input(type),true);
+ const toStart='deleteHardLineBackward',toEnd='deleteHardLineForward';
+ for(const type of [back,wordBack,wordForward,toStart,toEnd])assert.equal(await input(type),true);
  await client.send('Input.imeSetComposition',{text:'er',selectionStart:2,selectionEnd:2});
  assert.equal(await input(wordBack),true);
  await field.dispatchEvent('keydown',{key:'s',ctrlKey:true,isComposing:false});
@@ -79,7 +80,7 @@ try{
  await page.waitForFunction(()=>!document.querySelector('#caret-text').disabled);
  assert.deepEqual(await snapshot(),original);
  for(const [type,opts] of [[back,{cancelable:false}],[forward,{isComposing:true}],
-   [wordBack,{cancelable:false}],[wordForward,{isComposing:true}],['deleteSoftLineBackward',{}],['deleteByCut',{}]])
+   [wordBack,{cancelable:false}],[wordForward,{isComposing:true}],[toStart,{cancelable:false}],[toEnd,{isComposing:true}],['deleteSoftLineBackward',{}],['deleteSoftLineForward',{}],['deleteByCut',{}]])
   assert.equal(await input(type,opts),true);
  for(const type of [wordBack,wordForward,back,forward]){
   const word=type===wordBack||type===wordForward;
@@ -111,6 +112,37 @@ try{
    await status('Einfügemarke wortweise');
   }
  }
+ // Place the cursor inside the second of three paragraphs.
+ await field.press('Control+End');
+ await status('Einfügemarke am Dokumentende');
+ await field.fill('\nWien und Graz\nEnde');
+ await field.press('Control+Enter');
+ await status('Native ');
+ await field.press('Control+ArrowUp');
+ await status('Einfügemarke am Absatzanfang');
+ await sendTwice(toStart);
+ await status('Absatzgrenze erreicht');
+ await field.press('ArrowLeft');
+ await status('Einfügemarke im benachbarten Absatz');
+ await sendTwice(toEnd);
+ await status('Absatzgrenze erreicht');
+ await field.press('Control+ArrowLeft');
+ await status('Einfügemarke wortweise');
+ const intact=await snapshot();
+ for(const [type,remaining] of [[toStart,'Graz'],[toEnd,'Wien und ']]){
+  await sendTwice(type);
+  await status('Absatzbereich gelöscht');
+  const changed=await snapshot();
+  const zip=await JSZip.loadAsync(changed,{checkCRC32:true});
+  const xml=await zip.file('content.xml').async('string');
+  const paragraphs=await page.evaluate(xml=>Array.from(new DOMParser().parseFromString(xml,'application/xml')
+   .getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent),xml);
+  assert.deepEqual(paragraphs,['Mit Grüßen',remaining,'Ende']);
+  await sendTwice(undo);
+  await status('Dokumentstand wiederhergestellt');
+  assert.deepEqual(await snapshot(),intact);
+ }
+ console.log('PASS hard-line deletion in both directions preserves adjacent paragraphs');
  assert.deepEqual(errors,[]);
  console.log('PASS native IME protection, virtual character and word deletion and byte-exact ODT undo and redo');
 }finally{await browser.close();}

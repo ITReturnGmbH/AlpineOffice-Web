@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Bildschirmtastatur und Absatzgrenzen
+
+Bei leerem Eingabefeld verarbeitet Writer die abbrechbaren Eingabeereignisse `deleteHardLineBackward` und `deleteHardLineForward`. Ohne Auswahl reicht die Löschung höchstens bis zum nächsten festen Umbruch in der gewählten Richtung. Direkt an der Grenze bleibt der Text unverändert. Die Einschränkungen für die Auswahl gelten weiterhin, darunter maximal 500 UTF-16-Codeeinheiten. Bei laufender Zeicheneingabe, offenem Entwurf und während einer anderen Operation übernimmt Writer diese Befehle nicht. Automatische Zeilenumbrüche und physische Mobilgeräte bleiben offen.
+
 ### Gesamtsicherung aller sechs Module
 
 Bei einem sofortigen Fehler im vierten Schreibvorgang blieben zuvor drei Kopien zurück. Die Wiederherstellung bricht jetzt die gesamte IndexedDB-Transaktion ab. In Chromium blieben bei simulierter Speicherknappheit und bei einem echten Schlüsselkonflikt alle sechs Originale unverändert und keine Kopie zurück. Der anschließende Versuch erzeugte sechs unabhängige Kopien. Die Prüfung umfasst auch ein ungültiges sechstes Projekt in einer älteren Sicherung. Ungültiges UTF-8 und beschädigte Feldnamen auf oberster Ebene führen zur Ablehnung. Das ursprüngliche Format von 0.2.13 ohne Prüfsumme bleibt nach Warnung lesbar. Eine vollständig entfernte Prüfsumme lässt sich von diesem Format nicht unterscheiden.
