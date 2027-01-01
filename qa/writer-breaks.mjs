@@ -100,6 +100,12 @@ try{
  await field.fill('');
  assert.ok((await save()).equals(split));
  console.log('PASS rejected multiline paste retains draft, selection and exact original');
+ await press('Delete',/^Entwurf geleert/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „\n\n“');
+ assert.ok((await save()).equals(split));
+ await press('ArrowRight',/^Auswahl aufgehoben/);
+ for(let i=0;i<2;i++)await press('Shift+ArrowLeft',/^Textauswahl/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „\n\n“');
  await press('Delete',/^Auswahl gelöscht/);
  const joined=await save();
  const text=execFileSync('python3',['-c',[

@@ -175,11 +175,12 @@ with ZipFile(sys.argv[1]) as archive:
  assert.equal(await zip.file('Entwurf.txt').async('string'),'Schnee · 雪');
  const notes=(await zip.file('Hinweise.txt').async('string')).split('\n');
  const digest=data=>createHash('sha256').update(data).digest('hex');
- assert.deepEqual(notes.slice(-4),[
+ assert.deepEqual(notes.slice(-5),[
   'Seite 1 – Auswahl ersetzen (UTF-16, 0 bis vor 10)',
   'Auswahl: 雪 in Tirol',
   'SHA-256 Entwurf.txt '+digest('Schnee · 雪'),
-  'SHA-256 Arbeitskopie.odt '+digest(lastOdt)
+  'SHA-256 Arbeitskopie.odt '+digest(lastOdt),
+  'SHA-256 Hinweise bis hier '+digest(notes.slice(0,-1).join('\n'))
  ]);
  console.log('PASS interrupted native replacement preserves file, selected text and IME draft');
  await p.locator('#init').click();

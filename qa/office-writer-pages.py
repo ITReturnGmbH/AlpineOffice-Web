@@ -18,6 +18,7 @@ with TemporaryDirectory(prefix='writer-pages-') as name:
         xml = subprocess.check_output(['pdftotext','-bbox',folder/(path.stem+'.pdf'),'-'])
         pages = ElementTree.fromstring(xml).findall('.//{*}page')
         assert len(pages)>=2
+        body=[]
         for i,page in enumerate(pages,1):
             words=page.findall('.//{*}word')
             number=words[-1]
@@ -26,4 +27,6 @@ with TemporaryDirectory(prefix='writer-pages-') as name:
             assert {'left':x<.25,'center':.47<x<.53,'right':x>.75}[side], (path,x)
             if side!='center':
                 assert ' '.join(n.text for n in words[-4:-1])=='Archiv PAGE 12'
+            body.extend(word.text for word in words[:(-1 if side=='center' else -4)])
+        assert ' '.join(body)==' '.join('Absatz Nummer '+str(i) for i in range(1,76)),path
         print('PASS', path.name, len(pages), 'dynamic page numbers')
