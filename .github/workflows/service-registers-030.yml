@@ -1,4 +1,4 @@
-name: Rebuild Writer service and language registries (no deployment)
+name: Rebuild Writer service and configuration registries (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
@@ -10,6 +10,8 @@ on:
       - 'qa/test_registry_inputs.py'
       - 'qa/service-inputs.sha256'
       - 'qa/xcd-registers.py'
+      - 'qa/office_xcd.py'
+      - 'qa/test_office_xcd.py'
       - 'qa/xcd-inputs.sha256'
       - 'suite-030/engine_resources.py'
       - 'libreoffice-lab/engine-sources.json'
@@ -42,5 +44,25 @@ jobs:
         run: python qa/test_registry_inputs.py
       - name: Rebuild both registers and compare with the pinned engine
         run: python qa/service-registers.py
-      - name: Rebuild five language configuration registries
-        run: python qa/xcd-registers.py
+      - name: Fetch only the configuration inputs from the pinned Core revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LibreOffice/core
+          ref: d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1
+          path: core-inputs
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /filter/Configuration_filter.mk
+            /filter/source/config/
+            /officecfg/
+            /solenv/bin/packregistry.xslt
+            /solenv/bin/removereportbuilder.xslt
+            /solenv/gbuild/Configuration.mk
+            /postprocess/CustomTarget_registry.mk
+            /sdext/source/pdfimport/config/
+            /lingucomponent/config/
+      - name: Reject unexpected or modified inputs
+        run: python qa/test_office_xcd.py core-inputs
+      - name: Rebuild all seventeen configuration registries
+        run: python qa/xcd-registers.py --full --core core-inputs

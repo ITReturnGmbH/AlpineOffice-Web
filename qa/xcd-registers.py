@@ -64,11 +64,20 @@ def rebuild(files, work):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--core', type=Path, help='Local Core source tree, no downloads')
+    cli.add_argument('--full', action='store_true', help='Also build the twelve office registries from --core')
     args = cli.parse_args()
+    if args.full and not args.core:
+        cli.error('--full requires --core')
     files, _ = inputs(args.core, 'xcd-inputs.sha256', manifest_hash, 15)
     with TemporaryDirectory(prefix='writer-xcd-') as name:
         generated = rebuild(files, Path(name).resolve())
+    if args.full:
+        import office_xcd
+        with TemporaryDirectory(prefix='writer-office-xcd-') as name:
+            generated.update(office_xcd.rebuild(args.core, Path(name).resolve()))
     original = registries('.xcd')
+    if args.full:
+        require(set(original) == set(generated), 'complete XCD coverage')
     require(len(original) == 17, 'XCD count')
     for path, data in generated.items():
         require(data == original[path], path)
