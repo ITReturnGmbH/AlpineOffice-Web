@@ -116,6 +116,18 @@ try{
   return Array.from(xml.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','p'),p=>p.textContent);
  },await zip.file('content.xml').async('string'));
  assert.deepEqual(paragraphs,['Grüße aus Graz','','Weiter nach Wien']);
+ // Exercise virtual history with automatic backups and no running server.
+ // The last redo must survive a complete browser restart.
+ for(const [type,expected] of [['historyUndo',manual],['historyRedo',saved]]){
+  await field.focus();
+  assert.equal(await field.evaluate((el,inputType)=>el.dispatchEvent(
+   new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true})),type),false,type);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+  assert.match(await page.locator('#status').innerText(),/^Dokumentstand wiederhergestellt/);
+  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
+  assert.deepEqual(await exportOdt(),expected);
+  console.log('PASS offline byte-exact ODT',type);
+ }
  await context.close();
  console.log('PASS offline after restart, ODT paragraphs joined, multiline selection replacement verified and autosaved');
  await startOffline();
