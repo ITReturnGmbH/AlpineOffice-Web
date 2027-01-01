@@ -376,7 +376,68 @@ function applyRunColor(props,value){
  props.insertBefore(fill,outline?outline.nextElementSibling:props.firstElementChild);
 }
 
-function formatRun(node,input,index,changed){
+const alignments=new Map([
+ ['',['Geerbt','']],['l',['Linksbündig','left']],['ctr',['Zentriert','center']],
+ ['r',['Rechtsbündig','right']],['just',['Blocksatz','justify']]
+]);
+
+// Only the first run presents a selector. Keep fields, uncommon alignment
+// modes and ambiguous XML untouched, even if a neighbouring run is editable.
+function paragraphStyle(paragraph){
+ const body=paragraph?.parentElement;
+ if(paragraph?.namespaceURI!==drawing||paragraph.localName!=='p'||
+    body?.namespaceURI!==presentation||body.localName!=='txBody'||
+    body.parentElement?.namespaceURI!==presentation||body.parentElement.localName!=='sp')return;
+ const properties=children(paragraph,drawing,'pPr');
+ if(properties.length>1||properties.length&&properties[0]!==paragraph.firstElementChild)return;
+ for(const part of paragraph.children){
+  if(part.namespaceURI!==drawing||!['pPr','r','br','endParaRPr'].includes(part.localName))return;
+ }
+ const value=properties[0]?.getAttribute('algn')??'';
+ if(!alignments.has(value))return;
+ return {paragraph,value,inputs:[]};
+}
+
+// Keep the original properties node and its children. History only swaps
+// the alignment and whether the node itself was present.
+function setAlignment(paragraph,value,keepEmpty=false){
+ let props=first(paragraph,drawing,'pPr');
+ const previous={paragraph,value:props?.getAttribute('algn')??'',keepEmpty:!!props};
+ if(!props&&(value||keepEmpty)){
+  props=paragraph.ownerDocument.createElementNS(drawing,'a:pPr');
+  paragraph.prepend(props);
+ }
+ if(value)props.setAttribute('algn',value);
+ else if(props){
+  props.removeAttribute('algn');
+  if(!keepEmpty&&!props.attributes.length&&!props.childNodes.length)props.remove();
+ }
+ return previous;
+}
+
+function alignmentControl(group,index,changed){
+ const label=document.createElement('label'),select=document.createElement('select');
+ label.textContent='Absatzausrichtung';
+ select.setAttribute('aria-label','Absatzausrichtung ab Text '+index);
+ for(const [key,[name]] of alignments)select.add(new Option(name,key));
+ select.value=group.value;
+ select.onchange=()=>{
+  const value=select.value;
+  if(!alignments.has(value)||value===group.value)return;
+  const previous=setAlignment(group.paragraph,value);
+  group.value=value;
+  for(const field of group.inputs)field.style.textAlign=alignments.get(value)[1];
+  changed(previous);
+ };
+ label.append(select);
+ return label;
+}
+
+function formatRun(node,input,index,changed,group){
+ if(group){
+  group.inputs.push(input);
+  input.style.textAlign=alignments.get(group.value)[1];
+ }
  const run=node.parentElement;
  const details=document.createElement('details'),summary=document.createElement('summary');
  details.className='pptx-text-style';
@@ -393,6 +454,7 @@ function formatRun(node,input,index,changed){
  details.ontoggle=()=>{
   if(!details.open||details.childElementCount>1)return;
   const panel=document.createElement('div');
+  if(group?.inputs[0]===input)panel.append(alignmentControl(group,index,changed));
   for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen'],['sz','Schriftgröße'],['color','Schriftfarbe']]){
    const label=document.createElement('label'),select=document.createElement('select');
    label.textContent=name;label.append(select);panel.append(label);
@@ -695,7 +757,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Schriftgröße und Farbe gelten für die Präsentation. Designfarben und komplexe Füllungen bleiben geschützt. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. Die Ausrichtung unter „Schrift“ beim ersten Textabschnitt gilt für den gesamten Absatz. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Schriftgröße und Farbe gelten für die Präsentation. Designfarben und komplexe Füllungen bleiben geschützt. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -770,6 +832,8 @@ export async function editPresentation030(file){
     }
    }
    updateRuns(slide);
+  }else if(entry.paragraph){
+   Object.assign(entry,setAlignment(entry.paragraph,entry.value,entry.keepEmpty));
   }else if(run){
    const current=first(run,drawing,'rPr');
    current?.remove();
@@ -937,6 +1001,7 @@ export async function editPresentation030(file){
   },selected);
   if(positions)fields.append(positions);
   function editRuns(part,caption){
+   const paragraphs=new Map();
    part.runs.forEach((node,i)=>{
     const label=document.createElement('label'),input=document.createElement('textarea');input.rows=2;
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
@@ -980,9 +1045,14 @@ export async function editPresentation030(file){
      status.textContent='Ungesicherte Änderung';
     }
     label.append(input);fields.append(label);
-    if(part===slide)fields.append(formatRun(node,input,i+1,change=>{
-     record(slide,change);status.textContent='Ungesicherte Schriftänderung';
-    }));
+    if(part===slide){
+     const paragraph=node.parentElement.parentElement;
+     if(!paragraphs.has(paragraph))paragraphs.set(paragraph,paragraphStyle(paragraph));
+     fields.append(formatRun(node,input,i+1,change=>{
+      record(slide,change);
+      status.textContent=change.paragraph?'Ungesicherte Absatzausrichtung':'Ungesicherte Schriftänderung';
+     },paragraphs.get(paragraph)));
+    }
    });
   }
   editRuns(slide,'Text');

@@ -11,6 +11,7 @@ from PIL import Image
 from openpyxl.chart import BarChart,Reference
 from openpyxl import Workbook,load_workbook
 from pptx import Presentation
+from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 from pptx.enum.dml import MSO_THEME_COLOR
 from pptx.dml.color import RGBColor
@@ -257,6 +258,27 @@ if argv[1]=='generate':
     for title in ['Ton','Erweiterung','Anderer Effekt','Zeit außerhalb des Bereichs','Unbekannte Geschwindigkeit','Unbekannter Klickmodus']:
         effects.slides.add_slide(effects.slide_layouts[0]).shapes.title.text=title
     from pptx.oxml import parse_xml
+    paragraphs=Presentation()
+    page=paragraphs.slides.add_slide(paragraphs.slide_layouts[6])
+    frame=page.shapes.add_textbox(Inches(1),Inches(1),Inches(8),Inches(5)).text_frame
+    first=frame.paragraphs[0]
+    first.space_after=Pt(12)
+    first.add_run().text='Alpen'
+    suffix=first.add_run()
+    suffix.text=' und Täler'
+    suffix.font.italic=True
+    frame.add_paragraph().text='Wien'
+    third=frame.add_paragraph()
+    third.text='Graz'
+    third._p.get_or_add_pPr().set('algn','r')
+    fourth=frame.add_paragraph()
+    fourth.text='Seite '
+    fourth._p.append(parse_xml('<a:fld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" id="{110E8400-E29B-41D4-A716-446655440000}" type="slidenum"><a:t>1</a:t></a:fld>'))
+    last=frame.add_paragraph()
+    last.text='Vorlage'
+    last._p.get_or_add_pPr().set('algn','dist')
+    frame.add_paragraph().text='Mehr Text'
+    paragraphs.save(root/'paragraph-input.pptx')
     protected=Presentation(root/'input.pptx')
     paragraph=protected.slides[0].shapes.title.text_frame.paragraphs[0]
     paragraph.runs[0].font.fill.gradient()
@@ -1138,6 +1160,30 @@ elif argv[1]=='verify':
     protected=Presentation(root/'protected-edited.pptx').slides[0].shapes.title
     assert protected.text=='Alpen & Täler · Graz' and protected.text_frame.paragraphs[0].runs[0].font.bold
     print('PASS gradient and transparent text fills unchanged after format and text edits')
+    for name,expected in [('paragraph-edit',[PP_ALIGN.CENTER,PP_ALIGN.RIGHT,PP_ALIGN.LEFT,None,PP_ALIGN.DISTRIBUTE,PP_ALIGN.JUSTIFY]),
+                          ('paragraph-reset',[None,None,None,None,PP_ALIGN.DISTRIBUTE,None])]:
+        path=root/(name+'.pptx')
+        paragraphs=Presentation(path).slides[0].shapes[0].text_frame.paragraphs
+        assert [p.alignment for p in paragraphs]==expected
+        assert paragraphs[0].space_after==Pt(12)
+        assert [r.text for r in paragraphs[0].runs]==['Alpen',' und Täler']
+        assert paragraphs[0].runs[1].font.italic is True
+        with ZipFile(root/'paragraph-input.pptx') as source, ZipFile(path) as output:
+            part='ppt/slides/slide1.xml'
+            assert sorted(source.namelist())==sorted(output.namelist())
+            assert {entry for entry in source.namelist() if source.read(entry)!=output.read(entry)}=={part}
+            def without_alignment(package):
+                tree=ElementTree.fromstring(package.read(part))
+                for i,p in enumerate(tree.findall('.//{*}txBody/{*}p')):
+                    props=p.find('{*}pPr')
+                    if i in (0,1,2,5) and props is not None:
+                        assert p[0] is props
+                        props.attrib.pop('algn',None)
+                        if not props.attrib and not len(props):
+                            p.remove(props)
+                return ElementTree.tostring(tree)
+            assert without_alignment(output)==without_alignment(source)
+    print('PASS PPTX paragraph properties, protected field, formatting and unchanged package parts')
     for file,flags in [('styled.pptx',(True,True,True)),('styled-off.pptx',(False,None,False))]:
         styled=Presentation(root/file)
         title=styled.slides[0].shapes.title
@@ -1412,7 +1458,6 @@ elif argv[1]=='verify':
     changed=ImageChops.difference(ink,dark_pixels(rotated))
     assert changed.histogram()[255]<0.15*min(ink.histogram()[0],ink.histogram()[255])
     print('PASS PDF page order, rotation and extraction with Poppler')
-    from pptx.enum.text import PP_ALIGN
     # A size match must not move either object or rewrite text and styles.
     with ZipFile(root/'align-input.pptx') as source, ZipFile(root/'size-restored.pptx') as restored:
         assert set(source.namelist())==set(restored.namelist())

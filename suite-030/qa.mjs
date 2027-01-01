@@ -1846,6 +1846,46 @@ try{
  assert.deepEqual(shapeGuards,[[false,false,true,false],[false,true,true,false],[false,true,true,true],false,false,true,'extLst','9']);
  console.log('PASS PPTX add, position, resize, remove and reopen shapes');
 
+ phase='PPTX paragraph alignment';
+ {
+  await open('paragraph-input.pptx');
+  const alignment=i=>label('Absatzausrichtung ab Text '+i);
+  const show=i=>page.getByText('Schrift für Text '+i,{exact:true}).click();
+  await show(1);
+  assert.equal(await alignment(1).inputValue(),'');
+  await alignment(1).selectOption('ctr');
+  for(const i of [1,2])assert.equal(await label('Text '+i).evaluate(el=>el.style.textAlign),'center');
+  await show(2);
+  assert.equal(await alignment(2).count(),0);
+  await show(3);await alignment(3).selectOption('r');
+  await click('Rückgängig');await show(3);
+  assert.equal(await alignment(3).inputValue(),'');
+  await click('Wiederholen');await show(3);
+  assert.equal(await alignment(3).inputValue(),'r');
+  await show(4);
+  assert.equal(await alignment(4).inputValue(),'r');
+  await alignment(4).selectOption('just');
+  assert.equal(await label('Text 4').evaluate(el=>el.style.textAlign),'justify');
+  await alignment(4).selectOption('l');
+  for(const i of [5,6]){
+   await show(i);
+   assert.equal(await alignment(i).count(),0);
+  }
+  await show(7);await alignment(7).selectOption('just');
+  await save('PPTX-Kopie herunterladen','paragraph-edit.pptx');
+  await click('Schließen');await open('paragraph-edit.pptx');
+  for(const [i,value] of [[1,'ctr'],[3,'r'],[7,'just'],[4,'l']]){
+   await show(i);
+   assert.equal(await alignment(i).inputValue(),value);
+   await alignment(i).selectOption('');
+  }
+  await click('Rückgängig');await show(4);
+  assert.equal(await alignment(4).inputValue(),'l');
+  await click('Wiederholen');
+  await save('PPTX-Kopie herunterladen','paragraph-reset.pptx');
+  await click('Schließen');
+  console.log('PASS PPTX paragraph alignment, shared runs, undo, redo, inheritance and protected fields');
+ }
  phase='PPTX character formatting';
  await open('input.pptx');
  const showStyle=()=>page.getByText('Schrift für Text 1',{exact:true}).click();

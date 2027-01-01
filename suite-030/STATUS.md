@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Absatzausrichtung in importierten PPTX-Dateien
+
+Im PPTX-Dialog ändert die Ausrichtung am ersten Textabschnitt den gesamten Absatz. Sie lässt sich zurücknehmen, wiederholen und auf die geerbte Einstellung zurücksetzen. Lokale Schriftattribute und Absatzabstände bleiben erhalten. Tabellen, Notizen, Absätze mit berechneten Feldern und spezielle Ausrichtungen sind ausgenommen.
+
+Die Browserprobe verwendet sechs Absätze mit sieben editierbaren Textabschnitten. Die unabhängige Paketprüfung vergleicht alle XML-Inhalte der Folie nach Abzug der erwarteten Ausrichtung und alle übrigen Dateiteile bytegenau. Die [Impress-Probe](../qa/office-slide-alignment.py) misst die Positionen nach Export in PDF. Blocksatz wurde anhand des gespeicherten Absatzattributs geprüft. Die schematische Ansicht zeigt keinen verbindlichen Zeilenumbruch.
+
 ### Calc – auf Zehner oder Nachkommastellen runden
 
 AUFRUNDEN erhöht bei einem Rest den Betrag, ABRUNDEN verringert ihn. So ergeben `=AUFRUNDEN(-12,341;2)` und `=ABRUNDEN(-12,341;2)` die Werte −12,35 und −12,34. Die Stellenzahl −1 rundet auf Zehner. Calc verschiebt den Dezimalpunkt mit 15 signifikanten Stellen, damit kleine binäre Rechenabweichungen an einer Dezimalgrenze das Ergebnis nicht um eine ganze Einheit verändern.
