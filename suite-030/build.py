@@ -453,7 +453,18 @@ for anchor,replacement in [
         raise ValueError(f'Review DOCX comment handling at {anchor}')
     word=word.replace(anchor,replacement)
 word='import {commentPoints,attachComment} from "./word-comments.js";\n'+word
-word='import {wordPadding} from "./word-spacing.js";\n'+word
+# Match rendered paragraphs with their explicit Word line breaks intact.
+for anchor, replacement in [
+    ('const key=norm(txt(p));', 'const key=paragraphKey(txt(p));'),
+    ('const source=paragraphs.get(norm(el.textContent))?.shift();',
+     'const rendered=paragraphText(el),source=paragraphs.get(paragraphKey(rendered))?.shift();'),
+    ('!el.querySelector("img,a,ul,ol,br")&&runs.length&&runs.every(run=>[...run.children].every(n=>["rPr","t"].includes(n.localName)))&&runs.map(txt).join("")===el.textContent',
+     'rendered.length&&!el.querySelector("img,a,ul,ol")&&runs.length&&runs.every(simpleWordRun)&&runs.map(txt).join("")===rendered'),
+    ('span.textContent=txt(run);const charId=', 'appendWordRun(span,run);const charId=')]:
+    if word.count(anchor)!=1:
+        raise ValueError(f'Review DOCX line breaks at {anchor}')
+    word=word.replace(anchor,replacement)
+word='import {wordPadding,paragraphKey,paragraphText,simpleWordRun,appendWordRun} from "./word-spacing.js";\n'+word
 (assets/writer.name).write_text(word)
 odt=src/'assets/odt-0184.js'
 odt_code=odt.read_text()

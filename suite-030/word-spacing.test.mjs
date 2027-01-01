@@ -30,3 +30,22 @@ test('PDF baselines respect explicit Word distances and available space',()=>{
   assert.equal(bandInset(value,100,12,false),35);
  }
 });
+
+import {paragraphKey,simpleWordRun} from './word-spacing.mjs';
+
+test('paragraph style matching keeps adjacent and trailing manual line breaks distinct',()=>{
+ const keys=['A B','AB','A\nB','A\n\nB','A\nB\n'].map(paragraphKey);
+ assert.equal(new Set(keys).size,keys.length);
+ assert.equal(paragraphKey(' A  \t B  '),keys[0]);
+});
+
+test('only plain Word text and line breaks allow reconstruction of formatted spans',()=>{
+ const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,props={})=>({localName,namespaceURI:ns,getAttributeNS:(_,key)=>props[key]});
+ const allowed=(...children)=>simpleWordRun({children});
+ assert.ok(allowed(node('t'),node('br'),node('br',{type:'textWrapping'}),node('t')));
+ for(const type of ['page','column','other'])assert.ok(!allowed(node('br',{type})));
+ assert.ok(!allowed(node('br',{clear:'all'})));
+ assert.ok(!allowed({...node('t'),namespaceURI:'other'}));
+ assert.ok(!allowed(node('drawing')));
+});

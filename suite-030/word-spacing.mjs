@@ -135,3 +135,36 @@ export function bandInset(twips,margin,size,header){
  const offset=Math.min(twips/15,Math.max(0,margin-ascent-descent));
  return offset+(header?ascent:descent);
 }
+
+// DOCX uses explicit w:br nodes. HTML textContent alone would join both
+// sides of a break, and collapsing all whitespace would mix "A B" with
+// "A<br>B" when looking up paragraph styles.
+export function paragraphKey(value){
+ return value.split('\n').map(line=>line.replace(/\s+/g,' ').trim()).join('\n');
+}
+export function paragraphText(element){
+ if(!element.querySelector('br'))return element.textContent;
+ const walker=element.ownerDocument.createTreeWalker(element,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+ let value='';
+ for(let node=walker.nextNode();node;node=walker.nextNode()){
+  if(node.nodeType===3)value+=node.data;
+  else if(node.tagName==='BR')value+='\n';
+ }
+ return value;
+}
+export function simpleWordRun(run){
+ return Array.from(run.children).every(node=>{
+  if(node.namespaceURI!==ns)return false;
+  if(node.localName==='rPr')return true;
+  if(node.localName==='t')return !/[\r\n]/.test(node.textContent);
+  if(node.localName!=='br')return false;
+  const type=node.getAttributeNS(ns,'type'),clear=node.getAttributeNS(ns,'clear');
+  return (!type||type==='textWrapping')&&(!clear||clear==='none');
+ });
+}
+export function appendWordRun(span,run){
+ for(const node of run.children){
+  if(node.localName==='t')span.append(node.textContent);
+  if(node.localName==='br')span.append(span.ownerDocument.createElement('br'));
+ }
+}

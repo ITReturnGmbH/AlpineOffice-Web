@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Formatierung über manuelle Zeilenumbrüche in DOCX
+
+Der Haupteditor ordnet Word-Absätze anhand des Textes einschließlich manueller Zeilenumbrüche zu. Ein einfaches Textstück mit Umbrüchen erhält seine direkten Zeichenattribute nur bei exakter Übereinstimmung mit der sichtbaren Zeichenfolge. Word-Seitenwechsel, Spaltenwechsel, Textumfluss und komplexere Elemente werden auf diesem Weg nicht als einfache Zeilenumbrüche rekonstruiert.
+
+Die Probe unterscheidet „Nord Süd“, „NordSüd“ und dieselben Wörter in zwei Zeilen. Eine weitere Zelle enthält zwei aufeinanderfolgende Umbrüche und längeren ergänzten Text. Nach der Browserprüfung lässt sich mit `python3 qa/office-writer-lines.py` aus dem Repository-Stamm der Inhalt beider Exporte über LibreOffice und python-docx kontrollieren.
+
 ### Import – Eingebettete Dokumente in ODT und ODS
 
 Die gemeinsame Prüfung für die Web-Suite und das Writer-Labor weist `draw:object` und `draw:floating-frame` auch mit anderen XML-Präfixen ab. Die Prüfung umfasst neben dem Inhalt die Formatvorlagen und weitere XML-Dateien. Im Manifest werden Unterdokumente mit OpenDocument-, älteren Sun-XML- und OLE-Medientypen abgelehnt. Gewöhnliche Bildrahmen bleiben zulässig. Die Prüfung ist konservativ, kann legitime eingebettete Diagramme ausschließen und ersetzt keinen vollständigen Sicherheitstest.

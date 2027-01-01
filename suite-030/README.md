@@ -178,6 +178,8 @@ Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüg
 
 ## Tabellen in AlpineWriter
 
+Beim Öffnen einer DOCX-Datei unterscheidet der Haupteditor manuelle Zeilenumbrüche von Leerzeichen. In einfachen Textabsätzen können dadurch Schrift und Ausrichtung auch über mehrere Zeilen erhalten bleiben. Das gilt ebenfalls für Tabellenzellen. Seiten- und Spaltenwechsel, Umbrüche mit Textumfluss und Absätze mit eingebetteten Objekten sind von dieser Formatübernahme ausgenommen.
+
 Im Haupteditor mit **Tab** zur nächsten Zelle und mit **Umschalt+Tab** zur vorherigen wechseln. Am Tabellenanfang und -ende bleibt der normale Fokuswechsel des Browsers verfügbar. In verschachtelten Tabellen gilt die Navigation innerhalb der aktuellen Tabelle.
 
 Unter **Einfügen → Tabellenwerkzeuge** eine Zeile oberhalb oder unterhalb beziehungsweise eine Spalte links oder rechts einfügen. Die Eingabe beginnt in der neuen Zelle. Zum Löschen eine einzelne Zelle wählen und die Nummer der Zeile oder Spalte prüfen. Die Bestätigung entfernt alle Inhalte dieser Zeile oder Spalte. Beim Entfernen einer gefüllten Zeile oder Spalte über den Verlauf fragt Writer erneut nach.

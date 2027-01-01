@@ -196,6 +196,25 @@ if argv[1]=='generate':
     doc.sections[0].header_distance=Twips(0)
     doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
+    from docx.shared import Pt as WordPt
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    breaks=Document()
+    lines=breaks.add_table(rows=4,cols=1)
+    for i,(value,alignment) in enumerate([('Nord\nSüd',WD_ALIGN_PARAGRAPH.RIGHT),
+                                           ('Nord Süd',WD_ALIGN_PARAGRAPH.CENTER),
+                                           ('NordSüd',WD_ALIGN_PARAGRAPH.LEFT),
+                                           ('Nord\nSüd',WD_ALIGN_PARAGRAPH.RIGHT)]):
+        para=lines.cell(i,0).paragraphs[0]
+        para.alignment=alignment
+        run=para.add_run(value)
+        run.font.size=WordPt(14+i)
+        run.font.name='Arial'
+        if i==0:
+            run.bold=True
+            ending=para.add_run('\n\nGrüße aus Wien')
+            ending.italic=True
+            ending.font.size=WordPt(12)
+    breaks.save(root/'line-styles.docx')
     moving=Document(root/'rich-writer.docx')
     movable=moving.tables[0]
     new_row=movable.add_row()
@@ -1740,6 +1759,23 @@ elif argv[1]=='verify':
     from odf import text as odftext,teletype
     from odf.draw import Image as OdfImage
     expected=['Grüße aus Österreich','Höhe über dem Meer','Ort','Meter','Innsbruck','574 m','Ende März · geprüft']
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
+    target=['Nord\nSüd\n\nGrüße aus Wien'+' – Sommer im Gebirge'*12,'Nord Süd','NordSüd','Nord\nSüd']
+    for name in ['line-styles-copy.docx','line-styles-again.docx']:
+        line_table=Document(root/name).tables[0]
+        assert [row.cells[0].text for row in line_table.rows]==target
+        for index,alignment in enumerate([Align.RIGHT,Align.CENTER,Align.LEFT,Align.RIGHT]):
+            p=line_table.cell(index,0).paragraphs[0]
+            assert p.alignment==alignment
+            first=next(run for run in p.runs if 'Nord' in run.text)
+            assert first.font.name=='Arial' and first.font.size.pt==14+index
+            if index==0:
+                assert all(run.bold for run in p.runs if 'Nord' in run.text or 'Süd' in run.text)
+                ending=next(run for run in p.runs if 'Grüße' in run.text)
+                assert ending.italic and ending.font.size.pt==12
+    line_odt=load(str(root/'line-styles-copy.odt'))
+    assert [teletype.extractText(c) for c in line_odt.text.getElementsByType(TableCell)]==target
+    print('PASS manual line breaks, DOCX run fonts and alignment and ODT table text')
     grid=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']]
     for name in ['writer-table.docx','writer-table-via-odt.docx']:
         changed=Document(root/name)

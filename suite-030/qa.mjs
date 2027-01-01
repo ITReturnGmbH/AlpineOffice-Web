@@ -3994,6 +3994,39 @@ try{
  }
  await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ phase='Writer manual line breaks';
+ {
+  await open('line-styles.docx');
+  const cells=page.locator('article.paper[contenteditable] table').first().locator('td,th');
+  const checkLines=async extra=>{
+   await cells.nth(2).waitFor();
+   const info=await cells.evaluateAll(nodes=>nodes.map(cell=>{
+    const p=cell.querySelector('p');
+    const runs=[...p.querySelectorAll('span')].filter(s=>s.textContent);
+    return [p.style.textAlign,p.querySelectorAll('br').length,p.textContent,runs[0]?.style.fontSize];
+   }));
+   assert.deepEqual(info,[['right',3,'NordSüdGrüße aus Wien'+extra,'14pt'],
+    ['center',0,'Nord Süd','15pt'],['left',0,'NordSüd','16pt'],['right',1,'NordSüd','17pt']]);
+   const styles=await cells.first().evaluate(cell=>[...cell.querySelectorAll('span')]
+    .filter(s=>s.textContent).map(s=>[s.textContent,s.style.fontWeight,s.style.fontStyle,s.style.fontSize]));
+   assert.ok(styles.some(([t,b])=>t.includes('Nord')&&b==='bold'));
+   assert.ok(styles.some(([t,,i,size])=>t.includes('Grüße')&&i==='italic'&&size==='12pt'));
+  };
+  await checkLines('');
+  const extra=' – Sommer im Gebirge'.repeat(12);
+  await cells.first().click();
+  await cells.first().evaluate(cell=>{
+   const range=document.createRange();
+   range.selectNodeContents(cell.querySelector('p'));range.collapse(false);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+  });
+  await page.keyboard.insertText(extra);
+  await click('Datei');await save(/^Word-Datei/,'line-styles-copy.docx');
+  await save(/^LibreOffice-Datei/,'line-styles-copy.odt');
+  await open('line-styles-copy.docx');await checkLines(extra);
+  await click('Datei');await save(/^Word-Datei/,'line-styles-again.docx');
+  console.log('PASS DOCX cell breaks, distinct paragraph styles, long text and repeated export');
+ }
  phase='Writer table navigation and structure';
  {
   await open('rich-writer.docx');
