@@ -227,6 +227,14 @@ try{
   await tap('Textfeld einfügen');
   await field('Text 2').fill('Schnee & Eis');
   assert.equal(await button('Textfeld 2').textContent(),'Schnee & Eis');
+  await page.getByText('Schrift für Text 2',{exact:true}).tap();
+  const paragraph=field('Absatzausrichtung ab Text 2');
+  await paragraph.scrollIntoViewIfNeeded();
+  assert.ok((await paragraph.boundingBox()).height>=44);
+  await paragraph.selectOption('ctr');
+  assert.equal(await field('Text 2').evaluate(el=>el.style.textAlign),'center');
+  assert.ok(await page.locator('.office-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.getByText('Schrift für Text 2',{exact:true}).tap();
   await field('Formbreite (cm)').fill('8');await field('Formhöhe (cm)').tap();
   assert.equal(await field('Formbreite (cm)').inputValue(),'8');
   assert.ok(await page.locator('.office-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -238,6 +246,7 @@ try{
   assert.equal(await field('Text 2').count(),0);
   await tap('Rückgängig');
   assert.equal(await field('Text 2').inputValue(),'Schnee & Eis');
+  assert.equal(await field('Text 2').evaluate(el=>el.style.textAlign),'center');
   assert.equal(await field('Formbreite (cm)').inputValue(),'8');
   await tap('Rückgängig');
   assert.notEqual(await field('Formbreite (cm)').inputValue(),'8');
