@@ -625,3 +625,25 @@ export function blankDocxBody(body,p){
    (empty(n)||is(n,'jc')||is(n,'bidi')||is(n,'pStyle')&&n.getAttributeNS(wordNS,'val')==='Normal'));
  });
 }
+
+// A blank line has no selectable word. Accept only a direct hit on a
+// normal body paragraph at the offset found by a disposable marker.
+export function emptyParagraphOrigin({body,paragraphs},lines,offset,point,cursor){
+ if(!Number.isInteger(offset)||offset<0||!Array.isArray(point)||point.length!==3||
+    !point.every(Number.isFinite)||!Number.isInteger(point[0])||point[0]<0)return null;
+ const [page,x,y]=point;
+ const origin=cursorPosition(cursor,page);
+ if(!origin||Math.abs(origin.point[2]-y)>origin.height/2)return null;
+ const [,,width,height]=rect(cursor.pageBox);
+ if(Math.abs(origin.point[1]-x)*width>origin.height*height)return null;
+ let start=0;
+ for(const [index,line] of lines.entries()){
+  if(start>offset)return null;
+  if(start===offset){
+   if(line!==''||!simpleParagraphs(body,paragraphs,lines)[index]||endsPage(paragraphs[index]))return null;
+   return {...origin,offset};
+  }
+  start+=line.length+1;
+ }
+ return null;
+}

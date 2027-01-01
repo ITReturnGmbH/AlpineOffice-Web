@@ -50,7 +50,7 @@ const runtimeNotices=await writeSources(root,dest,sources,worker);
 const vendor=await readFile(root+'/dist/'+worker,'utf8');
 const anchor=/getDocPtr\(\)\s*\{\s*return this\.docPtr;?\s*\}/g;
 if([...vendor.matchAll(anchor)].length!==1)throw Error('Pinned worker accessor changed; review native bridge');
-const bridge=`alpineSelectAt(page,fx,fy){
+const bridge=`alpineSelectAt(page,fx,fy,checkLine=false){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid page position"};
   const l=this.lok,p=this.docPtr;
@@ -60,11 +60,15 @@ const bridge=`alpineSelectAt(page,fx,fy){
   const x=Math.round(rect[0]+fx*rect[2]),y=Math.round(rect[1]+fy*rect[3]);
   // Resolve the anchor at the same synchronous position as insertion.
   // A queued double click can still report the last word of the document.
+  if(checkLine){l.flushCallbacks(p);l.clearCallbackQueue();}
   l.setTextSelection(p,2,x,y);
+  let origin;
+  if(checkLine){l.flushCallbacks(p);origin=this.alpineCursor(page);}
   l.postUnoCommand(p,".uno:SelectWord");l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
+  if(origin&&!selected)return {success:true,data:{text:"",origin}};
   if(!selected||selected.length>500||/[\\r\\n\\t]/.test(selected))return {success:false,error:"No single text selection at position"};
-  return {success:true,data:{text:selected}};
+  return {success:true,data:{text:selected,origin}};
  }catch(e){return {success:false,error:"Native point selection: "+String(e)}}
 }
 alpineDrag(page,fx,fy,tx,ty){
@@ -150,7 +154,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
   return {success:!!cursor,data:{cursor}};
  }catch(e){return {success:false,error:"Native cursor movement: "+String(e)}}
 }
-alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
+alpineCaretTypeBlock(page,fx,fy,lines,resume=false,checkLine=false){
  try{
   if(this.getDocumentType()!=="writer"||!Array.isArray(lines)||lines.length<2||lines.length>12||
      lines.some(line=>typeof line!=="string"||line.length>500||
@@ -158,7 +162,7 @@ alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
      lines.reduce((n,line)=>n+line.length,0)>1800)
     return {success:false,error:"Unsupported multiline keyboard input"};
   if(!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid position"};
-  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy);
+  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy,checkLine);
   if(!hit.success)return {success:false,error:"No editable text near cursor"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
@@ -176,16 +180,16 @@ alpineCaretTypeBlock(page,fx,fy,lines,resume=false){
      return {success:false,error:"Native keyboard paste rejected"};
   }
   l.flushCallbacks(p);
-  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,cursor:this.alpineCursor(page,0,true)}};
+  return {success:true,data:{paragraphs:lines.length,anchor:hit.data.text,origin:hit.data.origin,cursor:this.alpineCursor(page,0,true)}};
  }catch(e){return {success:false,error:"Native multiline keyboard insertion: "+String(e)}}
 }
-alpineCaretInsert(page,fx,fy,inserted,resume=false){
+alpineCaretInsert(page,fx,fy,inserted,resume=false,checkLine=false){
  try{
   if(this.getDocumentType()!=="writer"||typeof inserted!=="string"||!inserted||inserted.length>500||
      [9,10,13].some(code=>inserted.includes(String.fromCharCode(code))))
      return {success:false,error:"Unsupported caret insertion"};
   if(!Number.isInteger(page)||page<0||![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return {success:false,error:"Invalid position"};
-  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy);
+  const hit=resume===true?{success:true,data:{text:""}}:this.alpineSelectAt(page,fx,fy,checkLine);
   if(!hit.success)return {success:false,error:"No editable word at cursor position"};
   const l=this.lok,p=this.docPtr;
   const rect=l.getPartPageRectangles(p)?.split(";")[page]?.trim().split(",").map(Number);
@@ -200,7 +204,7 @@ alpineCaretInsert(page,fx,fy,inserted,resume=false){
   if(!l.paste(p,"text/plain;charset=utf-8",inserted))
    return {success:false,error:"Native insertion rejected"};
   l.flushCallbacks(p);
-  return {success:true,data:{anchor:hit.data.text,cursor:this.alpineCursor(page,0,true)}};
+  return {success:true,data:{anchor:hit.data.text,origin:hit.data.origin,cursor:this.alpineCursor(page,0,true)}};
  }catch(e){return {success:false,error:"Native caret insertion: "+String(e)}}
 }
 alpineReplaceAt(page,fx,fy,expected,replacement){

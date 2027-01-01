@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -909,4 +909,23 @@ test('blank DOCX accepts empty default formatting but never treats objects as a 
   const other=node('p',item);
   assert.ok(!blankDocxBody(node('body',other),other));
  }
+});
+
+test('blank paragraph requires a local cursor and an exact marker in an ordinary body paragraph',()=>{
+ const body={},namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,...children)=>({localName,namespaceURI,parentElement:body,children});
+ const paragraphs=[node('p'),node('p'),node('p')];
+ const cursor={pageBox:'100, 100, 10000, 20000',box:'1100, 4000, 0, 200'};
+ const point=[0,.101,.201];
+ const check=(offset,click=point,hit=cursor)=>emptyParagraphOrigin({body,paragraphs},['Berg','','Berg'],offset,click,hit);
+ assert.deepEqual(check(5),{point:[0,.1,.2],offset:5,height:.01});
+ for(const offset of [null,undefined,-1,0,4,6,9,10])assert.equal(check(offset),null);
+ for(const click of [[0,.5,.2],[0,.1,.21],[0,.1,.19],[0,NaN,.2]])assert.equal(check(5,click),null);
+ assert.equal(check(5,point,null),null);
+ for(const child of [node('r',node('drawing')),node('fldSimple'),node('pPr',node('numPr'))]){
+  paragraphs[1]=node('p',child);
+  assert.equal(check(5),null);
+ }
+ paragraphs[1]={...node('p'),parentElement:node('tc')};
+ assert.equal(check(5),null);
 });

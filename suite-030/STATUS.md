@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Klick in einen leeren Absatz
+
+In einem leeren Absatz konnte die Wortauswahl von LibreOfficeKit ein Wort aus dem Nachbarabsatz melden. Writer lehnte dann die Eingabe ab. Das Labor erfasst jetzt die Cursorposition vor der Wortauswahl und kann den leeren Standardabsatz mit zwei temporären Kopien bestätigen. Maßgeblich sind der Abstand zum Klick, die tatsächliche Absatzposition und der vollständige Text nach der Änderung.
+
+Die [Chromium-Probe](../libreoffice-lab/mouse-selection.mjs) verwendet in ODT und DOCX eine Leerzeile zwischen zweimal „Berg“. Ein Klick weit neben dem Zeilenanfang verändert die Datei nicht. Bei absichtlich fehlgeschlagenem Nachweis der Endposition bleibt die Eingabe erhalten. Nach erneutem Bestätigen, Weiterschreiben, Rücknahme und Wiederholen stimmen die Dokumente bytegenau mit den erwarteten Ständen überein. Tabellenzellen und Listen bleiben ausgenommen.
+
 ### Slides – Absatzausrichtung in importierten PPTX-Dateien
 
 Im PPTX-Dialog ändert die Ausrichtung am ersten Textabschnitt den gesamten Absatz. Sie lässt sich zurücknehmen, wiederholen und auf die geerbte Einstellung zurücksetzen. Lokale Schriftattribute und Absatzabstände bleiben erhalten. Tabellen, Notizen, Absätze mit berechneten Feldern und spezielle Ausrichtungen sind ausgenommen.

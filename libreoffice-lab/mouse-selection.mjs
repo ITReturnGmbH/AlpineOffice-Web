@@ -1,3 +1,4 @@
+import {pageFixture} from './test-page-layout.mjs';
 import {discardPrompt} from './draft-check.mjs';
 // Exercise real rendered glyphs, native range verification and exported files.
 import {chromium} from 'playwright-core';
@@ -38,6 +39,60 @@ try{
    return result.map(({top,bottom,left,right})=>({x:r.x+(left-2)*r.width/w,
     end:r.x+(right+3)*r.width/w,y:r.y+(top+bottom)/2*r.height/h}));
   });
+ // A blank line between identical neighbours has no word to select.
+ for(const ext of ['odt','docx']){
+  const {makeDocument,readParagraphs}=await pageFixture(ext);
+  const buffer=await makeDocument(['Berg','','Berg']);
+  const name='Leerzeile.'+ext;
+  await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
+  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
+  const canvas=page.locator('#canvas');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const lines=await renderedLines(canvas);
+  assert.equal(lines.length,2);
+  const [first,last]=lines;
+  const rect=await canvas.boundingBox();
+  const click=async delta=>{
+   await canvas.click({position:{x:first.x+delta-rect.x,y:(first.y+last.y)/2-rect.y}});
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'caret-text');
+  };
+  async function submit(value){
+   await page.keyboard.insertText(value);
+   await field.press('Control+Enter');await ready();
+   return status.innerText();
+  }
+  await click(120);
+  assert.match(await submit('Entwurf'),/^Fehler:/);
+  assert.equal(await field.inputValue(),'Entwurf');
+  await discardPrompt(page,()=>field.press('Escape'),true);
+  const [original]=await Promise.all([page.waitForEvent('download'),page.locator('[data-format="'+ext+'"]').click()]);
+  assert.deepEqual(await readFile(await original.path()),buffer);
+  await ready();
+  await click(3);
+  const value=ext==='odt'?'Über':'Über\nWien';
+  // A collision on the final probe must leave both the file and the
+  // draft available. Retry the original at the same click without retyping.
+  await page.evaluate(()=>{
+   const uuid=crypto.randomUUID.bind(crypto);
+   window.probes=0;
+   Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>++window.probes===2?'Berg':uuid()});
+  });
+  assert.match(await submit(value),/^Fehler: Einfügeposition nicht bestätigt/);
+  assert.equal(await field.inputValue(),value);
+  assert.equal(await page.evaluate(()=>{delete crypto.randomUUID;return window.probes;}),2);
+  await field.press('Control+Enter');await ready();
+  assert.match(await status.innerText(),/^Native /);
+  assert.deepEqual(await readParagraphs(page,await save()),['Berg',...value.split('\n'),'Berg']);
+  assert.match(await submit('!'),/^Native /);
+  const written=await save();
+  assert.deepEqual(await readParagraphs(page,written),['Berg',...(value+'!').split('\n'),'Berg']);
+  for(let i=0;i<2;i++){await field.press('Control+z');await ready();}
+  assert.deepEqual(await save(),buffer);
+  for(let i=0;i<2;i++){await field.press('Control+y');await ready();}
+  assert.deepEqual(await save(),written);
+  await page.locator('#caret-cancel').click();
+  console.log('PASS blank paragraph click, continued typing and byte-exact history',ext);
+ }
  // Start with an unmodified ODT whose final body element is a table.
  // Writer adds an empty paragraph on its first save, even for disposable probes.
  {

@@ -1,7 +1,7 @@
 import {installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -617,7 +617,7 @@ caretForm.onsubmit=async event=>{
   const editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   const resume=snapshot.offset!==undefined;
   let result,modified;
-  try{result=await state.engine._sendEditorOperation(editor.sessionId,lines.length>1?'alpineCaretTypeBlock':'alpineCaretInsert',[...snapshot.point,lines.length>1?lines:value,resume]);}
+  try{result=await state.engine._sendEditorOperation(editor.sessionId,lines.length>1?'alpineCaretTypeBlock':'alpineCaretInsert',[...snapshot.point,lines.length>1?lines:value,resume,!resume&&prior.includes('')]);}
   finally{modified=await editor.close();}
   if(!result?.success||!modified?.length)throw Error('Native Cursor-Eingabe fehlgeschlagen: '+JSON.stringify(result??null).slice(0,350));
   const after=await readPackage(modified,state.format);
@@ -625,8 +625,21 @@ caretForm.onsubmit=async event=>{
   if(!paragraphs)throw Error('Absatzanzahl verändert. Arbeitskopie bleibt unverändert.');
   const actual=paragraphs.map(p=>flatten(p,state.format)),changed=actual.join('\n');
   let end=insertionEnd(old,changed,value,snapshot.offset);
+  let emptyOrigin;
+  if(!resume&&!isSingleInsertion(old,changed,value,result.data?.anchor??'')){
+   // SelectWord may report a neighbouring word on a blank line. Verify
+   // the actual click and the paragraph on an independent document copy.
+   const origin=result.data?.origin;
+   if(origin){
+    const offset=await probeOffset(state.bytes,before,snapshot.point,{text:old});
+    emptyOrigin=emptyParagraphOrigin(before,prior,offset,snapshot.point,origin);
+    if(emptyOrigin)end=insertionEnd(old,changed,value,offset);
+   }
+   if(!emptyOrigin||end===null)
+    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
+  }
   const starts=insertionStarts(before.starts,prior,actual,end,value);
-  if((resume?end===null:!isSingleInsertion(old,changed,value,result.data?.anchor??''))||!sameStructure(before,after,starts))
+  if(resume&&end===null||!sameStructure(before,after,starts))
    throw Error('Cursor-Einfügung nicht eindeutig verifiziert. Arbeitskopie bleibt unverändert.');
   // An insertion can create a page beyond the old document bounds.
   const position=insertionPosition(result.data?.cursor,state.page);
@@ -639,16 +652,17 @@ caretForm.onsubmit=async event=>{
    if(end===null||!position)
     throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
   }
-  await finishInsertion(modified,after,position,end,repeated);
+  await finishInsertion(modified,after,position,end,repeated,emptyOrigin);
   status(lines.length>1?'Native Tastatureingabe verifiziert.':'Native Cursor-Einfügung verifiziert.');
  });
 };
-async function finishInsertion(modified,after,position,end,repeated=false){
+async function finishInsertion(modified,after,position,end,repeated=false,emptyOrigin){
  const target=position?.point[0]??state.page;
  const next=await inspect(modified,state.format,target);
- if((repeated||target!==state.page)&&
-    (next.index!==target||end===null||await probeOffset(modified,after,position.point)!==end))
+ if((repeated||emptyOrigin||target!==state.page)&&
+    (!position||next.index!==target||end===null||await probeOffset(modified,after,position.point)!==end))
   throw Error('Einfügeposition nicht bestätigt. Die Eingabe bleibt im Entwurf.');
+ if(emptyOrigin)Object.assign(pendingCaret,emptyOrigin);
  commitCaret(modified,next,end===null?null:position,end);
 }
 async function verifyEndpoints(pkg,text,anchor,snapshot){
