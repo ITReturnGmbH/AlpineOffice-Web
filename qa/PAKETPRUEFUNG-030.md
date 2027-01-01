@@ -54,3 +54,19 @@ Die [Prüfung erzeugter Dateien](generated-resources.py) ergänzt die Zuordnung 
 ## Liberation Sans in Slides
 
 `python3 qa/slide-fonts.py PFAD_ZUR_BASIS` prüft das dortige Archiv `pdfjs-dist-5.6.205.tgz` gegen den SHA-512-Wert aus den [npm-Metadaten](https://registry.npmjs.org/pdfjs-dist/5.6.205). Die vier TTF-Dateien für Normal, Fett, Kursiv und Fett kursiv sowie `LICENSE_LIBERATION` im Verzeichnis `assets/pdfjs/standard_fonts` stimmen bytegenau mit dem Archiv überein. Das Webpaket enthält den Hinweis auf die SIL Open Font License 1.1. Diese Prüfung betrifft die PDF.js-Dateien. Die Herkunft der in LibreOffice-WASM enthaltenen Schriften wird separat geprüft.
+
+## npm-Quellen, Prüfsummen und Signaturen
+
+Der [separate Workflow](../.github/workflows/package-audit-030.yml) läuft bei Änderungen der drei Paketlisten, der Lockdateien, des Prüfprogramms oder des Workflows auf `experimental/libreoffice-030`. Über `workflow_dispatch` lässt er sich auf diesem Zweig vor der Abnahme mit aktuellen Sicherheitshinweisen wiederholen. Er hat nur Lesezugriff auf das Repository. Sein Ergebnis ist getrennt von der Web-Integration zu prüfen.
+
+| Projekt | Einträge ohne Wurzelpaket | Bekannte Schwachstellen laut lokalem npm audit |
+|---|---:|---:|
+| libreoffice-lab | 42 | 0 |
+| office-modules-lab | 15 | 0 |
+| suite-030/pdf-deps | 77 | 0 |
+
+Die 134 Einträge enthalten Mehrfachzählungen und optionale Plattformpakete. Sechs Tests prüfen die Regeln für Paketlisten. `node qa/locked-packages.mjs VERZEICHNIS` kontrolliert direkte Versionsbindungen, Pfade, die Downloadadresse bei registry.npmjs.org und die Form der SHA-512-Angabe. Erst `npm ci --ignore-scripts --no-audit --no-fund` im jeweiligen Verzeichnis prüft die Integrität der tatsächlich heruntergeladenen Pakete. Für eine lokale Wiederholung ein separates Arbeitsverzeichnis verwenden, da npm ci die Installation ersetzt.
+
+Anschließend prüft `npm audit --include=dev --audit-level=high` bekannte Hinweise und meldet ab hohem Schweregrad einen Fehler. `npm audit signatures` überprüft die Registry-Signaturen der unter Linux installierten Pakete und vorhandene Herkunftsbestätigungen. Lokal konnte npm die Sigstore-Metadaten nicht abrufen. Für die Signaturprüfung zählt deshalb der GitHub-Lauf.
+
+Die Prüfungen belegen weder eine Herkunftsbestätigung für jedes Paket noch die vollständige Herkunft eingebetteter Komponenten. Insbesondere bleiben der Weg vom LibreOffice-Quellstand zum WASM-Binärprogramm, die separat archivierten Browserdateien und deren Lizenzbedingungen eigenständige Prüfpunkte.
