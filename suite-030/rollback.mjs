@@ -2,7 +2,9 @@
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import {createReadStream} from 'node:fs';
-import {readFile,stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {once} from 'node:events';
@@ -13,15 +15,24 @@ const preview=fileURLToPath(new URL('./dist',import.meta.url));
 const version=async dir=>JSON.parse(await readFile(resolve(dir,'version.json'),'utf8')).version;
 assert.equal(await version(previous),'0.2.13');
 assert.equal(await version(preview),'0.3.0-alpha.1');
-let root=previous;
+const scope='/AlpineOffice-Web/';
+let root=previous,interrupted=false,failures=0;
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.wasm':'application/wasm','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-  const target=resolve(root,'.'+(path==='/'?'/index.html':path));
+  if(!path.startsWith(scope))throw Error();
+  const file=path.slice(scope.length)||'index.html';
+  // Fail in the last download group, after the bulk of both builds has
+  // been written to the candidate cache.
+  if(interrupted&&file==='manifest.webmanifest'){
+   failures++;
+   res.writeHead(503,{'Cache-Control':'no-store'});res.end();return;
+  }
+  const target=resolve(root,file);
   if(!target.startsWith(root+sep)||!(await stat(target)).isFile())throw Error();
   res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream',
-   'Cache-Control':'no-store','Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'});
+   'Cache-Control':'no-store'});
   const stream=createReadStream(target);
   stream.on('error',()=>res.destroy());
   res.on('close',()=>stream.destroy());
@@ -30,16 +41,24 @@ const server=createServer(async(req,res)=>{
 });
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
-let browser;
-try{
- browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
- const ctx=await browser.newContext();
- const page=await ctx.newPage();
- const errors=[];
+const profile=await mkdtemp(resolve(tmpdir(),'alpine-rollback-'));
+const url='http://127.0.0.1:'+server.address().port+scope;
+let ctx,page;
+const errors=[];
+async function launch(offline=false){
+ ctx=await chromium.launchPersistentContext(profile,{
+  executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',offline,acceptDownloads:true
+ });
+ page=ctx.pages()[0]??await ctx.newPage();
  page.on('pageerror',e=>errors.push(e.message));
  page.setDefaultTimeout(150000);
- await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ const response=await page.goto(url);
+ if(offline)assert.ok(response.fromServiceWorker(),'Offline start must use the installed service worker');
+ assert.equal(await page.evaluate(()=>crossOriginIsolated),false);
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+}
+try{
+ await launch();
  async function checkVersion(expected){
   const current=await page.evaluate(async()=> {
    const response=await fetch('./version.json');
@@ -150,6 +169,71 @@ try{
    return docs.map(({id,kind,title,data})=>({id,kind,title,data}));
   },store);
  }
+ // Verify the exact bytes stored for the current build, not just version.json.
+ async function manifest(dir){
+  const script=await readFile(resolve(dir,'sw.js'),'utf8');
+  const files=JSON.parse(script.match(/^const files = (\[.*\]);$/m)[1]);
+  const name='alpineoffice:'+url+':'+script.match(/^const cacheName = prefix \+ '([^']+)';/m)[1];
+  assert.ok(files.slice(-2).includes('manifest.webmanifest'),'Test must fail near the end of installation');
+  const hashes={};
+  for(const file of files){
+   const key=new URL(file,url).href;
+   assert.ok(key.startsWith(url)&&!Object.hasOwn(hashes,key),file);
+   hashes[key]=createHash('sha256').update(await readFile(resolve(dir,file))).digest('hex');
+  }
+  return {name,hashes};
+ }
+ const manifests=new Map([[previous,await manifest(previous)],[preview,await manifest(preview)]]);
+ async function checkCache(dir){
+  const {name,hashes}=manifests.get(dir);
+  const actual=await page.evaluate(async({name,url})=>{
+   const registration=await navigator.serviceWorker.ready;
+   if(registration.scope!==url||registration.active!==navigator.serviceWorker.controller)
+    throw Error('Unexpected service worker scope or controller');
+   if(!await caches.has(name))throw Error('Missing cache '+name);
+   const cache=await caches.open(name),entries={};
+   for(const request of await cache.keys()){
+    const response=await cache.match(request);
+    if(!response?.ok)throw Error('Missing '+request.url);
+    const digest=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
+    entries[request.url]=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+   }
+   return entries;
+  },{name,url});
+  assert.equal(Object.keys(actual).length,Object.keys(hashes).length);
+  for(const [key,expected] of Object.entries(hashes))assert.equal(actual[key],expected,key);
+  console.log('PASS',name,Object.keys(actual).length,'cached files match build');
+ }
+ async function interruptUpdate(from,to,documents,recovery){
+  root=to;
+  interrupted=true;
+  const before=failures;
+  await page.evaluate(async()=>{
+   const registration=await navigator.serviceWorker.ready;
+   window.priorWorker=navigator.serviceWorker.controller;
+   window.failedInstall=false;
+   registration.addEventListener('updatefound',()=>{
+    const worker=registration.installing;
+    worker.addEventListener('statechange',()=>{
+     if(worker.state==='redundant')window.failedInstall=true;
+    });
+   },{once:true});
+   await registration.update();
+  });
+  await page.waitForFunction(()=>window.failedInstall,null,{timeout:45000});
+  assert.ok(failures>before,'Missing simulated HTTP failure');
+  assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller===window.priorWorker));
+  assert.equal(await page.evaluate(key=>caches.has(key),manifests.get(to).name),false);
+  await ctx.setOffline(true);
+  await page.reload();
+  await checkVersion(await version(from));
+  await checkCache(from);
+  assert.deepEqual(await records(),documents);
+  assert.deepEqual(await records('settings'),recovery);
+  console.log('PASS incomplete installation of',await version(to),'preserves active offline build and',documents.length,'projects');
+  interrupted=false;
+  await ctx.setOffline(false);
+ }
  async function switchBuild(dir){
   root=dir;
   await page.evaluate(async()=>{
@@ -172,6 +256,7 @@ try{
  assert.ok(initialRecovery.some(entry=>entry.versions[0].doc.kind==='writer'));
  assert.deepEqual(old.map(d=>d.kind).sort(),kinds);
  assert.ok(old.some(d=>d.kind==='notes'&&d.data.pages.some(p=>p.text==='Prüfung Altbestand äöü')));
+ await interruptUpdate(previous,preview,old,initialRecovery);
  await switchBuild(preview);
  assert.deepEqual(await records(),old);
  assert.deepEqual(await records('settings'),initialRecovery);
@@ -223,12 +308,20 @@ try{
  const exported=await pending;
  const raw=await readFile(await exported.path());
  assert.equal(JSON.parse(raw).integrity.algorithm,'SHA-256');
+ await interruptUpdate(preview,previous,both,backups);
  await switchBuild(previous);
  assert.deepEqual(await records(),both);
  assert.deepEqual(await records('settings'),backups);
- await ctx.setOffline(true);
- await page.reload();
+ await ctx.close();
+ // No cached HTTP fallback or accidental connection to the test origin.
+ const stopped=once(server,'close');
+ server.close();
+ server.closeAllConnections();
+ await stopped;
+ await launch(true);
+ assert.equal(await page.evaluate(()=>navigator.onLine),false);
  await checkVersion('0.2.13');
+ await checkCache(previous);
  assert.deepEqual(await records(),both);
  assert.deepEqual(await records('settings'),backups);
  assert.deepEqual(errors,[]);
@@ -249,7 +342,10 @@ try{
  assert.deepEqual(errors,[]);
  console.log('PASS 0.2.13 restores all twelve documents from a new portable backup as independent copies');
 }finally{
- await browser?.close();
- server.closeAllConnections();
- server.close();
+ await ctx?.close();
+ await rm(profile,{recursive:true,force:true});
+ if(server.listening){
+  server.close();
+  server.closeAllConnections();
+ }
 }

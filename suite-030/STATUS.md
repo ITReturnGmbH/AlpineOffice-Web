@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Rückkehr – Abgebrochene Aktualisierung in beiden Richtungen
+
+Die [lokale Rückkehrprobe](README.md#lokale-rückkehrprobe) verwendet den Unterpfad `/AlpineOffice-Web/` ohne Isolationsheader. Beim Abbruch der Installation in der letzten Downloadgruppe blieben die 355 vorab geladenen Dateien der Version 0.2.13 beziehungsweise die 385 Dateien der Alpha bytegleich zum aktiven Build. Nach der erfolgreichen Rückkehr startete Chromium mit demselben Testprofil bei abgeschaltetem Server offline in 0.2.13. Die zwölf Projekte und die geprüften Wiederherstellungspunkte blieben erhalten. Die portable Sicherung lieferte zusätzlich zwölf eigenständige Kopien. Die Probe belegt weder das Verhalten des echten Pages-Servers noch die Darstellung neuer Funktionen in 0.2.13.
+
 ### Tastatur – Vom Dokument zum Menüband und zurück
 
 Alt+F10 fokussiert bei sichtbaren Registern das aktive Register. Escape auf einem Register bringt den Fokus ins Dokument zurück. Die Browserprobe ersetzt nach dem Rücksprung eine rückwärts markierte Textstelle in Writer, Calc, Slides und Notes. In Draw und PDF prüft sie die Rückkehr zur Zeichenfläche im Verschiebemodus beziehungsweise zur ersten Schaltfläche im Dokumentbereich. Dialoge, laufende Zeichenumwandlungen und vom Betriebssystem belegte Tastenkombinationen sind ausgenommen. Die Bildschirmleser- und Geräteabnahme bleibt offen.
@@ -1241,7 +1245,7 @@ Die [native Prüfung](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/r
 | 7 | Sicherheit | Archivprüfungen und Signaturtests vorhanden. Abhängigkeiten, aktive Inhalte und Verarbeitung fremder Dateien vollständig prüfen. |
 | 8 | Lizenzen | [Inventar und offene Nachweise](LICENSE-REVIEW.md) einschließlich eingebetteter Schriftdateien |
 | 9 | Wichtigste Dateiformate | Stichproben mit unabhängigen Lesern. LibreOfficeDev mit synthetischen Dateien geprüft. Komplexe Fremddateien und Microsoft Office offen. |
-| 10 | Rückkehr | Synthetische Probe erfolgreich. Produktivartefakt, Cachewechsel und Wiederanlauf auf separatem Ziel prüfen. |
+| 10 | Rückkehr | Cachewechsel mit HTTP 503 in beiden Richtungen und Offline-Neustart nach Serverstopp lokal geprüft. Das tatsächliche Produktivartefakt und den endgültigen Release auf einem getrennten Pages-Ziel prüfen. |
 | 11 | Release-Build | Ausstehend. Die bisherigen Builds sind Entwicklungsversionen. |
 | 12 | Veröffentlichungsdokumentation | Prüfbericht und Roadmap vorhanden. Endgültige Testergebnisse, Prüfsummen und Freigabeentscheidung fehlen. |
 
