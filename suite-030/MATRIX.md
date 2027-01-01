@@ -137,12 +137,12 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Automatische Neuberechnung|Geänderte Zellwerte in 14 Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|SUMME / SUM|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|SUMME / SUM|Direkte Wahrheitswerte, Zellbezüge, Bereichstexte und Neuberechnung über XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MITTELWERTWENN / AVERAGEIF|Textkriterium mit getrennter Zahlenspalte in XLSX und ODS, optionaler Bereich im Rechentest|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MITTELWERTWENNS / AVERAGEIFS|Zwei Kriterien und Blattverweis nach Duplizieren und Umbenennen in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|MITTELWERT / AVERAGE|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|MIN|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|MAX|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MITTELWERT / AVERAGE|Direkte Wahrheitswerte, Zellbezüge, Bereichstexte und Neuberechnung über XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MIN|Direkte Wahrheitswerte, Zellbezüge, Bereichstexte und Neuberechnung über XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|MAX|Direkte Wahrheitswerte, Zellbezüge, Bereichstexte und Neuberechnung über XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|WENN / IF|Textvergleich, leere Ergebnisse und Wechsel von Text zur formatierten Zahl in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|UND / AND|Verschachtelte Vergleiche, leere Zellen und Text in Bereichen geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODER / OR|Wahrheitswerte und Formeln in ODS und XLSX, Fehlerweitergabe geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

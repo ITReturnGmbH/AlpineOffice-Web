@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Wahrheitswerte in Rechenfunktionen
+
+SUMME, MITTELWERT, MIN, MAX, ANZAHL, PRODUKT und MEDIAN unterscheiden direkte Argumente von Zellbezügen. Zuvor lieferte `=SUMME(6;WAHR())` fälschlich 6. Der Test mit zehn Formeln prüft nach Eingabeänderung die Neuberechnung sowie die Formeln und Ergebnisse in XLSX und ODS. MIN und MAX verarbeiten im Rechentest 80 Bereiche mit jeweils 2.000 Zahlen ohne Überschreitung der JavaScript-Argumentgrenze.
+
+Die Behandlung direkt angegebener Zahlentexte und logisch typisierter Zellbezüge orientiert sich an Excel. In LibreOffice können diese beiden Fälle abweichen. Für die Dateiprüfung werden Zahlen als Zahlen und Wahrheitswerte direkt oder als Vergleich übergeben. Eine Kontrolle mit Microsoft Excel steht aus.
+
 ### Slides – Schriftschnitte in freien Textfeldern
 
 Die neuen Optionen Normal, Fett, Kursiv und Fett kursiv nutzen die bereits mit PDF.js ausgelieferten vier Liberation-Sans-Dateien. Die Vorschau misst neue Felder mit dem gewählten Schnitt. Bestehende Felder ohne diese Angabe behalten DejaVu Sans. Die Auswahl gilt für das gesamte Feld.

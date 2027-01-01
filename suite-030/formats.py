@@ -543,6 +543,12 @@ if argv[1]=='generate':
     for row,code in enumerate(blankCodes,10):
         blankBook.active[f'A{row}'].number_format=code
     blankBook.save(root/'blank-input.xlsx')
+    aggregates=Workbook()
+    aggregates.active.append([6,'=SUM(A1:A4,TRUE())','=AVERAGE(A1,FALSE())','=MIN(A1,TRUE())','=MAX(-A1,FALSE())'])
+    aggregates.active.append([2,'=COUNT(A1:A4,FALSE())','=PRODUCT(A1,A1>4)','=MEDIAN(A1,TRUE())','=SUM(A1,A1>4)'])
+    aggregates.active.append(['Büro','=IFERROR(SUM(A1,"Text"),99)','=COUNT(A1,"Text")'])
+    aggregates.active.append(['007'])
+    aggregates.save(root/'aggregates.xlsx')
     arithmetic=Workbook()
     arithmetic.active.append([4,'=MEDIAN(A1:A4)','=1E3+E3'])
     arithmetic.active.append([6,'=INT(-A1/3)','=1.5E+2+25E-1*A1'])
@@ -954,6 +960,21 @@ elif argv[1]=='verify':
         assert results[key].value==expected,(key,results[key].value)
     print('PASS ranked values with duplicate numbers, text, blanks and edited XLSX caches')
 
+    aggregateCells=load(str(root/'aggregates.ods')).spreadsheet.getElementsByType(TableCell)
+    expr=[c for c in aggregateCells if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in expr]==[
+        'of:=SUM([.A1:.A4];TRUE())','of:=AVERAGE([.A1];FALSE())','of:=MIN([.A1];TRUE())','of:=MAX(-[.A1];FALSE())',
+        'of:=COUNT([.A1:.A4];FALSE())','of:=PRODUCT([.A1];[.A1]>4)','of:=MEDIAN([.A1];TRUE())','of:=SUM([.A1];[.A1]>4)',
+        'of:=IFERROR(SUM([.A1];"Text");99)','of:=COUNT([.A1];"Text")']
+    assert [float(c.getAttribute('value')) for c in expr]==[9,3,1,0,3,6,3.5,7,99,1]
+    original=load_workbook(root/'aggregates.xlsx').active
+    edited=load_workbook(root/'aggregates-copy.xlsx').active
+    results=load_workbook(root/'aggregates-copy.xlsx',data_only=True).active
+    assert edited['A1'].value==4 and edited['A4'].value=='007'
+    for key,expected in zip(['B1','C1','D1','E1','B2','C2','D2','E2','B3','C3'],[7,2,1,0,3,0,2.5,4,99,1],strict=True):
+        assert edited[key].value==original[key].value,(key,edited[key].value)
+        assert results[key].value==expected,(key,results[key].value)
+    print('PASS ten aggregate results, literal text and boolean arguments through ODS and XLSX')
     arithmetic=load(str(root/'arithmetic.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in arithmetic if c.getAttribute('formula')]
     assert [c.getAttribute('formula') for c in expr]==[

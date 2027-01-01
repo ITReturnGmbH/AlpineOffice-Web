@@ -635,6 +635,23 @@ try{
   await open('rank-copy.xlsx');await values([3,-4,-7,9]);
   console.log('PASS ranked values in ODS and XLSX');
  }
+ phase='Calc aggregates';
+ {
+  const values=async changed=>{
+   const expected=changed?[7,2,1,0,3,0,2.5,4,99,1]:[9,3,1,0,3,6,3.5,7,99,1];
+   for(const [i,key] of ['B1','C1','D1','E1','B2','C2','D2','E2','B3','C3'].entries())
+    assert.equal(await label(key).inputValue(),String(expected[i]).replace('.',','),key);
+   assert.equal(await label('A4').inputValue(),'007');
+  };
+  await open('aggregates.xlsx');await values(false);
+  await click('Datei');await save(/OpenDocument-Tabelle/,'aggregates.ods');
+  await open('aggregates.ods');await values(false);
+  await label('A1').fill('4');await label('A1').press('Tab');
+  await label('A2').click();await values(true);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'aggregates-copy.xlsx');
+  await open('aggregates-copy.xlsx');await values(true);
+  console.log('PASS direct logical values, numeric range, ignored text and recalculation');
+ }
  phase='Calc arithmetic';
  {
   const values=async expected=>{

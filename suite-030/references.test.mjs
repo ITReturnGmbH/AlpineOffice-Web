@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('aggregate030','directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -652,4 +652,39 @@ test('rounding to cents, whole units and tens agrees with integer thousandths',(
    assert.equal(directedRound030(amount/1000,digits,true),upper/1000);
   }
  }
+});
+
+test('aggregates distinguish direct arguments from cells, ranges and qualified references',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells={A1:'6',A2:'=WAHR()',A3:'007',A4:'Büro'};
+ sheets[0].textCells={A3:true};
+ sheets[2].cells={A1:'=FALSCH()',A2:'007',A3:'4'};
+ sheets[2].textCells={A2:true};
+ for(const [name,expected] of Object.entries({
+  SUMME:7,MITTELWERT:3.5,MIN:1,MAX:6,ANZAHL:2,PRODUKT:6,MEDIAN:3.5
+ })){
+  assert.equal(read('='+name+'(A1;WAHR())'),expected,name);
+  assert.equal(read('='+name+'(A1:A4;Büro!A1;Büro!A2;A1>2)'),expected,name);
+  assert.equal(read('='+name+'(A1;A2;A3;A4;Büro!A1:A2)'),name==='ANZAHL'?1:6,name);
+  assert.equal(read('='+name+'(A1;"Text")'),name==='ANZAHL'?1:'#WERT!',name);
+ }
+ assert.equal(read('=SUMME("12";A3;Büro!A2:A3)'),16);
+ assert.equal(read('=MIN(A1;FALSCH())'),0);
+ assert.equal(read('=MAX(-A1;WAHR())'),1);
+ assert.equal(read('=PRODUKT(A1;FALSCH())'),0);
+ assert.equal(read('=MITTELWERT(A1;FALSCH())'),3);
+ assert.equal(read('=ANZAHL("17";"Text";FALSCH())'),2);
+ assert.equal(read('=WENNFEHLER(SUMME(A1;"Text");99)'),99);
+ assert.equal(read('=SUMME(WENN(A1>0;WAHR();1/0);A1)'),7);
+ assert.equal(read('=SUMME(A1;1/0)'),'#DIV/0!');
+});
+
+test('MIN and MAX accept repeated numeric ranges beyond the JS argument limit',()=>{
+ const {read,sheets}=sample();
+ const cells=sheets[2].cells;
+ for(const column of 'ABCDEFGHIJ')for(let row=1;row<=200;row++)
+  cells[column+row]=String(row-100);
+ const ranges=Array(80).fill('Büro!A1:J200').join(';');
+ assert.equal(read('=MIN('+ranges+')'),-99);
+ assert.equal(read('=MAX('+ranges+')'),100);
 });

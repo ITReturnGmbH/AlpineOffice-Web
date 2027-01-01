@@ -389,6 +389,27 @@ export function conditional030(name,args,criterion){
  return average?total/count:total;
 }
 
+// Excel counts direct logical values and numeric text but ignores them
+// in references. Keep the argument origin until after coercion.
+export function aggregate030(name,args,numeric,reduce){
+ const numbers=[];
+ for(const arg of args){
+  const value=arg();
+  if(Array.isArray(value)){
+   for(const cell of value)if(typeof cell==='number')numbers.push(cell);
+  }else if(typeof value==='number')numbers.push(value);
+  else if(!arg.reference){
+   if(typeof value==='boolean')numbers.push(Number(value));
+   else if(typeof value==='string'&&numeric(value.trim())){
+    const number=Number(value.trim().replace(',','.'));
+    if(!Number.isFinite(number))throw Error('#ZAHL!');
+    numbers.push(number);
+   }else if(name!=='ANZAHL')throw Error('#WERT!');
+  }
+ }
+ return reduce(numbers);
+}
+
 // AND and OR ignore empty or text cells in references, including ranges.
 // Evaluate every argument so a later cell error still reaches the caller.
 export function logical030(name,args){
