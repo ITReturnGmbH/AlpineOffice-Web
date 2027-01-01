@@ -153,9 +153,9 @@ Der lokale Abgleich mit den Git-Blob-IDs der drei Teilbäume bestätigte 5.444 I
 | offapi | 3.965 | 3.951 | `types/offapi.rdb` | 689.605 |
 | oovbaapi | 1.061 | 1.061 | `types/oovbaapi.rdb` | 355.439 |
 
-Von 1.102.757 Bytes unterscheiden sich sechs. In jeder Datei betreffen sie die nullbasierten Positionen 44 und 48 im [Erzeugervermerk](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/unoidl/source/unoidl-write.cxx#L902-L910). Das Paket nennt 24.8.8.0, das Vergleichswerkzeug 26.8.0.0. Die Probe akzeptiert bytegleiche Ergebnisse oder genau diese beiden vollständigen Vermerke bei sonst identischen Bytes. Sie ändert keine Register. Der bytegleiche Neubau mit der ursprünglichen Werkzeugversion bleibt offen.
+Lokal unterscheiden sich sechs von 1.102.757 Bytes. In jeder Datei betreffen sie die nullbasierten Positionen 44 und 48 im [Erzeugervermerk](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/unoidl/source/unoidl-write.cxx#L902-L910). Das Paket nennt 24.8.8.0, das Vergleichswerkzeug 26.8.0.0. Der [GitHub-Test mit dem Ubuntu-SDK](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53154505522) bestand ebenfalls. Die Probe akzeptiert neben bytegleichen Ergebnissen nur den vollständigen Vermerk 26.8.0.0 oder 24.2.7.2 (Positionen 46, 48 und 50) bei sonst identischen Bytes. Sie ändert keine Register. Der bytegleiche Neubau mit der ursprünglichen Werkzeugversion bleibt offen.
 
-Die [Negativtests](../qa/test_registry_inputs.py) laufen im Dienstregister-Workflow. Sie prüfen veränderte Versionsfelder, Nutzdaten, Dateilängen und vertauschte Dienste. Die eigentliche SDK-Probe lief lokal unter Linux. Die Anwendung selbst benötigt kein installiertes SDK.
+Die [Negativtests](../qa/test_registry_inputs.py) laufen im Dienstregister-Workflow. Sie prüfen veränderte Versionsfelder, Nutzdaten, Dateilängen und vertauschte Dienste. Die Anwendung selbst benötigt kein installiertes SDK.
 
 ### XCD-Sprachkonfiguration
 
