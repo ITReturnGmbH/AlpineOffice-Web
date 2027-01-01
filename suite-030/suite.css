@@ -105,9 +105,10 @@ body:has(#retry-save:not([hidden])) #notice:not(:empty) {
 .pptx-text-style summary {cursor:pointer;padding:.35rem 0;font-weight:600}
 .pptx-text-style summary:focus-visible {outline:3px solid Highlight;outline-offset:2px}
 .pptx-text-style > div {display:flex;flex-wrap:wrap;gap:.75rem}
-.pptx-background {grid-template-columns:1fr auto;align-items:center}
-.pptx-background select {min-width:0;max-width:100%;grid-column:1}
-.pptx-background::after {content:"";width:2.5rem;height:2.5rem;border:1px solid #879bb7;border-radius:6px;grid-area:2/2;background:var(--pptx-background,linear-gradient(135deg,transparent 48%,#879bb7 49% 51%,transparent 52%))}
+.pptx-text-color {display:grid;--pptx-background:var(--pptx-ink)}
+.pptx-text-color,.pptx-background {grid-template-columns:1fr auto;align-items:center}
+.pptx-text-color select,.pptx-background select {min-width:0;max-width:100%;grid-column:1}
+.pptx-text-color::after,.pptx-background::after {content:"";width:2.5rem;height:2.5rem;border:1px solid #879bb7;border-radius:6px;grid-area:2/2;background:var(--pptx-background,linear-gradient(135deg,transparent 48%,#879bb7 49% 51%,transparent 52%))}
 .pptx-transition select {min-width:0;max-width:100%}
 .pptx-transition select,.pptx-background select,.pptx-text-style select {font:inherit;min-height:44px;background:Canvas;color:CanvasText;border:1px solid #879bb7;border-radius:6px;padding:.3rem}
 .present-dialog .presentation {max-height:75dvh;box-sizing:border-box;min-height:0}

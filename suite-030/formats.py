@@ -12,6 +12,8 @@ from openpyxl.chart import BarChart,Reference
 from openpyxl import Workbook,load_workbook
 from pptx import Presentation
 from pptx.util import Inches, Pt
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.dml.color import RGBColor
 
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
@@ -230,7 +232,6 @@ if argv[1]=='generate':
     page=deck.slides.add_slide(deck.slide_layouts[1])
     page.shapes.title.text='Übersicht'
     deck.save(root/'input.pptx')
-    from pptx.dml.color import RGBColor
     alignment_deck=Presentation(root/'input.pptx')
     caption=alignment_deck.slides[0].shapes.add_textbox(Inches(6),Inches(4),Inches(3),Inches(1.5))
     run=caption.text_frame.paragraphs[0].add_run()
@@ -248,6 +249,15 @@ if argv[1]=='generate':
     for title in ['Ton','Erweiterung','Anderer Effekt','Zeit außerhalb des Bereichs','Unbekannte Geschwindigkeit','Unbekannter Klickmodus']:
         effects.slides.add_slide(effects.slide_layouts[0]).shapes.title.text=title
     from pptx.oxml import parse_xml
+    protected=Presentation(root/'input.pptx')
+    paragraph=protected.slides[0].shapes.title.text_frame.paragraphs[0]
+    paragraph.runs[0].font.fill.gradient()
+    transparent=paragraph.add_run()
+    transparent.text=' · Wien'
+    transparent.font.color.rgb=RGBColor.from_string('AB1267')
+    transparent._r.rPr.find('{*}solidFill/{*}srgbClr').append(parse_xml(
+        '<a:alpha xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" val="50000"/>'))
+    protected.save(root/'protected-ink.pptx')
     for page,markup in zip(effects.slides,[
         '<p:timing/>',
         '<p:transition advClick="0" advTm="4500" spd="med"><p:fade/></p:transition>',
@@ -304,6 +314,10 @@ if argv[1]=='generate':
         suffix.text=' · Ende'
         suffix.font.italic=True
         suffix.font.size=Pt(17.5)
+        suffix.font.color.theme_color=MSO_THEME_COLOR.ACCENT_2
+    title_run=partial.slides[0].shapes.title.text_frame.paragraphs[0].runs[0]
+    title_run.font.name='Carlito'
+    title_run.font.color.rgb=RGBColor.from_string('AB1267')
     partial.save(root/'adjacent-runs.pptx')
     notes=deck.slides[0].notes_slide.notes_text_frame
     notes.text='Erster Vortrag\nNur intern'
@@ -1047,6 +1061,16 @@ elif argv[1]=='verify':
             assert len(body.findall('{*}bg'))==int(color is not None)
             assert body[0].tag.endswith('}bg' if color else '}spTree')
     print('PASS PPTX backgrounds, unchanged gradient, media, geometry and layout inheritance')
+    with ZipFile(root/'protected-ink.pptx') as source, ZipFile(root/'protected-edited.pptx') as output:
+        def protected_fills(archive):
+            slide=ElementTree.fromstring(archive.read('ppt/slides/slide1.xml'))
+            return [ElementTree.tostring(fill) for props in slide.iterfind('.//{*}rPr')
+                    for fill in props if fill.tag.endswith('Fill')]
+        fills=protected_fills(source)
+        assert len(fills)==2 and fills==protected_fills(output)
+    protected=Presentation(root/'protected-edited.pptx').slides[0].shapes.title
+    assert protected.text=='Alpen & Täler · Graz' and protected.text_frame.paragraphs[0].runs[0].font.bold
+    print('PASS gradient and transparent text fills unchanged after format and text edits')
     for file,flags in [('styled.pptx',(True,True,True)),('styled-off.pptx',(False,None,False))]:
         styled=Presentation(root/file)
         title=styled.slides[0].shapes.title
@@ -1054,6 +1078,10 @@ elif argv[1]=='verify':
         font=title.text_frame.paragraphs[0].runs[0].font
         assert (font.bold,font.italic,font.underline)==flags
         assert font.size==(Pt(32) if file=='styled.pptx' else None)
+        if file=='styled.pptx':
+            assert str(font.color.rgb)=='7D263B'
+        else:
+            assert font.fill.type is None
         with ZipFile(root/'input.pptx') as source, ZipFile(root/file) as output:
             assert set(source.namelist())==set(output.namelist())
             for entry in source.namelist():
@@ -1149,6 +1177,12 @@ elif argv[1]=='verify':
         assert frame.paragraphs[0].runs[-1].font.italic is True
         sizes=[run.font.size for run in frame.paragraphs[0].runs]
         assert sizes==[size,size,Pt(17.5)],sizes
+        runs=frame.paragraphs[0].runs
+        assert runs[-1].font.color.theme_color==MSO_THEME_COLOR.ACCENT_2
+        if size:
+            for run in runs[:2]:
+                assert str(run.font.color.rgb)=='144639' and run.font.name=='Carlito'
+                assert [child.tag.split('}')[-1] for child in run._r.rPr]==['solidFill','latin']
     with ZipFile(root/'adjacent-runs.pptx') as source, ZipFile(root/'adjacent-copy.pptx') as saved:
         assert sorted(source.namelist())==sorted(saved.namelist())
         assert {name for name in source.namelist() if source.read(name)!=saved.read(name)}=={

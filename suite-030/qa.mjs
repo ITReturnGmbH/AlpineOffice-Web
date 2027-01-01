@@ -1750,6 +1750,13 @@ try{
  await open('input.pptx');
  const showStyle=()=>page.getByText('Schrift für Text 1',{exact:true}).click();
  await showStyle();
+ const inkField=label('Schriftfarbe für Text 1');
+ assert.equal(await inkField.inputValue(),'');
+ await inkField.selectOption('#7d263b');
+ await click('Rückgängig');await showStyle();
+ assert.equal(await inkField.inputValue(),'');
+ await click('Wiederholen');await showStyle();
+ assert.equal(await inkField.inputValue(),'#7d263b');
  const sizeField=label('Schriftgröße für Text 1');
  assert.equal(await sizeField.inputValue(),'');
  await sizeField.selectOption('3200');
@@ -1765,6 +1772,8 @@ try{
  await save('PPTX-Kopie herunterladen','styled.pptx');
  await click('Schließen');
  await open('styled.pptx');await showStyle();
+ assert.equal(await inkField.inputValue(),'#7d263b');
+ await inkField.selectOption('');
  assert.equal(await sizeField.inputValue(),'3200');
  await sizeField.selectOption('');
  assert.deepEqual(await Promise.all(styles.map(field=>field.inputValue())),['1','1','sng']);
@@ -1772,6 +1781,14 @@ try{
  await styles[1].selectOption('');
  await styles[2].selectOption('none');
  await save('PPTX-Kopie herunterladen','styled-off.pptx');
+ await click('Schließen');
+ await open('protected-ink.pptx');await showStyle();
+ await page.getByText('Schrift für Text 2',{exact:true}).click();
+ assert.ok(await inkField.isDisabled());
+ assert.ok(await label('Schriftfarbe für Text 2').isDisabled());
+ await styles[0].selectOption('1');
+ await label('Text 2').fill(' · Graz');
+ await save('PPTX-Kopie herunterladen','protected-edited.pptx');
  await click('Schließen');
  const allowed=await page.evaluate(async()=>{
   const {editableRuns030}=await import('./assets/presentation.js');
@@ -1840,11 +1857,14 @@ try{
  phase='PPTX adjacent runs';
  await open('adjacent-runs.pptx');
  await page.getByText('Schrift für Text 2',{exact:true}).click();
+ assert.ok(await label('Schriftfarbe für Text 2').isDisabled());
  const suffixSize=label('Schriftgröße für Text 2');
  assert.equal(await suffixSize.inputValue(),'1750');
  await suffixSize.selectOption('3600');
  await suffixSize.selectOption('1750');
  await showStyle();await sizeField.selectOption('2400');
+ assert.equal(await inkField.inputValue(),'#ab1267');
+ await inkField.selectOption('#144639');
  await label('Text 1').fill('Neu\nFolge');
  await label('Folie').selectOption('1');
  await label('Notiz 1').fill('Neu\nFolge');

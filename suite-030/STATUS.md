@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Schriftfarbe in importierten PowerPoint-Dateien
+
+Unter „Schrift für Text“ kann jeder bearbeitbare Abschnitt eine eigene deckende RGB-Farbe erhalten oder zur Vorlage zurückkehren. Die [Browserprobe](qa.mjs) stellt „Abendrot“ ein, nimmt den Schritt zurück, wiederholt ihn und öffnet die gespeicherte Kopie erneut. [Impress](impress_check.py) bestätigte den Farbwert im PDF. Die [Dateiprüfung](formats.py) bestätigt beim Einfügen eines Zeilenumbruchs „Tanne“ und die Schriftart Carlito auf beiden Zeilen. Der folgende kursive Text behält seinen Verweis auf die zweite Akzentfarbe des Designs. Farbverläufe und Transparenz bleiben bei Änderungen an Text und Fettschrift erhalten. Diese komplexen Füllungen lassen sich im Dialog nicht umfärben.
+
 ### Calc – Text auf mehreren Blättern gemeinsam ersetzen
 
 „Text ersetzen“ bietet neben dem aktiven Blatt die gesamte Arbeitsmappe an. Die Vorschau nennt bis zu zwölf Zelladressen mit Blattnamen. Teiltreffer in zusammengesetzten Zeichen oder ein überschrittenes Verlaufslimit verhindern die Änderung aller Blätter. Die [Browserprobe](qa.mjs) stellt „Wien“ und „Graz“ gemeinsam wieder her und prüft das Wiederholen nach dem Wechsel zum zweiten Blatt. Die [Dateiprüfung](formats.py) bestätigt nach dem Neuladen und Export in XLSX und ODS, dass „=1+2“ als Text erhalten bleibt und die vorhandenen Formeln weiter 14 und 15 ergeben.

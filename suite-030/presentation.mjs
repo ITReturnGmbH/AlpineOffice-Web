@@ -342,6 +342,40 @@ export function editableRuns030(xml){
  });
 }
 
+// Only edit a single opaque sRGB fill. In particular, theme references
+// and color transforms (including alpha) must survive edits to other styles.
+function runColor(run,props){
+ if(!props)return '';
+ if(children(run,drawing,'rPr').length!==1)return null;
+ const fills=[];
+ for(const node of props.children){
+  if(node.namespaceURI!==drawing)return null;
+  if(['noFill','solidFill','gradFill','blipFill','pattFill','grpFill'].includes(node.localName))fills.push(node);
+ }
+ if(!fills.length)return '';
+ const fill=fills[0],rgb=first(fill,drawing,'srgbClr');
+ if(fills.length!==1||fill.localName!=='solidFill'||fill.childElementCount!==1||!rgb||rgb.childElementCount)return null;
+ for(const node of [fill,rgb]){
+  if(Array.from(node.attributes).some(a=>a.namespaceURI!=='http://www.w3.org/2000/xmlns/'&&
+    !(node===rgb&&!a.namespaceURI&&a.name==='val')))return null;
+ }
+ const value=rgb.getAttribute('val');
+ return /^[0-9a-f]{6}$/i.test(value)?'#'+value.toLowerCase():null;
+}
+
+function applyRunColor(props,value){
+ const xml=props.ownerDocument;
+ first(props,drawing,'solidFill')?.remove();
+ if(!value)return;
+ const fill=xml.createElementNS(drawing,'a:solidFill');
+ const rgb=xml.createElementNS(drawing,'a:srgbClr');
+ rgb.setAttribute('val',value.slice(1).toUpperCase());
+ fill.append(rgb);
+ // DrawingML places the fill after the outline, before effects and fonts.
+ const outline=first(props,drawing,'ln');
+ props.insertBefore(fill,outline?outline.nextElementSibling:props.firstElementChild);
+}
+
 function formatRun(node,input,index,changed){
  const run=node.parentElement;
  const details=document.createElement('details'),summary=document.createElement('summary');
@@ -359,13 +393,25 @@ function formatRun(node,input,index,changed){
  details.ontoggle=()=>{
   if(!details.open||details.childElementCount>1)return;
   const panel=document.createElement('div');
-  for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen'],['sz','Schriftgröße']]){
+  for(const [key,name] of [['b','Fett'],['i','Kursiv'],['u','Unterstrichen'],['sz','Schriftgröße'],['color','Schriftfarbe']]){
    const label=document.createElement('label'),select=document.createElement('select');
    label.textContent=name;label.append(select);panel.append(label);
    select.setAttribute('aria-label',name+' für Text '+index);
-   const current=props?.getAttribute(key);
+   const current=key==='color'?runColor(run,props):props?.getAttribute(key);
    select.add(new Option('Geerbt',''));
-   if(key==='sz'){
+   if(key==='color'){
+    if(current===null){
+     select.replaceChildren(new Option('Originalfarbe geschützt'));
+     select.disabled=true;
+     continue;
+    }
+    const colors=[['Schwarz','#000000'],['Weiß','#ffffff'],...slidePalette];
+    for(const [name,value] of colors)select.add(new Option(name,value));
+    if(current&&!colors.some(([,value])=>value===current))select.add(new Option('Original '+current,current));
+    select.value=current;
+    label.className='pptx-text-color';
+    label.style.setProperty('--pptx-ink',current);
+   }else if(key==='sz'){
     // DrawingML stores hundredths of a point. Preserve imported sizes
     // outside the preset list without rounding them to a nearby option.
     const sizes=[8,9,10,11,12,14,16,18,20,22,24,28,32,36,40,44,48,54,60,66,72,80,88,96];
@@ -389,7 +435,10 @@ function formatRun(node,input,index,changed){
      props=node.ownerDocument.createElementNS(drawing,'a:rPr');
      run.insertBefore(props,node);
     }
-    if(select.value)props.setAttribute(key,select.value);
+    if(key==='color'){
+     applyRunColor(props,select.value);
+     label.style.setProperty('--pptx-ink',select.value);
+    }else if(select.value)props.setAttribute(key,select.value);
     else props.removeAttribute(key);
     if(!props.attributes.length&&!props.childNodes.length){props.remove();props=null;}
     preview();changed({run,props:previous});
@@ -646,7 +695,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Die Schriftgröße gilt für die Präsentation. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Schriftgröße und Farbe gelten für die Präsentation. Designfarben und komplexe Füllungen bleiben geschützt. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
