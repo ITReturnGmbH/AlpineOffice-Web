@@ -12,7 +12,9 @@ from openpyxl import load_workbook
 
 fixtures = Path(__file__).resolve().parents[1] / 'suite-030' / 'results'
 cases = [
-    ('arithmetic', ['B1', 'C1', 'B2', 'C2', 'B3', 'B4'], [5, 1008, -2, 160, 2, 16], [8, 1009, -6, 190, 4, 256]),
+    ('arithmetic', ['B1', 'C1', 'B2', 'C2', 'B3', 'B4', 'A5', 'B5', 'C5', 'D5', 'A6', 'B6', 'C6', 'D6'],
+     [5, 1008, -2, 160, 2, 16, 1.34, 1.33, -1.34, -1.33, 10, 0, -10, 0],
+     [8, 1009, -6, 190, 4, 256, 5.34, 5.33, -5.34, -5.33, 20, 10, -20, -10]),
     ('rank', ['D1', 'D2', 'D3', 'D4'], [9, 0, -4, 9], [3, -4, -7, 9]),
 ]
 
@@ -23,6 +25,8 @@ def verify(stem, keys, before, after, name):
     # openpyxl keeps the expressions and drops the results.
     assert all(book.active[key].data_type == 'f' for key in keys)
     book.save(root / 'edited.xlsx')
+    uncached = load_workbook(root / 'edited.xlsx', data_only=True).active
+    assert all(uncached[key].value is None for key in keys)
     # Leave OpenFormula attributes, namespaces and references intact.
     with ZipFile(fixtures / f'{stem}.ods') as source, ZipFile(root / 'original.ods', 'w') as target:
         for info in source.infolist():

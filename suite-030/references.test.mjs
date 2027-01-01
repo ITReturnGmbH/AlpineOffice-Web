@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -10,7 +10,7 @@ const file=(await readdir(dir)).find(name=>/^index-.*-0213\.js$/.test(name));
 const code=await readFile(new URL(file,dir),'utf8');
 const start=code.indexOf('var C=`ABCDEFGHIJKLMNOPQRSTUVWXYZ`'),end=code.indexOf('function ae(e,t=',start);
 assert.ok(start>0&&end>start);
-const evaluate=Function('rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
+const evaluate=Function('directedRound030','rankValue030','calendar030','text030','logical030','conditional030','lookup030','calculate030','tokens030','qualified030',code.slice(start,end)+';return j')(directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,calculate030,tokens030,qualified030);
 function sample(){
  const sheets=[{name:'Bericht',cells:{}},{name:"O'Brien & Co",cells:{A1:'3',A2:'5'}},{name:'Büro',cells:{A1:'7'}}];
  const read=expr=>{
@@ -616,4 +616,40 @@ test('weekday defaults to Sunday and supports Monday zero and all first days',()
  for(const mode of [0,4,10,18,'1,1'])assert.equal(read('=WOCHENTAG(61;'+mode+')'),'#ZAHL!');
  assert.equal(read('=WOCHENTAG(61;1;2)'),'#FORMEL!');
  assert.equal(read('=WOCHENTAG(60)'),'#ZAHL!');
+});
+
+test('directional rounding works on magnitudes and respects decimal places and dependencies',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells.A1='-12,341';
+ assert.equal(read('=AUFRUNDEN(A1;2)'),-12.35);
+ assert.equal(read('=ABRUNDEN(A1;2)'),-12.34);
+ assert.equal(read('=AUFRUNDEN(44;-1)'),50);
+ assert.equal(read('=ABRUNDEN(-44;-1)'),-40);
+ assert.equal(read('=AUFRUNDEN(0,1+0,2;1)'),0.3);
+ assert.equal(read('=ABRUNDEN(0,3-0,2;1)'),0.1);
+ assert.equal(read('=AUFRUNDEN(0,00001;2)'),0.01);
+ assert.equal(read('=ABRUNDEN(-0,00001;2)'),0);
+ assert.equal(read('=AUFRUNDEN(-0,01;0)'),-1);
+ assert.equal(read('=AUFRUNDEN(1,001;2,9)'),1.01);
+ assert.equal(read('=AUFRUNDEN(1E-20;21)'),1e-20);
+ assert.equal(read('=ABRUNDEN(1E15;15)'),1e15);
+ assert.equal(read('=AUFRUNDEN(1;-309)'),'#ZAHL!');
+ assert.equal(read('=ABRUNDEN(1;-309)'),0);
+ assert.equal(read('=AUFRUNDEN(0;-1000)'),0);
+ assert.equal(read('=ABRUNDEN(1;1;1)'),'#FORMEL!');
+ assert.equal(read('=AUFRUNDEN(1)'),'#FORMEL!');
+ assert.equal(read('=AUFRUNDEN(D1;1)'),'#KREIS!');
+ assert.equal(read('=WENNFEHLER(ABRUNDEN(1/0;2);42)'),42);
+});
+
+test('rounding to cents, whole units and tens agrees with integer thousandths',()=>{
+ for(let amount=-12345;amount<=12345;amount++){
+  for(const [digits,step] of [[2,10],[0,1000],[-1,10000]]){
+   const remainder=amount%step;
+   const lower=amount-remainder;
+   const upper=remainder?lower+Math.sign(amount)*step:amount;
+   assert.equal(directedRound030(amount/1000,digits,false),lower/1000);
+   assert.equal(directedRound030(amount/1000,digits,true),upper/1000);
+  }
+ }
 });

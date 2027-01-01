@@ -89,3 +89,10 @@ test('calendar shifts and weekdays survive nested OpenFormula translation',()=>{
  assert.equal(formula(local,true),ods);
  assert.equal(formula(ods,false),local);
 });
+
+test('directional rounding with negative precision and nested expressions round trips',()=>{
+ const calc='=AUFRUNDEN(-$A1/3;2)+ABRUNDEN(B1;-1)';
+ const odf='of:=ROUNDUP(-[.$A1]/3;2)+ROUNDDOWN([.B1];-1)';
+ assert.equal(formula(calc,true),odf);
+ assert.equal(formula(odf,false),calc);
+});

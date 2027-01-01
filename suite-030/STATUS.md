@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – auf Zehner oder Nachkommastellen runden
+
+AUFRUNDEN erhöht bei einem Rest den Betrag, ABRUNDEN verringert ihn. So ergeben `=AUFRUNDEN(-12,341;2)` und `=ABRUNDEN(-12,341;2)` die Werte −12,35 und −12,34. Die Stellenzahl −1 rundet auf Zehner. Calc verschiebt den Dezimalpunkt mit 15 signifikanten Stellen, damit kleine binäre Rechenabweichungen an einer Dezimalgrenze das Ergebnis nicht um eine ganze Einheit verändern.
+
+Beim Austausch mit XLSX und ODS bleiben die Funktionen als ROUNDUP und ROUNDDOWN erhalten. Die Browserprobe liest 14 Formeln, ändert die Ausgangswerte und prüft nach erneutem Öffnen die Ergebnisse. Der Rechentest vergleicht beide Richtungen für 24.691 Werte auf Hundertstel, ganze Zahlen und Zehner. Die [unabhängige Nachrechnung](../qa/office-arithmetic.py) entfernt die gespeicherten Ergebnisse vor dem Öffnen in LibreOffice Calc.
+
 ### Writer-Labor – erste Eingabe nach leerem DOCX-Export
 
 Beim erneuten Öffnen eines leeren DOCX-Exports verhinderte die vorhandene Standardformatierung das Schreiben auf die leere Seite. Writer erkennt jetzt auch einen einzelnen leeren Absatz mit den geprüften Formatangaben und einem leeren Textlauf. Absätze mit Feldern, Zeichnungen, Umbrüchen oder Listen bleiben von dieser Sonderbehandlung ausgeschlossen.

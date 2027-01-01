@@ -136,7 +136,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Formelleiste|Mehrzeilige Eingabe, bestätigte Zeichenumwandlung, Abbruch und Neuladen ohne Fokuswechsel geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zelladressen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Automatische Neuberechnung|Geänderte Zellwerte in sechs Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Automatische Neuberechnung|Geänderte Zellwerte in 14 Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|SUMME / SUM|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MITTELWERTWENN / AVERAGEIF|Textkriterium mit getrennter Zahlenspalte in XLSX und ODS, optionaler Bereich im Rechentest|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|MITTELWERTWENNS / AVERAGEIFS|Zwei Kriterien und Blattverweis nach Duplizieren und Umbenennen in XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -157,14 +157,14 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Datumsfunktionen|DATUM, JAHR, MONAT, TAG, EDATUM, MONATSENDE und WOCHENTAG mit numerischen Werten ab März 1900, Schaltjahr und Wechsel zwischen XLSX und ODS geprüft|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Uhrzeitfunktionen|ZEIT, STUNDE, MINUTE und SEKUNDE mit ganzen Sekunden, Tageswechsel, Zeitstempel und Neuberechnung zwischen XLSX und ODS geprüft|0.3.0|P1|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textfunktionen|LINKS, RECHTS, TEIL, LÄNGE, GROSS, KLEIN, GLÄTTEN, SÄUBERN, FINDEN, ERSETZEN und WECHSELN mit XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Mathematische Funktionen|GANZZAHL mit negativem Argument, WURZEL und POTENZ in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mathematische Funktionen|GANZZAHL, WURZEL, POTENZ sowie AUFRUNDEN und ABRUNDEN auf Zehner und Hundertstel in XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Statistische Funktionen|MEDIAN sowie KGRÖSSTE und KKLEINSTE mit mehrfachen Werten und variablem Rang in XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Relative Zellbezüge|Beide Bereichsenden auf einem benannten Blatt beim Kopieren geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Absolute Zellbezüge|Beim Kopieren unverändert, XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Gemischte Zellbezüge|Feste Spalte und feste Zeile beim Kopieren in ein anderes Blatt geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbereiche|Rechteckige Bereiche in mehreren Blättern geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Bezüge zwischen Tabellenblättern|XLSX und ODS mit vier Blättern geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Automatische Neuberechnung|Geänderte Zellwerte in sechs Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Automatische Neuberechnung|Geänderte Zellwerte in 14 Rechenformeln über XLSX, ODS und XLSX-Rückimport geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Abhängigkeiten zwischen Formeln|201 Formeln über zwei Blätter in XLSX und ODS nach Eingabeänderung geprüft, INDEX mit VERGLEICH im selben Blatt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Erkennung von Zirkelbezügen|Kreis über zwei Blätter mit Rücknahme, Wiederholung und Korrektur geprüft. WENNFEHLER verdeckt den Kreis nicht|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Schriftarten|Sechs Optionen, Darstellung abhängig von lokalen Schriften im nativen Projekt, in ODS und XLSX geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
