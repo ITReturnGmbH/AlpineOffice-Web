@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Mit der Maus über Absatzgrenzen markieren
+
+Auf derselben Seite kann eine eindeutige Auswahl direkt benachbarte einfache Textabsätze umfassen. Writer prüft jede Absatzgrenze anhand der Dokumentstruktur. Die native Auswahl muss in beiden Richtungen denselben Text liefern. Zusätzlich müssen Endpunkt und Markierungsflächen beim Nachvollziehen mit Tastaturschritten übereinstimmen.
+
+Die Chromium-Probe zieht in ODT und DOCX über zwei Absätze vorwärts und rückwärts, ersetzt den Bereich durch „Alpen“ und „Büro“ in zwei Absätzen und prüft nach Rücknahme die vollständigen Dateibytes. Wiederholte mehrzeilige Treffer, Tabellenwechsel, weiche Umbrüche und manuelle Seitenwechsel bleiben gesperrt. Zeichenformatierung im Labor bleibt auf einen Absatz beschränkt.
+
 ### Calc – Einzelne Rahmenkanten
 
 Unter **Format → Zellgestaltung → Rahmen** lassen sich alle 15 Kombinationen der vier Zellseiten wählen und entfernen. Die Einstellung gilt für jede ausgewählte Zelle. Bestehende Projekte behalten den bisherigen Wert für alle vier Kanten.

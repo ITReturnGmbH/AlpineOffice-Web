@@ -763,3 +763,18 @@ test('search guards every grapheme boundary and counts native cursor steps',()=>
  for(const [text,part] of [['A Ä','A'],['Ä','̈'],['👩‍💻','💻'],['👍🏽','👍'],['🇦🇹','🇦'],['🇦🇹','🇹']])
   assert.throws(()=>searchSteps(text,part),/Teil eines Zeichens/);
 });
+
+test('drag across paragraphs needs a verified body break at every separator',()=>{
+ const box=y=>({box:'20, '+y+', 0, 20',pageBox:'0, 0, 1000, 1000',selection:'20, 50, 50, 20;20, 90, 50, 20'});
+ const text='AB\nCD\nEF',value='B\nCD\nE';
+ for(const reverse of [false,true]){
+  const hit={text:value,anchor:box(reverse?90:50),cursor:box(reverse?50:90)};
+  const result=dragRange(text,0,hit,undefined,new Set([2,5]));
+  assert.equal(result.range.value,value);
+  assert.equal(result.anchor.offset,reverse?7:1);
+  assert.equal(result.range.offset,reverse?1:7);
+  for(const breaks of [undefined,new Set([2]),new Set([5]),new Set([1,4])])
+   assert.equal(dragRange(text,0,hit,undefined,breaks),null);
+  assert.equal(dragRange(text+'\n'+text,0,hit,undefined,new Set([2,5])),null);
+ }
+});

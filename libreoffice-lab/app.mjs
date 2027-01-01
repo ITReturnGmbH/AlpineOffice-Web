@@ -506,14 +506,17 @@ $('canvas').addEventListener('pointerup',event=>{
  task(async()=>{
   status('Textauswahl wird geprüft …');
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
-  const text=pkg.paragraphs.map(p=>flatten(p,state.format)).join('\n');
+  const lines=pkg.paragraphs.map(p=>flatten(p,state.format)),text=lines.join('\n');
   let editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
   let verified;
   try{
    const send=(name,params)=>state.engine._sendEditorOperation(editor.sessionId,name,params);
    const hit=await send('alpineDrag',[state.page,...args]);
-   let selected=hit?.success&&dragRange(text,state.page,hit.data);
    const value=hit?.success&&hit.data?.text;
+   // Only the package can distinguish an ordinary paragraph boundary
+   // from a cell boundary, a manual page start or a soft line break.
+   const breaks=typeof value==='string'&&value.includes('\n')?bodyBreaks(pkg.body,pkg.paragraphs,lines):undefined;
+   let selected=hit?.success&&dragRange(text,state.page,hit.data,undefined,breaks);
    if(!selected&&typeof value==='string'&&value.length<=selectionLimit&&!/[\t\r\n]/.test(value)&&
       text.indexOf(value)!==text.lastIndexOf(value)){
     const anchor=cursorPosition(hit.data.anchor,state.page);
@@ -525,7 +528,7 @@ $('canvas').addEventListener('pointerup',event=>{
      if(selected)editor=await state.engine.openDocument(copy(state.bytes),{inputFormat:state.format});
     }
    }
-   if(!selected)throw Error('Bitte eindeutigen Text in einem Absatz markieren (bis 500 Zeichen).');
+   if(!selected)throw Error('Bitte eindeutigen Text auf einer Seite markieren (bis 500 Zeichen, nur einfache Absatzwechsel).');
    const {anchor,range,focus,boxes}=selected;
    const check=await send('alpineCaretStep',[...anchor.point,range.direction,range.value,false,range.steps]);
    const position=check?.success&&cursorPosition(check.data?.cursor,state.page);

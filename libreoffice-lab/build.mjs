@@ -82,7 +82,7 @@ alpineDrag(page,fx,fy,tx,ty){
    return {text:l.getTextSelection(p,"text/plain;charset=utf-8"),cursor:this.alpineCursor(page)};
   };
   const {text,cursor}=select(fx,fy,tx,ty);
-  if(!cursor||!text||text.length>500||/[\\r\\n\\t]/.test(text))return {success:false};
+  if(!cursor||!text||text.length>500||/[\\r\\t]/.test(text))return {success:false};
   // A reset at the initial insertion point may emit no cursor event.
   // Read the other endpoint as the active cursor of the reverse selection.
   const reverse=select(tx,ty,fx,fy);

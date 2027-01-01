@@ -21,6 +21,23 @@ try{
   await ready();
   return bytes;
  }
+ const renderedLines=canvas=>canvas.evaluate(c=>{
+   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
+   const result=[];
+   for(let y=0;y<h;y++){
+    let left=w,right=-1;
+    for(let x=0;x<w;x++){
+     const k=4*(y*w+x);
+     if(data[k]<120&&data[k+3]>200){left=Math.min(left,x);right=x;}
+    }
+    if(right<left)continue;
+    if(!result.length||y>result.at(-1).bottom+2)result.push({top:y,left,right});
+    const line=result.at(-1);
+    line.left=Math.min(left,line.left);line.right=Math.max(right,line.right);line.bottom=y;
+   }
+   return result.map(({top,bottom,left,right})=>({x:r.x+(left-2)*r.width/w,
+    end:r.x+(right+3)*r.width/w,y:r.y+(top+bottom)/2*r.height/h}));
+  });
  // Start with an unmodified ODT whose final body element is a table.
  // Writer adds an empty paragraph on its first save, even for disposable probes.
  {
@@ -288,6 +305,26 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await step('Control+z');
   }
   console.log('PASS multiline replacement, continued typing and undo/redo',ext);
+  await field.press('Escape');
+  for(const reverse of [false,true]){
+   await page.evaluate(()=>window.scrollTo(0,0));
+   const lines=await renderedLines(canvas);
+   assert.equal(lines.length,2);
+   const from=lines[0],to={x:lines[1].end,y:lines[1].y};
+   const [a,b]=reverse?[to,from]:[from,to];
+   await page.mouse.move(a.x,a.y);await page.mouse.down();
+   await page.mouse.move(b.x,b.y,{steps:5});await page.mouse.up();await ready();
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „ÖWien\nGrazsterreich – Grüße“');
+   assert.ok((await save()).equals(split));
+   if(!reverse)await field.press('Escape');
+  }
+  await field.fill('Alpen\nBüro');
+  await step('Control+Enter',/^Auswahl ersetzt/);
+  assert.equal(exportedText(await save()),'Alpen\nBüro');
+  await step('Control+z');
+  assert.ok((await save()).equals(split));
+  console.log('PASS forward and backward paragraph drag, multiline replacement and exact undo',ext);
   await step('Control+z');
   assert.ok((await save()).equals(baseline));
   await field.press('Escape');
@@ -417,23 +454,7 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
  await field.press('Escape');
  for(const crossParagraph of [false,true]){
   await page.evaluate(()=>window.scrollTo(0,0));
-  const lines=await canvas.evaluate(c=>{
-   const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
-   const result=[];
-   for(let y=0;y<h;y++){
-    let left=w,right=-1;
-    for(let x=0;x<w;x++){
-     const k=4*(y*w+x);
-     if(data[k]<120&&data[k+3]>200){left=Math.min(left,x);right=x;}
-    }
-    if(right<left)continue;
-    if(!result.length||y>result.at(-1).bottom+2)result.push({top:y,left,right});
-    const line=result.at(-1);
-    line.left=Math.min(left,line.left);line.right=Math.max(right,line.right);line.bottom=y;
-   }
-   return result.map(({top,bottom,left,right})=>({x:r.x+(left-2)*r.width/w,
-    end:r.x+(right+3)*r.width/w,y:r.y+(top+bottom)/2*r.height/h}));
-  });
+  const lines=await renderedLines(canvas);
   assert.equal(lines.length,2);
   // Force a marker collision. A failed position proof must leave no selection.
   if(!crossParagraph)await page.evaluate(()=>Object.defineProperty(crypto,'randomUUID',{
@@ -443,7 +464,11 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,lines[0]),'canvas');
   await page.mouse.move(lines[0].x,lines[0].y);await page.mouse.down();
   await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();await ready();
-  assert.match(await status.innerText(),/^Fehler: Bitte eindeutigen Text/);
+  if(crossParagraph){
+   assert.equal(await status.innerText(),'Textauswahl geprüft.');
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien Wien\nGraz“');
+   await field.press('Escape');
+  }else assert.match(await status.innerText(),/^Fehler: Bitte eindeutigen Text/);
   if(!crossParagraph)assert.equal(await page.evaluate(()=>{
    delete crypto.randomUUID;return window.markerRequested;
   }),true);
