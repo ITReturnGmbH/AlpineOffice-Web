@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Import – eingebettete Pakete und Datenverbindungen
+
+Die gemeinsame Vorprüfung wertet auch interne Office-Beziehungen, Inhaltstypen, Excel-Pfade, Word-Importteile und deklarierte OpenDocument-Datenquellen aus. Im Chromium-Test bleiben fünf präparierte Dateien (DOCX, XLSX, PPTX, ODS und ODT) ohne neues Projekt. Das Writer-Labor vergleicht nach abgewiesener ODT-Datei die geöffneten Dokumentbytes mit dem Ausgangszustand. Normale Textpassagen mit denselben Begriffen bleiben zulässig. Die Regeln können legitime Spezialdateien ablehnen und ersetzen keine vollständige Sicherheitsprüfung.
+
 ### Writer-Labor – Auswahlentwurf nach Browserabsturz auf zwei Seiten laden
 
 Die freiwillige Entwurfssicherung vermerkt beide Seiten in Leserichtung. Nach dem Neustart kann dieselbe Tastaturauswahl über einen automatischen Seitenwechsel auch in Gegenrichtung markiert werden. Writer vergleicht Dateibytes, Seiten, Text und beide UTF-16-Positionen. Das Laden setzt eine Bestätigung voraus und ändert nur den Eingabeentwurf. Bereiche mit der Kennzeichnung „Nur kopieren“ stehen für das Laden und Ersetzen nicht zur Verfügung. Ältere Auswahlentwürfe mit nur einer Seitenangabe erfordern bei einem Seitenwechsel weiterhin die ursprüngliche Markierungsrichtung.

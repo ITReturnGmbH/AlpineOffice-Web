@@ -214,6 +214,13 @@ try{
   assert.equal(await projectCount(),0,file+' should not create a project');
  }
  console.log('PASS inconsistent Office type, root relationship, XML, manifest and body refused before import');
+ phase='Unsupported active Office content';
+ for(const file of ['data-source.xlsx','embedded.pptx','import-part.docx','source.ods','source.odt']){
+  await open(file);
+  await page.getByText(/Aktive Office-Inhalte/).first().waitFor();
+  assert.equal(await projectCount(),0,file+' should not create a project');
+ }
+ console.log('PASS declined data sources, document imports and embedded packages without a partial project');
  phase='Hidden sheet privacy warning';
  for(const ext of ['xlsx','ods']){
   cancelSheet=true;
@@ -254,6 +261,24 @@ try{
    try{await officeArchive(bytes,part);results.push('accepted');}
    catch(e){results.push(e.message);}
   }
+  // Empty declarations exercise policy decisions without executing any content.
+  const rels='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+  const strict='http://purl.oclc.org/ooxml/officeDocument/relationships/';
+  for(const [path,data] of [
+   ['xl/connections.xml','<connections/>'],
+   ['xl/queryTables/queryTable1.xml','<queryTable/>'],
+   ...[rels+'oleObject',strict+'control',rels+'aFChunk',rels+'externalLink',rels+'queryTable',
+       'http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet'].map(type=>
+    ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Type="'+type+'" Target="part.xml"/></Relationships>']),
+   ...['openxmlformats-officedocument.spreadsheetml.connections','openxmlformats-officedocument.spreadsheetml.queryTable','openxmlformats-officedocument.spreadsheetml.externalLink',
+       'ms-excel.macrosheet','ms-excel.intlmacrosheet','ms-office.webextension'].map(kind=>
+    ['[Content_Types].xml','<Types><Override PartName="/part.xml" ContentType="application/vnd.'+kind+'+xml"/></Types>'])
+  ]){
+   const file=new Zip().file(part,'<workbook/>').file(path,data);
+   try{await officeArchive(await file.generateAsync({type:'uint8array'}),part);}
+   catch(error){if(error.message.startsWith('Aktive Office-Inhalte'))continue;throw error;}
+   throw Error('Unsupported declaration accepted: '+path);
+  }
   const sheet=await Zip.loadAsync(xlsx,{base64:true});
   const defaults='<Default Extension="bin" ContentType="application/vnd.ms-excel.sheet.binary.macroEnabled.main"/>';
   const types=await sheet.file('[Content_Types].xml').async('text');
@@ -269,7 +294,7 @@ try{
   const doc='word/document.xml';
   const page=body=>'<w:p xmlns:w="'+word+'">'+body+'</w:p>';
   const safe=await Zip.loadAsync(docx,{base64:true});
-  safe.file('word/header1.xml',page('<w:t>INCLUDETEXT</w:t><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="MERGEFIELD Link"/>'));
+  safe.file('word/header1.xml',page('<w:t>INCLUDETEXT altChunk connections queryTable</w:t><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="MERGEFIELD Link"/>'));
   await officeArchive(await safe.generateAsync({type:'uint8array'}),doc);
   for(const [main,path,xml] of [
    [doc,'word/header1.xml',page('<w:fldSimple w:instr=" INCLUDEPICTURE "/>')],

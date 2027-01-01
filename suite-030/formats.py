@@ -539,8 +539,18 @@ if argv[1]=='generate':
     def origin(day):
         return b'<table:calculation-settings><table:null-date table:date-value="'+day+b'"/></table:calculation-settings>'
     default=origin(b'1899-12-30')
+    def internal_role(role):
+        return (b'<Relationship Id="extra" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
+                +role+b'" Target="part.xml"/></Relationships>')
+    # Inert declarations only. No linked resources, code or database credentials.
     # Keep the payload intact and vary one declaration at a time.
     for original,target,part,old,new in [
+        ('input.xlsx','data-source.xlsx','xl/_rels/workbook.xml.rels',b'</Relationships>',internal_role(b'connections')),
+        ('input.pptx','embedded.pptx','ppt/slides/_rels/slide1.xml.rels',b'</Relationships>',internal_role(b'package')),
+        ('rich-writer.docx','import-part.docx','word/document.xml',b'<w:body>',b'<w:body><w:altChunk/>'),
+        ('calendar-masks.ods','source.ods','content.xml',start,start+b'<table:database-source-query/>'),
+        ('hidden-odf.odt','source.odt','content.xml',b'<office:text>',
+         b'<office:text><t:source-service xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0"/>'),
         ('partial.pptx','two-lists.pptx','ppt/presentation.xml',b'</p:sldIdLst>',b'</p:sldIdLst><p:sldIdLst/>'),
         ('partial.pptx','wrong-slide-root.pptx','ppt/slides/slide1.xml',b'p:sld',b'p:notes'),
         ('partial.pptx','two-slide-texts.pptx','ppt/slides/slide1.xml',b'</a:t>',b'</a:t><a:t>Zweiter Text</a:t>'),

@@ -125,7 +125,7 @@ export function parseXml(source){
 // Links and data sources can also occur in Word field instructions
 // without an OPC relationship. Join instructions split across formatting
 // runs. Visible document text is never interpreted as an instruction.
-function checkWordFields(xml,word){
+function checkWordContent(xml,word){
  const stack=[];
  const reject=()=>{throw Error('Aktive oder externe Word-Felder werden nicht unterstützt.');};
  function check(code){
@@ -133,6 +133,7 @@ function checkWordFields(xml,word){
      /^\s*HYPERLINK\b(?!\s+\\l\s)/i.test(code))reject();
  }
  for(const node of xml.getElementsByTagNameNS(word,'*')){
+  if(node.localName==='altChunk')rejectActive();
   if(node.localName==='fldSimple')check(node.getAttributeNS(word,'instr')??'');
   else if(node.localName==='fldChar'){
    const type=node.getAttributeNS(word,'fldCharType');
@@ -211,6 +212,20 @@ async function checkOpenDocument(zip,format,content,manifest){
  }
 }
 
+// Internal OPC targets can describe controls, embedded files or refreshable
+// data sources. Check their declared roles independently of the part path.
+const blockedRoles=new Set([
+ 'oleobject','package','afchunk','control','activexcontrolbinary','vbaproject','vbadata',
+ 'xlmacrosheet','xlintlmacrosheet','webextension','attachedtemplate',
+ 'connections','querytable','externallink','externallinkpath'
+]);
+const activePart=/macroEnabled|vbaProject|activeX|oleObject|\.(?:connections|queryTable|externalLink|macroSheet|intlMacroSheet|webExtension)\+xml(?:$|;)/i;
+const odfTable='urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+const odfSources=new Set(['database-source-sql','database-source-table','database-source-query','source-service']);
+function rejectActive(){
+ throw Error('Aktive Office-Inhalte, eingebettete Objekte oder Datenverbindungen werden nicht unterstützt.');
+}
+
 export async function readOfficePackage(bytes,part,JSZip,format){
  let relationships,types,content,manifest;
  const zip=await verifiedOfficeZip(bytes,part,JSZip);
@@ -218,6 +233,7 @@ export async function readOfficePackage(bytes,part,JSZip,format){
   if(entry.dir)continue;
   if(entry.unsafeOriginalName!==entry.name||/vbaProject|activeX|embeddings|_xmlsignatures|externalLinks|macrosheets/i.test(entry.name))
    throw Error('Aktive, eingebettete oder signierte Inhalte werden nicht unterstützt.');
+  if(part!=='content.xml'&&/^xl\/(?:connections\.xml$|queryTables\/)/i.test(entry.name))rejectActive();
   if(entry.name.toLowerCase().endsWith('.rels')){
    const xml=parseXml(await entry.async('text'));
    if(entry.name==='_rels/.rels')relationships=xml.documentElement;
@@ -225,6 +241,8 @@ export async function readOfficePackage(bytes,part,JSZip,format){
     const target=(link.getAttribute('Target')||'').trim();
     if((link.getAttribute('TargetMode')||'Internal').trim()!=='Internal'||/^(?:[a-z][a-z0-9+.\-]*:|[/\\]{2})/i.test(target))
      throw Error('Datei mit externen Verknüpfungen abgelehnt.');
+    const type=link.getAttribute('Type')?.trim().toLowerCase();
+    if(type&&blockedRoles.has(type.slice(type.lastIndexOf('/')+1)))rejectActive();
    }
   }else if(entry.name==='[Content_Types].xml'){
    const xml=parseXml(await entry.async('text'));
@@ -234,19 +252,18 @@ export async function readOfficePackage(bytes,part,JSZip,format){
    const extensions=new Set(Object.keys(zip.files).map(name=>name.split('.').pop().toLowerCase()));
    for(const node of xml.documentElement.children){
     if(node.localName==='Default'&&!extensions.has(node.getAttribute('Extension')?.toLowerCase()))continue;
-    if(/macroEnabled|vbaProject|activeX|oleObject/i.test(node.getAttribute('ContentType')||''))
-     throw Error('Aktive Office-Inhalte werden nicht unterstützt.');
+    if(activePart.test(node.getAttribute('ContentType')?.trim()||''))rejectActive();
    }
   }else if((entry.name===part&&part!=='content.xml')||
            (part==='word/document.xml'&&/^word\/.*\.xml$/i.test(entry.name))){
    const source=await entry.async('text');
-   const fields=part==='word/document.xml'&&/fldSimple|instrText|delInstrText/.test(source);
-   if(entry.name===part||fields){
+   const checkWord=part==='word/document.xml'&&/fldSimple|instrText|delInstrText|altChunk/.test(source);
+   if(entry.name===part||checkWord){
     const xml=parseXml(source);
     if(entry.name===part)content=xml.documentElement;
-    if(fields){
-     checkWordFields(xml,'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
-     checkWordFields(xml,'http://purl.oclc.org/ooxml/wordprocessingml/main');
+    if(checkWord){
+     checkWordContent(xml,'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+     checkWordContent(xml,'http://purl.oclc.org/ooxml/wordprocessingml/main');
     }
    }
   }else if(part==='content.xml'&&/\.xml$/i.test(entry.name)){
@@ -257,6 +274,7 @@ export async function readOfficePackage(bytes,part,JSZip,format){
     const link=node.getAttributeNS('http://www.w3.org/1999/xlink','href')?.trim();
     if(link&&!link.startsWith('#')&&!Object.hasOwn(zip.files,link.replace(/^\.\//,'')))
      throw Error('Datei mit externen Verknüpfungen abgelehnt.');
+    if(node.namespaceURI===odfTable&&odfSources.has(node.localName))rejectActive();
     if(['event-listener','script','applet','plugin','encryption-data','dde-link','dde-source','dde-connection','dde-connection-decl','object-ole'].includes(node.localName))
      throw Error('Aktive oder verschlüsselte ODT-Inhalte werden nicht unterstützt.');
    }

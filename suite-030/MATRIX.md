@@ -363,7 +363,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherheit|ZIP-Archive|Verzeichnis, Pfade, 2.000 Einträge und CRC geprüft, weitere Varianten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Komprimierte Dateiinhalte|Grenzen vor und bei der Dekomprimierung getestet, große Fremddateien offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Makros|Erkannte Makrodateien beim Import abgewiesen, Varianten offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
-|Sicherheit|Aktive Dokumentinhalte|Tests für Office-Beziehungen und DTD, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
+|Sicherheit|Aktive Dokumentinhalte|Tests für Office-Beziehungen, eingebettete Pakete, altChunk, Datenquellen und DTD, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Externe Links|Externe Office-Beziehungen abgewiesen, weitere Importe offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|Externe Ressourcen|Offline-Tests und Importfilter vorhanden, Gesamtprüfung offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
 |Sicherheit|HTML-Injection|Text und Bildbeschreibung in HTML geprüft, weitere Kontexte offen|0.3.0|P0|H|H|Dateiparser, Datenschutz und Distribution|
