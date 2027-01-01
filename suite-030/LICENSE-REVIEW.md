@@ -108,8 +108,7 @@ Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größ
 | ZIP-Dateien | Zwei Pakete lassen sich unter Verwendung der beobachteten Metadaten bytegenau zusammensetzen. |
 | Dienstregister | Zwei RDB-Dateien aus Core mit den beobachteten Bibliotheksnamen und der Reihenfolge des Pakets bytegenau reproduziert. |
 | Typregister | Drei RDB-Dateien aus Core mit neuerem SDK erzeugt. Unterschiede ausschließlich in der Versionsangabe des Werkzeugs. |
-| Sprachkonfiguration | Fünf XCD-Dateien bytegenau aus Core-Eingaben erzeugt. |
-| Nur Struktur und Build-Regeln | Zwölf XCD-Dateien. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
+| Konfiguration | Alle 17 XCD-Dateien aus Core mit den beobachteten Produktangaben bytegenau reproduziert. |
 | Innerhalb von `images_colibre.zip` | 4.526 Einträge entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Die 2.308 Verweise in `links.txt` stimmen nach Sortierung mit der Vorlage überein. Diese 4.527 Einträge werden separat gezählt. |
 
 Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
@@ -121,7 +120,7 @@ Nach dem Inventarlauf vergleicht `python3 qa/generated-resources.py` aus dem Rep
 - Die sieben Dateien unter `program/` entstehen aus `instsetoo_native/CustomTarget_setup.mk`. Die Probe setzt die beobachteten Verzeichnis- und Produktwerte und ersetzt die beiden Git-Abfragen durch die Build-ID. Alle sieben Ergebnisse stimmen mit dem Datenpaket überein. Das belegt keine vollständige Buildkonfiguration.
 - Das Skript `preset-definitions-to-shape-types.pl` erzeugt aus den beiden XML-Vorlagen für Formen und Text die identischen Dateien `oox-drawingml-adj-names` und `vml-shape-types`.
 - Die AutoText-Datei enthält einen leeren Eintrag für den Medientyp und zwei unveränderte XML-Dateien. Für Colibre liest die Probe die Quellverweise wie `pack_images.py` und schreibt sie nach Schlüssel sortiert. Beide ZIP-Vergleiche übernehmen Zeitstempel. Colibre verwendet außerdem die vorhandene Reihenfolge und die gegen Git-Blob-IDs geprüften Bilddaten. Ein unabhängiger Neubau beider Archive allein aus den Quellen bleibt offen.
-- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Inventar auf `structure-only`. Für die fünf RDB-Dateien und fünf XCD-Dateien gibt es zusätzlich die nachstehenden Einzelvergleiche.
+- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Inventar auf `structure-only`. Für alle 22 Register gibt es zusätzlich die nachstehenden Einzelvergleiche.
 
 Die CI erfasst unter `generated` die Build-Regel und das vorgesehene Vergleichsverfahren. Die Probe mit `generated-resources.py` läuft außerhalb der CI. Das Feld ist kein Nachweis einer erfolgreichen Reproduktion im jeweiligen CI-Lauf.
 
@@ -171,6 +170,21 @@ Die [XCD-Probe](../qa/xcd-registers.py) verwendet [15 geprüfte Eingaben](../qa/
 | lingucomponent.xcd | Silbentrennung, Rechtschreib- und Grammatikprüfung sowie Thesaurus | 2.112 |
 
 Alle fünf Dateien stimmen bytegenau überein. Das belegt die Konfiguration. Die Verfügbarkeit konkreter Wörterbücher und die Funktion der Sprachdienste sind gesondert zu prüfen.
+
+### Vollständiger XCD-Vergleich
+
+Nach der Paketinstallation mit lxml und dem oben genannten Core-Stand im Repository-Stamm ausführen.
+
+```sh
+python3 qa/test_office_xcd.py /pfad/zum/core
+python3 qa/xcd-registers.py --full --core /pfad/zum/core
+```
+
+Der [GitHub-Lauf für 5e1a68d](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53154157539) bestätigte den lokalen Vergleich aller 17 Dateien mit insgesamt 2.835.586 Bytes. Zu den fünf Sprachdateien kommen die Register für Base, Calc, Draw, Impress, Math und Writer, die Grafik-, PDF- und XSLT-Filter, das Hauptregister und die beiden en-US-Ressourcen in `res/`.
+
+Die [zusätzliche Probe](../qa/office_xcd.py) prüft 668 Eingaben anhand einer gemeinsamen SHA-256-Prüfsumme der Dateiliste mit Einzelprüfsummen. Sie verarbeitet die geprüften Dateien in einem temporären Verzeichnis. Der PDF-Import benötigt dabei die lokale `component-update.dtd`. Die [Negativtests](../qa/test_office_xcd.py) decken ein verändertes Zusammenführungsprogramm, eine veränderte DTD und eine zusätzliche XCU-Datei ab.
+
+Für `main.xcd` übernimmt die Probe die im Paket beobachteten Produktangaben `LibreOfficeDev 24.8.8.0.0+`, Anbieter `ubuntu`, Startadresse `https://www.libreoffice.org/` und den wörtlichen Wert `undefined` für die Datenschutzadresse. Der Vergleich belegt die reproduzierten Register. Welche Optionen der ursprüngliche Build tatsächlich verwendete und wie das WASM-Modul erzeugt wurde, bleibt offen.
 
 ### Schriftkonfiguration und Sprachdaten
 
