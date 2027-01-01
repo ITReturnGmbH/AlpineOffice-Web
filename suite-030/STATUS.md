@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Dokumentanfang und Dokumentende
+
+Bei leerem Eingabefeld navigieren Strg+Pos1 und Strg+Ende an die Dokumentränder. Umschalt erweitert die Auswahl. Die DOCX-Probe enthält zwei einfache Absätze. Das ODT-Beispiel prüft die Auswahl bei 500 UTF-16-Codeeinheiten und den Abbruch oberhalb der Grenze. Ein Sprung über beliebig viele Seiten und die Abnahme auf Mobilgeräten bleiben offen.
+
 ### Calc – Zahlenformate vor der ersten Eingabe
 
 Eine unabhängige XLSX-Vorlage verlor beim Öffnen das Prozentformat einer leeren Zelle. Calc übernimmt jetzt direkt gesetzte, unterstützte Zahlenformate auch ohne Zellwert. Der ODS-Export liest alle Formate vor dem Download zum Vergleich zurück.

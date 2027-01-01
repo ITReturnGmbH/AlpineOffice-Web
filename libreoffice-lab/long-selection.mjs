@@ -41,6 +41,13 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
 `],{input:bytes,encoding:'utf8'});
  const initial=await save();
  assert.equal(content(initial),text);
+ await press('Control+Shift+Home',/^Textauswahl geprüft/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „'+text+'“');
+ await press('Control+Shift+Home',/^Textauswahl unverändert/);
+ await press('Control+Home',/^Einfügemarke am Dokumentanfang/);
+ assert.ok(await page.locator('#caret-selection').isHidden());
+ await press('Control+End',/^Einfügemarke am Dokumentende/);
+ assert.deepEqual(await save(),initial);
  await press('Control+Shift+ArrowUp',/^Textauswahl/);
  assert.equal(await page.locator('#caret-selection').innerText(),'Auswahl „'+text+'“');
  assert.ok(await page.locator('#selection-boxes span').count()>1);
@@ -103,6 +110,8 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
  await press('Control+Enter',/^Native/);
  const tooLong=await save();
  assert.equal(content(tooLong),'Österreich'+text);
+ await press('Control+Home',/^Fehler: Dokumentrand/);
+ await press('Control+Shift+Home',/^Fehler: Dokumentrand/);
  await press('Control+Shift+ArrowUp',/^Fehler: Absatzsprung/);
  assert.equal(await page.locator('#caret-selection').isVisible(),false);
  assert.deepEqual(await save(),tooLong);

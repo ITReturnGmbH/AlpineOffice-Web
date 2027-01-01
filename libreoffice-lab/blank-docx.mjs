@@ -52,6 +52,18 @@ try{
  await field.press('Control+Enter');
  await status('Native ');
  const original=await snapshot();
+ await field.press('Control+Home');
+ await status('Einfügemarke am Dokumentanfang');
+ await field.press('Control+Shift+End');
+ await status('Textauswahl geprüft');
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien\nMit Grüßen“');
+ await field.press('Control+Shift+Home');
+ await status('Auswahl aufgehoben');
+ assert.ok(await page.locator('#caret-selection').isHidden());
+ await field.press('Control+End');
+ await status('Einfügemarke am Dokumentende');
+ assert.deepEqual(await snapshot(),original);
+ console.log('PASS DOCX Ctrl+Home/End, Shift selection over paragraph boundary and unchanged export');
  for(const direction of ['Backward','Forward']){
   if(direction==='Forward'){
    await field.press('Control+ArrowLeft');

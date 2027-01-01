@@ -740,7 +740,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    Object.assign(snapshot,position);
    layoutCaret();
   }
-  const word=unit==='word',paragraph=unit==='paragraph';
+  const word=unit==='word',paragraph=unit==='paragraph',documentEdge=unit==='document';
   const editing=erase&&snapshot.selection;
   const anchor=snapshot.selection?.anchor??{point:snapshot.point,height:snapshot.height,offset:snapshot.offset};
   if(!extend&&!erase&&snapshot.selection&&unit==='character'){
@@ -752,9 +752,26 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   if(word&&erase&&!editing&&atBreak)
    throw Error('Wortweises Löschen endet an der Absatzgrenze. Zum Verbinden Rücktaste oder Entf ohne Strg verwenden.');
   // Explicit page starts are safe to visit, never to merge or select.
-  const breaks=atBreak||snapshot.selection?.value.includes('\n')?
+  const breaks=documentEdge||atBreak||snapshot.selection?.value.includes('\n')?
    bodyBreaks(pkg.body,pkg.paragraphs,lines,{navigationOnly:!erase&&!extend,selectionOnly:extend}):undefined;
-  let target=editing?{offset:snapshot.offset}:(paragraph?paragraphTarget:word?wordTarget:adjacentText)(text,snapshot.offset,direction,word&&erase?undefined:breaks);
+  const edge=direction<0?0:text.length;
+  const edgeStatus=direction<0?'Einfügemarke am Dokumentanfang.':'Einfügemarke am Dokumentende.';
+  if(documentEdge&&snapshot.offset===edge){
+   if(snapshot.selection&&!extend)await revealCaret({point:snapshot.point,height:snapshot.height,offset:edge});
+   status(snapshot.selection&&extend?'Textauswahl unverändert.':edgeStatus);
+   return;
+  }
+  // Validate every intervening paragraph before asking LibreOffice to move.
+  // Never substitute a partial jump for an unreachable document boundary.
+  let target;
+  if(documentEdge){
+   target=selectionRange(text,snapshot.offset,edge,breaks);
+   if(!target)throw Error('Dokumentrand nicht erreichbar. Bitte mit Strg und Pfeiltasten absatzweise navigieren.');
+  }else if(editing)target={offset:snapshot.offset};
+  else{
+   const move=paragraph?paragraphTarget:word?wordTarget:adjacentText;
+   target=move(text,snapshot.offset,direction,word&&erase?undefined:breaks);
+  }
   if(!target)throw Error(paragraph?'Absatzsprung nicht möglich. Bitte die Position anklicken.':word?'Wortsprung an dieser Stelle nicht möglich. Bitte die Position anklicken.':'Absatzgrenze erreicht. Bitte die nächste Position anklicken.');
   if(extend&&target.offset===anchor.offset){
    await revealCaret(anchor);status('Auswahl aufgehoben.');return;
@@ -812,12 +829,14 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
    else status(crossed?'Absätze verbunden und geprüft.':word?'Wortbereich gelöscht und geprüft.':'Zeichen am Cursor gelöscht und geprüft.');
   }else{
    await revealCaret({...position,offset:target.offset});
-   status(pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
+   status(documentEdge?edgeStatus:pageChanged?'Einfügemarke auf Seite '+(state.page+1)+'.':crossed?'Einfügemarke im benachbarten Absatz.':paragraph?(direction<0?'Einfügemarke am Absatzanfang.':'Einfügemarke am Absatzende.'):word?'Einfügemarke wortweise verschoben.':'Einfügemarke um ein Zeichen verschoben.');
   }
 }
 function caretCommand(event){
  if(event.target!==$('caret-text')||event.target.value||!pendingCaret||event.altKey||event.metaKey)return;
  const key=event.key,paragraph=key==='ArrowUp'||key==='ArrowDown';
+ if(event.ctrlKey&&(key==='Home'||key==='End'))
+  return [key==='Home'?-1:1,false,'document',event.shiftKey];
  const erase=key==='Backspace'||key==='Delete';
  if(paragraph&&!event.ctrlKey||erase&&event.shiftKey)return;
  if(!paragraph&&!erase&&key!=='ArrowLeft'&&key!=='ArrowRight')return;
