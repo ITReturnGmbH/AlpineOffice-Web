@@ -8,7 +8,7 @@
 
 In einem leeren Absatz konnte die Wortauswahl von LibreOfficeKit ein Wort aus dem Nachbarabsatz melden. Writer lehnte dann die Eingabe ab. Das Labor erfasst jetzt die Cursorposition vor der Wortauswahl und kann den leeren Standardabsatz mit zwei temporären Kopien bestätigen. Maßgeblich sind der Abstand zum Klick, die tatsächliche Absatzposition und der vollständige Text nach der Änderung.
 
-Die [Chromium-Probe](../libreoffice-lab/mouse-selection.mjs) verwendet in ODT und DOCX eine Leerzeile zwischen zweimal „Berg“. Ein Klick weit neben dem Zeilenanfang verändert die Datei nicht. Bei absichtlich fehlgeschlagenem Nachweis der Endposition bleibt die Eingabe erhalten. Nach erneutem Bestätigen, Weiterschreiben, Rücknahme und Wiederholen stimmen die Dokumente bytegenau mit den erwarteten Ständen überein. Tabellenzellen und Listen bleiben ausgenommen.
+Die [Chromium-Probe](../libreoffice-lab/mouse-selection.mjs) verwendet in ODT und DOCX eine Leerzeile zwischen zweimal „Berg“ sowie leere Anfangs- und Endabsätze. Liegt der Klick bereits auf der Ausgangsposition, kann eine Bewegungsmeldung fehlen. Writer bewegt in der temporären Sitzung die Einfügemarke kurz ans Ende und prüft dann den ursprünglichen Klick erneut. Ein Klick weit neben dem Zeilenanfang verändert die Datei nicht. Bei absichtlich fehlgeschlagenem Nachweis der Endposition bleibt die Eingabe erhalten. Nach erneutem Bestätigen, Weiterschreiben, Rücknahme und Wiederholen stimmen die Dokumente bytegenau mit den erwarteten Ständen überein. Tabellenzellen und Listen bleiben ausgenommen.
 
 ### Slides – Absatzausrichtung in importierten PPTX-Dateien
 

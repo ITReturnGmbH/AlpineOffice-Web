@@ -42,20 +42,23 @@ try{
  // A blank line between identical neighbours has no word to select.
  for(const ext of ['odt','docx']){
   const {makeDocument,readParagraphs}=await pageFixture(ext);
-  const buffer=await makeDocument(['Berg','','Berg']);
-  const name='Leerzeile.'+ext;
-  await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
-  await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
   const canvas=page.locator('#canvas');
-  await page.evaluate(()=>window.scrollTo(0,0));
-  const lines=await renderedLines(canvas);
-  assert.equal(lines.length,2);
-  const [first,last]=lines;
-  const rect=await canvas.boundingBox();
-  const click=async delta=>{
-   await canvas.click({position:{x:first.x+delta-rect.x,y:(first.y+last.y)/2-rect.y}});
-   assert.equal(await page.evaluate(()=>document.activeElement?.id),'caret-text');
-  };
+  async function load(name,buffer,line){
+   await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
+   await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
+   await page.evaluate(()=>window.scrollTo(0,0));
+   const lines=await renderedLines(canvas);
+   assert.equal(lines.length,2);
+   const [first,last]=lines;
+   const rect=await canvas.boundingBox();
+   const y=first.y+line*(last.y-first.y)-rect.y;
+   return async delta=>{
+    await canvas.click({position:{x:first.x+delta-rect.x,y}});
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'caret-text');
+   };
+  }
+  const buffer=await makeDocument(['Berg','','Berg']);
+  const click=await load('Leerzeile.'+ext,buffer,0.5);
   async function submit(value){
    await page.keyboard.insertText(value);
    await field.press('Control+Enter');await ready();
@@ -92,6 +95,17 @@ try{
   assert.deepEqual(await save(),written);
   await page.locator('#caret-cancel').click();
   console.log('PASS blank paragraph click, continued typing and byte-exact history',ext);
+  const edges=await makeDocument(['','Berg','Berg','']);
+  for(const first of [false,true]){
+   const choose=await load((first?'Anfang.':'Ende.')+ext,edges,first?-1:2);
+   await choose(3);
+   assert.match(await submit('Österreich'),/^Native /);
+   assert.deepEqual(await readParagraphs(page,await save()),[first?'Österreich':'','Berg','Berg',first?'':'Österreich']);
+   await field.press('Control+z');await ready();
+   assert.deepEqual(await save(),edges);
+   await page.locator('#caret-cancel').click();
+  }
+  console.log('PASS empty first and last paragraph, exact undo',ext);
  }
  // Start with an unmodified ODT whose final body element is a table.
  // Writer adds an empty paragraph on its first save, even for disposable probes.

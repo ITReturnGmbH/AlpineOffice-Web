@@ -66,6 +66,14 @@ const bridge=`alpineSelectAt(page,fx,fy,checkLine=false){
   if(checkLine){l.flushCallbacks(p);origin=this.alpineCursor(page);}
   l.postUnoCommand(p,".uno:SelectWord");l.flushCallbacks(p);
   const selected=l.getTextSelection(p,"text/plain;charset=utf-8");
+  // At the initial cursor position Kit may emit no movement. Move
+  // away, discard the callbacks, then measure the same click again.
+  if(checkLine&&page===0&&!origin&&!selected){
+   l.resetSelection(p);l.postUnoCommand(p,".uno:GoToEndOfDoc");
+   l.flushCallbacks(p);l.clearCallbackQueue();
+   l.setTextSelection(p,2,x,y);l.flushCallbacks(p);
+   origin=this.alpineCursor(page);
+  }
   if(origin&&!selected)return {success:true,data:{text:"",origin}};
   if(!selected||selected.length>500||/[\\r\\n\\t]/.test(selected))return {success:false,error:"No single text selection at position"};
   return {success:true,data:{text:selected,origin}};
