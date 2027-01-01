@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -893,4 +893,20 @@ test('draft from an unresolved cursor operation is ZIP only',async()=>{
  const point={offset:3,selection:{anchor:{offset:0},value:'Alt'}};
  for(const target of [{kind:'insert'},{kind:'word',page:1,word:'Alt'},{kind:'selection',page:1,point}])
   assert.equal(matchesDraft(record,target),false);
+});
+
+test('blank DOCX accepts empty default formatting but never treats objects as a typing target',()=>{
+ const namespaceURI='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const node=(localName,...children)=>({localName,namespaceURI,children,textContent:'',getAttributeNS:()=>'Normal'});
+ const p=node('p',node('pPr',node('pStyle'),node('bidi'),node('jc'),node('rPr')),node('r',node('rPr')));
+ const body=node('body',p,node('sectPr'));
+ assert.ok(blankDocxBody(body,p));
+ assert.ok(!blankDocxBody(node('body',p,node('tbl')),p));
+ assert.ok(!blankDocxBody(node('body',p,node('p')),p));
+ for(const item of [node('fldSimple'),node('bookmarkStart'),node('pPr',node('numPr')),
+   node('r',node('drawing')),node('r',node('tab')),node('r',node('br')),node('r',node('fldChar')),
+   node('r',{...node('t'),textContent:' '}),{...node('r'),namespaceURI:'other'}]){
+  const other=node('p',item);
+  assert.ok(!blankDocxBody(node('body',other),other));
+ }
 });

@@ -1,0 +1,82 @@
+// Independent DOCX check for virtual keyboards in the Writer lab.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import JSZip from 'jszip';
+import {readFile} from 'node:fs/promises';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage({hasTouch:true,acceptDownloads:true});
+ page.setDefaultTimeout(90000);
+ const field=page.locator('#caret-text');
+ const status=async expected=>{
+  await page.waitForFunction(prefix=>{
+   const text=document.querySelector('#status').textContent;
+   return text.startsWith(prefix)||text.startsWith('Fehler:');
+  },expected);
+  const text=await page.locator('#status').innerText();
+  assert.ok(text.startsWith(expected),text);
+ };
+ const snapshot=async()=>{
+  const result=page.waitForEvent('download');
+  await page.getByRole('button',{name:'DOCX',exact:true}).click();
+  const bytes=await readFile(await (await result).path());
+  await page.locator('[data-format="docx"]:enabled').waitFor();
+  return bytes;
+ };
+ const erase=async type=>{
+  const cancelled=await field.evaluate((input,inputType)=>!input.dispatchEvent(
+   new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true})),type);
+  assert.ok(cancelled,type);
+ };
+ await page.goto('http://127.0.0.1:4173/');
+ await page.locator('#init').click();
+ await page.getByRole('button',{name:'Neues Textdokument',exact:true}).click();
+ await status('Neues Textdokument erstellt');
+ const buffer=await snapshot();
+ await page.locator('#file').setInputFiles({name:'Test.docx',buffer,
+  mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ await status('Dokument geöffnet');
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ await field.focus();
+ await page.keyboard.insertText('Österreich');
+ await field.press('Control+Enter');
+ await status('Native ');
+ const first=await JSZip.loadAsync(await snapshot(),{checkCRC32:true});
+ assert.match(await first.file('word/document.xml').async('string'),/>Österreich</);
+ await field.press('Control+z');
+ await status('Dokumentstand wiederhergestellt');
+ assert.deepEqual(await snapshot(),buffer);
+ console.log('PASS blank DOCX reopened, first line and byte-exact undo');
+ await field.focus();
+ await page.keyboard.insertText('Wien\nMit Grüßen');
+ await field.press('Control+Enter');
+ await status('Native ');
+ const original=await snapshot();
+ for(const direction of ['Backward','Forward']){
+  if(direction==='Forward'){
+   await field.press('Control+ArrowLeft');
+   await status('Einfügemarke wortweise');
+  }
+  await field.focus();
+  await erase('deleteWord'+direction);
+  await status('Wortbereich gelöscht');
+  const zip=await JSZip.loadAsync(await snapshot(),{checkCRC32:true});
+  const paragraphs=await page.evaluate(xml=>{
+   const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   return Array.from(doc.getElementsByTagNameNS(ns,'p'),p=>p.textContent.trim());
+  },await zip.file('word/document.xml').async('string'));
+  assert.deepEqual(paragraphs,['Wien','Mit']);
+  await field.press('Control+z');
+  await status('Dokumentstand wiederhergestellt');
+  assert.deepEqual(await snapshot(),original);
+  console.log('PASS DOCX virtual word deletion and byte-exact undo',direction);
+ }
+ await field.press('Control+ArrowUp');
+ await status('Einfügemarke am Absatzanfang');
+ await field.focus();
+ await erase('deleteWordBackward');
+ await status('Fehler: Wortweises Löschen endet an der Absatzgrenze');
+ assert.deepEqual(await snapshot(),original);
+ console.log('PASS DOCX virtual word deletion stops at paragraph boundary');
+}finally{await browser.close();}

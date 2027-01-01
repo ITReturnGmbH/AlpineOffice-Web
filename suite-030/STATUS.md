@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – erste Eingabe nach leerem DOCX-Export
+
+Beim erneuten Öffnen eines leeren DOCX-Exports verhinderte die vorhandene Standardformatierung das Schreiben auf die leere Seite. Writer erkennt jetzt auch einen einzelnen leeren Absatz mit den geprüften Formatangaben und einem leeren Textlauf. Absätze mit Feldern, Zeichnungen, Umbrüchen oder Listen bleiben von dieser Sonderbehandlung ausgeschlossen.
+
+Die [DOCX-Probe](../libreoffice-lab/blank-docx.mjs) exportiert das neue Dokument, öffnet es wieder, schreibt „Österreich“ und vergleicht nach der Rücknahme alle Bytes. Danach prüft sie zwei Absätze sowie das wortweise Löschen per simulierter Bildschirmtastatur in beiden Richtungen. An der Absatzgrenze bleibt die Datei unverändert.
+
 ### Writer-Labor – Wörter mit der Bildschirmtastatur löschen
 
 Bei leerem, fokussiertem Eingabefeld verarbeitet Writer abbrechbare `beforeinput`-Ereignisse für wortweises Löschen in beiden Richtungen. Es gelten dieselben Absatzgrenzen und Positionsprüfungen wie für Strg+Rücktaste und Strg+Entf. Während einer Eingabeumwandlung, bei vorhandenen Entwürfen und während laufender Änderungen bleiben diese Ereignisse ohne Wirkung auf die Datei.

@@ -609,3 +609,19 @@ export function matchesReplacement(before,after,format,expected,actual){
  const paragraphs=comparableParagraphs(before,after,format,before.paragraphs.length);
  return !!paragraphs&&actual===(paragraphs.length===after.paragraphs.length?expected:expected+'\n');
 }
+
+// LibreOffice exports a blank page with paragraph settings and an empty
+// run. A missing text node alone does not rule out fields or drawings.
+export function blankDocxBody(body,p){
+ const is=(node,name)=>node?.namespaceURI===wordNS&&node.localName===name;
+ if(!is(body,'body')||!is(p,'p')||body.children[0]!==p||body.children.length>2||
+    (body.children.length===2&&!is(body.children[1],'sectPr'))||p.textContent.trim())return false;
+ const empty=node=>is(node,'rPr')&&!node.children.length;
+ return Array.from(p.children).every(child=>{
+  if(is(child,'r'))return Array.from(child.children).every(n=>empty(n)||
+   (is(n,'t')&&!n.children.length&&!n.textContent));
+  if(!is(child,'pPr'))return false;
+  return Array.from(child.children).every(n=>!n.children.length&&
+   (empty(n)||is(n,'jc')||is(n,'bidi')||is(n,'pStyle')&&n.getAttributeNS(wordNS,'val')==='Normal'));
+ });
+}

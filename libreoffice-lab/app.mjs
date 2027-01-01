@@ -1,7 +1,7 @@
 import {installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -602,7 +602,8 @@ caretForm.onsubmit=async event=>{
   if(old===''&&before.paragraphs.length===1&&snapshot.point[0]===0){
    const paragraph=before.paragraphs[0];
    const body=before.xml.getElementsByTagNameNS(state.format==='docx'?WORD:OFFICE,state.format==='docx'?'body':'text')[0];
-   if(paragraph.parentElement===body&&!paragraph.children.length&&paragraph.localName==='p'){
+   if(state.format==='docx'?blankDocxBody(body,paragraph):
+      paragraph.parentElement===body&&!paragraph.children.length&&paragraph.localName==='p'){
     // Restore the initial click on undo without treating it as a tested
     // text offset. Recheck the blank document on the next insertion.
     snapshot.blank=true;
