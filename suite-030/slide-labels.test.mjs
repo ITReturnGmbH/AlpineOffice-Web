@@ -7,6 +7,9 @@ test('free slide labels fit the page and use a fixed color palette',()=>{
  assert.equal(labelHeight(24),48);
  assert.ok(validLabels(undefined)&&validLabels([])&&validLabels(Array(12).fill(field)));
  for(const items of [null,{},'x',[null],Array(13).fill(field)])assert.ok(!validLabels(items));
+ assert.ok(validLabels([{...field,text:'i'.repeat(78)+'🌲'}]));
+ for(const text of ['i'.repeat(79)+'🌲','A\rB','A\u2028B','\ud800','\udc00','\ufffe','\uffff'])
+  assert.ok(!validLabels([{...field,text}]));
  for(const patch of [{size:18},{x:-1},{x:601},{y:493},{x:1.5},{text:' '},{text:'a\nb'},
   {text:'x'.repeat(81)},{width:59},{width:361},{width:'100'},{color:'url(a)'},{color:'#fff'}])
   assert.ok(!validLabels([{...field,...patch}]));

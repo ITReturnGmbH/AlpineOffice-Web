@@ -23,10 +23,18 @@ export function labelOffset(width,advance,align){
  if(align==='right')return width-labelInset-advance;
  return (width-advance)/2;
 }
+// Keep invalid input editable. Native maxlength truncates pasted text and
+// single-line inputs discard line breaks before the application sees them.
+function textProblem(value){
+ if(typeof value!=='string'||!value)return 'Bitte Text eingeben.';
+ if(value.length>80)return 'Bitte auf höchstens 80 Zeichen kürzen. Manche Zeichen wie Emoji zählen doppelt.';
+ if(/[\r\n\u2028\u2029]/.test(value))return 'Das Textfeld unterstützt nur eine Zeile. Bitte die Umbrüche entfernen.';
+ if(/[\x00-\x1f\x7f\ud800-\udfff\ufffe\uffff]/u.test(value))return 'Bitte ungültige Zeichen oder Steuerzeichen entfernen.';
+ return value.trim()?'':'Bitte Text eingeben.';
+}
 export function validLabels(items){
  return items===undefined||Array.isArray(items)&&items.length<=limit&&items.every(item=>
-  !!item&&typeof item.text==='string'&&item.text.length<=80&&!!item.text.trim()&&
-  !/[\x00-\x1f\x7f\u2028\u2029]/.test(item.text)&&palette.has(item.color)&&
+  !!item&&!textProblem(item.text)&&palette.has(item.color)&&
   (item.face===undefined||faces.has(item.face))&&
   (item.align===undefined||alignments.has(item.align))&&
   (item.underline===undefined||typeof item.underline==='boolean')&&
@@ -219,16 +227,24 @@ export function editLabels(ctx,page,apply,initialIndex){
   for(const [key,name] of options)node.add(new Option(name,key));
   return node;
  }
- const list=select('Textfeld auswählen',items.map((item,i)=>[i,(i+1)+' · '+item.text.slice(0,30)]));
+ const list=select('Textfeld auswählen',items.map((item,i)=>[i,(i+1)+' · '+item.text]));
  if(items.length<limit)list.add(new Option('Neues Textfeld','new'));
- const text=field('Text im Feld',document.createElement('input'));
- text.maxLength=80;text.required=true;
- // WebKit can consume Escape in the input without closing its dialog.
- // During IME conversion the first Escape belongs to the candidate list.
+ const text=field('Text im Feld',document.createElement('textarea'));
+ text.rows=2;text.required=true;text.enterKeyHint='done';
  let composing=false;
- text.addEventListener('compositionstart',()=>{composing=true;});
- for(const type of ['compositionend','blur'])text.addEventListener(type,()=>{composing=false;});
+ function composition(active){
+  if(composing===active)return;
+  composing=active;preview();
+ }
+ text.addEventListener('compositionstart',()=>composition(true));
+ for(const type of ['compositionend','blur'])text.addEventListener(type,()=>composition(false));
  text.onkeydown=event=>{
+  if(event.key==='Enter'&&!event.defaultPrevented){
+   if(composing||event.isComposing||event.keyCode===229)return;
+   event.preventDefault();
+   if(!event.repeat)form.requestSubmit();
+   return;
+  }
   if(event.key!=='Escape'||event.defaultPrevented)return;
   // Suppress the dialog's own Escape action even if the input method
   // has consumed the key and only its composition state remains.
@@ -278,10 +294,14 @@ export function editLabels(ctx,page,apply,initialIndex){
    });
   }
   const state=loading.get(font.file);
-  save.disabled=state==='pending'||state==='failed';
+  const problem=textProblem(draft.text);
+  text.setAttribute('aria-invalid',String(!!problem&&!composing));
+  list.disabled=composing;
+  remove.disabled=composing||list.value==='new';
+  save.disabled=composing||!!problem||state==='pending'||state==='failed';
   duplicate.disabled=save.disabled||list.value==='new'||items.length>=limit;
   const geometry=validLabels([{...draft,text:'A'}]);
-  const fits=measure.measureText(draft.text).width<=draft.width-2*labelInset;
+  const fits=!problem&&measure.measureText(draft.text).width<=draft.width-2*labelInset;
   const next=geometry?orderedLabels(items,list.selectedIndex,destination,
    {...draft,text:fits&&validLabels([draft])?draft.text:'…'}):items;
   const root=layer(next);
@@ -292,7 +312,9 @@ export function editLabels(ctx,page,apply,initialIndex){
     fill:'none',class:'current-label','aria-hidden':'true'});
    root.append(outline);
   }
-  status.textContent=state==='pending'?'Schrift wird geladen …':
+  status.textContent=composing?'Bitte die Zeicheneingabe abschließen.':
+   problem?problem:
+   state==='pending'?'Schrift wird geladen …':
    state==='failed'?'Schrift konnte nicht geladen werden. Bitte den Standardschnitt wählen.':
    !geometry?'Das Feld muss auf die Folie von 960 × 540 pt passen.':
    !fits?'Bitte das Feld verbreitern oder den Text kürzen.':
@@ -316,7 +338,7 @@ export function editLabels(ctx,page,apply,initialIndex){
   order.selectedIndex=selected;
   order.disabled=count===1;
   initial=snapshot();
-  remove.disabled=list.value==='new';preview();
+  preview();
  }
  list.onchange=()=>{
   if(initial!==snapshot()&&!confirm('Änderungen an diesem Textfeld verwerfen?')){

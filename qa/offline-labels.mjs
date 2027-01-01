@@ -28,8 +28,23 @@ try{
  const session=await ctx.newCDPSession(page);
  const input=field('Text im Feld');
  await boxes.first().press('Enter');
+ const tooLong='i'.repeat(79)+'🌲';
+ for(const [draft,warning] of [[tooLong,/80/],['Nord\nSüd',/eine Zeile/]]){
+  await input.selectText();
+  await page.keyboard.insertText(draft);
+  assert.equal(await input.inputValue(),draft);
+  await input.press('Enter');
+  assert.match(await page.locator('.slide-label-form p').innerText(),warning);
+  assert.ok(await copy.isDisabled());
+  assert.equal(await boxes.first().textContent(),'Original');
+ }
+ await input.selectText();
  await session.send('Input.imeSetComposition',{text:'ゆき',selectionStart:2,selectionEnd:2});
  assert.equal(await input.inputValue(),'ゆき');
+ await input.evaluate(el=>el.form.requestSubmit());
+ assert.ok(await input.isVisible());
+ assert.ok(await copy.isDisabled());
+ assert.equal(await boxes.first().textContent(),'Original');
  await input.dispatchEvent('keydown',{key:'Escape',isComposing:false});
  assert.ok(await input.isVisible());
  await session.send('Input.insertText',{text:'雪'});
@@ -38,6 +53,22 @@ try{
  await input.waitFor({state:'hidden'});
  assert.equal(await boxes.first().textContent(),'Original');
  console.log('PASS offline Chromium IME conversion and cancellation leave the label unchanged');
+ const limitText='i'.repeat(29)+'🌲'+'i'.repeat(49);
+ await boxes.first().press('F2');
+ await page.keyboard.insertText(limitText);
+ // Make the geometric width independent of the character limit.
+ await field('Breite (pt)').fill('800');
+ await page.locator('.slide-label-form button:first-of-type:enabled').first().waitFor();
+ assert.equal(await input.inputValue(),limitText);
+ await input.press('Enter');
+ assert.equal(await boxes.first().textContent(),limitText);
+ await boxes.first().press('F2');
+ assert.equal(await input.inputValue(),limitText);
+ assert.equal(await field('Textfeld auswählen').locator('option').first().textContent(),'1 · '+limitText);
+ await input.press('Escape');
+ await button('Rückgängig').tap();
+ assert.equal(await boxes.first().textContent(),'Original');
+ console.log('PASS offline 80 UTF-16 units with intact emoji in label and chooser, undo after correction');
  const expected=['Original'];
  for(let i=1;i<12;i++){
   await boxes.last().press('F2');

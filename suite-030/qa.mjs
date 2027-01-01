@@ -2610,6 +2610,25 @@ try{
   assert.equal(await groups.last().getAttribute('transform'),'translate(60 422)');
   assert.ok(await groups.last().evaluate(el=>document.activeElement===el),'Copied label receives focus');
   await groups.last().press('F2');
+  for(const [draft,warning] of [['i'.repeat(79)+'🌲',/80/],['Nord\nSüd',/eine Zeile/]]){
+   await field.fill(draft);
+   await field.press('Enter');
+   assert.equal(await field.inputValue(),draft);
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+   assert.match(await page.locator('.slide-label-form p').innerText(),warning);
+   assert.ok(await button('Als Kopie einfügen').isDisabled());
+   assert.equal(await overlay.last().textContent(),'Kopie');
+  }
+  assert.ok(await field.evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.value='候補';
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.form.requestSubmit();
+   const protectedEdit=el.isConnected&&el.closest('dialog').open&&el.form.querySelector('button').disabled;
+   el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
+   return protectedEdit;
+  }));
+  assert.equal(await overlay.last().textContent(),'Kopie');
   await field.fill('Nachtrag');await field.press('Enter');
   assert.equal(await overlay.last().textContent(),'Nachtrag');
   await groups.last().press('Enter');

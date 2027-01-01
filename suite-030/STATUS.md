@@ -12,6 +12,10 @@ Die gemeinsame Prüfung für die Web-Suite und das Writer-Labor weist `draw:obje
 
 Begann die nächste Zeichenumwandlung innerhalb der 450 ms bis zur freiwilligen lokalen Sicherung, konnte der vorher bestätigte Text fehlen. Bei aktivierter Sicherung verwendet Writer jetzt den Stand vor der laufenden Umwandlung. Weitere Zwischenstände starten die Wartezeit nicht neu. Die Anzeige nennt ausdrücklich den gesicherten Stand. Beim Verlassen bleibt die Warnung aktiv, auch wenn der Zeichenvorschlag das Feld vorübergehend leert oder beim Wortersatz wieder dem ursprünglichen Wort entspricht. Der Schutz greift nach erfolgreichem Schreiben in IndexedDB. Ein Absturz davor kann weiterhin die letzte Eingabe verlieren.
 
+### Slides – Eingabe in nativen Textfeldern
+
+Der Dialog behält auch Eingaben über 80 UTF-16-Codeeinheiten und Zeilenumbrüche zur Korrektur. Erst nach der Korrektur lassen sich diese Texte übernehmen oder kopieren. Während der Zeichenumwandlung sind Übernehmen, Kopieren, Entfernen und der Feldwechsel gesperrt. Die Auswahlliste verwendet den vollständigen Text. Die Beschriftung auf der Folie bleibt einzeilig.
+
 ### Slides – Textfelder direkt öffnen und als Kopie einfügen
 
 Doppelklick, Enter oder F2 öffnen das gewählte Textfeld auf der nativen Folie und markieren seinen Text. Die Kopie übernimmt die Eingaben im Dialog, lässt das Original unverändert und bildet einen eigenen Schritt im Verlauf. Slides sucht oberhalb oder unterhalb des Felds Platz in derselben Spalte. Bei Platzmangel können andere Textfelder verdeckt werden. Bilder und Titel fließen nicht in die Platzsuche ein. Das Limit von zwölf Feldern pro Folie bleibt bestehen. Der separate PPTX-Dialog ist unverändert.
