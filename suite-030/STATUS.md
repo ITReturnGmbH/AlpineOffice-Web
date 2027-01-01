@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Entwurf aus einer Notfall-ZIP laden
+
+[Writer](../libreoffice-lab/README.md) kann einen offenen Textentwurf auch ohne lokale Sicherung aus einer aktuellen Notfall-ZIP laden. Der Import prüft Archivaufbau, Prüfsummen und die Übereinstimmung mit der bereits geöffneten Arbeitskopie. Der Text kommt erst nach Bestätigung ins Eingabefeld. Bei einer Auswahl müssen Text und beide Grenzen übereinstimmen. Bei nicht bestätigten Bewegungen oder Momentaufnahmen während der Prüfung bleibt die manuelle Zuordnung erforderlich. Die ZIP enthält vertraulichen Klartext. Die separate Sicherung mit Original und Arbeitskopie im Format `.alpinebackup` bleibt unverändert.
+
 ### Rückkehr – Abgebrochene Aktualisierung in beiden Richtungen
 
 Die [lokale Rückkehrprobe](README.md#lokale-rückkehrprobe) verwendet den Unterpfad `/AlpineOffice-Web/` ohne Isolationsheader. Beim Abbruch der Installation in der letzten Downloadgruppe blieben die 355 vorab geladenen Dateien der Version 0.2.13 beziehungsweise die 385 Dateien der Alpha bytegleich zum aktiven Build. Nach der erfolgreichen Rückkehr startete Chromium mit demselben Testprofil bei abgeschaltetem Server offline in 0.2.13. Die zwölf Projekte und die geprüften Wiederherstellungspunkte blieben erhalten. Die portable Sicherung lieferte zusätzlich zwölf eigenständige Kopien. Die Probe belegt weder das Verhalten des echten Pages-Servers noch die Darstellung neuer Funktionen in 0.2.13.

@@ -1,4 +1,47 @@
 import {sha256Hex} from './portable.mjs';
+import {checkOfficeZipSizes,verifiedOfficeZip} from './archive.mjs';
+
+const heading='Die Arbeitskopie enthält die offene Eingabe noch nicht.\nEntwurf.txt bei Bedarf manuell übernehmen.\n';
+const digestLine='\nSHA-256 Hinweise bis hier ';
+const encoder=new TextEncoder();
+
+// Bind the operation, source document and text together. This detects
+// accidental damage, not authorship. Never load the document from the ZIP.
+export async function rescueHints(format,bytes,text,note){
+ const body=heading+note+'\nSHA-256 Entwurf.txt '+await sha256Hex(text)+
+  '\nSHA-256 Arbeitskopie.'+format+' '+await sha256Hex(bytes);
+ return body+digestLine+await sha256Hex(encoder.encode(body));
+}
+
+export async function readRescue(file,JSZip){
+ if(!file.size||file.size>30*1024*1024)throw Error('Notfall-ZIP ist leer oder größer als 30 MB.');
+ const data=new Uint8Array(await file.arrayBuffer());
+ const parts=checkOfficeZipSizes(data,'Hinweise.txt');
+ const source=parts.find(p=>/^Arbeitskopie\.(odt|docx)$/.test(p.name));
+ const draft=parts.find(p=>p.name==='Entwurf.txt');
+ const info=parts.find(p=>p.name==='Hinweise.txt');
+ if(parts.length!==3||!source||!draft||parts.some(p=>p.method!==0||!p.expanded)||
+    draft.expanded>3000000||info.expanded>3008192)
+  throw Error('Bitte die unveränderte Notfall-ZIP aus AlpineWriter wählen.');
+ await verifiedOfficeZip(data,'Hinweise.txt',JSZip);
+ // Only original STORE entries are accepted. Read the verified byte ranges
+ // directly so a leading U+FEFF in the typed text survives decoding.
+ const bytes=data.subarray(source.start,source.end),format=source.name.split('.')[1];
+ const text=data.subarray(draft.start,draft.end);
+ const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const hints=decoder.decode(data.subarray(info.start,info.end));
+ const end=hints.lastIndexOf('\nSHA-256 Entwurf.txt ');
+ if(!hints.startsWith(heading)||end<=heading.length||!hints.includes(digestLine))
+  throw Error('Hinweisprüfung fehlt. Ältere ZIP-Dateien bitte manuell prüfen und übernehmen.');
+ const note=hints.slice(heading.length,end);
+ if(note.length>1000000||hints!==await rescueHints(format,bytes,text,note))
+  throw Error('Prüfsumme der Notfall-ZIP stimmt nicht.');
+ const value=decoder.decode(text);
+ if(value.length>1000000||/[\r\0]/.test(value))throw Error('Entwurf nicht als Eingabe geeignet.');
+ return {format,bytes,text:value,note};
+}
+
+
 
 async function checksum({version,id,format,bytes,text,note}){
  if(version!==1||typeof id!=='string'||id.length>64||!['odt','docx'].includes(format)||
@@ -46,7 +89,7 @@ export function matchesDraft(record,target){
   !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);
 }
 
-export function installRecovery({after,db,snapshot,download,validate,revision,restoreTarget}){
+export function installRecovery({JSZip,after,db,snapshot,download,validate,revision,restoreTarget}){
  const bar=document.createElement('div');
  bar.className='backup-tools';
  bar.innerHTML=`<h2>Letzter offener Entwurf</h2>
@@ -55,6 +98,9 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
  <button id="pending-download">Entwurf als ZIP retten</button>
  <button id="pending-restore">Entwurf ins Eingabefeld laden</button>
  <button id="pending-delete">Gesicherten Entwurf löschen</button>
+ <label for="pending-import">Entwurf aus Notfall-ZIP ins Eingabefeld laden</label>
+ <p id="pending-help" class="note">Zuerst die identische Arbeitskopie aus der ZIP öffnen und die Zielstelle wählen. Nur eigene, vertrauenswürdige Sicherungen verwenden. Das Dokument wird nicht automatisch geändert.</p>
+ <input id="pending-import" aria-describedby="pending-help" type="file" accept=".zip">
  <p id="pending-state" role="status"></p>`;
  after.after(bar);
  const toggle=bar.querySelector('input'),message=bar.querySelector('[role=status]');
@@ -105,18 +151,25 @@ export function installRecovery({after,db,snapshot,download,validate,revision,re
   await download(record);
   message.textContent='ZIP angefordert. Vor manueller Übernahme den Dokumentstand prüfen.';
  });
- bar.querySelector('#pending-restore').onclick=()=>{
+ function loadDraft(file){
   // Capture the intended insertion point before waiting for a queued read.
   const restore=restoreTarget();
   if(!restore){
    message.textContent='Gesicherte Arbeitskopie öffnen und eine neue Einfügestelle wählen, die ursprüngliche Auswahl markieren oder das ursprüngliche Wort doppelt anklicken.';
    return;
   }
+  if(file)message.textContent='Notfall-ZIP wird geprüft …';
   enqueue(async()=>{
-   const record=await verified();
+   const record=file?await readRescue(file,JSZip):await verified();
    if(!record)return;
    message.textContent=restore(record);
   });
+ }
+ bar.querySelector('#pending-restore').onclick=()=>loadDraft();
+ bar.querySelector('#pending-import').onchange=event=>{
+  const file=event.target.files?.[0];
+  event.target.value='';
+  if(file)loadDraft(file);
  };
  bar.querySelector('#pending-delete').onclick=()=>enqueue(async()=>{
   const record=await get();

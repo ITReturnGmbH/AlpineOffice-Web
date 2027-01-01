@@ -929,3 +929,33 @@ test('blank paragraph requires a local cursor and an exact marker in an ordinary
  paragraphs[1]={...node('p'),parentElement:node('tc')};
  assert.equal(check(5),null);
 });
+
+test('rescue ZIP binds the draft and operation to the working copy, preserves a leading BOM',async()=>{
+ const {readRescue,rescueHints}=await import('./pending.mjs');
+ const value='\uFEFFÄnderung\n日本語 👩‍💻';
+ const text=new TextEncoder().encode(value);
+ const bytes=Uint8Array.of(9,8,7);
+ const note='Seite 1 – Text einfügen';
+ for(const format of ['odt','docx']){
+  const name='Arbeitskopie.'+format;
+  const hints=await rescueHints(format,bytes,text,note);
+  const pack=(changes={},compression='STORE')=>{
+   const zip=new JSZip();
+   const files={[name]:bytes,'Entwurf.txt':text,'Hinweise.txt':hints,...changes};
+   for(const [key,data] of Object.entries(files))zip.file(key,data);
+   return zip.generateAsync({type:'blob',compression});
+  };
+  const result=await readRescue(await pack(),JSZip);
+  assert.deepEqual(result,{bytes,format,text:value,note});
+  // Repacking gives every modified entry a valid ZIP CRC.
+  for(const change of [{[name]:Uint8Array.of(8,9,7)},{'Entwurf.txt':'Unbekannt'},
+    {'Hinweise.txt':hints.replace('Seite 1','Seite 2')},
+    {'Hinweise.txt':hints.split('\nSHA-256 Hinweise bis hier ')[0]},
+    {'Hinweise.txt':hints+'x'},{'Extra.txt':'test'}])
+   await assert.rejects(readRescue(await pack(change),JSZip));
+  await assert.rejects(readRescue(await pack({},'DEFLATE'),JSZip));
+  const file=await pack();
+  await assert.rejects(readRescue(file.slice(0,-1),JSZip));
+ }
+ await assert.rejects(readRescue({size:30*1024*1024+1},JSZip),/30 MB/);
+});

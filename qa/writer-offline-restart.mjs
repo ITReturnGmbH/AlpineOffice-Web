@@ -138,6 +138,19 @@ try{
  assert.deepEqual(await exportOdt(),saved);
  console.log('PASS byte-exact ODT restored after another offline restart');
  assert.notDeepEqual(manual,saved);
+ // The manual emergency file must not depend on the optional draft database.
+ const text='Entwurf nach Neustart 👩‍💻';
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ await page.locator('#caret-text').fill(text);
+ await page.locator('#caret-text').press('Control+s');
+ const rescueDownload=page.waitForEvent('download');
+ await page.locator('#rescue-draft').click();
+ const rescue={name:'Entwurf.zip',mimeType:'application/zip',
+  buffer:await readFile(await (await rescueDownload).path())};
+ await context.close();
+ await startOffline();
+ await page.locator('#autosave-restore').click();
+ await page.locator('#status').filter({hasText:'Automatische Sicherung geöffnet'}).waitFor();
  // A fresh tab must not discard the earlier manual snapshot without asking.
  const ask=page.waitForEvent('dialog');
  const save=page.locator('#backup-save').click();
@@ -150,11 +163,26 @@ try{
  await page.locator('#backup-restore').click();
  await page.locator('#status').filter({hasText:'Lokale Sicherung geöffnet'}).waitFor();
  assert.deepEqual(await exportOdt(),manual);
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ await page.locator('#pending-import').setInputFiles(rescue);
+ await page.locator('#pending-state').filter({hasText:'Andere Arbeitskopie'}).waitFor();
+ assert.equal(await page.locator('#caret-text').inputValue(),'');
+ assert.deepEqual(await exportOdt(),manual);
  await page.locator('#backup-delete').click();
  await page.locator('#status').filter({hasText:'Lokale Sicherung gelöscht'}).waitFor();
  await page.locator('#autosave-restore').click();
  await page.locator('#status').filter({hasText:'Automatische Sicherung geöffnet'}).waitFor();
  assert.deepEqual(await exportOdt(),saved);
+ await page.locator('#canvas').click({position:{x:110,y:100}});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#pending-import').setInputFiles(rescue);
+ await page.locator('#pending-state').filter({hasText:'Entwurf geladen'}).waitFor();
+ assert.equal(await page.locator('#caret-text').inputValue(),text);
+ assert.equal(await page.locator('#pending-toggle').isChecked(),false);
+ page.once('dialog',d=>d.accept());
+ await page.locator('#caret-cancel').click();
+ assert.deepEqual(await exportOdt(),saved);
+ console.log('PASS offline rescue ZIP rejects other version and loads text only after restart');
  console.log('PASS offline manual and automatic snapshots stay independent across restarts, cancellation and deletion');
 }finally{
  await context?.close();

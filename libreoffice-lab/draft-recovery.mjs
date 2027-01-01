@@ -222,7 +222,7 @@ async function recoverWord(){
  await context.close();
  console.log('PASS word recovery after crash rejects insertion and simultaneous edits, honors cancellation and commits once');
 }
-async function recoverBoundary(ext){
+async function recoverBoundary(ext,portable=false){
  const {makeDocument,readParagraphs}=await pageFixture(ext);
  const lines=Array.from({length:110},(_,i)=>'Zeile '+String(i+1).padStart(3,'0'));
  const file={name:'Grenze.'+ext,mimeType:'application/octet-stream',buffer:await makeDocument(lines)};
@@ -254,23 +254,41 @@ async function recoverBoundary(ext){
  assert.deepEqual(await read(),[['pending'],draft]);
  const saved=page.waitForEvent('download');
  await el('pending-download').click();
- const rescue=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+ const buffer=await readFile(await (await saved).path());
+ const rescue=await JSZip.loadAsync(buffer,{checkCRC32:true});
+ const load=(bytes=buffer)=>portable?el('pending-import').setInputFiles({
+  name:'Rettung.zip',mimeType:'application/zip',buffer:bytes
+ }):el('pending-restore').click();
  assert.match(await rescue.file('Hinweise.txt').async('string'),/Seiten 1 und 2 – Auswahl ersetzen/);
  assert.equal(await rescue.file('Entwurf.txt').async('string'),draft);
  assert.deepEqual(await rescue.file('Arbeitskopie.'+ext).async('nodebuffer'),file.buffer);
  await crash(await context.newCDPSession(page));
  context=await launch();page=await context.newPage();await page.goto(url);
  await wait('vorhanden');
+ if(portable){
+  page.once('dialog',d=>d.accept());
+  await el('pending-delete').click();await wait('gelöscht');
+  assert.deepEqual(await read(),[[],undefined]);
+ }
  assert.equal(await select(true),count);
  // A one-character change on the same pair of pages must still be rejected.
  await press('Shift+ArrowRight');
- await el('pending-restore').click();await wait('passt nicht');
+ await load();await wait('passt nicht');
  assert.equal(await el('caret-text').inputValue(),'');
  assert.ok(await el('undo').isDisabled());
  await press('Shift+ArrowLeft');
+ if(portable){
+  rescue.file('Entwurf.txt','Änderung nach dem Download');
+  await load(await rescue.generateAsync({type:'nodebuffer'}));
+  await wait('Prüfsumme der Notfall-ZIP');
+  assert.equal(await el('caret-text').inputValue(),'');
+  await load();await wait('Laden abgebrochen');
+  assert.equal(await el('caret-text').inputValue(),'');
+  assert.deepEqual(await save(),file.buffer);
+ }
  let prompt;
  page.once('dialog',d=>{prompt=d.message();return d.accept();});
- await el('pending-restore').click();
+ await load();
  await wait('Entwurf geladen');
  assert.match(prompt,/Seiten 1 und 2/);
  assert.equal(await el('caret-text').inputValue(),draft);
@@ -289,10 +307,13 @@ async function recoverBoundary(ext){
  assert.deepEqual(paragraphs,expected);
  await press('Control+z');
  assert.deepEqual(await save(),file.buffer);
- page.once('dialog',d=>d.accept());
- await el('pending-delete').click();await wait('gelöscht');
+ if(portable)assert.deepEqual(await read(),[[],undefined]);
+ else{
+  page.once('dialog',d=>d.accept());
+  await el('pending-delete').click();await wait('gelöscht');
+ }
  await context.close();
- console.log('PASS cross-page draft restored in reverse after process crash, exact edit and undo',ext);
+ console.log('PASS cross-page draft restored in reverse after process crash, exact edit and undo',ext,portable?'ZIP':'IndexedDB');
 }
 
 async function recoverMovement(ext){
@@ -350,7 +371,7 @@ async function recoverMovement(ext){
 
 try{
  for(const ext of ['odt','docx'])await recoverMovement(ext);
- for(const ext of ['odt','docx'])await recoverBoundary(ext);
+ for(const ext of ['odt','docx']){await recoverBoundary(ext);await recoverBoundary(ext,true);}
  context=await launch();page=await context.newPage();await page.goto(url);
  await recoverSelection();
  context=await launch();page=await context.newPage();await page.goto(url);

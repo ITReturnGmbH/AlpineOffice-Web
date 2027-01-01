@@ -1,5 +1,5 @@
-import {installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
-import {sha256Hex,packBackup,unpackBackup} from './portable.mjs';
+import {rescueHints,installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
+import {packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
 import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
@@ -310,12 +310,7 @@ async function downloadRescue({bytes,format,text:value,note}){
   const file='Arbeitskopie.'+format;
   zip.file(file,bytes);
   zip.file('Entwurf.txt',text);
-  zip.file('Hinweise.txt',[
-   'Die Arbeitskopie enthält die offene Eingabe noch nicht.',
-   'Entwurf.txt bei Bedarf manuell übernehmen.',note,
-   'SHA-256 Entwurf.txt '+await sha256Hex(text),
-   'SHA-256 '+file+' '+await sha256Hex(bytes)
-  ].join('\n'));
+  zip.file('Hinweise.txt',await rescueHints(format,bytes,text,note));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -1378,7 +1373,7 @@ function restoreTarget(){
    'Entwurf geladen. Position und Text vor dem Einfügen prüfen.';
  };
 }
-const recovery=installRecovery({restoreTarget,after:autoBar,db:backupDB,snapshot:recoverySnapshot,
+const recovery=installRecovery({JSZip,restoreTarget,after:autoBar,db:backupDB,snapshot:recoverySnapshot,
  download:downloadRescue,validate:readPackage,revision:revisionOf});
 for(const id of ['caret-text','inline-text'])
  for(const type of ['input','compositionstart','compositionend'])
