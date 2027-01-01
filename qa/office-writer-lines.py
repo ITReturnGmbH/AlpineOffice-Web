@@ -19,7 +19,7 @@ with TemporaryDirectory(prefix='writer-lines-') as name:
                        check=True, timeout=240, env=dict(os.environ, XDG_CACHE_HOME=str(folder/'cache')))
         table = Document(output/(path.stem+'.docx')).tables[0]
         if path.stem=='placeholders-copy':
-            assert [p.text for p in table.cell(0,0).paragraphs]==['Start','','Mitte','\n','Ende','','Nachtrag']
+            assert [p.text for p in table.cell(0,0).paragraphs]==['Start','','Mitte','\n','Ende','','Nachtrag\n\n']
             print('PASS LibreOffice reopened the empty paragraphs and standalone break', path.name)
             continue
         assert [row.cells[0].text for row in table.rows] == expected

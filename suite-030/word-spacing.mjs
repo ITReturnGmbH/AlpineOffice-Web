@@ -183,40 +183,60 @@ function selectedBlock(paper){
  const block=(node?.nodeType===1?node:node?.parentElement)?.closest(blockTags);
  if(block&&block!==paper&&paper.contains(block))return block;
 }
-function simpleBlank(block){
- return !block.textContent&&!block.querySelector('img,table,hr,ul,ol,[contenteditable],'+blockTags);
+function simpleBlock(block){
+ return !block.querySelector('img,table,hr,ul,ol,[contenteditable],'+blockTags);
+}
+
+// Some browsers append a second BR so that the caret can sit on the
+// last line. Count only a pair at the end, even through nested spans.
+function trailingPair(block,breaks){
+ if(breaks.length<2||!simpleBlock(block))return false;
+ const tail=block.ownerDocument.createRange();
+ tail.selectNodeContents(block);
+ tail.setStartAfter(breaks[breaks.length-2]);
+ return tail.toString()==='';
 }
 
 export function watchEmptyParagraphs(paper){
  let split;
  paper.addEventListener('beforeinput',event=>{
   split=null;
-  if(event.inputType!=='insertParagraph'||event.isComposing||event.defaultPrevented)return;
+  if(!['insertParagraph','insertLineBreak'].includes(event.inputType)||event.isComposing||event.defaultPrevented)return;
   const block=selectedBlock(paper);
   if(block&&paper.ownerDocument.getSelection().isCollapsed)
-   split={parent:block.parentNode,existing:new Set(block.querySelectorAll('br')),previous:block.previousElementSibling};
+   split={type:event.inputType,block,parent:block.parentNode,existing:new Set(block.querySelectorAll('br')),previous:block.previousElementSibling};
  },true);
  paper.addEventListener('input',event=>{
   const before=split;
   split=null;
-  if(!before||event.inputType!=='insertParagraph'||event.isComposing)return;
+  if(!before||before.type!==event.inputType||event.isComposing)return;
   const block=selectedBlock(paper);
   if(!block||block.parentNode!==before.parent)return;
+  if(event.inputType==='insertLineBreak'){
+   if(block!==before.block)return;
+   const breaks=block.querySelectorAll('br');
+   if(breaks.length!==before.existing.size+2||!trailingPair(block,breaks))return;
+   const last=breaks[breaks.length-1];
+   if(!before.existing.has(last)&&!before.existing.has(breaks[breaks.length-2]))
+    last.dataset.alpCaretOnly='';
+   return;
+  }
   for(const candidate of [block,block.previousElementSibling]){
-   if(!candidate||candidate===before.previous||!candidate.matches(blockTags)||!simpleBlank(candidate))continue;
+   if(!candidate||candidate===before.previous||!candidate.matches(blockTags)||candidate.textContent||!simpleBlock(candidate))continue;
    const breaks=candidate.querySelectorAll('br');
    if(breaks.length===1&&!before.existing.has(breaks[0]))breaks[0].dataset.alpCaretOnly='';
   }
  },true);
 }
 
-// Only modify the detached export snapshot. A marked BR that now has
-// surrounding content or was moved by an edit is no longer unambiguous.
+// Never modify the live editor or discard a marker inside normal text.
 export function stripEmptyCarets(snapshot){
  for(const br of snapshot.querySelectorAll('br[data-alp-caret-only]')){
   const block=br.closest(blockTags);
-  if(!block||block===snapshot||!simpleBlank(block))continue;
+  if(!block||block===snapshot)continue;
   const breaks=block.querySelectorAll('br');
-  if(breaks.length===1)br.remove();
+  if(breaks[breaks.length-1]!==br)continue;
+  const empty=breaks.length===1&&!block.textContent&&simpleBlock(block);
+  if(empty||trailingPair(block,breaks))br.remove();
  }
 }

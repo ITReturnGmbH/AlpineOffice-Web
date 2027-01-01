@@ -4001,13 +4001,19 @@ try{
   const checkBlanks=async()=>{
    await paragraphs.last().waitFor();
    assert.deepEqual(await paragraphs.evaluateAll(nodes=>nodes.map(p=>[p.textContent,p.querySelectorAll('br:not([data-alp-caret-only])').length])),
-    [['Start',0],['',0],['Mitte',0],['',1],['Ende',0],['',0],['Nachtrag',0]]);
+    [['Start',0],['',0],['Mitte',0],['',1],['Ende',0],['',0],['Nachtrag',2]]);
   };
   await paragraphs.last().click();
-  await page.keyboard.press('End');
+  await paragraphs.last().evaluate(p=>{
+   const range=document.createRange();
+   range.selectNodeContents(p);range.collapse(false);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+  });
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await page.keyboard.insertText('Nachtrag');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter');
   await checkBlanks();
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
   await page.reload();await page.locator('.file-open').first().click();

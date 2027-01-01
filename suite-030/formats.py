@@ -1782,7 +1782,7 @@ elif argv[1]=='verify':
     line_odt=load(str(root/'line-styles-copy.odt'))
     assert [teletype.extractText(c) for c in line_odt.text.getElementsByType(TableCell)]==target
     print('PASS manual line breaks, DOCX run fonts and alignment and ODT table text')
-    blank_expected=['Start','','Mitte','\n','Ende','','Nachtrag']
+    blank_expected=['Start','','Mitte','\n','Ende','','Nachtrag\n\n']
     blank_doc=Document(root/'placeholders-copy.docx')
     assert [p.text for p in blank_doc.tables[0].cell(0,0).paragraphs]==blank_expected
     blank_cell=load(str(root/'placeholders-copy.odt')).text.getElementsByType(TableCell)[0]

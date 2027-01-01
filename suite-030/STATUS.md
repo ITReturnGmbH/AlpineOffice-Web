@@ -6,9 +6,9 @@
 
 ### Writer – Leere Absätze und einzelne Zeilenumbrüche
 
-Beim Öffnen von DOCX und ODT kennzeichnet Writer Platzhalter für die Einfügemarke in leeren Absätzen. Nach Enter berücksichtigt er bei einfacher Eingabe auch neu angelegte Platzhalter. Beim Export entfernt er nur einen einzeln stehenden markierten Umbruch in einem sonst leeren Absatz aus der Exportkopie. Unmarkierte Umbrüche in älteren Projekten und mehrdeutige Folgen bleiben erhalten.
+Beim Öffnen von DOCX und ODT kennzeichnet Writer Platzhalter für die Einfügemarke in leeren Absätzen. Nach Enter berücksichtigt er bei einfacher Eingabe auch neu angelegte Platzhalter. Erzeugt der Browser nach einmaligem Umschalt+Enter zwei neue Umbrüche am Absatzende, kennzeichnet Writer den zweiten als Platzhalter. Beim Export entfernt er den markierten Platzhalter nur aus der Kopie eines sonst leeren Absatzes oder am Ende einer Umbruchfolge. Unmarkierte Umbrüche in älteren Projekten bleiben erhalten.
 
-Die Tabellenprobe vergleicht sieben Absätze nach lokaler Speicherung und nach erneutem Öffnen der DOCX- und ODT-Kopien. Darunter sind ein importierter leerer Absatz, ein Absatz mit einem einzelnen manuellen Umbruch und ein mit Enter eingefügter leerer Absatz. Die externe Prüfung mit LibreOffice verwendet für jede Ausgabe ein eigenes Verzeichnis.
+Die Tabellenprobe vergleicht sieben Absätze nach lokaler Speicherung und nach erneutem Öffnen der DOCX- und ODT-Kopien. Darunter sind ein importierter leerer Absatz, ein Absatz mit einem einzelnen manuellen Umbruch und ein mit Enter eingefügter leerer Absatz. Nach dem letzten Wort folgen zweimal Umschalt+Enter. Die externe Prüfung mit LibreOffice verwendet für jede Ausgabe ein eigenes Verzeichnis.
 
 ### Writer – Formatierung über manuelle Zeilenumbrüche in DOCX
 
