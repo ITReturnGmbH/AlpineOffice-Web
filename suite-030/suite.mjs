@@ -844,6 +844,75 @@ export function ribbon030(bar,...buttons){
  };
 }
 
+// The audience never receives the speaker notes. The new window starts
+// covered because the browser may put it on the projector or in a tab.
+function speakerWindow(pages,current,go,keys,dispose){
+ const win=window.open('about:blank','_blank','popup,width=600,height=720');
+ if(!win)return null;
+ try{
+  win.opener=null;
+  const doc=win.document;
+  doc.documentElement.lang='de';
+  doc.title='AlpineSlides · Sprecheransicht';
+  const make=(tag,text='')=>{
+   const el=doc.createElement(tag);el.textContent=text;return el;
+  };
+  doc.head.append(make('style',`
+   :root{font:110%/1.5 system-ui,sans-serif;color-scheme:light dark}
+   body{margin:0 auto;padding:1rem;max-width:45rem;overflow-wrap:anywhere}
+   header,nav{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+   header{justify-content:space-between;position:sticky;top:0;background:Canvas;border-bottom:1px solid;padding-block:.6rem}
+   h1{font-size:1.05rem;margin:0}h2{font-size:1.5rem;line-height:1.25}
+   button{font:inherit;border:1px solid;border-radius:.45rem;background:Canvas;color:CanvasText;min-height:44px;padding:.45rem .8rem}
+   button:disabled{opacity:.55}button:focus-visible{outline:3px solid Highlight;outline-offset:3px}
+   header button,nav button:last-child{background:#143963;color:white}
+   nav{justify-content:center;position:sticky;bottom:0;background:Canvas;padding-block:.75rem}
+   article{white-space:pre-wrap;font-size:1.2rem;min-height:5rem;border-inline-start:4px solid #4085be;padding:.75rem}
+   @media print{body{display:none}}
+  `));
+  const header=make('header'),toggle=make('button','Notizen anzeigen');
+  const cover=make('p','Dieses Fenster zuerst auf einen privaten Bildschirm verschieben. Bei gespiegelten Bildschirmen sieht das Publikum auch die Notizen.');
+  const panel=make('main'),title=make('h2'),notes=make('article'),nextTitle=make('p');
+  const nav=make('nav'),back=make('button','Zurück'),count=make('span'),next=make('button','Weiter');
+  let visible=false;
+  title.setAttribute('aria-live','polite');
+  notes.setAttribute('aria-label','Sprechernotizen');
+  panel.append(title,notes,nextTitle);header.append(make('h1','Sprecheransicht'),toggle);
+  nav.append(back,count,next);doc.body.replaceChildren(header,cover,panel,nav);
+  function render(){
+   const i=current();
+   panel.hidden=!visible;cover.hidden=visible;
+   toggle.textContent=visible?'Notizen verbergen':'Notizen anzeigen';
+   toggle.setAttribute('aria-pressed',String(visible));
+   title.textContent=visible?(pages[i].title||'Ohne Titel'):'';
+   notes.textContent=visible?(pages[i].notes||'Keine Sprechernotizen.'):'';
+   nextTitle.textContent=!visible?'':pages[i+1]?'Als Nächstes · '+(pages[i+1].title||'Ohne Titel'):'Letzte Folie';
+   count.textContent=(i+1)+' / '+pages.length;
+   const focused=doc.activeElement;
+   back.disabled=i===0;next.disabled=i===pages.length-1;
+   if(focused===next&&next.disabled)back.focus();
+   if(focused===back&&back.disabled)next.focus();
+   win.scrollTo(0,0);
+  }
+  toggle.onclick=()=>{visible=!visible;render();};
+  back.onclick=()=>go(current()-1);next.onclick=()=>go(current()+1);
+  doc.onkeydown=event=>{
+   if(event.key==='Escape'){visible=false;render();toggle.focus();return;}
+   keys(event);
+  };
+  const alive=()=>{
+   // A user can navigate the separate window away from the presentation.
+   try{return !win.closed&&win.document===doc;}catch{return false;}
+  };
+  const clear=()=>{doc.body.replaceChildren();doc.onkeydown=null;dispose(win);};
+  win.addEventListener('pagehide',clear,{once:true});
+  render();toggle.focus();
+  return {win,render,focus:()=>win.focus(),close:()=>{clear();win.close();},alive};
+ }catch{
+  win.close();return null;
+ }
+}
+
 // Keep the navigation mounted so that changing slides preserves keyboard
 // focus. Only title, body, picture and background enter the audience view.
 export function present030(ctx,all,start,translate){
@@ -864,7 +933,16 @@ export function present030(ctx,all,start,translate){
  const next=button(translate('Weiter'),()=>go(index+1),ctx.notice);
  const full=button('Vollbild',toggle,ctx.notice);
  content.append(title,body);
- controls.append(back,position,next,full,note);
+ const speaker=button('Sprecheransicht',openSpeaker,ctx.notice);
+ speaker.title='Sprecheransicht in einem eigenen Fenster öffnen';
+ let view;
+ function openSpeaker(){
+  if(view?.alive()){view.focus();return;}
+  view=speakerWindow(pages,()=>index,go,keys,win=>{if(view?.win===win)view=null;});
+  if(!view)note.textContent='Sprecheransicht blockiert. Bitte Pop-ups für diese Seite erlauben.';
+  else sync();
+ }
+ controls.append(back,position,next,full,speaker,note);
  stage.append(content,controls);
  ctx.show(translate('Bildschirmpräsentation'),stage,'present-dialog');
  const dialog=stage.closest('dialog');
@@ -878,6 +956,7 @@ export function present030(ctx,all,start,translate){
   stage.style.backgroundColor=page.color;
   stage.style.color=slideInk(page.color);
   position.textContent=(index+1)+' / '+pages.length;
+  if(view?.alive())view.render();
   const focused=document.activeElement;
   back.disabled=index===0;next.disabled=index===pages.length-1;
   if(focused===back&&back.disabled||focused===next&&next.disabled)stage.focus();
@@ -905,14 +984,21 @@ export function present030(ctx,all,start,translate){
   }
  };
  dialog.addEventListener('cancel',cancel);
- dialog.addEventListener('close',()=>dialog.removeEventListener('cancel',cancel),{once:true});
- stage.onkeydown=event=>{
+ const closeSpeaker=()=>{if(view?.alive())view.close();view=null;};
+ window.addEventListener('pagehide',closeSpeaker,{once:true});
+ dialog.addEventListener('close',()=>{
+  dialog.removeEventListener('cancel',cancel);
+  window.removeEventListener('pagehide',closeSpeaker);
+  closeSpeaker();
+ },{once:true});
+ function keys(event){
   if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
   const targets={ArrowLeft:index-1,PageUp:index-1,ArrowRight:index+1,PageDown:index+1,Home:0,End:pages.length-1};
   if(event.key===' '&&event.target.tagName!=='BUTTON')targets[' ']=index+1;
   if(!Object.hasOwn(targets,event.key))return;
   event.preventDefault();go(targets[event.key]);
  };
+ stage.onkeydown=keys;
  go(index);sync();stage.focus();
 }
 
