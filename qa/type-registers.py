@@ -39,16 +39,18 @@ def entities(root, api):
 def compare(original, rebuilt):
     if original == rebuilt:
         return 'identical'
-    # Constrain the exception to the two observed SDK releases. Check both
+    # Constrain the exception to explicit SDK releases. Check both
     # full producer fields as well as every byte before and after the field.
     def stamp(version):
         return b'\0** Created by LibreOffice '+version+b' unoidl-write **\0'
     require(original.startswith(stamp(b'24.8.8.0'), 16), 'original producer')
-    require(rebuilt.startswith(stamp(b'26.8.0.0'), 16), 'SDK producer')
+    versions = {b'26.8.0.0': [44, 48], b'24.2.7.2': [46, 48, 50]}
+    version = next((v for v in versions if rebuilt.startswith(stamp(v), 16)), None)
+    require(version is not None, 'SDK producer '+repr(rebuilt[43:51]))
     require(len(original) == len(rebuilt), 'registry size')
     differences = [i for i, (a, b) in enumerate(zip(original, rebuilt)) if a != b]
-    require(differences == [44, 48], 'registry content')
-    return 'producer differs only at offsets 44 and 48'
+    require(differences == versions[version], 'registry content')
+    return 'producer differs only at offsets '+str(differences)+' with SDK '+version.decode('ascii')
 
 
 def check(core, tool, temp):

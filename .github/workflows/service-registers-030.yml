@@ -22,7 +22,7 @@ permissions:
 jobs:
   compare:
     if: github.ref == 'refs/heads/experimental/libreoffice-030'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,7 +44,7 @@ jobs:
         run: python qa/test_registry_inputs.py
       - name: Rebuild both registers and compare with the pinned engine
         run: python qa/service-registers.py
-      - name: Fetch only the configuration inputs from the pinned Core revision
+      - name: Fetch configuration and type inputs from the pinned Core revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: LibreOffice/core
@@ -56,6 +56,9 @@ jobs:
             /filter/Configuration_filter.mk
             /filter/source/config/
             /officecfg/
+            /udkapi/
+            /offapi/
+            /oovbaapi/
             /solenv/bin/packregistry.xslt
             /solenv/bin/removereportbuilder.xslt
             /solenv/gbuild/Configuration.mk
@@ -66,3 +69,9 @@ jobs:
         run: python qa/test_office_xcd.py core-inputs
       - name: Rebuild all seventeen configuration registries
         run: python qa/xcd-registers.py --full --core core-inputs
+      - name: Install Ubuntu UNO SDK for the independent type comparison
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-dev
+      - name: Rebuild all three UNO type registries
+        run: python qa/type-registers.py core-inputs --tool /usr/lib/libreoffice/sdk/bin/unoidl-write
