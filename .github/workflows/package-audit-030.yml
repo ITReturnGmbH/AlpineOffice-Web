@@ -1,0 +1,45 @@
+name: AlpineOffice 0.3 npm audit (no deployment)
+on:
+  push:
+    branches: ['experimental/libreoffice-030']
+    paths:
+      - '.github/workflows/package-audit-030.yml'
+      - 'qa/locked-packages*.mjs'
+      - 'libreoffice-lab/package*.json'
+      - 'office-modules-lab/package*.json'
+      - 'suite-030/pdf-deps/package*.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experimental/libreoffice-030'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [libreoffice-lab, office-modules-lab, suite-030/pdf-deps]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check lockfile sources and integrity declarations
+        run: |
+          node --test qa/locked-packages.test.mjs
+          node qa/locked-packages.mjs "${{ matrix.project }}"
+      - name: Install locked packages without lifecycle scripts
+        id: install
+        working-directory: ${{ matrix.project }}
+        run: npm ci --no-fund --no-audit --ignore-scripts
+      - name: Check advisories including development dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm audit --include=dev --audit-level=high
+      - name: Verify installed package signatures and available attestations
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ${{ matrix.project }}
+        run: npm audit signatures
