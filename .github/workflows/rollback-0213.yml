@@ -45,7 +45,13 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           set -o pipefail
-          if ! node suite-030/rollback.mjs "$RUNNER_TEMP/verified-web-0213" 2>&1 | tee "$RUNNER_TEMP/rollback.log"; then
+          rehearse() {
+            for attempt in 1 2 3; do
+              echo "Rehearsal $attempt with a fresh profile"
+              node suite-030/rollback.mjs "$RUNNER_TEMP/verified-web-0213" || return 1
+            done
+          }
+          if ! rehearse 2>&1 | tee "$RUNNER_TEMP/rollback.log"; then
             python - "$RUNNER_TEMP/rollback.log" <<'PYTHON'
           from pathlib import Path
           import sys
@@ -57,3 +63,12 @@ jobs:
           fi
       - name: Verify the development files after the rehearsal
         run: python suite-030/verify_build.py
+
+      - name: Retain the byte-identical verified web ZIP for a limited rollback window
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rollback-web-0213-76bc476
+          path: ${{ runner.temp }}/verified-web-0213.zip
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
