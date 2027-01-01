@@ -77,12 +77,13 @@ export function updateLabels(element,page,change,edit){
  if(page.labels?.length){
   const root=layer(page.labels);
   if(change)enableMovement(root,page.labels,change,labelPosition,
-   (item,index)=>'Textfeld '+(index+1)+' · '+item.text);
+   (item,index)=>'Textfeld '+(index+1)+' · '+item.text,
+   (item,node,index)=>widthControl(item,node,index,change));
   if(change&&edit)Array.from(root.children).forEach((node,index)=>{
    node.setAttribute('aria-keyshortcuts','Enter F2');
    node.setAttribute('aria-label',node.getAttribute('aria-label')+' · Enter oder F2 zum Bearbeiten');
    const open=event=>{
-    if(!node.isConnected||node.classList.contains('moving')||event.defaultPrevented||
+    if(event.target.closest('.slide-grip')||!node.isConnected||node.classList.contains('moving')||event.defaultPrevented||
        event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
     event.preventDefault();
     event.stopPropagation();
@@ -105,9 +106,63 @@ export function labelPosition(item,dx,dy){
  };
 }
 
+function fontSpec(item){
+ const font=labelFace(item.face);
+ return (font.italic?'italic ':'')+(font.bold?'bold ':'')+item.size+'px '+font.css;
+}
+
+// Keep the left edge fixed. A project may have been created with different
+// font metrics, so never force it wider on a click or on cancellation.
+export function labelWidth(item,advance,requested){
+ const minimum=Math.min(item.width,Math.max(60,Math.ceil(advance+2*labelInset)));
+ return Math.max(minimum,Math.min(960-item.x,Math.round(requested)));
+}
+function widthControl(item,node,index,change){
+ const [rect,text]=node.children;
+ const handle=svg('circle',{class:'slide-grip',role:'slider',tabindex:0,r:10,cy:item.size,
+  'aria-label':'Breite Textfeld '+(index+1)+' in Punkt','aria-orientation':'horizontal'});
+ node.append(handle);
+ const measure=document.createElement('canvas').getContext('2d');
+ measure.font=fontSpec(item);
+ const current=()=>item.width;
+ let advance;
+ function preview(width){
+  rect.setAttribute('width',width);
+  text.setAttribute('x',labelOffset(width,0,item.align));
+  handle.setAttribute('cx',width-9);
+  handle.setAttribute('aria-valuenow',width);
+  handle.setAttribute('aria-valuetext',width+' pt');
+ }
+ function refresh(){
+  advance=document.fonts.check(measure.font,item.text)?measure.measureText(item.text).width:Infinity;
+  handle.setAttribute('aria-valuemin',labelWidth(item,advance,0));
+  handle.setAttribute('aria-valuemax',960-item.x);
+  preview(current());
+ }
+ function snap(dx){return labelWidth(item,advance,current()+dx);}
+ function commit(width){
+  if(!node.isConnected)return;
+  preview(width);
+  if(width===current())return;
+  item.width=width;
+  change();
+ }
+ function key(event){
+  const step=event.shiftKey?10:1;
+  const dx={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,Home:-960,End:960}[event.key];
+  if(typeof dx!=='number')return;
+  event.preventDefault();
+  refresh();
+  commit(snap(dx));
+ }
+ handle.onfocus=refresh;
+ refresh();
+ return {handle,current,snap,preview,commit,key,refresh};
+}
+
 // Use the SVG transform so letterboxing and responsive scaling don't
 // change the drag distance. Only the editor gets interactive controls.
-export function enableMovement(root,items,change,move,describe,resize){
+export function enableMovement(root,items,change,move,describe,makeResize){
  root.setAttribute('role','group');
  root.setAttribute('aria-label','Objekte verschieben');
  root.classList.add('movable-labels');
@@ -115,7 +170,7 @@ export function enableMovement(root,items,change,move,describe,resize){
  function paint(node,{x,y}){
   node.setAttribute('transform','translate('+x+' '+y+')');
  }
- function commit(node,item,next){
+ function commit(node,item,next,resize){
   if(!node.isConnected||!items.includes(item))return;
   paint(node,next);
   if(item.x===next.x&&item.y===next.y)return;
@@ -126,11 +181,11 @@ export function enableMovement(root,items,change,move,describe,resize){
  function position(event){
   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(drag.inverse);
   const dx=point.x-drag.start.x,dy=point.y-drag.start.y;
-  return drag.sizing?resize.snap(dx,dy):move(drag.item,dx,dy);
+  return drag.sizing?drag.resize.snap(dx,dy):move(drag.item,dx,dy);
  }
  function finish(event){
   if(!drag||event&&event.pointerId!==drag.id)return;
-  const {node,item,id,sizing}=drag;
+  const {node,item,id,sizing,resize}=drag;
   const next=event?.type==='pointerup'?position(event):sizing?resize.current():item;
   drag=null;
   window.removeEventListener('keydown',escape,true);
@@ -140,7 +195,7 @@ export function enableMovement(root,items,change,move,describe,resize){
   node.classList.remove('moving');
   if(node.hasPointerCapture(id))node.releasePointerCapture(id);
   if(sizing)resize.commit(next);
-  else commit(node,item,next);
+  else commit(node,item,next,resize);
  }
  function cancel(){finish();}
  function escape(event){
@@ -149,6 +204,7 @@ export function enableMovement(root,items,change,move,describe,resize){
  }
  items.forEach((item,index)=>{
   const node=root.children[index];
+  const resize=makeResize?.(item,node,index);
   node.setAttribute('tabindex','0');
   node.setAttribute('role','group');
   node.setAttribute('aria-label',describe(item,index)+' · Mit Pfeiltasten verschieben');
@@ -162,7 +218,7 @@ export function enableMovement(root,items,change,move,describe,resize){
    if(!delta)return;
    event.preventDefault();
    const step=event.shiftKey?10:1;
-   commit(node,item,move(item,step*delta[0],step*delta[1]));
+   commit(node,item,move(item,step*delta[0],step*delta[1]),resize);
   };
   node.onpointerdown=event=>{
    if(drag||event.button!==0||!event.isPrimary)return;
@@ -170,9 +226,10 @@ export function enableMovement(root,items,change,move,describe,resize){
    if(!inverse||!Number.isFinite(inverse.a))return;
    event.preventDefault();
    const sizing=event.target===resize?.handle;
+   if(sizing)resize.refresh();
    (sizing?resize.handle:node).focus({preventScroll:true});
    node.setPointerCapture(event.pointerId);
-   drag={node,item,sizing,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
+   drag={node,item,sizing,resize,id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse)};
    node.classList.add('moving');
    window.addEventListener('keydown',escape,true);
    window.addEventListener('blur',cancel);
@@ -282,7 +339,7 @@ export function editLabels(ctx,page,apply,initialIndex){
  function preview(){
   const draft=read(),destination=order.selectedIndex;
   const font=labelFace(draft.face);
-  measure.font=(font.italic?'italic ':'')+(font.bold?'bold ':'')+draft.size+'px '+font.css;
+  measure.font=fontSpec(draft);
   // Measure the exact face used by the PDF export, even on devices
   // without a local installation. A late load may only refresh this form.
   if(font.file&&!loading.has(font.file)){

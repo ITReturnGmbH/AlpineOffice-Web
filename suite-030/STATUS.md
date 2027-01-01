@@ -4,6 +4,14 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Breite eines Textfelds direkt auf der Folie ändern
+
+Jedes native Textfeld hat im Editor einen eigenen Breitenregler. Der Griff am rechten Rand verändert die Breite bei gleichbleibender linker Kante. Erst das Loslassen erzeugt einen Eintrag im Verlauf. Escape, ein abgebrochener Zeigerkontakt und der Verlust des Fensterfokus verwerfen die Vorschau. Tasten für kleine und große Schritte, Pos1 und Ende stehen am fokussierten Griff zur Verfügung.
+
+Die Untergrenze verwendet die im Browser gemessene Schriftbreite mit zehn Punkt Rand je Seite. Bei abweichenden Schriftmaßen auf anderen Geräten bleibt die bisherige Breite zunächst erhalten. Solange die Schrift noch lädt, kann der Griff das Feld nur erweitern. Der PDF-Export prüft die tatsächliche Breite mit der eingebetteten Schrift gesondert. Importierte PPTX-Dateien behalten ihren eigenen Bearbeitungsdialog.
+
+Im Offline-Test mit 390 CSS-Pixeln Breite gelangen langsames Ziehen, Rücknahme, Wiederholung und erneutes Öffnen mit zwölf Textfeldern. Bei einer sehr schnellen synthetischen Bewegung mit nur einem Zwischenschritt erhielt die Schaltfläche für Rückgängig beim nächsten Tippen Zeigerereignisse, aber kein Klickereignis. Die Ursache und das Verhalten auf echter Touch-Hardware bleiben offen.
+
 ### Writer-Labor – Wiederholtes Ausschneiden im Eingabefeld
 
 Nach dem Ausschneiden des gesamten Ersatztexts konnte ein zweites Strg+X die darunterliegende Dokumentauswahl entfernen und den Inhalt der Zwischenablage überschreiben. Solange das zuvor bearbeitete Eingabefeld leer bleibt, schützt Writer die Auswahl auch bei Strg+C und den Kürzeln für Fett, Kursiv und Unterstreichen. Der Hinweis nennt Strg+Z für den lokalen Verlauf und das erneute Setzen der Einfügemarke für die Dokumentbearbeitung.

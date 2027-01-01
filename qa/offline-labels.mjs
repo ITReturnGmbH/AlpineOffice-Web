@@ -69,6 +69,28 @@ try{
  await button('Rückgängig').tap();
  assert.equal(await boxes.first().textContent(),'Original');
  console.log('PASS offline 80 UTF-16 units with intact emoji in label and chooser, undo after correction');
+ // Show the grip on the selected object and drag only its right edge.
+ await boxes.first().tap();
+ const grip=boxes.first().getByRole('slider');
+ const bounds=await grip.boundingBox();
+ const start={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2};
+ const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+ await touch('touchStart',[start]);
+ // Model a slow drag with a stationary release instead of a fling.
+ for(let dx=2;dx<=24;dx+=2){
+  await touch('touchMove',[{...start,x:start.x+dx}]);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+ }
+ await page.waitForTimeout(150);
+ await touch('touchEnd',[]);
+ const width=Number(await grip.getAttribute('aria-valuenow'));
+ assert.ok(width>360&&width<900,String(width));
+ assert.equal(await boxes.first().getAttribute('transform'),'translate(60 470)');
+ await button('Rückgängig').tap();
+ await boxes.first().locator('[role=slider][aria-valuenow="360"]').waitFor({timeout:4000});
+ await button('Wiederholen').tap();
+ await boxes.first().locator('[role=slider][aria-valuenow="'+width+'"]').waitFor({timeout:4000});
+ console.log('PASS offline touch resize, undo and redo at 390 px',width);
  const expected=['Original'];
  for(let i=1;i<12;i++){
   await boxes.last().press('F2');
@@ -90,6 +112,7 @@ try{
  await page.locator('.file-open').first().tap();
  await boxes.nth(11).waitFor();
  assert.deepEqual(await boxes.allTextContents(),expected);
+ assert.deepEqual(await boxes.locator('rect').evaluateAll(nodes=>nodes.map(el=>Number(el.getAttribute('width')))),Array(12).fill(width));
  const positions=await boxes.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('transform')));
  assert.equal(new Set(positions).size,12);
  assert.equal(await boxes.locator('text[font-style="italic"][font-weight="bold"][text-decoration="underline"]').count(),12);

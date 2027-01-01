@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {copyLabel,labelFace,validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
+import {labelWidth,copyLabel,labelFace,validLabels,labelHeight,labelPosition,labelOffset,orderedLabels} from './slide-labels.mjs';
 
 test('free slide labels fit the page and use a fixed color palette',()=>{
  const field={text:'Grüße <Tirol> & Wien',size:24,x:600,y:492,width:360,color:'127456'};
@@ -77,4 +77,15 @@ test('copied labels retain their appearance and stay inside all four page edges'
   assert.deepEqual(copy,{...original,x:left,y:top});
   assert.ok(validLabels([original,copy]));
  }
+});
+
+test('slide label width stays on the page and allows for text and both insets',()=>{
+ const field={x:590,width:360};
+ assert.equal(labelWidth(field,20,1),60);
+ assert.equal(labelWidth(field,95.3,1),116);
+ assert.equal(labelWidth(field,95.3,178.7),179);
+ assert.equal(labelWidth(field,95.3,999),370);
+ assert.equal(labelWidth(field,400,23),360);
+ assert.equal(labelWidth(field,Infinity,340),360);
+ assert.equal(labelWidth(field,Infinity,390),370);
 });

@@ -2683,6 +2683,41 @@ try{
   await field.press('Escape');
   await field.waitFor({state:'hidden'});
   assert.equal(await overlay.last().textContent(),'Nachtrag');
+  const grip=groups.last().getByRole('slider',{name:'Breite Textfeld 3 in Punkt'});
+  const checkWidth=async width=>{
+   assert.equal(await grip.getAttribute('aria-valuenow'),String(width));
+   assert.equal(await groups.last().locator('rect').getAttribute('width'),String(width));
+   await layout(overlay.last(),'end',width-10,false);
+   assert.equal(await groups.last().getAttribute('transform'),'translate(60 422)');
+   assert.equal(await groups.nth(1).locator('rect').getAttribute('width'),'360');
+  };
+  for(const cancel of [true,false]){
+   await grip.focus();
+   await grip.scrollIntoViewIfNeeded();
+   const hit=await grip.boundingBox();
+   await page.mouse.move(hit.x+hit.width/2,hit.y+hit.height/2);
+   await page.mouse.down();
+   await page.mouse.move(hit.x+hit.width/2+40,hit.y+hit.height/2,{steps:4});
+   const preview=Number(await grip.getAttribute('aria-valuenow'));
+   assert.ok(preview>360);
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+   await checkWidth(cancel?360:preview);
+   if(!cancel){await click('Rückgängig');await checkWidth(360);}
+  }
+  await grip.press('Home');
+  const minimum=Number(await grip.getAttribute('aria-valuemin'));
+  assert.ok(minimum>60&&minimum<360);
+  await checkWidth(minimum);
+  await grip.press('End');await checkWidth(900);
+  await click('Rückgängig');await checkWidth(minimum);
+  await click('Rückgängig');await checkWidth(360);
+  await grip.press('Shift+ArrowRight');await checkWidth(370);
+  await click('Rückgängig');await checkWidth(360);
+  await click('Wiederholen');await checkWidth(370);
+  await click('Datei');await save(/PowerPoint/,'labels-width.pptx');
+  await click('Datei');await save('Folien als PDF (.pdf)','labels-width.pdf');
+  await click('Start');await click('Rückgängig');await checkWidth(360);
   await click('Datei');await save(/PowerPoint/,'labels-duplicate.pptx');
   await click('Datei');await save('Folien als PDF (.pdf)','labels-duplicate.pdf');
   await click('Start');

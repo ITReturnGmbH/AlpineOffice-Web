@@ -141,7 +141,7 @@ function freeObject(item,box,content,classes,name,enableMovement,change){
  if(enableMovement)enableMovement(root,[item],change,(item,dx,dy)=>({
   x:Math.max(0,Math.min(Math.floor(960-box.width),Math.round(item.x+dx))),
   y:Math.max(0,Math.min(Math.floor(540-box.height),Math.round(item.y+dy)))
- }),()=>name,resizeControl(item,box,content,group,change));
+ }),()=>name,()=>resizeControl(item,box,content,group,change));
  return root;
 }
 

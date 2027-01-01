@@ -1710,6 +1710,16 @@ elif argv[1]=='verify':
         assert any(row.startswith(prefix) and row.split()[0][len(prefix):].isdigit()
                    and row.split()[-5]=='yes' for row in fontRows),fontRows
     print('PASS native text styles, PPTX re-edit and four embedded PDF fonts')
+    widened=Presentation(root/'labels-width.pptx').slides[0]
+    fields=[shape for shape in widened.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+    assert [box.width for box in fields]==[360*12700,360*12700,370*12700]
+    assert fields[-1].left==60*12700 and fields[-1].text=='Nachtrag'
+    assert fields[-1].text_frame.paragraphs[0].alignment==PP_ALIGN.RIGHT
+    wider=render('labels-width.pdf')
+    assert wider.getpixel((428,425))==(18,116,86)
+    assert wider.getpixel((431,425))!=(18,116,86)
+    assert wider.getpixel((428,475))!=(18,116,86)
+    print('PASS resized label width, unchanged left edge and second label in PPTX and PDF')
     copied=Presentation(root/'labels-duplicate.pptx').slides[0]
     boxes=[shape for shape in copied.shapes if shape.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
     assert [box.text for box in boxes]==['Grüße <Tirol> & Wien','Zweite Zeile','Nachtrag']
