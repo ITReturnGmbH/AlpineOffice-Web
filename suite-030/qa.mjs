@@ -2613,6 +2613,25 @@ try{
    assert.equal(Math.round(Number(await label('Formhöhe (cm)').inputValue())*360000),h);
   };
   await objects.selectOption({index:1});
+  const grip=dialog.locator('.position-grip');
+  async function dragGrip(cancel){
+   await grip.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const {x,y,width,height}=await grip.boundingBox();
+   const board=await dialog.locator('.position-map').boundingBox();
+   await page.mouse.move(x+width/2,y+height/2);
+   await page.mouse.down();
+   await page.mouse.move(x+width/2+board.width*0.17,y+height/2,{steps:5});
+   await size(2743200,1371600);
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+  }
+  await dragGrip(true);await size(2743200,1371600);
+  assert.ok(await undo.isDisabled());
+  await dragGrip(false);await size(3657600,1828800);
+  await undo.click();await size(2743200,1371600);
+  await redo.click();await size(3657600,1828800);
+  await save('PPTX-Kopie herunterladen','size-grip.pptx');
+  await undo.click();await size(2743200,1371600);
   assert.ok(await axis.isHidden());
   await target.selectOption('0');
   await axis.selectOption('width');await match.click();
@@ -2666,6 +2685,7 @@ try{
     const match=Array.from(panel.querySelectorAll('button')).find(b=>b.textContent==='Größe übernehmen');
     match.click();
     const ext=slide.xml.getElementsByTagNameNS('*','ext')[0];
+    if(panel.querySelector('.position-grip').hidden!==axis.hidden)throw Error('Incorrect resize lock');
     return [axis.hidden,axis.options[2].disabled,changes,ext.getAttribute('cx'),ext.getAttribute('cy')];
    });
   });

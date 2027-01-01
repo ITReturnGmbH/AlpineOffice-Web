@@ -1510,7 +1510,8 @@ elif argv[1]=='verify':
         assert set(source.namelist())==set(restored.namelist())
         for name in source.namelist():
             assert source.read(name)==restored.read(name),name
-        for file,kind,index,w,h in [('size-caption.pptx','sp',3,1143000,825500),
+        for file,kind,index,w,h in [('size-grip.pptx','sp',3,3657600,1828800),
+                                    ('size-caption.pptx','sp',3,1143000,825500),
                                     ('size-picture.pptx','pic',2,2743200,1981200)]:
             slide=Presentation(root/file).slides[0]
             assert (slide.shapes[index].width,slide.shapes[index].height)==(w,h)

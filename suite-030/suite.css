@@ -87,6 +87,23 @@
  color:white;
 }
 .office-dialog .position-map button:focus-visible {outline:3px solid #d16200}
+.position-grip:not([hidden]) {
+ position:absolute;
+ transform:translate(-50%,-50%);
+ display:grid;
+ place-items:center;
+ width:24px;
+ height:24px;
+ box-sizing:border-box;
+ border:2px solid white;
+ border-radius:5px;
+ background:#064977;
+ color:white;
+ outline:1px solid #064977;
+ cursor:nwse-resize;
+ touch-action:none;
+ user-select:none;
+}
 .position-tools {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.7rem}
 .position-tools select {max-width:100%;flex:1 1 11rem;padding:.45rem;background:Canvas;color:CanvasText}
 .position-tools label {min-width:0;flex:0 1 7rem}

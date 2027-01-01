@@ -226,11 +226,21 @@ export function positionPanel(manifest,slide,changed,selected){
  behind.onclick=()=>reorder(false);
  ahead.onclick=()=>reorder(true);
  let active=objects.find(obj=>obj.node===selected)??objects.find(obj=>obj.node===slide.inserted?.at(-1))??objects[0];
- function paint(obj,x,y){
-  obj.box.style.width=100*obj.w/width+'%';obj.box.style.height=100*obj.h/height+'%';
+ const grip=element('span','⤡');
+ grip.className='position-grip';
+ grip.title='Größe proportional ändern';
+ grip.setAttribute('aria-hidden','true');
+ function paint(obj,x,y,w=obj.w,h=obj.h){
+  obj.box.style.width=100*w/width+'%';obj.box.style.height=100*h/height+'%';
+  if(obj===active){
+   grip.hidden=!obj.resize;
+   grip.style.left='clamp(12px,'+100*(x+w)/width+'%,100% - 12px)';
+   grip.style.top='clamp(12px,'+100*(y+h)/height+'%,100% - 12px)';
+  }
   obj.box.style.left=100*x/width+'%';obj.box.style.top=100*y/height+'%';
  }
  function sync(){
+  paint(active,active.x,active.y);
   select.selectedIndex=objects.indexOf(active);
   syncAlignment();
   behind.disabled=!neighbor(false);
@@ -353,8 +363,55 @@ export function positionPanel(manifest,slide,changed,selected){
   };
   box.onlostpointercapture=box.onpointercancel=()=>{drag=null;paint(obj,obj.x,obj.y);};
  }
+ board.append(grip);
+ let sizing;
+ function cancelSize(){
+  if(!sizing)return;
+  const {obj}=sizing;
+  sizing=null;
+  paint(obj,obj.x,obj.y);
+ }
+ grip.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary||!active.resize||sizing)return;
+  e.preventDefault();
+  commitInput();
+  active.box.focus({preventScroll:true});
+  sizing={obj:active,id:e.pointerId,x:e.clientX,y:e.clientY};
+  grip.setPointerCapture(e.pointerId);
+ };
+ function resizePreview(e){
+  if(sizing?.id!==e.pointerId)return;
+  const {obj}=sizing;
+  if(obj!==active||!board.clientWidth||!board.clientHeight)return cancelSize();
+  const {x,y,w,h}=obj;
+  // Project the pointer movement onto the displayed diagonal. Preserve
+  // the current aspect ratio even after separate width and height edits.
+  const dx=w*board.clientWidth/width,dy=h*board.clientHeight/height;
+  const delta=((e.clientX-sizing.x)*dx+(e.clientY-sizing.y)*dy)/(dx*dx+dy*dy);
+  const [,,originalW,originalH]=slide.positions.get(obj.off);
+  const proportional=Math.abs(w*originalH-h*originalW)<=(originalW+originalH)/2;
+  const [baseW,baseH]=proportional?[originalW,originalH]:[w,h];
+  const current=(w*baseW+h*baseH)/(baseW*baseW+baseH*baseH);
+  const min=Math.min(current,Math.max(1/baseW,1/baseH,0.01));
+  const max=Math.min((width-x)/baseW,(height-y)/baseH,10);
+  const factor=Math.min(max,Math.max(min,current*(1+delta)));
+  const size=delta===0?[w,h]:[Math.max(1,Math.round(baseW*factor)),Math.max(1,Math.round(baseH*factor))];
+  paint(obj,x,y,...size);
+  return size;
+ }
+ grip.onpointermove=resizePreview;
+ grip.onpointerup=e=>{
+  const size=resizePreview(e);
+  if(!size)return;
+  sizing=null;
+  move(active,active.x,active.y,...size);
+ };
+ grip.onlostpointercapture=grip.onpointercancel=cancelSize;
+ panel.addEventListener('keydown',e=>{
+  if(sizing&&e.key==='Escape'){e.preventDefault();cancelSize();}
+ });
  sync();
- panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich. Die Ebenenfolge lässt sich zwischen direkt benachbarten beweglichen Objekten ändern. Platzhalter und Folien mit Zeitsteuerung sind ausgenommen.'),board,tools);
+ panel.append(element('h3','Objektposition'),element('p','Schematische Ansicht beweglicher Objekte. Zum Verschieben ziehen oder Pfeiltasten verwenden. Mit Umschalt in 1-cm-Schritten. Zum proportionalen Skalieren den Griff rechts unten ziehen. Prozentwerte stellen das ursprüngliche Seitenverhältnis her. Bei einfachen Formen und rechteckigen Textfeldern lassen sich Breite und Höhe getrennt ändern. Die Schriftgröße bleibt gleich. Die Ebenenfolge lässt sich zwischen direkt benachbarten beweglichen Objekten ändern. Platzhalter und Folien mit Zeitsteuerung sind ausgenommen.'),board,tools);
  return panel;
 }
 
