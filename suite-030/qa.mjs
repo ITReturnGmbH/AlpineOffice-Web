@@ -2010,6 +2010,45 @@ try{
   assert.equal(await label(name).inputValue(),value);
  await click('Schließen');
  console.log('PASS PPTX notes, close warning, keyboard save, reorder and reopen');
+ phase='Page composition';
+ for(const [kind,fields] of [['Slides',['Folientitel','Inhalt','Sprechernotizen']],['Notes',['Seitentitel','Inhalt','Abschnitt']]]){
+  await start(kind);
+  const saved=page.locator('#save-state').filter({hasText:'Lokal gespeichert'});
+  await page.evaluate(()=>{
+   const put=IDBObjectStore.prototype.put;
+   window.pageWrites=[];
+   IDBObjectStore.prototype.put=function(doc,...args){
+    if(this.name==='documents')window.pageWrites.push(JSON.stringify(doc.data.pages));
+    return put.call(this,doc,...args);
+   };
+  });
+  for(const name of fields){
+   const field=label(name);
+   await field.fill(name);await saved.waitFor();
+   const preview=()=>field.evaluate(el=>{
+    el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+    el.value='仮';
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'仮'}));
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'仮'}));
+   });
+   await preview();
+   assert.equal(await page.locator('#save-state').innerText(),'Zeicheneingabe noch nicht bestätigt');
+   await field.blur();await saved.waitFor();
+   assert.equal(await field.inputValue(),name);
+   await field.focus();await preview();
+   await field.evaluate((el,name)=>{
+    el.value=name+'雪';
+    el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'雪'}));
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'雪'}));
+   },name);
+   await saved.waitFor();
+  }
+  const writes=await page.evaluate(()=>window.pageWrites);
+  assert.ok(writes.length>0&&writes.every(data=>!data.includes('仮')));
+  await page.reload();await page.locator('.file-open').first().click();
+  for(const name of fields)assert.equal(await label(name).inputValue(),name+'雪');
+  console.log('PASS',kind,'composition interruption, confirmed fields and reload');
+ }
  phase='Slides';
  await start('Slides');
  await label('Folientitel').fill('Alpine 030');await click('Folie hinzufügen');

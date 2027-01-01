@@ -214,7 +214,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Diagramme|Eigenständige SVG-Ausgabe und Erhalt im Test der Layoutkopie|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbezüge|Vorhanden, Teilumfang|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Verknüpfungen|Interne Blattverweise geprüft, externe Verknüpfungen abgelehnt|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Slides|Neue Präsentationen erstellen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
+|Slides|Neue Präsentationen erstellen|Titel, Inhalt und Sprechernotizen mit Zeichenumwandlung und Abbruch geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Bestehende Präsentationen öffnen|Vorhanden, natives Projekt|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien hinzufügen|Im nativen Projekt mit PPTX- und PDF-Export geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folien löschen|Wiederherstellung samt Notizen im nativen Projekt geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
@@ -269,7 +269,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |PDF|Export|Vorhanden, Teilumfang|0.3.0|P0|H|H|PDF.js, Dokumentstruktur und Signaturen|
 |PDF|Druck|Vorhanden, Teilumfang|0.3.0|P1|M|M|PDF.js, Dokumentstruktur und Signaturen|
 |Notes|Notizbücher|Vorhanden, Textseiten|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
-|Notes|Einzelne Notizen|2.500 Zeilen mit Unicode, Seitenwechsel, Rücknahme, Wiederholen, Neuladen und Export geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
+|Notes|Einzelne Notizen|Zeichenumwandlung in Titel, Inhalt und Abschnitt, 2.500 Zeilen mit Unicode, Seitenwechsel, Rücknahme, Wiederholen, Neuladen und Export geprüft|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
 |Notes|Ordner|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Kategorien|Offen|Später|P2|H|M|Seitenmodell, lokale Notizbücher|
 |Notes|Textformatierung|Markdown für Überschrift, Fett und Kursiv, Vorschau und Verlauf|0.3.0|P1|M|M|Seitenmodell, lokale Notizbücher|
@@ -328,7 +328,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Sicherung|Gleichzeitige Bearbeitung in zwei Tabs|Writer-Konfliktkopien und gelöschtes Original mit japanischer Texteingabe in Chromium geprüft|0.3.0|P0|H|H|Lokale Projektstände, kein Abgleich externer Dateien|
 |Sicherung|Manuelle Sicherungen|Notes mit erfolgreichem und abgebrochenem Schreibvorgang, Writer-Labor mit zwei Tabs, abgebrochener Transaktion und getrennter Automatik geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Optionale automatische Sicherungen|Gemeinsamer Schalter, manuelle Sicherung bei ausgeschalteter Automatik, Wiederholung und Konfliktschutz in zwei Writer-Labortabs geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
-|Sicherung|Wiederherstellung nach Browserabsturz|Calc mit bestätigten Eingaben aus Raster und Formelleiste, Notes und beide Writer-Editoren in Chromium geprüft, Haupteditor mit manuellem Sicherungsstand als Kopie, Labor mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
+|Sicherung|Wiederherstellung nach Browserabsturz|Slides mit bestätigtem Titel, Calc mit bestätigten Eingaben aus Raster und Formelleiste, Notes und beide Writer-Editoren in Chromium geprüft, Haupteditor mit manuellem Sicherungsstand als Kopie, Labor mit freiwilliger Sicherung, ZIP, Einfügetext, Wortersatz und Auswahlersatz samt Folgeeingabe während einer offenen Engine-Anfrage nach Neustart|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Wiederherstellung nach Neuladen|Notes als Kopie und beide Writer-Editoren nach abgebrochenem Schreibvorgang und erfolgreicher Wiederholung in Chromium geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Portable Sicherungsdateien|JSON für alle sechs Module sowie ALPINEWB1 und Altdaten im Labor geprüft|0.3.0|P0|H|H|IndexedDB, lokale Kopien|
 |Sicherung|Integritätskontrollen|CRC-32 für lokale Stände, SHA-256 für Gesamtsicherung und Writer-Labor, keine Signatur|0.3.0|P0|H|H|IndexedDB, lokale Kopien|

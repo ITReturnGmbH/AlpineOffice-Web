@@ -243,6 +243,44 @@ function slideColors(ctx,view,pages,index){
  ctx.show('Folienfarben',form);
 }
 
+// Bind each field to its own page, including after reordering or undo.
+// Some browsers send the final input before compositionend, others after it.
+export function pageInput030(page,key,change,sync){
+ let composing=false;
+ function pending({target}){
+  if(composing)return;
+  composing=true;
+  target.setAttribute('data-page-composing','');
+  sync();
+ }
+ function finish(target){
+  composing=false;
+  target.removeAttribute('data-page-composing');
+  sync();
+ }
+ function commit(target){
+  if(target.value!==page[key].replace(/\r\n?/g,'\n'))change(key,target.value);
+ }
+ return {
+  value:page[key],
+  oncompositionstart:pending,
+  oninput(event){
+   if(event.isComposing)return pending(event);
+   if(!composing)commit(event.target);
+  },
+  oncompositionend({target}){
+   if(!composing)return;
+   finish(target);
+   commit(target);
+  },
+  onblur({target}){
+   if(!composing)return;
+   target.value=page[key];
+   finish(target);
+  }
+ };
+}
+
 function pageHistory(ctx,view,tool){
  const pages=ctx.doc.data.pages,persist=ctx.change;
  const undo=[],redo=[];

@@ -36,7 +36,7 @@ try{
      const req=db.transaction('documents').objectStore('documents').getAll();
      req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);
     });
-    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='calc'?d.data.sheets[0].cells.B3:kind==='writer'?d.data.html:d.data.pages[0].text}));
+    return docs.filter(d=>d.kind===kind).map(d=>({id:d.id,text:kind==='slides'?d.data.pages[0].title:kind==='calc'?d.data.sheets[0].cells.B3:kind==='writer'?d.data.html:d.data.pages[0].text}));
    }finally{db.close();}
   },kind);
  }
@@ -149,6 +149,23 @@ try{
  assert.equal(await formula().inputValue(),'Wien雪雨');
  assert.deepEqual(await texts('calc'),confirmed);
  console.log('PASS Calc cell and formula bar retain confirmed input after crash during composition');
+ await page.goto(root);await click(/^AlpineSlides/);
+ const title=()=>page.getByLabel('Folientitel',{exact:true}).first();
+ await title().fill('Wien');await title().press('End');await saved();
+ const slides=await context.newCDPSession(page);
+ const preview=text=>slides.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+ await preview('ゆき');await pending();
+ assert.equal(await title().inputValue(),'Wienゆき');
+ assert.equal((await texts('slides'))[0].text,'Wien');
+ await slides.send('Input.insertText',{text:'雪'});await saved();
+ const deck=await texts('slides');
+ assert.equal(deck[0].text,'Wien雪');
+ await preview('仮');await pending();
+ await restartAfterCrash(slides);
+ await page.goto(root);await page.locator('.file-open').first().click();
+ assert.equal(await title().inputValue(),'Wien雪');
+ assert.deepEqual(await texts('slides'),deck);
+ console.log('PASS Slides crash retains confirmed title without provisional replacement');
 }finally{
  await context?.close().catch(()=>{});
  await rm(profile,{recursive:true,force:true,maxRetries:3});

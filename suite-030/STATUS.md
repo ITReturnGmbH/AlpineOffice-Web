@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides und Notes – Vorläufige Zeichen bleiben im Eingabefeld
+
+Chromium schrieb den unbestätigten Folientitel „Wienゆき“ in die lokale Datenbank. Jetzt übernimmt der gemeinsame Seiteneditor die Änderung erst beim Abschluss der Umwandlung. Ein Abbruch durch Fokusverlust ohne Abschluss stellt den letzten bestätigten Inhalt wieder her.
+
+Der lokale Chromium-Test prüfte die Datenbankschreibvorgänge für Titel und Inhalt beider Module sowie Sprechernotizen und Abschnitt. Nach dem Prozessabsturz während des nächsten Vorschlags blieb der bestätigte Folientitel „Wien雪“ erhalten. Der Test betrifft native Projekte. Die separate PPTX-Bearbeitung und physische Mobilgeräte sind damit nicht geprüft.
+
 ### Calc – Zeichenumwandlung in Zelle und Formelleiste
 
 Während eines Eingabevorschlags zeigte Chromium bisher „Lokal gespeichert“, obwohl die Datenbank noch den letzten bestätigten Stand enthielt. Jetzt weist Calc auf die ausstehende Bestätigung hin. Fehlt beim Fokusverlust das Abschlussereignis, stellt Calc vor der normalen Zellberechnung den bestätigten Rohwert wieder her.
