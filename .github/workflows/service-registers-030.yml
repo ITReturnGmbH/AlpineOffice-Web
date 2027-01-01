@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/service-registers-030.yml'
       - 'qa/service-registers.py'
+      - 'qa/registry_inputs.py'
+      - 'qa/type-registers.py'
+      - 'qa/test_registry_inputs.py'
       - 'qa/service-inputs.sha256'
       - 'suite-030/engine_resources.py'
       - 'libreoffice-lab/engine-sources.json'
@@ -33,5 +36,7 @@ jobs:
         run: |
           echo 'lxml==6.1.1 --hash=sha256:ebe6af670449830d6d9b752c256a983291c766a1365ba5d5460048f9e33a7818 --hash=sha256:54a7f95e4de5fb94e2f9f4b9055c6ba33bf3d628fd77a1d647c5923caa2cdcdc' > "$RUNNER_TEMP/xml-tools.txt"
           python -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/xml-tools.txt"
+      - name: Reject changed registry content and unexpected producer fields
+        run: python qa/test_registry_inputs.py
       - name: Rebuild both registers and compare with the pinned engine
         run: python qa/service-registers.py

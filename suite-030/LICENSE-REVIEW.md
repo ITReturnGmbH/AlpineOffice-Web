@@ -107,7 +107,8 @@ Nach dem Web-Build schreibt `python3 suite-030/engine_inventory.py` Pfad, Größ
 | Aus Build-Regeln erzeugt | Sieben Start- und Versionsdateien sowie zwei Formattabellen stimmen bytegenau mit den Ausgaben der isolierten Regeln überein. |
 | ZIP-Dateien | Zwei Pakete lassen sich unter Verwendung der beobachteten Metadaten bytegenau zusammensetzen. |
 | Dienstregister | Zwei RDB-Dateien aus Core mit den beobachteten Bibliotheksnamen und der Reihenfolge des Pakets bytegenau reproduziert. |
-| Nur Struktur und Build-Regeln | 17 XCD-Dateien und drei binäre RDB-Typregister. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
+| Typregister | Drei RDB-Dateien aus Core mit neuerem SDK erzeugt. Unterschiede ausschließlich in der Versionsangabe des Werkzeugs. |
+| Nur Struktur und Build-Regeln | 17 XCD-Dateien. Ihre Eingabemengen und die bytegenaue Erzeugung sind offen. |
 | Innerhalb von `images_colibre.zip` | 4.526 Einträge entsprechen dem jeweiligen Pfad unter `icon-themes/colibre/`. Die 2.308 Verweise in `links.txt` stimmen nach Sortierung mit der Vorlage überein. Diese 4.527 Einträge werden separat gezählt. |
 
 Zum unabhängigen Nachprüfen nach der Inventarerstellung `python3 qa/core-resources.py` aus dem Repository-Stamm ausführen. Die [Probe](../qa/core-resources.py) liest öffentliche Git-Metadaten der festgelegten Build-ID. Für fehlende Pfade in der gekürzten GitHub-Antwort fragt sie die betroffenen Teilbäume einzeln ab. Sie überträgt keine Dokumente. Die Zuordnung ersetzt weder die Prüfung von Lizenzbedingungen und Markenrechten noch den vollständigen Nachweis der WASM-Buildkette.
@@ -119,7 +120,7 @@ Nach dem Inventarlauf vergleicht `python3 qa/generated-resources.py` aus dem Rep
 - Die sieben Dateien unter `program/` entstehen aus `instsetoo_native/CustomTarget_setup.mk`. Die Probe setzt die beobachteten Verzeichnis- und Produktwerte und ersetzt die beiden Git-Abfragen durch die Build-ID. Alle sieben Ergebnisse stimmen mit dem Datenpaket überein. Das belegt keine vollständige Buildkonfiguration.
 - Das Skript `preset-definitions-to-shape-types.pl` erzeugt aus den beiden XML-Vorlagen für Formen und Text die identischen Dateien `oox-drawingml-adj-names` und `vml-shape-types`.
 - Die AutoText-Datei enthält einen leeren Eintrag für den Medientyp und zwei unveränderte XML-Dateien. Für Colibre liest die Probe die Quellverweise wie `pack_images.py` und schreibt sie nach Schlüssel sortiert. Beide ZIP-Vergleiche übernehmen Zeitstempel. Colibre verwendet außerdem die vorhandene Reihenfolge und die gegen Git-Blob-IDs geprüften Bilddaten. Ein unabhängiger Neubau beider Archive allein aus den Quellen bleibt offen.
-- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Inventar auf `structure-only`. Für zwei Dienstregister gibt es zusätzlich den nachstehenden Einzelvergleich.
+- Das Inventar prüft die Wurzelelemente von 17 XML-Registrierungen und die Zahl der Komponenten in beiden Dienstregistern (11 und 117). Die drei binären Typregister tragen die Kennung von `LibreOffice 24.8.8.0 unoidl-write`. Die separate Probe vergleicht die Namen mit den zugehörigen Build-Regeln. Diese 22 Dateien stehen im Inventar auf `structure-only`. Für die fünf RDB-Dateien gibt es zusätzlich die nachstehenden Einzelvergleiche.
 
 Die CI erfasst unter `generated` die Build-Regel und das vorgesehene Vergleichsverfahren. Die Probe mit `generated-resources.py` läuft außerhalb der CI. Das Feld ist kein Nachweis einer erfolgreichen Reproduktion im jeweiligen CI-Lauf.
 
@@ -135,6 +136,26 @@ Der [separate Workflow](../.github/workflows/service-registers-030.yml) vergleic
 Nach `npm ci --prefix libreoffice-lab --ignore-scripts --no-audit --no-fund` im Repository-Stamm mit Python und lxml `python3 qa/service-registers.py` ausführen. Für einen Offline-Abgleich mit einem lokalen Quellbaum `--core /pfad/zum/core` ergänzen. Die [Eingabeliste](../qa/service-inputs.sha256) enthält 128 Komponentenbeschreibungen, sieben Listen optionaler Implementierungen, drei XSLT-Dateien und zwei Make-Regeln aus [Core d1c9e0e](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1). Die [Prüfung](../qa/service-registers.py) kontrolliert alle 140 Prüfsummen vor der ersten Transformation. Sie bildet die Make-Regeln in Python nach und nutzt die Original-XSLT-Dateien. Die Auswahl enthält 44 optionale Implementierungen und lässt 33 aus. Gegenüber der vollständigen i18npool-Liste passt die englische Variante. Die VCL-Auswahl entspricht der Headless-Liste.
 
 Die Bibliotheksnamen und die Reihenfolge der Komponenten wurden aus dem vorhandenen Paket abgelesen und in der Eingabeliste festgehalten. Der Vergleich belegt die Reproduktion mit dieser Auswahl. Er klärt weder die tatsächlichen Compileroptionen noch den vollständigen Quellstand des WASM-Moduls oder die Erfüllung aller Lizenzpflichten.
+
+### UNO-Typregister
+
+Die [SDK-Probe](../qa/type-registers.py) benötigt die drei Verzeichnisse `udkapi`, `offapi` und `oovbaapi` aus demselben [Core-Stand](https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1), das gesperrte npm-Paket und ein vertrauenswürdiges lokales SDK mit `unoidl-write`. Nach der Paketinstallation im Repository-Stamm ausführen.
+
+```bash
+python3 qa/type-registers.py /pfad/zum/core --tool /pfad/zum/sdk/bin/unoidl-write
+```
+
+Der lokale Abgleich mit den Git-Blob-IDs der drei Teilbäume bestätigte 5.444 IDL-Dateien. Die Probe prüft je Teilbaum die SHA-256-Summe der sortierten Prüfliste aller IDL-Dateien und der jeweiligen Make-Datei. Sie liest daraus die ausgewählten Namen ohne den Emscripten-Debugblock. Wie in [UnoApiTarget.mk](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/solenv/gbuild/UnoApiTarget.mk#L29-L36) verwendet jeder Folgeschritt die neu erzeugten Abhängigkeiten.
+
+| Eingaben | IDL-Dateien | Ausgewählte Namen | Ausgabe unter `program/` | Bytes |
+|---|---:|---:|---|---:|
+| udkapi | 418 | 416 | `types.rdb` | 57.713 |
+| offapi | 3.965 | 3.951 | `types/offapi.rdb` | 689.605 |
+| oovbaapi | 1.061 | 1.061 | `types/oovbaapi.rdb` | 355.439 |
+
+Von 1.102.757 Bytes unterscheiden sich sechs. In jeder Datei betreffen sie die nullbasierten Positionen 44 und 48 im [Erzeugervermerk](https://github.com/LibreOffice/core/blob/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1/unoidl/source/unoidl-write.cxx#L902-L910). Das Paket nennt 24.8.8.0, das Vergleichswerkzeug 26.8.0.0. Die Probe akzeptiert bytegleiche Ergebnisse oder genau diese beiden vollständigen Vermerke bei sonst identischen Bytes. Sie ändert keine Register. Der bytegleiche Neubau mit der ursprünglichen Werkzeugversion bleibt offen.
+
+Die [Negativtests](../qa/test_registry_inputs.py) laufen im Dienstregister-Workflow. Sie prüfen veränderte Versionsfelder, Nutzdaten, Dateilängen und vertauschte Dienste. Die eigentliche SDK-Probe lief lokal unter Linux. Die Anwendung selbst benötigt kein installiertes SDK.
 
 ### Schriftkonfiguration und Sprachdaten
 

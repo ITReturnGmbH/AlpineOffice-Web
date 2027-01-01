@@ -6,31 +6,21 @@ No component XML or implementation names are copied from the tested registries.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
-import json
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 from time import sleep
 from urllib.request import urlopen
 
 from lxml import etree
 
-base = Path(__file__).resolve().parent
-sys.path.insert(0, str(base.parent/'suite-030'))
-from engine_resources import file_ranges
+from registry_inputs import registries, require, revision
 
-lab = base.parent/'libreoffice-lab'
-revision = 'd1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1'
+base = Path(__file__).resolve().parent
 manifest_hash = 'b1f35610add926019e0883fdc65d5f3d4596fdb856ce76435caac194f82cde95'
 registers = {
     'ure': ('/instdir/program/services.rdb', 11),
     'services': ('/instdir/program/services/services.rdb', 117),
 }
-
-
-def require(ok, label):
-    if not ok:
-        raise ValueError('Check '+label)
 
 
 def inputs(core):
@@ -102,20 +92,11 @@ def rebuild(files, rows, directory):
     return result
 
 
-def compare(engine, generated):
-    specs = json.loads((lab/'engine-sources.json').read_bytes())
-    require(specs['coreBuildId'] == revision, 'Core build ID')
-    script = (engine/'soffice.js').read_bytes()
-    data = (engine/'soffice.data').read_bytes()
-    for name, content in [('soffice.js', script), ('soffice.data', data)]:
-        require(sha256(content).hexdigest() == specs['inputSha256'][name], name)
-    found = set()
-    for path, start, end in file_ranges(script.decode(), len(data)):
-        if path in generated:
-            require(generated[path] == data[start:end], path)
-            print('PASS', path, end-start, sha256(generated[path]).hexdigest())
-            found.add(path)
-    require(found == set(generated), 'registry coverage')
+def compare(generated):
+    original = registries()
+    for path, _ in registers.values():
+        require(generated[path] == original[path], path)
+        print('PASS', path, len(original[path]), sha256(generated[path]).hexdigest())
 
 
 if __name__ == '__main__':
@@ -124,4 +105,4 @@ if __name__ == '__main__':
     args = cli.parse_args()
     with TemporaryDirectory(prefix='writer-registers-') as name:
         generated = rebuild(*inputs(args.core), Path(name).resolve())
-    compare(lab/'node_modules/@matbee/libreoffice-converter/wasm', generated)
+    compare(generated)
