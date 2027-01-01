@@ -134,7 +134,8 @@ async function recoverSelection(){
  await interruptComposition(el('caret-text'),'ße','Grüße');
  await el('caret-text').focus();
  await session.send('Input.imeSetComposition',{text:'仮',selectionStart:1,selectionEnd:1});
- await wait('Keine neue Sicherung');
+ await wait('Stand vor der Zeichenumwandlung lokal gesichert');
+ assert.equal(await el('caret-text').inputValue(),'仮');
  assert.deepEqual(await read(),[['pending'],'Grüße']);
  assert.ok(await el('caret-cancel').isDisabled());
  await crash(session);
