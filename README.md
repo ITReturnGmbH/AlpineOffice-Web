@@ -12,7 +12,7 @@
 
 ### Aktuelle Prüfergebnisse
 
-[Browserprüfung für 8ceb3d0](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53098245542) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
+[Browserprüfung für a2995f2](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53100136953) · [Prüfbericht mit Freigabeentscheidung](qa/ABNAHME-030.md) · [Messwerte zu Startzeiten, Speicher und Touch](qa/WEB-030.md) · [Testanleitung](suite-030/README.md)
 
 | Bereich | Geprüfter Umfang | Grenzen |
 |---|---|---|
