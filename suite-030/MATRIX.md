@@ -88,7 +88,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Writer|Kopfzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Fußzeilen|Einzeiliger Text in DOCX und ODT geprüft, PDF-Rand für 0, 375, 720 und 815 Twips geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Seitenzahlen|Vorhanden, Teilumfang|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
-|Writer|Tabellen|Manuelle Umbrüche mit Zeichen- und Absatzformaten im DOCX-Haupteditor geprüft. Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
+|Writer|Tabellen|Leere Absätze und einzelne Umbrüche in DOCX und ODT getrennt geprüft. Manuelle Umbrüche mit Zeichen- und Absatzformaten im DOCX-Haupteditor geprüft. Einheitliche Zellinnenabstände im Haupteditor und Seitenverteilung mit sechs Tabellen in LibreOffice geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzellen bearbeiten|Im Haupteditor über DOCX, ODT und PDF geprüft, im Labor Eingabe in verbundenen DOCX- und ODT-Zellen, DOCX-Auswahl über zwei Zeilen und Ablehnung einer simulierten Absatzverschiebung geprüft|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Tabellenzeilen und Spalten|Haupteditor mit Tab und Umschalt+Tab, Einfügen und Verschieben in beide Richtungen, bestätigtem Löschen, bis zu 20 Schritten pro Tabelle und fester Gesamtbreite in DOCX und ODT geprüft. Verbundene Zellen gesperrt|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|
 |Writer|Bilder einfügen|Getestet im Writer-Labor, synthetisch|0.3.0|P1|M|M|DOM, LibreOfficeKit, Text und Objekte|

@@ -168,3 +168,55 @@ export function appendWordRun(span,run){
   if(node.localName==='br')span.append(span.ownerDocument.createElement('br'));
  }
 }
+
+// Give an empty paragraph a caret target without inventing a Word line
+// break. Unmarked BRs in existing projects can be intentional and stay.
+export function emptyCaret(){
+ const br=document.createElement('br');
+ br.dataset.alpCaretOnly='';
+ return br;
+}
+
+const blockTags='p,div,h1,h2,h3,h4,h5,h6';
+function selectedBlock(paper){
+ const node=paper.ownerDocument.getSelection()?.anchorNode;
+ const block=(node?.nodeType===1?node:node?.parentElement)?.closest(blockTags);
+ if(block&&block!==paper&&paper.contains(block))return block;
+}
+function simpleBlank(block){
+ return !block.textContent&&!block.querySelector('img,table,hr,ul,ol,[contenteditable],'+blockTags);
+}
+
+export function watchEmptyParagraphs(paper){
+ let split;
+ paper.addEventListener('beforeinput',event=>{
+  split=null;
+  if(event.inputType!=='insertParagraph'||event.isComposing||event.defaultPrevented)return;
+  const block=selectedBlock(paper);
+  if(block&&paper.ownerDocument.getSelection().isCollapsed)
+   split={parent:block.parentNode,existing:new Set(block.querySelectorAll('br')),previous:block.previousElementSibling};
+ },true);
+ paper.addEventListener('input',event=>{
+  const before=split;
+  split=null;
+  if(!before||event.inputType!=='insertParagraph'||event.isComposing)return;
+  const block=selectedBlock(paper);
+  if(!block||block.parentNode!==before.parent)return;
+  for(const candidate of [block,block.previousElementSibling]){
+   if(!candidate||candidate===before.previous||!candidate.matches(blockTags)||!simpleBlank(candidate))continue;
+   const breaks=candidate.querySelectorAll('br');
+   if(breaks.length===1&&!before.existing.has(breaks[0]))breaks[0].dataset.alpCaretOnly='';
+  }
+ },true);
+}
+
+// Only modify the detached export snapshot. A marked BR that now has
+// surrounding content or was moved by an edit is no longer unambiguous.
+export function stripEmptyCarets(snapshot){
+ for(const br of snapshot.querySelectorAll('br[data-alp-caret-only]')){
+  const block=br.closest(blockTags);
+  if(!block||block===snapshot||!simpleBlank(block))continue;
+  const breaks=block.querySelectorAll('br');
+  if(breaks.length===1)br.remove();
+ }
+}

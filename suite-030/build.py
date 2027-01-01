@@ -357,6 +357,9 @@ patch('o.addEventListener(`pointercancel`,()=>{l=void 0,d()}),d(),{toolbar:[...m
 patch('l.tool===`pen`&&l.points.length<5e3?l.points.push(t):l.points[1]=t',
       'extendStroke(l,t)')
 patch('l.tool===`pen`?l.points.push(t):l.points[1]=t,i.push(l),s.length=0,l=void 0,r.change(),d()', 'extendStroke(l,t);const shape=l;l=void 0;layers.add(shape)')
+# Carry the empty paragraph caret through project saves and undo.
+patch('const charStyle=e.tagName==="SPAN"','const caretOnly=e.tagName==="BR"&&e.hasAttribute("data-alp-caret-only");const charStyle=e.tagName==="SPAN"')
+patch('if(charStyle)e.dataset.alpCharStyle=charStyle;', 'if(caretOnly)e.dataset.alpCaretOnly="";if(charStyle)e.dataset.alpCharStyle=charStyle;')
 # Validate the exact sanitized snapshot passed to the writer exporters.
 start=code.index('"Word-Datei (.docx)":async()=>{if(M.review?.original)')
 end=code.index('};function alpPhysicalMargins',start)
@@ -378,7 +381,9 @@ async function alpCheckedWriterHTML(format){
  const snapshot=document.createElement("div");
  snapshot.innerHTML=html;
  await alpCheckPictures(snapshot,format);
- return html;
+ if(format==="HTML"||!snapshot.querySelector("br[data-alp-caret-only]"))return html;
+ stripEmptyCarets(snapshot);
+ return snapshot.innerHTML;
 }
 function alpPhysicalMargins(data){""")
 patch('holder.replaceChildren(paper);await Promise.all([...paper.querySelectorAll("img")].map(img=>img.decode().catch(()=>{})));await document.fonts?.ready;\n const flow=alpPageFlow(paper,data,null);',
@@ -412,14 +417,14 @@ end=code.index('var Rt=`modulepreload`',begin)
 code=code[:begin]+code[end:]
 patch('()=>Lt(r,i,n,c)','()=>editTableAxis(r,i,n,V())')
 patch('je(`Spalte rechts einfügen`,`col-add`)','je(`Spalte links einfügen`,`col-before`),je(`Spalte rechts einfügen`,`col-add`)')
-patch('i.addEventListener(`keydown`,e=>{if(e.key==="F7")','watchCellTyping(i);i.addEventListener(`keydown`,e=>{tableKey(e,i);if(e.defaultPrevented||e.key==="Tab")return;if(e.key==="F7")')
+patch('i.addEventListener(`keydown`,e=>{if(e.key==="F7")','watchEmptyParagraphs(i);watchCellTyping(i);i.addEventListener(`keydown`,e=>{tableKey(e,i);if(e.defaultPrevented||e.key==="Tab")return;if(e.key==="F7")')
 patch('"Spalte rechts einfügen":`⊞`','"Spalte links einfügen":`⊞`,"Spalte rechts einfügen":`⊞`')
 patch('je(`Spalte löschen`,`col-remove`)',
       'je(`Spalte löschen`,`col-remove`),je(`Zeile nach oben`,`row-up`),je(`Zeile nach unten`,`row-down`),'
       'je(`Spalte nach links`,`col-left`),je(`Spalte nach rechts`,`col-right`),je(`Tabellenschritt zurück`,`undo`),je(`Tabellenschritt wiederholen`,`redo`)')
 patch('function p(e,t,n=V()){','function p(e,t,n=V()){if(tableShortcut(i,e))return;')
 code='import {editTableAxis,tableKey,tableShortcut,watchCellTyping} from "./word-table.js";\n'+code
-code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {importDrawing,extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {fileRevision030,projectSnapshot030,writeProject030,projectLimit030,checkImportSize030,remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,restoreCopies,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,pageInput030,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
+code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset,watchEmptyParagraphs,stripEmptyCarets} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {importDrawing,extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {fileRevision030,projectSnapshot030,writeProject030,projectLimit030,checkImportSize030,remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,restoreCopies,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,pageInput030,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
 assets = out/'assets'
@@ -455,6 +460,7 @@ for anchor,replacement in [
 word='import {commentPoints,attachComment} from "./word-comments.js";\n'+word
 # Match rendered paragraphs with their explicit Word line breaks intact.
 for anchor, replacement in [
+    ('el.append(document.createElement("br"));const pr=child(source,"pPr")','el.append(emptyCaret());const pr=child(source,"pPr")'),
     ('const key=norm(txt(p));', 'const key=paragraphKey(txt(p));'),
     ('const source=paragraphs.get(norm(el.textContent))?.shift();',
      'const rendered=paragraphText(el),source=paragraphs.get(paragraphKey(rendered))?.shift();'),
@@ -464,14 +470,18 @@ for anchor, replacement in [
     if word.count(anchor)!=1:
         raise ValueError(f'Review DOCX line breaks at {anchor}')
     word=word.replace(anchor,replacement)
-word='import {wordPadding,paragraphKey,paragraphText,simpleWordRun,appendWordRun} from "./word-spacing.js";\n'+word
+word='import {wordPadding,emptyCaret,paragraphKey,paragraphText,simpleWordRun,appendWordRun} from "./word-spacing.js";\n'+word
 (assets/writer.name).write_text(word)
 odt=src/'assets/odt-0184.js'
 odt_code=odt.read_text()
 anchor='add(cell,"fo:padding","0.1cm")'
 if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT table margins')
-odt_code='import {odtPadding} from "./word-spacing.js";\n'+odt_code.replace(
+empty='if(tag==="p"&&!el.hasChildNodes())el.append(make("br"))'
+if odt_code.count(empty)!=1:
+    raise ValueError('Review empty ODT paragraphs')
+odt_code=odt_code.replace(empty,'if(tag==="p"&&!el.textContent&&!el.querySelector("br,img"))el.append(emptyCaret())')
+odt_code='import {odtPadding,emptyCaret} from "./word-spacing.js";\n'+odt_code.replace(
     anchor,'for(const [key,val] of odtPadding(data.tablePaddingTwips))add(cell,key,val)')
 # The generic office:* fallback recursively renders annotation paragraphs as document text.
 anchor='if([NS.office,NS.text,NS.table].includes(k))await children(parent)'

@@ -215,6 +215,12 @@ if argv[1]=='generate':
             ending.italic=True
             ending.font.size=WordPt(12)
     breaks.save(root/'line-styles.docx')
+    blanks=Document()
+    cell=blanks.add_table(rows=1,cols=1).cell(0,0)
+    cell.text='Start'
+    for value in ['', 'Mitte','\n','Ende']:
+        cell.add_paragraph(value)
+    blanks.save(root/'placeholders.docx')
     moving=Document(root/'rich-writer.docx')
     movable=moving.tables[0]
     new_row=movable.add_row()
@@ -1776,6 +1782,12 @@ elif argv[1]=='verify':
     line_odt=load(str(root/'line-styles-copy.odt'))
     assert [teletype.extractText(c) for c in line_odt.text.getElementsByType(TableCell)]==target
     print('PASS manual line breaks, DOCX run fonts and alignment and ODT table text')
+    blank_expected=['Start','','Mitte','\n','Ende','','Nachtrag']
+    blank_doc=Document(root/'placeholders-copy.docx')
+    assert [p.text for p in blank_doc.tables[0].cell(0,0).paragraphs]==blank_expected
+    blank_cell=load(str(root/'placeholders-copy.odt')).text.getElementsByType(TableCell)[0]
+    assert [teletype.extractText(p) for p in blank_cell.getElementsByType(odftext.P)]==blank_expected
+    print('PASS empty paragraphs and standalone manual break in DOCX and ODT')
     grid=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']]
     for name in ['writer-table.docx','writer-table-via-odt.docx']:
         changed=Document(root/name)
