@@ -115,6 +115,24 @@ try{
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
  assert.deepEqual(await exportOdt(),manual);
  console.log('PASS offline selection and ODT intact after repeated deletions in the cleared draft');
+ await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
+ await field.focus();
+ await page.keyboard.insertText('Lokaler Entwurf');
+ await field.press('Control+a');
+ await field.press('Control+x');
+ assert.equal(await field.inputValue(),'');
+ for(const key of ['Control+x','Control+c','Control+b']){
+  await step(key,/^Entwurf geleert/);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Lokaler Entwurf');
+ }
+ await field.press('Control+z');
+ assert.equal(await field.inputValue(),'Lokaler Entwurf');
+ await field.press('Control+y');
+ assert.equal(await field.inputValue(),'');
+ await step('Control+x',/^Entwurf geleert/);
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wi“');
+ assert.deepEqual(await exportOdt(),manual);
+ console.log('PASS offline cut, draft undo and redo keep the clipboard, ODT and selection intact');
  await field.fill('Graz\n\nWeiter nach Wi');
  await step('Control+Enter',/^Auswahl ersetzt/);
  await page.locator('#autosave-state').filter({hasText:/automatisch lokal gesichert/}).waitFor();
