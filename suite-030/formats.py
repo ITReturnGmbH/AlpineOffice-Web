@@ -18,6 +18,14 @@ from pptx.dml.color import RGBColor
 root=Path(__file__).parent/'results'
 if argv[1]=='generate':
     root.mkdir(exist_ok=True)
+    drawing='<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">'
+    ink='stroke="#1e4f80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    line=f'<line {ink} fill="none" x1="451" y1="80" x2="110" y2="200"/>'
+    oval=f'<ellipse {ink} fill="#16a34a" cx="230.5" cy="320" rx="60.5" ry="80"/>'
+    for name,extra in [('primitives',oval),('unsupported','<g/>'),('outside',oval.replace('230.5','880')),
+                       ('styled',oval.replace('<ellipse','<ellipse opacity="0.5"')),
+                       ('wrong-namespace','<rect xmlns="urn:other"/>'),('too-many',line*2500)]:
+        (root/(name+'.svg')).write_text(drawing+line+extra+'</svg>',encoding='utf-8')
     Image.new('RGB',(480,240),'navy').save(root/'landscape.png')
     Image.new('RGB',(600,1200),'green').save(root/'portrait.jpg')
     (root/'multiline.csv').write_bytes(b'Titel,Anzahl\r\n"Zeile 1\r\nZeile 2",2\r\n')
@@ -1816,6 +1824,15 @@ elif argv[1]=='verify':
     moved_pdf=render('dragged.pdf')
     assert moved_pdf.getpixel((70,46))==(22,163,74)
     assert moved_pdf.getpixel((560,345))==(255,255,255)
+    for file in ['roundtrip.svg','reopened.svg','primitives-copy.svg']:
+        source='primitives.svg' if file=='primitives-copy.svg' else 'dragged.svg'
+        original=ElementTree.parse(root/source).getroot()
+        actual=ElementTree.parse(root/file).getroot()
+        if file=='reopened.svg':
+            original[2].set('y','11')
+        assert original.attrib==actual.attrib
+        assert [(n.tag,n.attrib,n.text) for n in actual]==[(n.tag,n.attrib,n.text) for n in original],file
+    print('PASS editable Draw SVG import, geometries, strokes, captions and committed changes')
     print('PASS Draw drag SVG geometry, committed position in PDF and PNG and clean former position')
     layers=ElementTree.parse(root/'layers.svg').getroot()
     assert [item.tag.split('}')[-1] for item in layers]==['polyline','rect']

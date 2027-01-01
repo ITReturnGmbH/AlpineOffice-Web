@@ -174,6 +174,13 @@ try{
     db.close();
    };
   }));
+ phase='Unsupported SVG drawings';
+ for(const file of ['unsupported.svg','outside.svg','styled.svg','wrong-namespace.svg','too-many.svg']){
+  await open(file);
+  await page.getByText(/SVG nicht unterstützt/).first().waitFor();
+  assert.equal(await projectCount(),0,file+' should not create a partial drawing');
+ }
+ console.log('PASS unsupported SVG drawings declined before creating a project');
  phase='Unsupported calendar origins';
  for(const [file,reason] of [['mac.xlsx',/Datumssystem 1904/],['invalid-origin.xlsx',/XLSX-Datumssystem/],
                             ['two-origins.xlsx',/XLSX-Datumssystem/],['mac.ods',/ODS-Bezugsdatum/],['two-origins.ods',/ODS-Bezugsdatum/]]){
@@ -3137,6 +3144,33 @@ try{
   await save('Bild (.png)','dragged.png');
   await click('Datei');await save('Zeichnung als PDF (.pdf)','dragged.pdf');
   console.log('PASS Draw drag, Escape, history, keyboard, reload and three exports');
+ }
+ phase='Draw SVG import';
+ {
+  const before=await projectCount();
+  await open('dragged.svg');
+  const svg=page.locator('svg.drawing');
+  await svg.waitFor();
+  assert.equal(await projectCount(),before+1);
+  assert.deepEqual(await svg.evaluate(el=>[...el.children].map(c=>c.localName)),['text','polyline','rect']);
+  assert.equal(await svg.locator('text').textContent(),'Grüße <B>');
+  await click('Datei');await save(/Zeichnung \(.svg/,'roundtrip.svg');
+  await click('Start');await click('Verschieben');
+  await label('Zeichenobjekt').selectOption('2');
+  await svg.press('Shift+ArrowDown');
+  assert.equal(await svg.locator('rect').getAttribute('y'),'11');
+  await click('Rückgängig');
+  assert.equal(await svg.locator('rect').getAttribute('y'),'1');
+  await click('Wiederholen');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await svg.locator('rect').getAttribute('y'),'11');
+  await click('Datei');await save(/Zeichnung \(.svg/,'reopened.svg');
+  await open('primitives.svg');
+  assert.equal(await svg.locator('ellipse').getAttribute('rx'),'60.5');
+  assert.equal(await svg.locator('line').getAttribute('x1'),'451');
+  await click('Datei');await save(/Zeichnung \(.svg/,'primitives-copy.svg');
+  console.log('PASS editable SVG drawings, order, exact re-export, move, history and reload');
  }
  phase='Notes picture';
  {

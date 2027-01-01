@@ -17,6 +17,10 @@ test('Office files and misleading extensions retain the ordinary limit',()=>{
   boundary('Test.'+ext,null,25);
  }
 });
+test('Draw SVG files have a separate limit before parsing',()=>{
+ boundary('Zeichnung.SVG',null,4);
+ boundary('Zeichnung.svg.txt',null,25);
+});
 test('PDF documents retain the separate 60 MiB limit',()=>{
  boundary('Test.PDF',null,60);
 });

@@ -138,6 +138,10 @@ Die Integrationsprüfung vergleicht den Build vor und nach den Tests und legt di
 
 ## Zeichnen
 
+Über **Öffnen** lässt sich eine einfache, von AlpineDraw exportierte SVG als lokales Projekt weiterbearbeiten. Die ursprüngliche Datei bleibt unverändert. Unterstützt sind die Zeichenfläche 900 × 600, Linien, Rechtecke, Ellipsen, Stiftpfade und einzeiliger Text mit den von Draw ausgegebenen Attributen. Die Reihenfolge bleibt erhalten. Für die spätere Bearbeitung mit allen Projektinformationen weiterhin die Projektdatei aufbewahren.
+
+Der Import akzeptiert UTF-8 bis 4 MiB, höchstens 2.500 Objekte einschließlich bis zu 500 Beschriftungen, 5.000 Punkte je Stiftpfad und insgesamt 100.000 Formpunkte. Auch eigene Exporte können diese Grenzen überschreiten. Gruppen, Transformationen, Bilder, Verweise, zusätzliche Stilangaben, sonstige XML-Anweisungen und unbekannte Elemente verhindern die Übernahme der gesamten Zeichnung. Fremde SVG-Dateien sind nur innerhalb dieser engen Teilmenge lesbar.
+
 **Text einfügen** setzt eine einzeilige Beschriftung mit bis zu 120 UTF-16-Codeeinheiten. X gibt den Abstand vom linken Rand an. Die Grundlinie wird von oben gemessen. Der Dialog prüft die Maße mit der verfügbaren Standardschrift. Über die Objektliste und **Text bearbeiten** lassen sich Inhalt, Farbe, Größe und Position ändern. Das Projekt kann bis zu 500 Beschriftungen enthalten. SVG enthält Text, dessen Darstellung von den installierten Schriften abhängt. PNG und PDF übernehmen die gerenderte Ansicht. Version 0.2.13 zeigt die Beschriftung nicht an. Bearbeitung der Formen im alten Editor kann ihre Reihenfolge relativ zum Text ändern.
 
 Über „Objekt auswählen“ eine Form oder einen Strich markieren. Die Liste beginnt mit dem hintersten Objekt. „In den Vordergrund“ und „In den Hintergrund“ ändern die Reihenfolge, auch bei vollständig verdeckten Formen. Rückgängig und Wiederholen gelten gemeinsam für Zeichenaktionen und Änderungen der Reihenfolge. Die Auswahl wird beim Schließen aufgehoben.

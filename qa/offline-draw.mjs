@@ -63,6 +63,18 @@ try{
  const svg=await readFile(await (await pending).path(),'utf8');
  assert.match(svg,/rx="100.5"/);assert.match(svg,/ry="37.5"/);
  assert.match(svg,/fill="#7c3aed"/);assert.doesNotMatch(svg,/chosen-shape/);
+ assert.ok((await page.reload()).fromServiceWorker());
+ const picker=page.waitForEvent('filechooser');
+ await click(/Öffnen/);
+ await (await picker).setFiles({name:'Ellipse.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
+ await ellipse.waitFor();
+ assert.equal(await ellipse.getAttribute('rx'),'100.5');
+ assert.equal(await ellipse.getAttribute('fill'),'#7c3aed');
+ await field('Zeichenobjekt').selectOption('0');
+ await click('Objekt bearbeiten');await field('Fläche füllen').uncheck();
+ await click('Objekt übernehmen');await reopen();
+ assert.equal(await ellipse.getAttribute('fill'),'none');
+ assert.equal(await ellipse.getAttribute('ry'),'37.5');
  assert.deepEqual(errors,[]);
- console.log('PASS offline ellipse resize, color, reopen, clear fill, undo and SVG');
+ console.log('PASS offline ellipse resize, color, reopen, clear fill, undo, SVG export and editable reimport');
 }finally{if(!server.killed)server.kill();await browser.close();}

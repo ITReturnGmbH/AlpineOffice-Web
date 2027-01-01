@@ -320,3 +320,81 @@ function shapeDialog(ctx,shape,apply){
  };
  ctx.show('Objekt bearbeiten',form);
 }
+
+// Accept only the flat SVG vocabulary produced by AlpineDraw. Reconstruct
+// plain model data. Never attach source nodes to a document or load the SVG.
+export async function importDrawing(file){
+ const reject=()=>{throw Error('SVG nicht unterstützt. Bitte eine einfache AlpineDraw-Zeichnung mit 900 × 600 öffnen.');};
+ const ns='http://www.w3.org/2000/svg';
+ let source;
+ try{source=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());}
+ catch{reject();}
+ source=source.replace(/^<\?xml version="1.0"(?: encoding="utf-8")?\?>/i,'');
+ if(/<(?!(?:\/?(?:svg|rect|ellipse|line|polyline|text))(?=[\s/>]))/.test(source))reject();
+ // Bound the number of opening tags before allocating an XML tree.
+ let openings=0;
+ for(const tag of source.matchAll(/<[a-z]/g))if(++openings>2501)reject();
+ const xml=new DOMParser().parseFromString(source,'application/xml');
+ const root=xml.documentElement;
+ function check(node,attrs){
+  if(node.namespaceURI!==ns||node.prefix||Array.from(node.attributes).some(a=>!attrs.includes(a.name)))reject();
+ }
+ check(root,['xmlns','width','height','viewBox']);
+ if(root.localName!=='svg'||root.getAttribute('width')!=='900'||root.getAttribute('height')!=='600'||
+    root.getAttribute('viewBox')!=='0 0 900 600'||root.childElementCount>2500)reject();
+ const number=value=>{
+  if(!value||value.length>32||!/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value))reject();
+  const n=Number(value);
+  if(!Number.isFinite(n)||n===0&&/[1-9]/.test(value.split(/e/i)[0]))reject();
+  return n;
+ };
+ const color=value=>{
+  if(!/^#[a-f0-9]{6}$/i.test(value))reject();
+  return value;
+ };
+ const coordinates={rect:['x','y','width','height'],ellipse:['cx','cy','rx','ry'],
+  line:['x1','y1','x2','y2'],polyline:['points']};
+ const objects=[];
+ let count=0;
+ for(const node of root.childNodes){
+  if(node.nodeType===3&&!node.data.trim())continue;
+  if(node.nodeType!==1||node.childElementCount)reject();
+  const tool=node.localName,get=key=>node.getAttribute(key),num=key=>number(get(key));
+  if(tool==='text'){
+   check(node,['x','y','fill','font-family','font-size','xml:space']);
+   if(get('font-family')!=='sans-serif'||get('xml:space')!=='preserve')reject();
+   objects.push({tool,x:num('x'),y:num('y'),size:num('font-size'),color:color(get('fill')),text:node.textContent});
+   continue;
+  }
+  if(!Object.hasOwn(coordinates,tool)||node.textContent.trim())reject();
+  check(node,[...coordinates[tool],'stroke','stroke-width','fill','stroke-dasharray','stroke-linecap','stroke-linejoin']);
+  const width=num('stroke-width'),fill=get('fill'),pattern=get('stroke-dasharray');
+  if(width<=0||width>24||get('stroke-linecap')!=='round'||get('stroke-linejoin')!=='round')reject();
+  const item={tool:tool==='polyline'?'pen':tool,color:color(get('stroke')),width};
+  if(fill!=='none'){
+   if(tool!=='rect'&&tool!=='ellipse')reject();
+   item.fill=color(fill);
+  }
+  if(pattern!==null){
+   if(pattern===3*width+' '+2*width)item.dash='dashed';
+   else if(pattern==='0 '+2*width)item.dash='dotted';
+   else reject();
+  }
+  if(tool==='polyline'){
+   const points=get('points')?.trim().split(/\s+/,5001);
+   if(!points||points.length<2||points.length>5000||count+points.length>100000)reject();
+   item.points=points.map(pair=>pair.split(',',3).map(number));
+  }else{
+   const [x,y,w,h]=coordinates[tool].map(num);
+   item.points=tool==='rect'?[[x,y],[x+w,y+h]]:
+    tool==='ellipse'?[[x-w,y-h],[x+w,y+h]]:[[x,y],[w,h]];
+  }
+  count+=item.points.length;
+  if(count>100000||item.points.some(([x,y,...rest])=>rest.length||!(x>=0&&x<=900&&y>=0&&y<=600)))reject();
+  objects.push(item);
+ }
+ const data={};
+ storeObjects(data,objects);
+ if(!validCaptions(data.captions))reject();
+ return data;
+}

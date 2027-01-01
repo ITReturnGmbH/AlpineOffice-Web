@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Draw – eigene SVG-Dateien als bearbeitbare Zeichnung öffnen
+
+Über die gemeinsame Dateiauswahl übernimmt Draw ein begrenztes SVG-Format. Die App erzeugt ausschließlich lokale Zeichenobjekte aus geprüften Zahlen, Farben und Texten. Das XML wird nicht in die Ansicht eingefügt. Die [Formatgrenzen](README.md#zeichnen) schließen auch einige größere eigene Zeichnungen aus.
+
+Chromium prüft Reihenfolge, verschiebbare Objekte, Rücknahme, Wiederholen und Speicherung. Die XML-Prüfung vergleicht Geometrie, Konturen, Text und Füllung nach dem erneuten Export. Fünf abgelehnte Testdateien hinterlassen kein Teilprojekt. Eine [Offline-Probe](../qa/offline-draw.mjs) öffnet, bearbeitet und speichert eine exportierte Ellipse nach Abschalten des Testservers.
+
 ### Slides – Größen von PPTX-Objekten übernehmen
 
 Im PPTX-Dialog können bewegliche Objekte die Breite oder Höhe eines anderen Objekts übernehmen. Einfache Formen und rechteckige Textfelder erlauben auch beide Maße in einem Schritt. Bilder werden proportional skaliert. Maßgeblich sind die Originaleinheiten der Datei. Die linke obere Ecke bleibt fest. Der Editor respektiert Größensperren und verhindert Änderungen über den Folienrand hinaus.
