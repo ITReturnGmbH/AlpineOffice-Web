@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild ea6beb1
+# Paketquellen im Entwicklungsbuild 3609c20
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -37,7 +37,7 @@ Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pd
 
 Nach dem Web-Build prüft `python3 qa/runtime-sources.py` aus dem Repository-Stamm neun öffentliche Originaldateien per HTTPS. Das Skript vergleicht acht der elf Hinweise in der Writer-Dokumentation und im Quellarchiv mit festgelegten Commits von libjpeg-turbo, libpng, Unicode CLDR, ICU und Emscripten. Es prüft außerdem die Abhängigkeitsliste aus der LibreOffice-Build-ID. Der Test lädt keine Dokumente hoch. Für die [lokale Prüfung ohne Netz](../suite-030/LICENSE-REVIEW.md) genügt `python3 suite-030/engine_inventory.py` nach dem Build mit installiertem FontTools.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `368b32efbb373f52520e86ad576ed03f61995a24863c59ae6308e6a3e2d87b24`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `ea80917787eed64b9c4ccbaeb388023596067aeb99a216b785ceb6486f431921`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice
