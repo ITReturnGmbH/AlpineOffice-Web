@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Wiederholtes Ausschneiden im Eingabefeld
+
+Nach dem Ausschneiden des gesamten Ersatztexts konnte ein zweites Strg+X die darunterliegende Dokumentauswahl entfernen und den Inhalt der Zwischenablage überschreiben. Solange das zuvor bearbeitete Eingabefeld leer bleibt, schützt Writer die Auswahl auch bei Strg+C und den Kürzeln für Fett, Kursiv und Unterstreichen. Der Hinweis nennt Strg+Z für den lokalen Verlauf und das erneute Setzen der Einfügemarke für die Dokumentbearbeitung.
+
+Die ODT-Probe prüft nach dem Ausschneiden des Entwurfs den Inhalt der Zwischenablage, die Auswahl, die Wiederherstellung im Eingabefeld und den bytegleichen Export. Die DOCX-Probe verwendet eine Auswahl über zwei Absätze. Beide Tests laufen in Chromium unter Linux. Die mit Meta simulierten Kürzel ersetzen keine Abnahme unter macOS.
+
 ### Calc – Leere Suchzellen beim Export
 
 Bei der linearen Näherungssuche mit XVERWEIS überspringt AlpineCalc leere Einträge. LibreOfficeDev lieferte in fünf von neun Vergleichsfällen mit einer Lücke andere Werte. Vor dem Export einer ODS- oder XLSX-Datei einschließlich der XLSX-Layoutkopie nennt Calc beim ersten erkannten Fall Blatt und Formelzelle. Der Abbruch lässt die Arbeitsmappe geöffnet. Die Prüfung wertet die Formel aus und berücksichtigt dadurch auch Blattbezüge und bedingte Verzweigungen. Sie deckt nur ausführbare Formeln des AlpineCalc-Rechenwerks ab.

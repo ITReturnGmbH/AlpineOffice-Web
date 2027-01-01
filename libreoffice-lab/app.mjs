@@ -961,7 +961,7 @@ function caretCommand(event){
 // Keep the empty draft's undo history until the user moves the caret.
 function protectClearedDraft(){
  if(!draftEdited)return false;
- status('Entwurf geleert. Mit Strg+Z wiederherstellen oder vor dem Löschen im Dokument die Einfügemarke neu setzen.');
+ status('Entwurf geleert. Mit Strg+Z wiederherstellen oder vor dem Bearbeiten im Dokument die Einfügemarke neu setzen.');
  return true;
 }
 // Some virtual keyboards send only beforeinput. Hardware deletion is
@@ -1026,6 +1026,7 @@ caretForm.addEventListener('keydown',event=>{
   const kind=formatKeys.get(event.key.toLowerCase());
   if(kind){
    event.preventDefault();
+   if(!event.target.value&&protectClearedDraft())return;
    if(!event.repeat)formatSelection(kind);
    return;
   }
@@ -1034,6 +1035,9 @@ caretForm.addEventListener('keydown',event=>{
     pendingCaret.source===state.bytes&&(event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&
     ['c','x'].includes(event.key.toLowerCase())){
   event.preventDefault();
+  // A second cut after cutting the draft must neither replace the
+  // clipboard nor remove the selection underneath the empty field.
+  if(protectClearedDraft())return;
   if(!event.repeat){
    const snapshot=pendingCaret;
    if(event.key.toLowerCase()==='x'){

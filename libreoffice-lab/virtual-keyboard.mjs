@@ -154,6 +154,29 @@ try{
   assert.deepEqual(await snapshot(),intact);
  }
  console.log('PASS hard-line deletion in both directions preserves adjacent paragraphs');
+ await field.press('Control+End');
+ await status('Einfügemarke am Dokumentende');
+ await field.press('Shift+ArrowLeft');
+ await status('Textauswahl geprüft');
+ const selected=page.locator('#caret-selection');
+ assert.equal(await selected.innerText(),'Auswahl „e“');
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+ await page.keyboard.insertText('Ersatz');
+ await field.press('Control+a');
+ await field.press('Control+x');
+ assert.equal(await field.inputValue(),'');
+ for(const key of ['Control+x','Control+c','Meta+x','Meta+c']){
+  await field.press(key);
+  assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/,key);
+  assert.equal(await selected.innerText(),'Auswahl „e“');
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Ersatz');
+ }
+ await field.press('Control+z');
+ assert.equal(await field.inputValue(),'Ersatz');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ assert.deepEqual(await snapshot(),intact);
+ console.log('PASS repeated cut protects ODT selection, clipboard and local draft undo');
  assert.deepEqual(errors,[]);
  console.log('PASS native IME protection, virtual character and word deletion and byte-exact ODT undo and redo');
 }finally{await browser.close();}

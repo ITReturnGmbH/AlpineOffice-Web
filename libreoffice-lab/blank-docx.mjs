@@ -67,6 +67,10 @@ try{
  await status('Entwurf geleert');
  await erase('deleteWordBackward');
  await status('Entwurf geleert');
+ for(const key of ['Control+x','Control+c','Control+b','Control+i','Control+u']){
+  await field.press(key);
+  assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/,key);
+ }
  assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien\nMit Grüßen“');
  assert.deepEqual(await snapshot(),original);
  console.log('PASS DOCX selection intact after repeated deletion of a replacement draft');
