@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Ausschneiden und mehrzeilig ersetzen am Seitenwechsel
+
+Bei einer Tastaturauswahl über genau einen einfachen Absatzwechsel auf zwei benachbarten Seiten lässt Writer Strg+X und Ersatz mit bis zu zwölf Absätzen zu. Vor dem Löschen muss der Browser den Schreibzugriff auf die Zwischenablage bestätigen. Kann Writer die Änderung danach nicht prüfen, bleibt das Dokument erhalten. Die Zwischenablage kann bereits den kopierten Text enthalten.
+
+Der Worker liefert die Seitenrechtecke ab dem Beginn der Auswahl in Leserichtung. So kann die Einfügemarke nach einer rückwärts markierten Auswahl wieder auf einer späteren oder neu entstandenen Seite liegen. Die Übernahme erfordert eine eindeutige Position und bei einem Absatz- oder Seitenwechsel eine Textprobe auf einer temporären Kopie. Manuelle Seitenumbrüche und geschützte Absatzgrenzen bleiben vom Ersetzen und Ausschneiden ausgenommen.
+
 ### Calc – Text suchen und ersetzen
 
 FINDEN, ERSETZEN und WECHSELN unterstützen verschachtelte Formeln und den Austausch mit XLSX und ODS. Der Test liest „Büro-042“ ein, speichert die Arbeitsmappe in beiden Formaten und ändert den Ausgangswert nach dem ODS-Import in „Seil-1270“. Die Prüfung vergleicht 16 Formeln und ihre Ergebnisse vor und nach dem erneuten Öffnen. Positionen zählen ab 1 in Unicode-Codepunkten. Bei leerem Suchtext folgt FINDEN dem Fehlerverhalten von LibreOffice Calc. Abweichungen zu Excel sind möglich.
@@ -162,7 +168,7 @@ Die Browserprobe öffnet XLSX, speichert als ODS, ändert nach erneutem Öffnen 
 
 ### Writer-Labor – Auswahl über einen automatischen Seitenumbruch bearbeiten
 
-Bei Umschalt mit ← oder → und Strg+Umschalt mit ↑ oder ↓ berechnet Writer den Bereich von der ursprünglichen Seite aus. Die aktive Seite folgt dem beweglichen Ende, auch beim Zurücknehmen der Markierung. Auf zwei benachbarten Seiten zeigt das Formular den vollständigen Auswahltext ohne farbige Flächen im Dokument. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten. Die Auswahl lässt sich bei genau einem Übergang zwischen einfachen Standardabsätzen löschen oder durch eine einzelne Textzeile ersetzen. Vor einer Änderung prüft Writer die Position beider Enden in temporären Kopien. Die Übernahme erfordert den erwarteten Text aller Absätze, den Strukturvergleich, die überprüfte Folgeposition und eine verfügbare Zielseite. Ausschneiden und Formatieren über die Seitengrenze bleiben gesperrt.
+Bei Umschalt mit ← oder → und Strg+Umschalt mit ↑ oder ↓ berechnet Writer den Bereich von der ursprünglichen Seite aus. Die aktive Seite folgt dem beweglichen Ende, auch beim Zurücknehmen der Markierung. Auf zwei benachbarten Seiten zeigt das Formular den vollständigen Auswahltext ohne farbige Flächen im Dokument. Die Grenze bleibt bei 500 UTF-16-Codeeinheiten. Bei genau einem Übergang zwischen einfachen Standardabsätzen unterstützt Writer Löschen, Ausschneiden und mehrzeiliges Ersetzen. Vor einer Änderung prüft Writer die Position beider Enden in temporären Kopien. Die Übernahme erfordert den erwarteten Text aller Absätze, den Strukturvergleich, die überprüfte Folgeposition und eine verfügbare Zielseite.
 
 Der [Chromium-Test](../libreoffice-lab/page-cursor.mjs) prüft in ODT und DOCX die Zwischenablage vorwärts per Strg+C und rückwärts per Schaltfläche einschließlich des Absatzwechsels. Er kontrolliert außerdem den Schutz der Zwischenablage bei Strg+X, den Entwurf nach abgewiesenem mehrzeiligen Ersetzen und den Schutz bei zwei Absatzwechseln. Er vergleicht alle Absätze nach Löschen, rückwärts markiertem Ersetzen, Wiederholen und Folgeeingabe sowie die Seite und die ursprünglichen Bytes nach Rücknahme.
 

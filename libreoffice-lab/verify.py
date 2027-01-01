@@ -257,6 +257,12 @@ page_lines=[f'Zeile {i:03d}' for i in range(1,131)]
 for ext in ('odt','docx'):
  boundary=int((p/f'page-format-{ext}.txt').read_text())
  assert 10<boundary<len(page_lines)
+ edited=page_lines[:boundary-1]+['Entwurf','','Test'+page_lines[boundary]]+page_lines[boundary+1:]
+ for operation,expected in [('replace',edited),('cut',page_lines[:boundary]+page_lines[boundary+1:])]:
+  with ZipFile(p/f'page-{operation}.{ext}') as source:
+   xml=ET.fromstring(source.read('word/document.xml' if ext=='docx' else 'content.xml'))
+  actual=paras(xml) if ext=='docx' else [''.join(para.itertext()) for para in xml.iter(text_ns+'p')]
+  assert actual==expected,(ext,operation,boundary)
  for key,kind in zip('biu',('bold','italic','underline')):
   with ZipFile(p/f'page-format-{key}.{ext}') as source:
    xml=ET.fromstring(source.read('word/document.xml' if ext=='docx' else 'content.xml'))
@@ -281,6 +287,7 @@ for ext in ('odt','docx'):
     assert span.text==(page_lines[i][-1] if i<boundary else 'Z')
     props=styles[span.get(text_ns+'style-name')]
     assert [flag for flag,(attr,value) in odt_attrs.items() if props.get(attr)==value]==[kind]
+print('PASS independent page boundary cut and multiline replacement in DOCX and ODT')
 print('PASS independent automatic page boundary character formatting in DOCX and ODT')
 
 # Only 'ien' of the second Wien and its following Graz are selected.

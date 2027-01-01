@@ -101,10 +101,11 @@ alpineCursor(page,direction=0,insertion=false){
   return box&&pageBox?{box,pageBox,selection,neighbor,following}:null;
  }catch{return null;}
 }
-alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format=""){
+alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",format="",firstPage=page){
  try{
   if(this.getDocumentType()!=="writer"||!Number.isInteger(page)||page<0||
      ![fx,fy].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||![-1,1].includes(direction)||
+     !Number.isInteger(firstPage)||firstPage<0||!(firstPage===page||direction<0&&firstPage===page-1)||
      typeof expected!=="string"||!expected||expected.length>500||
      !Number.isInteger(steps)||steps<1||steps>expected.length||typeof erase!=="boolean"||
      typeof replacement!=="string"||replacement.length>1800||(!erase&&replacement)||/[\\r\\t]/.test(replacement))
@@ -145,7 +146,7 @@ alpineCaretStep(page,fx,fy,direction,expected,erase,steps=1,replacement="",forma
    l.postUnoCommand(p,".uno:Delete");
    l.flushCallbacks(p);
   }
-  const cursor=this.alpineCursor(page,direction);
+  const cursor=replacement?this.alpineCursor(firstPage,0,true):this.alpineCursor(page,direction);
   return {success:!!cursor,data:{cursor}};
  }catch(e){return {success:false,error:"Native cursor movement: "+String(e)}}
 }
