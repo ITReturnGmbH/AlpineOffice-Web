@@ -726,8 +726,8 @@ try{
  }
  phase='Calc cross-sheet references';
  await open('linked.xlsx');
- const checkLookups=async()=>{
-  for(const [cell,value] of [['D1','50'],['E1','1'],['F1','30'],['G1','50'],['H1','50'],['I1','36'],['J1','12'],['K1','99'],['L1','30'],['M1','50'],['N1','99'],['O1','50']])assert.equal(await label(cell).inputValue(),value,cell);
+ const checkLookups=async(binary="50")=>{
+  for(const [cell,value] of [['D1','50'],['E1','1'],['F1','30'],['G1','50'],['H1','50'],['I1','36'],['J1','12'],['K1','99'],['L1','30'],['M1','50'],['N1','99'],['O1','50'],['P1',binary],['Q1',binary]])assert.equal(await label(cell).inputValue(),value,cell);
  };
  await checkLookups();
  assert.equal(await label('A1').inputValue(),'15');
@@ -764,11 +764,11 @@ try{
  await label('B2').fill('75');await label('B2').press('Tab');
  await click('Bericht');
  assert.equal(await label('G1').inputValue(),'75');
- for(const cell of ['H1','M1','O1'])assert.equal(await label(cell).inputValue(),'75',cell);
+ for(const cell of ['H1','M1','O1','P1','Q1'])assert.equal(await label(cell).inputValue(),'75',cell);
  await click('Datei');await save(/Excel-Arbeitsmappe/,'linked-via-ods.xlsx');
  await open('linked-via-ods.xlsx');
  assert.equal(await label('G1').inputValue(),'75');
- for(const cell of ['H1','M1','O1'])assert.equal(await label(cell).inputValue(),'75',cell);
+ for(const cell of ['H1','M1','O1','P1','Q1'])assert.equal(await label(cell).inputValue(),'75',cell);
  console.log('PASS ODS references, edits and recalculation across sheets');
  phase='Calc long dependencies';
  {
@@ -860,6 +860,22 @@ try{
   assert.equal(await label('A1').inputValue(),'Start');
   console.log('PASS duplicated self references, duplicate names, active sheet undo, XLSX and ODS');
  }
+ phase='Calc binary lookup gaps';
+ await open('linked.xlsx');
+ await click("O'Brien & Co");
+ for(const key of ['G1','G2']){await label(key).fill('');await label(key).press('Tab');}
+ await click('Bericht');
+ await checkLookups('#WERT!');
+ await click('Datei');await save(/Excel-Arbeitsmappe/,'lookup-gap.xlsx');
+ await click(/OpenDocument-Tabelle/);
+ await page.getByText(/P1.*Formel konnte nicht berechnet werden/).waitFor();
+ await open('lookup-gap.xlsx');
+ await checkLookups('#WERT!');
+ await click("O'Brien & Co");
+ for(const [key,value] of [['G1','5'],['G2','3']]){await label(key).fill(value);await label(key).press('Tab');}
+ await click('Bericht');
+ await checkLookups();
+ console.log('PASS binary lookup gaps, ODS protection, XLSX reload and repair');
  phase='Calc structural edits';
  await open('linked.xlsx');
  await click("O'Brien & Co");

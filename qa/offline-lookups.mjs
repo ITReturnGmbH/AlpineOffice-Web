@@ -22,7 +22,7 @@ try{
   const chooser=page.waitForEvent('filechooser');
   await click(/Öffnen/);
   await (await chooser).setFiles(root+path);
-  for(const name of ['D1','G1','H1','M1','O1'])assert.equal(await cell(name).inputValue(),expected);
+  for(const name of ['D1','G1','H1','M1','O1','P1','Q1'])assert.equal(await cell(name).inputValue(),expected);
   for(const [key,value] of [['I1','36'],['J1','12'],['K1','99'],['L1','30'],['N1','99']])
    assert.equal(await cell(key).inputValue(),value,key);
  }
@@ -37,7 +37,7 @@ try{
   await cell('B2').fill(value);
   await cell('B2').press('Tab');
   await click('Bericht');
-  for(const name of ['D1','G1','H1','M1','O1'])assert.equal(await cell(name).inputValue(),value);
+  for(const name of ['D1','G1','H1','M1','O1','P1','Q1'])assert.equal(await cell(name).inputValue(),value);
  }
  await open('linked.xlsx','50');
  await change('87');

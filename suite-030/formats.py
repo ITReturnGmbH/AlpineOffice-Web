@@ -611,8 +611,8 @@ if argv[1]=='generate':
     overview.title='Bericht'
     overview.append(["=SUM('O''Brien & Co'!$A$1:A2)+Büro!A1",'=IF(1=1,Büro!A1,0)'])
     source=linked.create_sheet("O'Brien & Co")
-    source.append([3,30,"Graz","Wien","Graz"])
-    source.append([5,50,12,24,36])
+    source.append([3,30,"Graz","Wien","Graz",3,5])
+    source.append([5,50,12,24,36,8,3])
     overview["D1"]="=VLOOKUP(5,'O''Brien & Co'!$A$1:$B$2,2,0)"
     overview["E1"]="=MATCH(3,'O''Brien & Co'!A1:A2,0)"
     overview["F1"]="=INDEX('O''Brien & Co'!A1:B2,E1,2)"
@@ -622,6 +622,8 @@ if argv[1]=='generate':
         overview[cell]=f"""=_xlfn.XLOOKUP("{key}",'O''Brien & Co'!C1:E1,'O''Brien & Co'!C2:E2,99,{mode},{order})"""
     for cell,key,mode,order in [('L1',4,-1,1),('M1',4,1,-1),('N1',2,-1,1),('O1',5,-1,1)]:
         overview[cell]=f"=_xlfn.XLOOKUP({key},'O''Brien & Co'!A1:A2,'O''Brien & Co'!B1:B2,99,{mode},{order})"
+    overview["P1"]="=_xlfn.XLOOKUP(2,'O''Brien & Co'!F1:G1,'O''Brien & Co'!B2:C2,99,1,2)"
+    overview["Q1"]="=_xlfn.XLOOKUP(9,'O''Brien & Co'!F2:G2,'O''Brien & Co'!B2:C2,99,-1,-2)"
     linked.create_sheet('Büro')['A1']=7
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
@@ -808,7 +810,7 @@ elif argv[1]=='verify':
         assert report['G1'].value==f"=HLOOKUP(30,'O''Brien & Co'!{lookup},MATCH(5,'O''Brien & Co'!{column},0),0)"
         assert book["O'Brien & Co"][coord].value==5
         cached=load_workbook(root/output,data_only=True)
-        assert [c.value for c in cached['Bericht'][1][:15]]==[15,7,42,50,1,30,50,50,36,12,99,30,50,99,50]
+        assert [c.value for c in cached['Bericht'][1][:17]]==[15,7,42,50,1,30,50,50,36,12,99,30,50,99,50,50,50]
     print('PASS row and column changes, mixed references, protected deletion and ODS return')
     moved=load_workbook(root/'moved.xlsx')
     sheet=moved['Mengen']
@@ -1096,15 +1098,22 @@ elif argv[1]=='verify':
         assert [cached[name][k].value for k in ('H1','I1')]==([11.5,16] if index==2 else [15.5,15.5])
         assert [float(cells[k].getAttribute('value')) for k in (7,8)]==([11.5,16] if index==2 else [18,18])
     print('PASS independent duplicated sheet formulas, cached values, text and sheet order')
+    gap=load_workbook(root/'lookup-gap.xlsx')
+    uncached=load_workbook(root/'lookup-gap.xlsx',data_only=True)
+    for address in ('P1','Q1'):
+        assert gap['Bericht'][address].value==linked['Bericht'][address].value
+        assert uncached['Bericht'][address].value is None
+    for address in ('G1','G2'):
+        assert gap["O'Brien & Co"][address].value is None
     linked_ods=load(str(root/'linked.ods')).spreadsheet.getElementsByType(Table)
     report=linked_ods[0].getElementsByType(TableCell)
     assert report[0].getAttribute('formula')=="of:=SUM([$'O''Brien & Co'.$A$1:.A2])+[$'Büro''s Zahlen'.A1]"
-    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30,50,50,36,12,99,30,50,99,50]
+    assert [float(c.getAttribute('value')) for c in report]==[19,11,42,50,1,30,50,50,36,12,99,30,50,99,50,50,50]
     after=load_workbook(root/'linked-via-ods.xlsx')
     assert after['Bericht']['A1'].value==linked['Bericht']['A1'].value
     assert after['Bericht']['B1'].value==linked['Bericht']['B1'].value
     assert load_workbook(root/'linked-via-ods.xlsx',data_only=True)['Bericht']['A1'].value==21
-    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30),('G1','HLOOKUP',50)]+[(cell,'COM.MICROSOFT.XLOOKUP',value) for cell,value in zip(('H1','I1','J1','K1','L1','M1','N1','O1'),(50,36,12,99,30,50,99,50))]:
+    for address,fn,value in [('D1','VLOOKUP',50),('E1','MATCH',1),('F1','INDEX',30),('G1','HLOOKUP',50)]+[(cell,'COM.MICROSOFT.XLOOKUP',value) for cell,value in zip(('H1','I1','J1','K1','L1','M1','N1','O1','P1','Q1'),(50,36,12,99,30,50,99,50,50,50))]:
         assert linked['Bericht'][address].value==load_workbook(root/'linked.xlsx')['Bericht'][address].value
         assert after['Bericht'][address].value==linked['Bericht'][address].value
         assert cache['Bericht'][address].value==value

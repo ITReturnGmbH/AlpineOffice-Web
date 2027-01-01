@@ -331,7 +331,25 @@ export function xlookup030(args,criterion){
  const keys=vector(args[1]),values=vector(args[2]);
  const mode=args[4]?args[4]():0,direction=args[5]?args[5]():1;
  if(Array.isArray(key)||keys.width!==values.width||keys.length!==values.length||
-    ![-1,0,1,2].includes(mode)||![1,-1].includes(direction))throw Error('#WERT!');
+    ![-1,0,1,2].includes(mode)||![1,-1,2,-2].includes(direction))throw Error('#WERT!');
+ if(Math.abs(direction)===2){
+  // Validate the entire vector before trusting its insertion point. Equal
+  // keys have no portable tie-breaking rule in binary search mode.
+  const ascending=direction===2;
+  if(mode===2||!Number.isFinite(key)||keys.some((item,i)=>!Number.isFinite(item)||
+     (i>0&&(ascending?item<=keys[i-1]:item>=keys[i-1]))))throw Error('#WERT!');
+  let low=0,high=keys.length;
+  while(low<high){
+   const mid=Math.floor((low+high)/2);
+   if(keys[mid]===key)return values[mid];
+   if(ascending?keys[mid]<key:keys[mid]>key)low=mid+1;
+   else high=mid;
+  }
+  const neighbor=(mode===1)===ascending?low:low-1;
+  if(mode!==0&&neighbor>=0&&neighbor<keys.length)return values[neighbor];
+  if(args[3])return args[3]();
+  throw Error('#NV');
+ }
  const approximate=mode===-1||mode===1;
  // Mixed data needs an ordering contract across spreadsheet applications.
  if(approximate&&(!Number.isFinite(key)||keys.some(item=>item!==''&&!Number.isFinite(item))))throw Error('#WERT!');

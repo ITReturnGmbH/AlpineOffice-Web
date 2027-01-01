@@ -743,3 +743,37 @@ test('numeric XVERWEIS finds either neighbor in unsorted data and respects searc
  sheets[0].cells.A1='Text';
  assert.equal(find(6,-1),'#WERT!');
 });
+
+test('binary XVERWEIS handles numeric boundaries and rejects ambiguous ranges',()=>{
+ const {sheets,read}=sample();
+ const cells=sheets[0].cells;
+ Object.assign(cells,{A1:'-2',A2:'3',A3:'8',B1:'12',B2:'13',B3:'18'});
+ assert.equal(read('=XVERWEIS(3;A1:A3;B1:B3;1/0;0;2)'),13);
+ assert.equal(read('=XVERWEIS(4;A1:A3;B1:B3;77;0;2)'),77);
+ assert.equal(read('=XVERWEIS(4;A1:A3;B1:B3;1/0;1;2)'),18);
+ assert.equal(read('=XVERWEIS(4;A1:A3;B1:B3;1/0;0;2)'),'#DIV/0!');
+ assert.equal(read('=XVERWEIS(3;A1:A3;B1:B3;77;0;-2)'),'#WERT!');
+ assert.equal(read('=XVERWEIS(3;A1:A3;B1:B3;77;2;2)'),'#WERT!');
+ for(const invalid of ['','Text','3','1']){
+  cells.A3=invalid;
+  assert.equal(read('=XVERWEIS(3;A1:A3;B1:B3;77;0;2)'),'#WERT!',invalid);
+ }
+});
+
+test('binary lookup agrees with a linear oracle on increasing and decreasing vectors',()=>{
+ for(const size of [1,2,3,7,8,31,32,127,128]){
+  const sorted=Array.from({length:size},(_,i)=>i*3-20);
+  for(const direction of [2,-2]){
+   const keys=direction===2?[...sorted]:[...sorted].reverse();
+   const values=keys.map(n=>n+90);
+   for(const width of [1,size]){
+    keys.width=values.width=width;
+    for(let n=-23;n<=sorted.at(-1)+3;n++)for(const mode of [-1,0,1]){
+     const match=mode===-1?sorted.findLast(v=>v<=n):sorted.find(v=>mode===0?v===n:v>=n);
+     const args=[n,keys,values,'missing',mode,direction].map(value=>()=>value);
+     assert.equal(xlookup030(args),match===undefined?'missing':match+90);
+    }
+   }
+  }
+ }
+});

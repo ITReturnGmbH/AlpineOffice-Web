@@ -18,7 +18,9 @@ Doppelklick, Enter oder F2 öffnen das gewählte Textfeld auf der nativen Folie 
 
 ### Calc – Numerische Preisstaffeln mit XVERWEIS
 
-Die Vergleichsmodi −1 und 1 bevorzugen exakte Treffer und suchen sonst den nächsten kleineren oder größeren Zahlenwert. Bei gleichen Zahlen entscheidet die Suchrichtung. Der Ersatzwert wird erst bei fehlendem Treffer ausgewertet. Text im Suchbereich führt bei diesen Modi zu `#WERT!`. Leere Suchzellen werden übersprungen. In LibreOfficeDev ergaben sich bei einer Lücke in einem unsortierten Bereich abweichende Ergebnisse. Für den Austausch nur lückenlose Zahlenbereiche verwenden. Die Suche mit Textmustern bleibt ein eigener Modus.
+Bei linearer Suche bevorzugen die Vergleichsmodi −1 und 1 exakte Treffer und suchen sonst den nächsten kleineren oder größeren Zahlenwert. Bei gleichen Zahlen entscheidet die Suchrichtung. Der Ersatzwert wird erst bei fehlendem Treffer ausgewertet. Text im Suchbereich führt bei diesen Modi zu `#WERT!`. Leere Suchzellen werden übersprungen. In LibreOfficeDev ergaben sich bei einer Lücke in einem unsortierten Bereich abweichende Ergebnisse. Für den Austausch nur lückenlose Zahlenbereiche verwenden. Die Suche mit Textmustern bleibt ein eigener Modus.
+
+Mit dem sechsten Argument 2 oder −2 prüft Calc zuerst, ob der gesamte Suchbereich streng aufsteigend beziehungsweise absteigend sortierte Zahlen enthält. Die binäre Suche unterstützt exakte und benachbarte Werte. Mehrdeutige Schlüssel und Lücken ergeben `#WERT!`. Der Aufwand der Vorprüfung wächst linear mit der Bereichsgröße.
 
 ### Writer-Labor – Bildschirmtastatur und Absatzgrenzen
 
