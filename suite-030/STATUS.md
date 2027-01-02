@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Auswahl und Cursor nach Änderungen in Tabellen
+
+Wenn die Rücknahme des Browsers den Zellinhalt unverändert lässt, kann der Haupteditor die letzte zusammenhängende Texteingabe in einer einfachen Zelle wiederherstellen. Bisher sprang die Einfügemarke dabei ans Zellende. Writer merkt sich jetzt beide Auswahlenden innerhalb der jeweiligen Text- und Formatierungselemente. Der vorhandene Vergleich mit dem aktuellen Zellinhalt schützt weiterhin vor dem Überschreiben späterer Änderungen.
+
+Der [Chromium-Test](../qa/writer-table-history.mjs) prüft den normalen Browserverlauf und simuliert anschließend einen wirkungslosen Browserbefehl. Er ersetzt eine rückwärts markierte Textstelle, prüft zwei Zyklen mit Rücknahme und Wiederholung und schreibt mitten in der Zelle weiter. Eine weitere Auswahl umfasst ein Emoji sowie fett und kursiv formatierten Text. Auch nach Tab und Umschalt+Tab stimmen die Formatierung und beide Auswahlenden. Die Probe deckt keine beliebig langen Eingabeverläufe oder komplexen Tabellen mit eingebetteten Objekten ab.
+
 ### Gemeinsames Menüband für Calc, Slides, Notes und Draw
 
 Die vier Module gruppieren die vorhandenen Bedienelemente nach Aufgabe. Sie teilen sich Symbole für häufige Befehle, eine kompakte Titelleiste am Desktop und dieselbe Gliederung unter Datei. Die Reihenfolge und die ursprünglichen Schaltflächen bleiben erhalten. Writer und PDF verwenden weiterhin ihre eigenen Werkzeuggruppen.

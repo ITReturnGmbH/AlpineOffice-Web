@@ -211,6 +211,8 @@ Mit **Zeile nach oben**, **Zeile nach unten**, **Spalte nach links** oder **Spal
 
 Direkt nach dem Einfügen, Verschieben oder Löschen von Zeilen und Spalten funktionieren **Strg+Z** und **Strg+Y** sowie **Rückgängig** und **Wiederholen** unter **Start**. Nach einer Texteingabe gelten diese Befehle wieder für den Text. Um einen früheren Tabellenschritt zurückzunehmen, eine Zelle der betreffenden Tabelle wählen und unter **Einfügen → Tabellenwerkzeuge** auf **Tabellenschritt zurück** oder **Tabellenschritt wiederholen** klicken. Eingaben in den übrigen Zellen bleiben erhalten.
 
+Wenn der Browser eine Texteingabe in einer einfachen Zelle nicht zurücknimmt, kann Writer die letzte zusammenhängende Eingabe selbst zurücknehmen. Dabei stellt Writer auch die ursprüngliche Auswahl und beim Wiederholen die Einfügestelle wieder her. Das funktioniert in derselben Zelle, solange sich ihr Inhalt und ihre Formatierung inzwischen nicht geändert haben. Die zusätzliche Sicherung gilt für kleine Textzellen ohne eingebettete Objekte und für direkte Eingaben außerhalb einer Zeichenumwandlung.
+
 Der Verlauf umfasst bis zu 20 Schritte pro Tabelle, bei großen Tabellen weniger. Eine neue Zeilen- oder Spaltenänderung verwirft die vorgemerkten Wiederholungen dieser Tabelle. Das Neuladen beendet den Verlauf. Wenn die Struktur oder die Breiten inzwischen anderweitig verändert wurden, kann Writer die Rücknahme ablehnen.
 
 Bei verbundenen Zellen oder abweichenden Spaltenzahlen sind diese Strukturänderungen gesperrt. Haben alle Zellen einer Zeile feste Zentimeterbreiten, bleibt die Gesamtbreite beim Einfügen und Löschen bis auf Rundung erhalten. Bei ODT werden einfache, direkt angegebene Spaltenbreiten übernommen. Relative oder gruppierte Breiten können abweichen.

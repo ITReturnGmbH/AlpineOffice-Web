@@ -44,6 +44,75 @@ try{
  await page.keyboard.press('Control+z');
  assert.equal(await cell.textContent(),edited+' Stadt!');
  console.log('PASS inert native undo, retained cell, redo and stale edit guard');
+ // Use a backwards selection in a formatted run, not the end of the cell.
+ // The second and third keys must retain the original replacement range.
+ const selection=()=>cell.evaluate(td=>{
+  const s=getSelection();
+  const index=(node,offset)=>{
+   if(!td.contains(node))return -1;
+   const range=document.createRange();
+   range.setStart(td,0);range.setEnd(node,offset);
+   return range.toString().length;
+  };
+  return [s.toString(),index(s.anchorNode,s.anchorOffset),index(s.focusNode,s.focusOffset)];
+ });
+ await cell.evaluate(td=>{
+  const node=document.createTreeWalker(td,NodeFilter.SHOW_TEXT).nextNode();
+  if(!node.data.startsWith('Innsbruck'))throw Error('Missing cell text');
+  getSelection().setBaseAndExtent(node,9,node,4);
+ });
+ assert.deepEqual(await selection(),['bruck',9,4]);
+ const prior=await cell.innerHTML();
+ await page.keyboard.type('tal');
+ assert.equal(await cell.textContent(),'Innstal Überprüfung Stadt!');
+ assert.deepEqual(await selection(),['',7,7]);
+ const changed=await cell.innerHTML();
+ for(let i=0;i<2;i++){
+  await page.keyboard.press('Control+z');
+  assert.equal(await cell.innerHTML(),prior);
+  assert.deepEqual(await selection(),['bruck',9,4]);
+  await page.keyboard.press('Control+y');
+  assert.equal(await cell.innerHTML(),changed);
+  assert.deepEqual(await selection(),['',7,7]);
+ }
+ await page.keyboard.insertText('er');
+ assert.equal(await cell.textContent(),'Innstaler Überprüfung Stadt!');
+ console.log('PASS Writer backwards replacement, repeated undo/redo and mid-cell continuation');
+ // Two different formatting runs plus a line break. Preserve the active
+ // end of the range and its style, including after leaving and returning.
+ const saved=await cell.evaluate(td=>{
+  td.innerHTML='<p><strong>Äpfel 🍏</strong><em> und Birnen</em><br>Ende</p>';
+  const left=td.querySelector('strong').firstChild,right=td.querySelector('em').firstChild;
+  getSelection().setBaseAndExtent(right,5,left,6);
+  return td.innerHTML;
+ });
+ const endpoints=()=>cell.evaluate(td=>{
+  const s=getSelection();
+  return [s.anchorNode.parentElement.tagName,s.anchorOffset,s.focusNode.parentElement.tagName,s.focusOffset];
+ });
+ assert.deepEqual(await endpoints(),['EM',5,'STRONG',6]);
+ await page.keyboard.insertText('oder ');
+ const inserted=await cell.innerHTML(),caret=await endpoints();
+ assert.equal((await cell.textContent()).replaceAll('\u00a0',' '),'Äpfel oder BirnenEnde');
+ await page.keyboard.press('Tab');
+ assert.ok(await cell.evaluate(td=>td.nextElementSibling.contains(getSelection().anchorNode)));
+ await page.keyboard.press('Shift+Tab');
+ await page.keyboard.press('Control+z');
+ assert.equal(await cell.innerHTML(),saved);
+ assert.deepEqual(await endpoints(),['EM',5,'STRONG',6]);
+ assert.equal((await selection())[0],'🍏 und ');
+ await page.keyboard.press('Control+Shift+z');
+ assert.equal(await cell.innerHTML(),inserted);
+ assert.deepEqual(await endpoints(),caret);
+ await page.keyboard.insertText('reife ');
+ assert.equal((await cell.textContent()).replaceAll('\u00a0',' '),'Äpfel oder reife BirnenEnde');
+ // The first input after a redo starts a fresh, collapsed typing run.
+ await page.keyboard.press('Control+z');
+ assert.equal(await cell.innerHTML(),inserted);
+ assert.deepEqual(await endpoints(),caret);
+ console.log('PASS formatted cell selection, emoji, tab round trip and new typing after redo');
+
+
  await page.goto(url.href);
  const result=await page.evaluate(async()=>{
   const {editTableAxis}=await import('./assets/word-table.js');

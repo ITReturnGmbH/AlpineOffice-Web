@@ -29,6 +29,31 @@ function simple(cell){
   cell.childElementCount<=64&&cell.innerHTML.length<=16384;
 }
 
+// Store both endpoints as paths into the cell snapshot. A plain text
+// offset cannot distinguish adjacent spans, empty paragraphs or breaks.
+// activeCell() already checked that both ends belong to this cell.
+function typingSnapshot(cell){
+ const selection=getSelection();
+ function point(node,offset){
+  const path=[];
+  while(node!==cell){
+   const parent=node.parentNode;
+   path.push(Array.prototype.indexOf.call(parent.childNodes,node));
+   node=parent;
+  }
+  return {path:path.reverse(),offset};
+ }
+ return {node:cell.cloneNode(true),anchor:point(selection.anchorNode,selection.anchorOffset),
+  focus:point(selection.focusNode,selection.focusOffset)};
+}
+
+function restoreTyping(cell,snapshot){
+ cell.replaceChildren(...snapshot.node.cloneNode(true).childNodes);
+ const resolve=point=>point.path.reduce((node,i)=>node.childNodes[i],cell);
+ const {anchor,focus}=snapshot;
+ getSelection().setBaseAndExtent(resolve(anchor),anchor.offset,resolve(focus),focus.offset);
+}
+
 export function watchCellTyping(paper){
  let pending;
  paper.addEventListener('beforeinput',event=>{
@@ -37,9 +62,9 @@ export function watchCellTyping(paper){
   const cell=activeCell(paper);
   if(!simple(cell))return;
   const last=typing.get(paper);
-  const before=last?.cell===cell&&!last.undone&&last.after.isEqualNode(cell)&&
+  const before=last?.cell===cell&&!last.undone&&last.after.node.isEqualNode(cell)&&
    last.end===getSelection().anchorNode&&last.offset===getSelection().anchorOffset&&getSelection().isCollapsed
-   ?last.before:cell.cloneNode(true);
+   ?last.before:typingSnapshot(cell);
   pending={cell,before};
  });
  paper.addEventListener('input',event=>{
@@ -47,9 +72,9 @@ export function watchCellTyping(paper){
   pending=null;
   typing.delete(paper);
   if(!run||event.isComposing||event.inputType!=='insertText'||activeCell(paper)!==run.cell||
-     !simple(run.cell)||run.cell.textContent===run.before.textContent)return;
+     !simple(run.cell)||run.cell.textContent===run.before.node.textContent)return;
   const {anchorNode:end,anchorOffset:offset}=getSelection();
-  typing.set(paper,{...run,after:run.cell.cloneNode(true),end,offset,undone:false});
+  typing.set(paper,{...run,after:typingSnapshot(run.cell),end,offset,undone:false});
  });
 }
 
@@ -59,17 +84,12 @@ function undoTyping(paper,command){
  if(!run||run.undone!==redo||activeCell(paper)!==run.cell)return false;
  const {cell,before,after}=run;
  const current=redo?before:after,target=redo?after:before;
- if(!cell.isContentEditable||!current.isEqualNode(cell))return false;
+ if(!cell.isContentEditable||!current.node.isEqualNode(cell))return false;
  if(!redo){
   document.execCommand('undo');
-  if(!paper.contains(cell)||!current.isEqualNode(cell)||typing.get(paper)!==run)return true;
+  if(!paper.contains(cell)||!current.node.isEqualNode(cell)||typing.get(paper)!==run)return true;
  }
- cell.replaceChildren(...target.cloneNode(true).childNodes);
- const range=document.createRange();
- range.selectNodeContents(cell);
- range.collapse(false);
- getSelection().removeAllRanges();
- getSelection().addRange(range);
+ restoreTyping(cell,target);
  paper.dispatchEvent(new Event('input'));
  typing.set(paper,{...run,undone:!redo,end:null});
  return true;
