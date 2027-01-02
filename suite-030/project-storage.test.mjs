@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fileRevision030,checkImportSize030,projectSnapshot030,writeProject030} from './project-storage.mjs';
+import {canRescue030,saveStatus030,fork030,fileRevision030,checkImportSize030,projectSnapshot030,writeProject030} from './project-storage.mjs';
 
 function boundary(name,kind,mib){
  const size=mib*1024*1024;
@@ -81,4 +81,32 @@ test('a change during staging aborts before close and preserves the other file',
  await assert.rejects(writeProject030(handle,'.awriter',new Blob(['Text'])),/Datei wurde geändert/);
  assert.deepEqual(events,['write','abort']);
  assert.equal(await file.text(),'neu');
+});
+
+test('rescue remains available for conflicts before and after a failed local fork',()=>{
+ for(const state of [undefined,{}, {failed:true}])assert.equal(canRescue030(state),false);
+ for(const state of [{conflict:true},{quota:true},{conflict:true,quota:true}])
+  assert.equal(canRescue030(state),true);
+ assert.equal(saveStatus030({conflict:true,quota:true},s=>s),'Speicherkonflikt – Zu wenig Browser-Speicher');
+});
+
+test('a late conflict copy failure cannot change the status of a newer edit',async()=>{
+ const doc={id:'a',title:'Bericht'},state={conflict:true,failed:true};
+ const pending=new Map([[doc.id,state]]),docs=new Map([[doc.id,doc]]);
+ const tabs=[doc.id],handles=new Map([[doc.id,'linked']]);
+ const tx={objectStore:()=>({add(){}}),error:new DOMException('Full','QuotaExceededError')};
+ const db={transaction:()=>tx};
+ const copy=()=>fork030(db,doc,pending,docs,tabs,handles,assert.fail,assert.fail);
+ const saving=copy();
+ assert.equal(state.copying,true);
+ const next={failed:true,conflict:true};
+ pending.set(doc.id,next);
+ tx.onabort();
+ await saving;
+ assert.equal(state.copying,false);
+ assert.equal(pending.get(doc.id),next);
+ assert.deepEqual(next,{failed:true,conflict:true});
+ assert.equal(docs.size,1);
+ assert.deepEqual(tabs,['a']);
+ assert.equal(handles.get(doc.id),'linked');
 });

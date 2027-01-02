@@ -44,20 +44,26 @@ export function change030(db,doc,remove=false){
 }
 
 export function saveStatus030(state,translate){
- if(state?.conflict)return 'Speicherkonflikt';
+ if(state?.conflict)return 'Speicherkonflikt'+(state.quota?' – '+translate('Zu wenig Browser-Speicher'):'');
  if(state?.quota)return translate('Speichern fehlgeschlagen')+' – '+translate('Zu wenig Browser-Speicher');
  return translate(state?.failed?'Speichern fehlgeschlagen':state?'Speichern ausstehend':'Lokal gespeichert');
+}
+
+// A conflict can prevent saving even when there is no space to fork.
+// Keep the independent file download available throughout either failure.
+export function canRescue030(state){
+ return !!(state?.quota||state?.conflict);
 }
 
 export function retry030(button,state){
  if(!button)return;
  const download=button.ownerDocument.getElementById('quota-download');
- if(download)download.hidden=!state?.quota;
+ if(download)download.hidden=!canRescue030(state);
  button.hidden=!state?.failed;
  button.textContent=state?.conflict?'Als Kopie sichern':'Erneut speichern';
 }
 
-export async function fork030(db,doc,pending,docs,tabs,handles,refresh){
+export async function fork030(db,doc,pending,docs,tabs,handles,refresh,onQuota){
  const state=pending.get(doc.id);
  if(!state?.conflict||state.copying)return;
  state.copying=true;
@@ -69,7 +75,15 @@ export async function fork030(db,doc,pending,docs,tabs,handles,refresh){
    title=doc.title.slice(0,200-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;
   }
   const copy={...structuredClone(doc),id:crypto.randomUUID(),updated:Date.now(),title};
-  await change030(db,copy);
+  try{await change030(db,copy);}
+  catch(error){
+   if(error.name!=='QuotaExceededError')throw error;
+   if(pending.get(doc.id)===state){
+    state.quota=true;
+    onQuota(state);
+   }
+   return;
+  }
   docs.set(copy.id,copy);
   // A new keystroke during the write must keep its own unsaved flag.
   if(pending.get(doc.id)!==state) return;

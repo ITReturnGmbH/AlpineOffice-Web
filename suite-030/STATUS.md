@@ -1324,6 +1324,12 @@ Calc liest und schreibt INDEX, MATCH und VLOOKUP mit exakter Suche. Die Testdate
 
 ### Gleichzeitige lokale Bearbeitung
 
+Die gemeinsame Statusleiste bietet bei einem Konflikt sofort eine unverschlüsselte Projektdatei zum Download an. Reicht der Speicher für die lokale Konfliktkopie nicht, bleiben Konflikt und Speicherwarnung gleichzeitig sichtbar. Ein später eintreffender Fehler überschreibt den Zustand eines neueren Entwurfs nicht.
+
+In der [modulübergreifenden Prüfung](../qa/project-conflict.mjs) erhielten zwei Tabs konkurrierende Projekttitel. Der Download des zweiten Entwurfs ließ sich in allen sechs Modulen als eigenständige Datei wieder öffnen. Nach erneutem Laden waren beide Projekte unter ihren jeweiligen Namen vorhanden.
+
+Chromium begrenzte den Speicher vor dem Öffnen der Datenbank auf 256 KiB. Der Konfliktentwurf mit über 360.000 Zeichen blieb geöffnet. Die Notkopie ließ sich in einem neuen Browserprofil vollständig lesen. Beide Aktionen waren bei 390 Pixel Breite erreichbar. Nach Aufheben des Limits speicherte der zweite Tab seine eigene Konfliktkopie. Der erste Stand blieb unverändert.
+
 Zwei Tabs mit demselben Writer-Projekt meldeten vor der Korrektur beide einen erfolgreichen Speichervorgang. Beim Öffnen fehlte die Änderung des ersten Tabs. Die sechs integrierten Module vergleichen jetzt vor dem Schreiben und Löschen den zuletzt bestätigten Änderungszeitpunkt in derselben IndexedDB-Transaktion. Bei einem Konflikt bleibt der Entwurf offen. „Als Kopie sichern“ erstellt eine unabhängige lokale Fassung ohne Dateiverknüpfung. Das Original kann nach dem Neuladen erneut geöffnet werden, sofern es noch existiert.
 
 `node concurrent.mjs` im Verzeichnis `suite-030` prüft in Chromium beide Writer-Fassungen nach erneutem Öffnen. Beim Löschen in einem anderen Tab bleibt das Original gelöscht. Die japanische Eingabe über die simulierte Eingabemethode blieb in der zweiten Konfliktkopie erhalten. Auch Speicherplatzfehler, Prozessabsturz, Offlinebetrieb und die lokale Rückkehrprobe mit zwölf synthetischen Projekten bestanden. Das Verfahren schützt die lokale Projektdatenbank. Externe Dateien, gleichzeitiger Betrieb mit alten Clients, Größen- und Leistungstests bei großen PDFs sowie echte Eingabemethoden auf Mobilgeräten bleiben gesondert zu prüfen.
