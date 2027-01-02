@@ -50,7 +50,7 @@ with TemporaryDirectory(prefix='writer-table-') as name:
             assert page.get_images()
             print('PASS Writer 3x3 rendered table and picture', filename)
 
-    for filename in ['vertical-copy.docx', 'vertical-copy.odt', 'vertical-via-odt.docx']:
+    def rendered_words(filename):
         out = target / filename
         out.mkdir()
         subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
@@ -58,8 +58,25 @@ with TemporaryDirectory(prefix='writer-table-') as name:
                        check=True, env=dict(os.environ, XDG_CACHE_HOME=str(target/'cache')), timeout=180)
         with fitz.open(out / (Path(filename).stem+'.pdf')) as pdf:
             assert len(pdf)==1
-            y = {w[4]: w[1] for w in pdf[0].get_text('words')}
-            assert y['Oben'] < y['drei'] < y['fünf']
-            for text, line in [('Mitte','drei'), ('Ändern','drei'), ('Unten','fünf'), ('Standard','Oben')]:
-                assert abs(y[text]-y[line]) < 2, (filename, text, y)
-            print('PASS Writer vertical positions', filename, y)
+            return pdf[0].get_text('words')
+
+    for filename in ['vertical-copy.docx', 'vertical-copy.odt', 'vertical-via-odt.docx']:
+        y = {w[4]: w[1] for w in rendered_words(filename)}
+        assert y['Oben'] < y['drei'] < y['fünf']
+        for text, line in [('Mitte','drei'), ('Ändern','drei'), ('Unten','fünf'), ('Standard','Oben')]:
+            assert abs(y[text]-y[line]) < 2, (filename, text, y)
+        print('PASS Writer vertical positions', filename, y)
+
+    for filename in ['joined-copy.docx', 'joined-copy.odt', 'joined-via-odt.docx']:
+        words = rendered_words(filename)
+        positions = {w[4]: w[:2] for w in words}
+        assert len(positions) == len(words)
+        origin = positions['West'][0]
+        for offset,labels in [(0,['West','A','C']), (72,['B','D']), (180,['Nord','E']), (324,['Ost','Mitte','F'])]:
+            for label in labels:
+                assert abs(positions[label][0]-origin-offset)<2, (filename,label,positions)
+        assert positions['West'][1] < positions['A'][1] < positions['C'][1]
+        for label in ['B','Nord','Mitte','Neu']:
+            assert abs(positions[label][1]-positions['A'][1])<2, (filename,label,positions)
+        assert positions['Mitte'][0] < positions['Neu'][0] < origin+450
+        print('PASS Writer mixed spans and edit beside vertical merge', filename)
