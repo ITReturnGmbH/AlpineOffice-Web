@@ -425,6 +425,26 @@ export function lookup030(name,args,criterion){
  throw Error('#NV');
 }
 
+// Neumaier summation keeps low bits lost to rounding, including when a
+// new term is larger than the running total. Avoid rounding individual
+// amounts or relaxing comparisons, which would mask real shortfalls.
+function accumulator(){
+ let total=0,correction=0,count=0;
+ return {
+  add(value){
+   const next=total+value;
+   if(!Number.isFinite(next))throw Error('#ZAHL!');
+   correction+=Math.abs(total)>=Math.abs(value)?(total-next)+value:(value-next)+total;
+   total=next;
+   count++;
+  },
+  result(average){
+   if(average&&!count)throw Error('#DIV/0!');
+   return (total+correction)/(average?count:1);
+  }
+ };
+}
+
 // Single conditions take an optional value range last, multiple conditions take it first. Compare
 // row and column counts before matching coordinates across sheets.
 export function conditional030(name,args,criterion){
@@ -452,15 +472,14 @@ export function conditional030(name,args,criterion){
   if(Array.isArray(key))throw Error('#WERT!');
   pairs.push({cells,match:criterion(key)});
  }
- let total=0,count=0;
+ const sum=aggregate?accumulator():null;
+ let count=0;
  for(let i=0;i<size;i++){
   if(!pairs.every(({cells,match})=>match(cells[i])))continue;
   if(!aggregate)count++;
-  else if(typeof values[i]==='number'){total+=values[i];count++;}
+  else if(typeof values[i]==='number')sum.add(values[i]);
  }
- if(!aggregate)return count;
- if(average&&!count)throw Error('#DIV/0!');
- return average?total/count:total;
+ return aggregate?sum.result(average):count;
 }
 
 // Center before squaring so a large common offset does not erase the
@@ -506,6 +525,11 @@ export function aggregate030(name,args,numeric,reduce){
     numbers.push(number);
    }else if(name!=='ANZAHL')throw Error('#WERT!');
   }
+ }
+ if(name==='SUMME'||name==='MITTELWERT'){
+  const sum=accumulator();
+  for(const n of numbers)sum.add(n);
+  return sum.result(name==='MITTELWERT');
  }
  return reduce?reduce(numbers):dispersion(name,numbers);
 }

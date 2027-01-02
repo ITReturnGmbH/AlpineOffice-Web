@@ -2,7 +2,7 @@ name: AlpineOffice Web 0.3 integration (no deployment)
 on:
   push:
     branches: ['experimental/libreoffice-030']
-    paths: ['suite-030/**', 'qa/writer-media.mjs', 'qa/writer-media.py', 'qa/writer-quota.mjs', 'qa/writer-size-boundary.mjs', 'qa/project-save.mjs', 'qa/linked-project.mjs', 'qa/office-import-policy.mjs', 'qa/ribbon-contrast.mjs', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
+    paths: ['suite-030/**', 'qa/calc-cents.mjs', 'qa/writer-media.mjs', 'qa/writer-media.py', 'qa/writer-quota.mjs', 'qa/writer-size-boundary.mjs', 'qa/project-save.mjs', 'qa/linked-project.mjs', 'qa/office-import-policy.mjs', 'qa/ribbon-contrast.mjs', 'libreoffice-lab/**', 'office-modules-lab/**', '.github/workflows/suite-030.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,6 +66,7 @@ jobs:
           set -o pipefail
           check_web python formats.py generate
           check_web node ../qa/office-import-policy.mjs
+          check_web node ../qa/calc-cents.mjs
           check_web node qa.mjs
           check_web python formats.py verify
           check_web node offline.mjs

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Summen und Mittelwerte an einer Betragsgrenze
+
+Zehnmal 0,10 ergab sichtbar 1, während die Bedingung `SUMME(A1:A10)>=1` falsch blieb. Calc verwendet jetzt kompensierte Summation nach Neumaier, auch für Mittelwerte und Varianten mit einer oder mehreren Bedingungen. Der Vergleich bleibt unverändert. Im [Browser-Test](../qa/calc-cents.mjs) erreichen alle sechs Varianten bei 100 Cent die Grenze und unterschreiten sie bei 99 Cent. Der Test prüft Formeln und gespeicherte Ergebnisse in XLSX und ODS vor dem Reimport und berechnet die Grenze nach einer Änderung erneut.
+
+Die Aktualisierung führt keine exakte Dezimalarithmetik ein. Bei der Folge 100 Billionen, 0,01 und −100 Billionen erhält AlpineCalc den Cent. LibreOffice Desktop lieferte in der lokalen XLSX-Probe für diese Summe null. Solche Gegenbuchungen bleiben eine Kompatibilitätsgrenze.
+
 ### Writer-Labor – Rückgängig am Dokumentende
 
 Nach dem Leeren eines Entwurfs setzte bereits der Versuch einer Cursorbewegung den Schutz des Dokumenttexts zurück. Im Chromium-Test griff die virtuelle Rückgängig-Taste nach Strg+Ende am Dokumentende auf den ODT-Verlauf zu. Writer behält den Schutz jetzt bis zum bestätigten Positionswechsel und berücksichtigt zwischenzeitliche Eingaben.

@@ -865,3 +865,18 @@ test('dispersion distinguishes samples, populations, numeric ranges and large of
  assert.equal(read('=STABWN(1E308;-1E308)'),1e308);
  assert.equal(read('=VARIANZEN(1E200;-1E200)'),'#ZAHL!');
 });
+
+test('ten cents ten times reach the threshold without rounding up a shortfall',()=>{
+ const {read,sheets}=sample(),cells=sheets[0].cells;
+ for(let i=1;i<=10;i++)Object.assign(cells,{['A'+i]:'0,1',['B'+i]:'ja'});
+ for(const expr of ['SUMME(A1:A10)','MITTELWERT(A1:A10)*10',
+  'SUMMEWENN(B1:B10;"ja";A1:A10)','MITTELWERTWENN(B1:B10;"ja";A1:A10)*10',
+  'SUMMEWENNS(A1:A10;B1:B10;"ja")','MITTELWERTWENNS(A1:A10;B1:B10;"ja")*10']){
+  cells.A10='0,1';
+  assert.equal(read('='+expr),1,expr);
+  cells.A10='0,09999999999';
+  assert.equal(read('=WENN('+expr+'>=1;1;0)'),0,expr);
+ }
+ assert.equal(read('=SUMME(100000000000000;0,01;-100000000000000)'),0.01);
+ assert.equal(read('=SUMME(0,01;100000000000000;-100000000000000)'),0.01);
+});
