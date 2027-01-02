@@ -264,11 +264,38 @@ function attachNote(part,types,used,write){
 // Follow each slide's own relationship, independent of file numbering or
 // presentation order. Page numbers, slide thumbnails and headers are fields,
 // not editable note text.
-async function speakerNotes(zip,read,slidePath,used,template){
- const linksPath=relPart(slidePath);
- if(!zip.file(linksPath))return;
- const links=await read(linksPath);
- relationshipMap(links);
+// A picture description belongs to its own cNvPr, even when several
+// pictures share one image. Never read or rewrite the media itself.
+function pictureDescriptions(xml,zip,links){
+ const tree=first(first(xml.documentElement,presentation,'cSld'),presentation,'spTree');
+ const pictures=children(tree,presentation,'pic');
+ if(!links||pictures.length>100)return [];
+ const unique=(parent,ns,key)=>{
+  const matches=children(parent,ns,key);
+  if(matches.length===1)return matches[0];
+ };
+ const result=[];
+ for(const pic of pictures){
+  const nv=unique(pic,presentation,'nvPicPr'),props=unique(nv,presentation,'cNvPr');
+  const blip=unique(unique(pic,presentation,'blipFill'),drawing,'blip');
+  if(!props||!blip||blip.hasAttributeNS(relations,'link')||
+     pic.getElementsByTagNameNS('*','decorative').length||
+     pic.getElementsByTagNameNS(presentation,'ph').length||
+     ['videoFile','audioFile','wavAudioFile','quickTimeFile','media','svgBlip'].some(tag=>
+      pic.getElementsByTagNameNS('*',tag).length)||
+     Array.from(pic.getElementsByTagNameNS(drawing,'picLocks')).some(lock=>
+      lock.hasAttribute('noSelect')&&!['0','false'].includes(lock.getAttribute('noSelect').trim())))continue;
+  const rel=links.get(blip.getAttributeNS(relations,'embed'));
+  if(rel?.getAttribute('Type')!==relations+'/image'||
+     ![null,'Internal'].includes(rel.getAttribute('TargetMode')))continue;
+  const media=/^(?:\.\.\/|\/ppt\/)(media\/[\w.-]+\.(?:png|jpe?g))$/i.exec(rel.getAttribute('Target'));
+  if(media&&zip.file('ppt/'+media[1]))result.push(props);
+ }
+ return result;
+}
+
+async function speakerNotes(zip,read,slidePath,used,template,links){
+ if(!links)return;
  const refs=related(links,'notesSlide');
  if(!refs.length){
   if(template&&links.documentElement.namespaceURI===packageRels&&related(links,'slideLayout').length===1)
@@ -735,14 +762,17 @@ export async function editPresentation030(file){
   const xml=await read(path);
   validateSlidePart(xml,'sld');
   const runs=editableRuns030(xml);
-  const notes=await speakerNotes(zip,read,path,usedPaths,template);
+  const linksPath=relPart(path);
+  const slideLinks=zip.file(linksPath)?await read(linksPath):null;
+  const pictures=pictureDescriptions(xml,zip,slideLinks&&relationshipMap(slideLinks));
+  const notes=await speakerNotes(zip,read,path,usedPaths,template,slideLinks);
   if((total+=runs.length+(notes?notes.runs.length-notes.pending.length:0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
   const show=xml.documentElement.getAttribute('show')?.trim();
   if(show!==undefined&&!['1','true','0','false'].includes(show))throw Error('Unbekannte Sichtbarkeit der Folie.');
   const hidden=show==='0'||show==='false';
   const background=backgroundColor(xml),effect=transitionEffect(xml);
   const {advance,speed}=transitionSettings(xml)??{};
-  slides.push({id,path,xml,runs,notes,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,
+  slides.push({id,path,xml,runs,notes,pictures,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,
    effect,initialEffect:effect,advance,initialAdvance:advance,speed,initialSpeed:speed});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
@@ -758,7 +788,7 @@ export async function editPresentation030(file){
  dialog.setAttribute('aria-label','AlpineSlides · PPTX bearbeiten');
  const heading=document.createElement('h2');heading.textContent='AlpineSlides · PPTX bearbeiten';
  const help=document.createElement('p');
- help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. Die Ausrichtung unter „Schrift“ beim ersten Textabschnitt gilt für den gesamten Absatz. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Schriftgröße und Farbe gelten für die Präsentation. Designfarben und komplexe Füllungen bleiben geschützt. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
+ help.textContent='Text und Schrift einzelner Abschnitte sowie Sprechernotizen bearbeiten. Bei der ersten Notiz kann Slides eine einfache Vorlage hinzufügen. Die Ausrichtung unter „Schrift“ beim ersten Textabschnitt gilt für den gesamten Absatz. „Geerbt“ übernimmt die Vorgabe aus Absatz oder Vorlage. Enter fügt einen Zeilenumbruch ein. Beim erneuten Öffnen ist jede Zeile ein eigener Textabschnitt. Schriftgröße und Farbe gelten für die Präsentation. Designfarben und komplexe Füllungen bleiben geschützt. Alternativtexte für eingebettete PNG- und JPEG-Bilder lassen sich unter den Textabschnitten bearbeiten. Bilder und Layoutvorlagen bleiben im Paket. Größere Schrift oder längere Texte können überlaufen. Änderungen werden erst beim Download gesichert.';
  const select=document.createElement('select');select.setAttribute('aria-label','Folie');
  const nav=document.createElement('div');nav.className='pptx-navigation';
  const back=document.createElement('button'),forward=document.createElement('button');
@@ -785,11 +815,12 @@ export async function editPresentation030(file){
  }
  function record(slide,change,part=slide){
   future.length=0;
-  if(!change.text||typing!==change.text){
+  const field=change.text??change.description;
+  if(!field||typing!==field){
    past.push({slide,part,dirty:part?.dirty,...change});
    if(past.length>30)past.shift();
   }
-  typing=change.text;
+  typing=field;
   if(part)part.dirty=true;
   syncHistory();
  }
@@ -813,6 +844,11 @@ export async function editPresentation030(file){
   if(text){
    const current=text.textContent;
    setText(part,text,entry.value);
+   entry.value=current;
+  }else if(entry.description){
+   const current=entry.description.getAttribute('descr');
+   if(entry.value===null)entry.description.removeAttribute('descr');
+   else entry.description.setAttribute('descr',entry.value);
    entry.value=current;
   }else if(entry.layer){
    const current=entry.object.nextSibling;
@@ -865,6 +901,8 @@ export async function editPresentation030(file){
   if(text){
    const offset=part===slide?0:slide.runs.length;
    fields.querySelectorAll('textarea')[offset+part.runs.indexOf(text)]?.focus();
+  }else if(entry.description){
+   fields.querySelectorAll('.pptx-description')[slide.pictures.indexOf(entry.description)]?.focus();
   }else if(entry.object||shape){
    fields.querySelector('[aria-pressed="true"]')?.focus();
   }else select.focus();
@@ -920,6 +958,39 @@ export async function editPresentation030(file){
  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');
  save.textContent='PPTX-Kopie herunterladen';close.textContent='Schließen';status.role='status';
  let composing;
+ function bindText(input,readValue,commit){
+  // A provisional edit must never enter the XML, preview or undo stack.
+  function begin(){
+   if(composing?.input===input)return;
+   composing?.cancel();
+   const previous=status.textContent;
+   composing={input,previous,cancel(){
+    input.value=readValue();
+    finish();
+   }};
+   save.disabled=true;
+   status.textContent='Zeicheneingabe noch nicht bestätigt';
+  }
+  function finish(){
+   status.textContent=composing.previous;
+   composing=undefined;
+   save.disabled=false;
+  }
+  input.addEventListener('compositionstart',begin);
+  input.addEventListener('compositionend',()=>{
+   if(composing?.input!==input)return;
+   finish();
+   commit();
+  });
+  input.onblur=()=>{
+   if(composing?.input===input)composing.cancel();
+   typing=undefined;
+  };
+  input.oninput=event=>{
+   if(event.isComposing)return begin();
+   if(!composing)commit();
+  };
+ }
  function render(selected){
   composing?.cancel();
   typing=undefined;
@@ -1006,37 +1077,7 @@ export async function editPresentation030(file){
    part.runs.forEach((node,i)=>{
     const label=document.createElement('label'),input=document.createElement('textarea');input.rows=2;
     label.textContent=caption+' '+(i+1);input.value=node.textContent;
-    // A provisional run must never enter the XML, preview or undo stack.
-    function begin(){
-     if(composing?.input===input)return;
-     composing?.cancel();
-     const previous=status.textContent;
-     composing={input,previous,cancel(){
-      input.value=node.textContent;
-      finish();
-     }};
-     save.disabled=true;
-     status.textContent='Zeicheneingabe noch nicht bestätigt';
-    }
-    function finish(){
-     status.textContent=composing.previous;
-     composing=undefined;
-     save.disabled=false;
-    }
-    input.addEventListener('compositionstart',begin);
-    input.addEventListener('compositionend',()=>{
-     if(composing?.input!==input)return;
-     finish();
-     commit();
-    });
-    input.onblur=()=>{
-     if(composing?.input===input)composing.cancel();
-     typing=undefined;
-    };
-    input.oninput=event=>{
-     if(event.isComposing)return begin();
-     if(!composing)commit();
-    };
+    bindText(input,()=>node.textContent,commit);
     function commit(){
      if(node.textContent.replace(/\r\n?/g,'\n')===input.value)return;
      record(slide,{text:node,value:node.textContent},part);
@@ -1062,6 +1103,37 @@ export async function editPresentation030(file){
    heading.textContent=slide.notes.backlinks?'Sprechernotizen · neue Seite bei Eingabe':'Sprechernotizen';
    fields.append(heading);
    editRuns(slide.notes,'Notiz');
+  }
+  if(slide.pictures.length){
+   const heading=document.createElement('h3');
+   heading.textContent='Alternativtexte für Bilder';
+   fields.append(heading);
+   slide.pictures.forEach((props,i)=>{
+    const label=document.createElement('label'),input=document.createElement('textarea');
+    const caption='Alternativtext Bild '+(i+1),name=props.getAttribute('name');
+    label.textContent=caption;
+    input.className='pptx-description';input.rows=2;
+    input.setAttribute('aria-label',caption);
+    const title=props.getAttribute('title');
+    if(name||title){
+     const hint=document.createElement('small');
+     hint.id='pptx-picture-'+i;
+     hint.style.overflowWrap='anywhere';
+     hint.textContent=[name?.slice(0,100),title?.slice(0,160)].filter(Boolean).join(' · ');
+     input.setAttribute('aria-describedby',hint.id);
+     label.append(hint);
+    }
+    const read=()=>props.getAttribute('descr')??'';
+    input.value=read();
+    bindText(input,read,()=>{
+     if(input.value===read().replace(/\r\n?/g,'\n'))return;
+     record(slide,{description:props,value:props.getAttribute('descr')});
+     if(input.value)props.setAttribute('descr',input.value);
+     else props.removeAttribute('descr');
+     status.textContent='Ungesicherter Alternativtext';
+    });
+    label.append(input);fields.append(label);
+   });
   }
  }
  select.onchange=()=>render();

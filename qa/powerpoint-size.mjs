@@ -29,7 +29,7 @@ try{
   await (await chooser).setFiles({name:'size.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer});
   await dialog.waitFor();
  }
- async function verify(count){
+ async function verify(count,description=''){
   const download=page.waitForEvent('download');
   await action('PPTX-Kopie herunterladen');
   const bytes=await readFile(await (await download).path());
@@ -52,8 +52,12 @@ with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(io.BytesIO(sys.stdi
         assert extent.attrib=={'cx':'2743200','cy':'3657600'}
         if not inverse:
             extent.attrib.update(cx='2880360',cy='3840480')
+        if sys.argv[3] and name==parts[1]:
+            props,=xml.findall('.//{*}pic/{*}nvPicPr/{*}cNvPr')
+            assert props.get('descr')=='monty-truth.png'
+            props.set('descr',sys.argv[3])
         assert ET.tostring(xml)==ET.tostring(ET.fromstring(output.read(name))),name
-`,process.argv[2],String(count)],{input:bytes});
+`,process.argv[2],String(count),description],{input:bytes});
   return bytes;
  }
  await open(input);
@@ -72,6 +76,15 @@ with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(io.BytesIO(sys.stdi
  // A fresh edit serializes both slide trees anew. Compare parsed XML for
  // these two parts only. Undo above still requires byte-identical originals.
  await verify('inverse');
+ const alt=dialog.getByLabel('Alternativtext Bild 1',{exact:true});
+ assert.equal(await alt.inputValue(),'monty-truth.png');
+ const description='Foto „Berge“ & <See>';
+ await alt.fill(description);
+ const edited=await verify('inverse',description);
+ await action('Rückgängig');await verify('inverse');
+ await open(edited);await slide(1);
+ assert.equal(await alt.inputValue(),description);
+ console.log('PASS offline PowerPoint for Mac picture description, unchanged media and undo');
  assert.deepEqual(errors,[]);
  console.log('PASS offline PowerPoint for Mac rectangle, picture, undo, reload and inverse resize');
 }finally{await browser.close();}

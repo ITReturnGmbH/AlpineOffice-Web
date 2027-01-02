@@ -355,6 +355,29 @@ if argv[1]=='generate':
     page=deck.slides.add_slide(deck.slide_layouts[1])
     page.shapes.title.text='Übersicht'
     deck.save(root/'input.pptx')
+    descriptions=Presentation(root/'input.pptx')
+    pictures=descriptions.slides[0].shapes
+    for i in range(4):
+        picture=pictures.add_picture(BytesIO(image.getvalue()), Inches(i+2), Inches(3))
+        props=picture._element.find('./{*}nvPicPr/{*}cNvPr')
+        if i==0:
+            del props.attrib['descr']
+            props.set('title','Bildtitel')
+        elif i==1:
+            picture._element.find('.//{*}picLocks').set('noSelect','1')
+        elif i==2:
+            extlist=props.makeelement('{http://schemas.openxmlformats.org/drawingml/2006/main}extLst')
+            props.append(extlist)
+            ext=extlist.makeelement('{http://schemas.openxmlformats.org/drawingml/2006/main}ext',
+                                    {'uri':'{C183D7F6-B498-43B3-948B-1728B52AA6E4}'})
+            extlist.append(ext)
+            ext.append(ext.makeelement('{http://schemas.microsoft.com/office/drawing/2017/decorative}decorative',{'val':'1'}))
+        else:
+            picture._element.find('.//{*}blip').set('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}link','rId2')
+    jpeg=BytesIO()
+    Image.new('RGB',(90,65),'green').save(jpeg,format='JPEG')
+    pictures.add_picture(jpeg, Inches(6), Inches(3))._element.find('.//{*}cNvPr').set('descr','JPEG')
+    descriptions.save(root/'descriptions.pptx')
     alignment_deck=Presentation(root/'input.pptx')
     caption=alignment_deck.slides[0].shapes.add_textbox(Inches(6),Inches(4),Inches(3),Inches(1.5))
     run=caption.text_frame.paragraphs[0].add_run()
@@ -1325,6 +1348,30 @@ elif argv[1]=='verify':
     assert restored.shapes[2].left==950400
     assert restored.notes_slide.notes_text_frame.text=='Intern\vWien\nNur intern'
     print('PASS all unpacked PPTX parts after undo and redo, notes and restored text box')
+    def description_check(filename,expected):
+        original='ppt/slides/slide1.xml'
+        with ZipFile(root/'descriptions.pptx') as source, ZipFile(root/filename) as output:
+            assert set(source.namelist())==set(output.namelist())
+            changed={key for key in source.namelist() if source.read(key)!=output.read(key)}
+            assert changed==({original} if expected else set()),changed
+            if not expected:
+                return
+            def metadata(archive):
+                xml=ElementTree.fromstring(archive.read(original))
+                pics=xml.findall('.//{*}pic/{*}nvPicPr/{*}cNvPr')
+                assert len(pics)==6
+                values=[node.attrib.pop('descr',None) for node in pics]
+                return values,ElementTree.tostring(xml)
+            before,base=metadata(source)
+            after,actual=metadata(output)
+            assert before[:2]==['image.png',None]
+            assert after==expected+before[2:5]+['Wiese'],after
+            assert base==actual
+        assert len(Presentation(root/filename).slides)==2
+    description_check('descriptions-undo.pptx',None)
+    description_check('descriptions-copy.pptx',['See & <Ufer>\nWien','Berg „Schnee“'])
+    description_check('descriptions-clear.pptx',[None,'Berg „Schnee“'])
+    print('PASS PPTX picture descriptions, XML attributes, protected images, same media and exact undo')
     deck=Presentation(root/'copy.pptx')
     assert len(deck.slides)==2 and deck.slides[0].shapes.title.text=='Änderung <2026>'
     assert deck.slides[1].shapes.title.text=='Übersicht'

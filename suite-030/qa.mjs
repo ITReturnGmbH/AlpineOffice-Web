@@ -1751,6 +1751,49 @@ try{
   assert.equal(await label('Text 1').inputValue(),'Sand und Berge');
   console.log('PASS PPTX RGB background, protected gradient, undo, redo, inherit, order and reopen');
  }
+ phase='PPTX picture descriptions';
+ {
+  await open('descriptions.pptx');
+  const first=label('Alternativtext Bild 1'),second=label('Alternativtext Bild 2');
+  const download='PPTX-Kopie herunterladen';
+  assert.equal(await first.inputValue(),'image.png');
+  assert.equal(await second.inputValue(),'');
+  assert.equal(await page.locator('.pptx-description').count(),3);
+  assert.match(await second.locator('..').innerText(),/Bildtitel/);
+  const jpeg=label('Alternativtext Bild 3');
+  assert.equal(await jpeg.inputValue(),'JPEG');
+  await first.focus();
+  await first.evaluate(el=>{
+   el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+   el.value='仮';
+   el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true}));
+  });
+  assert.ok(await button(download).isDisabled());
+  await first.blur();
+  assert.equal(await first.inputValue(),'image.png');
+  assert.ok(await button('Rückgängig').isDisabled());
+  const description='See & <Ufer>\nWien';
+  await first.fill(description);await second.fill('Berg „Schnee“');
+  await second.press('Control+z');
+  assert.equal(await second.inputValue(),'');
+  assert.ok(await second.evaluate(el=>el===document.activeElement));
+  await click('Rückgängig');await save(download,'descriptions-undo.pptx');
+  await click('Wiederholen');await click('Wiederholen');
+  await jpeg.fill('Wiese');
+  await label('Folie').selectOption('1');
+  assert.equal(await page.locator('.pptx-description').count(),0);
+  await label('Folie').selectOption('0');
+  await save(download,'descriptions-copy.pptx');
+  await open('descriptions-copy.pptx');
+  assert.equal(await jpeg.inputValue(),'Wiese');
+  assert.equal(await first.inputValue(),description);
+  assert.equal(await second.inputValue(),'Berg „Schnee“');
+  await first.fill('');await save(download,'descriptions-clear.pptx');
+  await open('descriptions-clear.pptx');
+  assert.equal(await first.inputValue(),'');
+  assert.equal(await second.inputValue(),'Berg „Schnee“');
+  console.log('PASS PPTX picture descriptions, protected objects, IME cancellation, undo and reopen');
+ }
  phase='PPTX history';
  {
   await open('notes.pptx');

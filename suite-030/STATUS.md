@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Bildbeschreibungen in importierten Präsentationen
+
+Im PPTX-Dialog lassen sich Alternativtexte pro Bild bearbeiten, ergänzen und entfernen. Die Beschreibung wird am jeweiligen Bildobjekt gespeichert. Bildtitel und eingebettete Medien bleiben erhalten. Die Eingabe teilt sich die Zeichenumwandlung mit Texten und Notizen. Vorläufige Eingaben gelangen weder in die Datei noch in den Verlauf.
+
+In einer Testfolie mit sechs Bildern übernahm Impress die Beschreibungen der drei bearbeitbaren Objekte samt Zeilenumbruch und getrenntem Bildtitel. Die verknüpfte, die dekorative und die gegen Auswahl gesperrte Grafik behielten ihre ursprünglichen Angaben. Nach Rücknahme waren alle entpackten Dateien bytegleich. Eine von PowerPoint für Mac erzeugte Vorlage wurde in Chromium offline bearbeitet und erneut geöffnet. Eine Abnahme in PowerPoint selbst steht aus.
+
 ### Calc – Standardabweichung und Varianz
 
 Die vier Funktionen STABW, STABWN, VARIANZ und VARIANZEN berücksichtigen Zahlen in Bereichen und unterscheiden Stichproben von Grundgesamtheiten. Tests prüfen auch verschiedene Zelltypen, Direktwerte, den Blattwechsel, Fehler, Zirkelbezüge sowie große und kleine Größenordnungen. Bei zu wenigen Zahlen meldet Calc `#DIV/0!`.
