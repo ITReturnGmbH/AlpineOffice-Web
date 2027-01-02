@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild 874be34
+# Paketquellen im Entwicklungsbuild d6ab0fd
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -43,12 +43,12 @@ Das Skript prüft zuerst den Patch selbst und jede Ausgangsdatei, wendet den Pat
 
 Nach dem Web-Build und `python3 suite-030/engine_inventory.py` im Repository-Stamm führen zwei weitere Befehle den Vergleich mit öffentlichen Quellen über HTTPS aus. Dabei werden keine Dokumente hochgeladen.
 
-- `python3 qa/runtime-sources.py` vergleicht 51 Hinweise im Quellarchiv und im durchsuchbaren Text mit den Quellen. Das Skript prüft 16 Dateien und zwei Kommentarblöcke an festgelegten Git-Revisionen. Für die beiden libxml2-Auszüge kontrolliert es zusätzlich die vollständigen Quelldateien anhand ihrer Git-Blob-IDs. 33 weitere Hinweise stammen aus den Archiven von Expat, HarfBuzz, zlib, OpenSSL, Pixman, libwebp, Little CMS, Graphite2, librevenge, libodfgen, libmwaw, libwps, Hunspell, MyThes und Hyphen. Für die letzten vier Archive werden zusätzlich je zwei Zeichenfolgen aus dem WASM-Inventar mit den Quelldateien verglichen. Das Skript vergleicht zunächst die Abhängigkeitsliste mit der Core-Revision und prüft dann die SHA-256-Werte der Archive vor dem Lesen der einzelnen Dateien.
+- `python3 qa/runtime-sources.py` vergleicht 71 Hinweise im Quellarchiv und im durchsuchbaren Text mit den Quellen. Das Skript prüft 18 Dateien und zwei Kommentarblöcke an festgelegten Git-Revisionen. Für die beiden libxml2-Auszüge kontrolliert es zusätzlich die vollständigen Quelldateien anhand ihrer Git-Blob-IDs. 51 weitere Hinweise stammen aus den Archiven von Expat, HarfBuzz, zlib, OpenSSL, Pixman, libwebp, Little CMS, Graphite2, librevenge, libodfgen, libmwaw, libwps, Hunspell, MyThes, Hyphen, Raptor, Rasqal und Redland. Für die letzten sieben Archive werden zusätzlich je zwei Zeichenfolgen aus dem WASM-Inventar mit den Quelldateien verglichen. Für libxslt prüft es zwei weitere Zeichenfolgen und die Git-Blob-IDs beider Quelldateien am Commit zu v1.1.43. Das Skript vergleicht zunächst die Abhängigkeitsliste mit der Core-Revision und prüft dann die SHA-256-Werte der Archive vor dem Lesen der einzelnen Dateien.
 - `python3 qa/config-resources.py` vergleicht die übrigen drei Hinweise mit den Quellarchiven von Fontconfig und liblangtag sowie die eingebetteten Konfigurations- und Sprachdaten mit den dokumentierten Quellen.
 
-Der [lokale Inventartest](../suite-030/LICENSE-REVIEW.md) mit FontTools prüft alle 54 Texte ohne Netz. Der [Negativtest](../suite-030/engine-notices.test.mjs) prüft fehlende Einträge, abweichende Prüfsummen und unzulässige Quellenlinks. Für die einzelnen Komponenten sind die Belegarten und verbleibenden Unsicherheiten dort einzeln aufgeführt.
+Der [lokale Inventartest](../suite-030/LICENSE-REVIEW.md) mit FontTools prüft alle 74 Texte ohne Netz. Der [Negativtest](../suite-030/engine-notices.test.mjs) prüft fehlende Einträge, abweichende Prüfsummen und unzulässige Quellenlinks. Für die einzelnen Komponenten sind die Belegarten und verbleibenden Unsicherheiten dort einzeln aufgeführt.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `71790410d7c8471a5bad39bb5b5581bb1187db1e9eaebf8ba4f39f1ce74471ad`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `84a5f12af48a3d219d219004a85cda273bfa12a8db84974b935d232c7b8a5b18`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice
