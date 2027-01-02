@@ -196,9 +196,11 @@ Die Browserprobe verwendet sechs Absätze mit sieben editierbaren Textabschnitte
 
 ### Calc – auf Zehner oder Nachkommastellen runden
 
+Bei `=RUNDEN(1,15-1;1)` ergab eine kleine binäre Abweichung vor der Korrektur 0,1. Calc rundet jetzt auf 0,2 und bei umgekehrter Subtraktion auf −0,2. Der benachbarte Wert 0,149999999999999 bleibt beim Runden auf eine Nachkommastelle bei 0,1. Die Berechnung verwendet weiterhin Gleitkommazahlen. Bei starker Auslöschung wie `=RUNDEN(1,005-1;2)` kann sich das Ergebnis von exakter Dezimalrechnung unterscheiden. Hier liefern sowohl die Web-App als auch das geprüfte LibreOfficeDev 0.
+
 AUFRUNDEN erhöht bei einem Rest den Betrag, ABRUNDEN verringert ihn. So ergeben `=AUFRUNDEN(-12,341;2)` und `=ABRUNDEN(-12,341;2)` die Werte −12,35 und −12,34. Die Stellenzahl −1 rundet auf Zehner. Calc verschiebt den Dezimalpunkt mit 15 signifikanten Stellen, damit kleine binäre Rechenabweichungen an einer Dezimalgrenze das Ergebnis nicht um eine ganze Einheit verändern.
 
-Beim Austausch mit XLSX und ODS bleiben die Funktionen als ROUNDUP und ROUNDDOWN erhalten. Die Browserprobe liest 14 Formeln, ändert die Ausgangswerte und prüft nach erneutem Öffnen die Ergebnisse. Der Rechentest vergleicht beide Richtungen für 24.691 Werte auf Hundertstel, ganze Zahlen und Zehner. Die [unabhängige Nachrechnung](../qa/office-arithmetic.py) entfernt die gespeicherten Ergebnisse vor dem Öffnen in LibreOffice Calc.
+Beim Austausch mit XLSX und ODS bleiben die Funktionen als ROUND, ROUNDUP und ROUNDDOWN erhalten. Die Browserprobe liest 18 Formeln, ändert die Ausgangswerte und prüft nach erneutem Öffnen die Ergebnisse. Der Rechentest vergleicht alle drei Rundungsarten für 24.691 Werte auf Hundertstel, ganze Zahlen und Zehner. Die [unabhängige Nachrechnung](../qa/office-arithmetic.py) entfernt die gespeicherten Ergebnisse vor dem Öffnen in LibreOffice Calc.
 
 ### Writer-Labor – erste Eingabe nach leerem DOCX-Export
 

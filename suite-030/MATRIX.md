@@ -159,7 +159,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Datumsfunktionen|DATUM, JAHR, MONAT, TAG, EDATUM, MONATSENDE und WOCHENTAG mit numerischen Werten ab März 1900, Schaltjahr und Wechsel zwischen XLSX und ODS geprüft|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Uhrzeitfunktionen|ZEIT, STUNDE, MINUTE und SEKUNDE mit ganzen Sekunden, Tageswechsel, Zeitstempel und Neuberechnung zwischen XLSX und ODS geprüft|0.3.0|P1|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Textfunktionen|LINKS, RECHTS, TEIL, LÄNGE, GROSS, KLEIN, GLÄTTEN, SÄUBERN, FINDEN, ERSETZEN und WECHSELN mit XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Mathematische Funktionen|GANZZAHL, WURZEL, POTENZ sowie AUFRUNDEN und ABRUNDEN auf Zehner und Hundertstel in XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Mathematische Funktionen|GANZZAHL, WURZEL, POTENZ, RUNDEN nach Subtraktion sowie AUFRUNDEN und ABRUNDEN auf Zehner und Hundertstel in XLSX und ODS geprüft, weitere Funktionen offen|0.3.0|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Statistische Funktionen|MEDIAN, KGRÖSSTE und KKLEINSTE sowie Varianz und Standardabweichung für Stichprobe und Grundgesamtheit mit XLSX und ODS geprüft, weitere Funktionen offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Relative Zellbezüge|Beide Bereichsenden auf einem benannten Blatt beim Kopieren geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Absolute Zellbezüge|Beim Kopieren unverändert, XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

@@ -714,6 +714,7 @@ if argv[1]=='generate':
     arithmetic.active.append([10,'=POWER(A1,2)'])
     arithmetic.active.append(['=ROUNDUP(A1/3,2)','=ROUNDDOWN(A1/3,2)','=ROUNDUP(-A1/3,2)','=ROUNDDOWN(-A1/3,2)'])
     arithmetic.active.append(['=ROUNDUP(A1,-1)','=ROUNDDOWN(A1,-1)','=ROUNDUP(-A1,-1)','=ROUNDDOWN(-A1,-1)'])
+    arithmetic.active.append(['=ROUND(1.15-A1/4,1)','=ROUND(A1/4-1.15,1)','=ROUND(0.3-0.2-0.05,1)','=ROUND(0.7-0.555,2)'])
     arithmetic.save(root/'arithmetic.xlsx')
     conditions=Workbook()
     sheet=conditions.active
@@ -1219,12 +1220,13 @@ elif argv[1]=='verify':
         'of:=MEDIAN([.A1:.A4])','of:=1E3+[.E3]','of:=INT(-[.A1]/3)',
         'of:=1.5E+2+25E-1*[.A1]','of:=SQRT([.A1])','of:=POWER([.A1];2)',
         'of:=ROUNDUP([.A1]/3;2)','of:=ROUNDDOWN([.A1]/3;2)','of:=ROUNDUP(-[.A1]/3;2)','of:=ROUNDDOWN(-[.A1]/3;2)',
-        'of:=ROUNDUP([.A1];-1)','of:=ROUNDDOWN([.A1];-1)','of:=ROUNDUP(-[.A1];-1)','of:=ROUNDDOWN(-[.A1];-1)']
-    assert [float(c.getAttribute('value')) for c in expr]==[5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0]
+        'of:=ROUNDUP([.A1];-1)','of:=ROUNDDOWN([.A1];-1)','of:=ROUNDUP(-[.A1];-1)','of:=ROUNDDOWN(-[.A1];-1)',
+        'of:=ROUND(1.15-[.A1]/4;1)','of:=ROUND([.A1]/4-1.15;1)','of:=ROUND(0.3-0.2-0.05;1)','of:=ROUND(0.7-0.555;2)']
+    assert [float(c.getAttribute('value')) for c in expr]==[5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0,0.2,-0.2,0.1,0.15]
     original=load_workbook(root/'arithmetic.xlsx').active
     edited=load_workbook(root/'arithmetic-copy.xlsx').active
     results=load_workbook(root/'arithmetic-copy.xlsx',data_only=True).active
-    for key,expected in zip(['B1','C1','B2','C2','B3','B4','A5','B5','C5','D5','A6','B6','C6','D6'],[8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10],strict=True):
+    for key,expected in zip(['B1','C1','B2','C2','B3','B4','A5','B5','C5','D5','A6','B6','C6','D6','A7','B7','C7','D7'],[8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10,-2.9,2.9,0.1,0.15],strict=True):
         assert edited[key].value==original[key].value,(key,edited[key].value)
         assert results[key].value==expected,(key,results[key].value)
     print('PASS directional rounding, numeric exponents, E-column reference, integer, root, power and median')

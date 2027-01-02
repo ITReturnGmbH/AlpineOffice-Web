@@ -642,6 +642,20 @@ test('directional rounding works on magnitudes and respects decimal places and d
  assert.equal(read('=WENNFEHLER(ABRUNDEN(1/0;2);42)'),42);
 });
 
+test('ROUND corrects decimal ties after subtraction while keeping nearby values distinct',()=>{
+ const {read}=sample();
+ for(const [expr,expected] of [
+  ['1,15-1;1',0.2],['1-1,15;1',-0.2],['0,35-0,2;1',0.2],
+  ['0,3-0,2-0,05;1',0.1],['0,7-0,555;2',0.15],['-2,675;2',-2.68],
+  ['0,149999999999999;1',0.1],['-0,149999999999999;1',-0.1],
+  ['-15;-1',-20],['-0,49;0',0],['1E-20;21',1e-20],
+  ['123456789012345,5;0',123456789012346],['1234567890123456;0',1234567890123456],
+  ['1E308;-309',0],['1;999',1]
+ ])assert.equal(read('=RUNDEN('+expr+')'),expected,expr);
+ assert.equal(read('=RUNDEN(1)'),'#FORMEL!');
+ assert.equal(read('=RUNDEN(1/0;2)'),'#DIV/0!');
+});
+
 test('rounding to cents, whole units and tens agrees with integer thousandths',()=>{
  for(let amount=-12345;amount<=12345;amount++){
   for(const [digits,step] of [[2,10],[0,1000],[-1,10000]]){
@@ -650,6 +664,8 @@ test('rounding to cents, whole units and tens agrees with integer thousandths',(
    const upper=remainder?lower+Math.sign(amount)*step:amount;
    assert.equal(directedRound030(amount/1000,digits,false),lower/1000);
    assert.equal(directedRound030(amount/1000,digits,true),upper/1000);
+   const closest=Math.abs(remainder)*2>=step?upper:lower;
+   assert.equal(directedRound030(amount/1000,digits),closest/1000);
   }
  }
 });

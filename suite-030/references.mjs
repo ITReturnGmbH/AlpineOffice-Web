@@ -742,16 +742,25 @@ export function rankValue030(name,args){
 
 // Shift the decimal point in base 10. Multiplication by a power of ten
 // can turn an exact decimal boundary into a fractional value (e.g. 1.15).
-export function directedRound030(value,places,away){
+// Omit the direction for ROUND. All three forms round the magnitude
+// before restoring the sign, including negative half-way cases.
+export function directedRound030(value,places,away=null){
  if(!Number.isFinite(value)||!Number.isFinite(places))throw Error('#ZAHL!');
  if(value===0)return 0;
  const digits=Math.trunc(places);
  // Use spreadsheet precision to avoid rounding up binary noise in 0.1+0.2.
  const [mantissa,exponent]=Math.abs(value).toExponential(14).split('e');
  const shift=Number(exponent)+digits;
- if(shift>=14)return value;
- const scaled=shift<0?0:Number(mantissa+'e'+shift);
- const units=away?(shift<0?1:Math.ceil(scaled)):Math.floor(scaled);
+ if(shift>=14){
+  // The target already retains all 15 spreadsheet digits. Avoid
+  // truncating large integers or inventing a fractional tie here.
+  if(away!==null||shift>=16)return value;
+  const [m,e]=Math.abs(value).toExponential().split('e');
+  const rounded=Math.round(Number(m+'e'+(Number(e)+digits)));
+  return Math.sign(value)*Number(rounded+'e'+(-digits));
+ }
+ const scaled=shift < -1?0:Number(mantissa+'e'+shift);
+ const units=away===null?Math.round(scaled):away?Math.ceil(scaled)||1:Math.floor(scaled);
  if(!units)return 0;
  const result=Number(units+'e'+(-digits));
  if(!Number.isFinite(result))throw Error('#ZAHL!');

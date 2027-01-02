@@ -760,19 +760,19 @@ try{
  phase='Calc arithmetic';
  {
   const values=async expected=>{
-   for(const [i,key] of ['B1','C1','B2','C2','B3','B4','A5','B5','C5','D5','A6','B6','C6','D6'].entries())assert.equal(await label(key).inputValue(),String(expected[i]).replace('.',','),key);
+   for(const [i,key] of ['B1','C1','B2','C2','B3','B4','A5','B5','C5','D5','A6','B6','C6','D6','A7','B7','C7','D7'].entries())assert.equal(await label(key).inputValue(),String(expected[i]).replace('.',','),key);
   };
   await open('arithmetic.xlsx');
-  await values([5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0]);
+  await values([5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0,0.2,-0.2,0.1,0.15]);
   await click('Datei');await save(/OpenDocument-Tabelle/,'arithmetic.ods');
   await open('arithmetic.ods');
-  await values([5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0]);
+  await values([5,1008,-2,160,2,16,1.34,1.33,-1.34,-1.33,10,0,-10,0,0.2,-0.2,0.1,0.15]);
   await label('A1').fill('16');await label('A1').press('Tab');
   await label('E3').fill('9');await label('E3').press('Tab');
-  await values([8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10]);
+  await values([8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10,-2.9,2.9,0.1,0.15]);
   await click('Datei');await save(/Excel-Arbeitsmappe/,'arithmetic-copy.xlsx');
   await open('arithmetic-copy.xlsx');
-  await values([8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10]);
+  await values([8,1009,-6,190,4,256,5.34,5.33,-5.34,-5.33,20,10,-20,-10,-2.9,2.9,0.1,0.15]);
   console.log('PASS directional rounding, scientific notation and arithmetic functions in ODS and XLSX');
  }
  phase='Calc conditions';
