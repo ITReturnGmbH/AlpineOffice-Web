@@ -8,7 +8,7 @@ const url=new URL(process.env.SUITE_URL||'http://127.0.0.1:4181/');
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname));
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium'});
 try{
- for(const viewport of [{width:390,height:844},{width:1024,height:768}]){
+ for(const viewport of [{width:320,height:640},{width:390,height:844},{width:844,height:390},{width:1024,height:768}]){
   const page=await browser.newPage({serviceWorkers:'block',viewport,isMobile:true,hasTouch:true,locale:'de-AT'});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
