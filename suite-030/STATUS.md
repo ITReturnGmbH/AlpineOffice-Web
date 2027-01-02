@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Hinweise zu RDF und XSLT
+
+Writer liefert 20 weitere Originaltexte für Raptor, Rasqal, Redland und libxslt im Quellarchiv und im durchsuchbaren Hinweistext aus. Der Build verlangt alle 74 Einträge. Der [Quellenvergleich](../qa/runtime-sources.py) prüft für die vier Bibliotheken zusätzlich je zwei Zeichenfolgen aus dem WASM-Modul. Der vollständige Nachweis der kompilierten Versionen, Änderungen und Lizenzwahl bleibt [offen](LICENSE-REVIEW.md).
+
 ### Menüband – Fokus nach dem Einblenden der Pfeiltasten
 
 Der [Integrationslauf für 8f27852](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53281826367) brach beim Sichtbarkeitstest ab. Bei 320 Pixel Fensterbreite verkleinerten die nachträglich eingeblendeten Pfeile den Bereich für Befehle von 308 auf 226 Pixel. In Calc, Notes und Draw ragte der letzte fokussierte Befehl dadurch rund 74 Pixel über den rechten Rand hinaus.

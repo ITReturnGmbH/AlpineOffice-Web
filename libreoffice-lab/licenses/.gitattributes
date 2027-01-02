@@ -22,3 +22,6 @@ runtime/hunspell-license.*.txt whitespace=-trailing-space
 runtime/hyphen-COPYING.*.txt whitespace=-blank-at-eof
 runtime/libwps-COPYING.MPL.txt whitespace=-trailing-space
 runtime/mythes-COPYING.txt whitespace=-trailing-space
+runtime/raptor2-COPYING.LIB.txt whitespace=-blank-at-eof
+runtime/rasqal-COPYING.LIB.txt whitespace=-blank-at-eof
+runtime/redland-COPYING.LIB.txt whitespace=-blank-at-eof

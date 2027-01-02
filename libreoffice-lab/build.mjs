@@ -384,6 +384,9 @@ and libmwaw 0.3.22. The WebP notices include the additional patent grant.
 Reference archives for libwps 0.4.14, Hunspell 1.7.2 (including MySpell),
 MyThes 1.2.5 and Hyphen 2.8.8 supply additional notices. These cover
 library code. Dictionary data and hyphenation patterns require separate review.
+Reference archives for Raptor 2.0.15, Rasqal 0.9.33 and Redland 1.0.17
+include their NOTICE files and alternative license texts. The libxslt
+1.1.43 Copyright file includes separate terms for libexslt.
 The libxml2 notices include the separate headers from dict.c and list.c.
 Cairo and libtiff notices come from mirrors of the respective release tags.
 The included alternative license texts are provided for review.

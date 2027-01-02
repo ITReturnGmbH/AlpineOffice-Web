@@ -302,6 +302,106 @@
       "source": "https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz#hyphen-2.8.8/COPYING.MPL",
       "gitBlob": "7714141d154290f53e9e60c615a8edc9b51a8df7",
       "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f"
+    },
+    "raptor2-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/AUTHORS",
+      "gitBlob": "4e8a7c3d93ac504259995547d4e7b60b9d1776b3",
+      "sha256": "f73b04d579f36df2f7a5c9ec26de4c1927ad8e0703a6d7c5a80067c4ffd55de8"
+    },
+    "raptor2-NOTICE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/NOTICE",
+      "gitBlob": "8c90e225ed54adb85e84ed5ffe1b893770174174",
+      "sha256": "9cb542a679b36ffefa60760ac94237d80083de20785a223d35885132436e4c08"
+    },
+    "raptor2-LICENSE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/LICENSE.txt",
+      "gitBlob": "72381e900bf267013f82fcb7014919f52abc1242",
+      "sha256": "6b926a47abfb87451c436fbd4a868defec963d0232c70b806ac02d4a2a6e1968"
+    },
+    "raptor2-LICENSE-2.0.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/LICENSE-2.0.txt",
+      "gitBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "raptor2-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/COPYING",
+      "gitBlob": "d511905c1647a1e311e8b20d5930a37a9c2531cd",
+      "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6"
+    },
+    "raptor2-COPYING.LIB.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz#raptor2-2.0.15/COPYING.LIB",
+      "gitBlob": "2d2d780e6014b850ca3b8437452e24eba5f96508",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+    },
+    "rasqal-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/AUTHORS",
+      "gitBlob": "31f126296cc18d1fc06cf50c1b3c8734ce2fea79",
+      "sha256": "413388357f4038e042117ccdffa8061816f718d9d214bed7c14a0423d36e194e"
+    },
+    "rasqal-NOTICE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/NOTICE",
+      "gitBlob": "8c90e225ed54adb85e84ed5ffe1b893770174174",
+      "sha256": "9cb542a679b36ffefa60760ac94237d80083de20785a223d35885132436e4c08"
+    },
+    "rasqal-LICENSE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/LICENSE.txt",
+      "gitBlob": "be3382c844058f883c060dacdd20074bee74b5a5",
+      "sha256": "e5f4cc7d46b4328fda2b4ae8b3921c257c1ec547369fb9b525b5848aa526f978"
+    },
+    "rasqal-LICENSE-2.0.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/LICENSE-2.0.txt",
+      "gitBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "rasqal-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/COPYING",
+      "gitBlob": "d511905c1647a1e311e8b20d5930a37a9c2531cd",
+      "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6"
+    },
+    "rasqal-COPYING.LIB.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz#rasqal-0.9.33/COPYING.LIB",
+      "gitBlob": "2d2d780e6014b850ca3b8437452e24eba5f96508",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+    },
+    "redland-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/AUTHORS",
+      "gitBlob": "0aa6f7d5ff25480fa5561527167d953d6b2ebf9b",
+      "sha256": "b6d16dde298ee24e6503daad60db481748d40877f685aeacf3b2bcc7b3f97f9a"
+    },
+    "redland-NOTICE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/NOTICE",
+      "gitBlob": "8c90e225ed54adb85e84ed5ffe1b893770174174",
+      "sha256": "9cb542a679b36ffefa60760ac94237d80083de20785a223d35885132436e4c08"
+    },
+    "redland-LICENSE.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/LICENSE.txt",
+      "gitBlob": "813a7b7e1fa3fd1c9bd33d365dfff30b65ebde9f",
+      "sha256": "4353d442a39648337ef63d6e2ef24f2c2d2b66c6f6adedff71ec479dc1743961"
+    },
+    "redland-LICENSE-2.0.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/LICENSE-2.0.txt",
+      "gitBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "redland-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/COPYING",
+      "gitBlob": "d511905c1647a1e311e8b20d5930a37a9c2531cd",
+      "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6"
+    },
+    "redland-COPYING.LIB.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz#redland-1.0.17/COPYING.LIB",
+      "gitBlob": "2d2d780e6014b850ca3b8437452e24eba5f96508",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+    },
+    "libxslt-AUTHORS.txt": {
+      "source": "https://github.com/GNOME/libxslt/blob/71be7a32637760d769b193d95e0c745ecb86b679/AUTHORS",
+      "gitBlob": "0379b6d6b65f595976f343a7b9bde630d91f47f2",
+      "sha256": "05bd0eb6e913e96da423efd14013c562e1d77c345c447aea8b67910469d9910d"
+    },
+    "libxslt-Copyright.txt": {
+      "source": "https://github.com/GNOME/libxslt/blob/71be7a32637760d769b193d95e0c745ecb86b679/Copyright",
+      "gitBlob": "627eeff982f41b08a90a0ae6d30c16a193e44cef",
+      "sha256": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819"
     }
   },
   "coreDownloadsSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4",

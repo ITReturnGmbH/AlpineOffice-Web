@@ -22,6 +22,7 @@ test('Writer rejects incomplete or changed notices before creating the source do
   assert.deepEqual(await readdir(dest),[]);
  };
  await invalid(notices=>delete notices[name],/Incomplete runtime notices/);
+ await invalid(notices=>delete notices['redland-NOTICE.txt'],/Incomplete runtime notices/);
  await invalid(notices=>notices[name].sha256='0'.repeat(64),/Review runtime source hunspell-license.myspell.txt/);
  await invalid(notices=>notices[name].source='http://example.org/',/Review notice link/);
  await invalid(notices=>notices[name].source='https://github.com.invalid/example',/Review notice link/);

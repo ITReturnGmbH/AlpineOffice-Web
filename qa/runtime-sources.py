@@ -44,8 +44,16 @@ archives = [
      'mythes-1.2.5', ['AUTHORS', 'COPYING']),
     ('HYPHEN', 'https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz',
      'hyphen-2.8.8', ['AUTHORS', 'COPYING', 'COPYING.LGPL', 'COPYING.MPL']),
+    ('RAPTOR', 'https://deb.debian.org/debian/pool/main/r/raptor2/raptor2_2.0.15.orig.tar.gz',
+     'raptor2-2.0.15', ['AUTHORS', 'NOTICE', 'LICENSE.txt', 'LICENSE-2.0.txt', 'COPYING', 'COPYING.LIB']),
+    ('RASQAL', 'https://deb.debian.org/debian/pool/main/r/rasqal/rasqal_0.9.33.orig.tar.gz',
+     'rasqal-0.9.33', ['AUTHORS', 'NOTICE', 'LICENSE.txt', 'LICENSE-2.0.txt', 'COPYING', 'COPYING.LIB']),
+    ('REDLAND', 'https://deb.debian.org/debian/pool/main/r/redland/redland_1.0.17.orig.tar.gz',
+     'redland-1.0.17', ['AUTHORS', 'NOTICE', 'LICENSE.txt', 'LICENSE-2.0.txt', 'COPYING', 'COPYING.LIB']),
 ]
+xslt_revision = '71be7a32637760d769b193d95e0c745ecb86b679'
 sources = [
+    ('GNOME/libxslt', xslt_revision, ['AUTHORS', 'Copyright']),
     ('freetype/freetype', '42608f77f20749dd6ddc9e0536788eaad70ea4b5',
      ['LICENSE.TXT', 'docs/FTL.TXT', 'docs/GPLv2.TXT']),
     ('GNOME/libxml2', 'eb0a2f2b91566384f378d870ffcd69c0a24162cc', ['Copyright', 'dict.c', 'list.c']),
@@ -111,11 +119,24 @@ with ZipFile(writer / 'converter-sources.zip') as archive:
     inventory = json.loads((root / 'suite-030/results/engine-inventory.json').read_bytes())
     if inventory['runtimeNotices'] != manifest['runtimeNotices']:
         raise ValueError('Rebuild the engine inventory before comparing sources')
+    xslt_files = [('libxslt/functions.c', '72a58dc4d6592508defea41cfa7db542991ac758'),
+                  ('libxslt/transform.c', '54ef821b5016fdcd16ef9a9b5010bf3fde9639ed')]
+    for (path, blob), value in zip(xslt_files, inventory['wasmMarkers']['libxslt'], strict=True):
+        url = f'https://raw.githubusercontent.com/GNOME/libxslt/{xslt_revision}/{path}'
+        with urlopen(url, timeout=30) as response:
+            data = response.read(2_000_001)
+        literal = '"' + value.replace('\n', '\\n') + '"'
+        if len(data) > 2_000_000 or git_blob(data) != blob or literal.encode() not in data:
+            raise ValueError('Review WASM marker in ' + path)
+    print('PASS two source literals also found in WASM for libxslt')
     evidence = {
         'WPS': ('libwps', ['src/lib/XYWrite.cpp', 'src/lib/LotusSpreadsheet.cpp']),
         'HUNSPELL': ('Hunspell', ['src/hunspell/hunzip.hxx', 'src/hunspell/affixmgr.cxx']),
         'MYTHES': ('MyThes', ['mythes.cxx', 'mythes.cxx']),
         'HYPHEN': ('Hyphen', ['hyphen.c', 'hyphen.c']),
+        'RAPTOR': ('Raptor', ['src/raptor_uri.c', 'src/raptor_sax2.c']),
+        'RASQAL': ('Rasqal', ['src/rasqal_general.c', 'src/sparql_lexer.c']),
+        'REDLAND': ('Redland', ['src/rdf_model_storage.c', 'src/rdf_raptor.c']),
     }
     listing = archive.read('licenses/runtime/download.lst').decode()
     inputs = dict(re.findall(r'^(\w+) := (\S+)$', listing, re.M))
