@@ -237,12 +237,16 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
   }
   console.log('PASS queued select all, explicit replacement and exact undo',ext);
-  for(const [keys,expected] of [
+  for(const [keys,expected,cancelable=true] of [
    [['ArrowRight','ArrowRight'],'ÖstXerreich – Grüße'],
    [['ArrowLeft','ArrowLeft'],'boundary'],
    [['ArrowRight','Delete'],'blocked'],
    [['ArrowRight','deleteContentBackward'],'blocked'],
    [['deleteWordForward'],'blocked'],
+   [['ArrowRight','deleteSoftLineBackward'],'blocked'],
+   [['ArrowRight','deleteSoftLineForward'],'blocked'],
+   [['ArrowRight','deleteEntireSoftLine'],'blocked'],
+   [['ArrowRight','deleteContentBackward'],'blocked',false],
    [['Control+a','deleteHardLineBackward'],'blocked'],
    [Array(9).fill('ArrowRight'),'blocked'],
    [['Control+a','Escape'],'ÖXsterreich – Grüße'],
@@ -254,8 +258,14 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await page.waitForFunction(()=>!!window.continueEdit);
    for(const key of keys){
     if(!key.startsWith('delete'))await field.press(key);
-    else assert.equal(await field.evaluate((el,inputType)=>el.dispatchEvent(
-     new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true})),key),false);
+    else assert.equal(await field.evaluate((el,[inputType,cancelable])=>{
+     const event=new InputEvent('beforeinput',{inputType,bubbles:true,cancelable});
+     // Chromium drops this Input Events Level 2 type in the constructor.
+     // Exercise our handler only, without claiming native keyboard support.
+     if(inputType==='deleteEntireSoftLine'&&!event.inputType)
+      Object.defineProperty(event,'inputType',{value:inputType});
+     return el.dispatchEvent(event);
+    },[key,cancelable]),!cancelable);
    }
    if(expected==='blocked')assert.ok(await page.getByText(/^Zu viele oder nicht unterstützte/).isVisible());
    await field.fill('X');await field.press('Control+Enter');

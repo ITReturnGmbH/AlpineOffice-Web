@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Bildschirmzeilen bei laufender Cursorprüfung
+
+Nach zwei schnellen Pfeiltasten nach rechts, einer simulierten Löschung zum sichtbaren Zeilenanfang und der Bestätigung von „X“ enthielten ODT und DOCX zuvor „ÖsXterreich – Grüße“. Die Löschung hatte keine Wirkung und Writer verwendete die zweite Cursorposition. Jetzt verwirft Writer bei leerem Eingabefeld die wartenden Schritte und die automatische Übernahme. Der erste laufende Schritt wird noch geprüft. Das „X“ bleibt im Entwurf. Nach erneuter Bestätigung an der ersten Position ist „ÖXsterreich – Grüße“ zu erwarten.
+
+Die [Browserprobe](../libreoffice-lab/mouse-selection.mjs) prüft beide Richtungen, eine ganze Bildschirmzeile und eine nicht abbrechbare Rücktaste samt Rücknahme auf die Originaldatei. Chromium kennt im Ereigniskonstruktor `deleteEntireSoftLine` nicht. Hier simuliert die Probe den Ereignistyp direkt. Nicht abbrechbare Ereignisse bleiben beim Browser, können aber die Warteschlange stoppen. Writer leitet aus sichtbaren Zeilenumbrüchen keine Löschbereiche im Dokument ab. Physische Bildschirmtastaturen sind noch zu prüfen.
+
 ### Writer – Hinweise zu RDF und XSLT
 
 Writer liefert 20 weitere Originaltexte für Raptor, Rasqal, Redland und libxslt im Quellarchiv und im durchsuchbaren Hinweistext aus. Der Build verlangt alle 74 Einträge. Der [Quellenvergleich](../qa/runtime-sources.py) prüft für die vier Bibliotheken zusätzlich je zwei Zeichenfolgen aus dem WASM-Modul. Der vollständige Nachweis der kompilierten Versionen, Änderungen und Lizenzwahl bleibt [offen](LICENSE-REVIEW.md).

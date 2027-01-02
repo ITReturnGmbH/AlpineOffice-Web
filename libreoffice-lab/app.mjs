@@ -1004,18 +1004,21 @@ function blockCaretQueue(){
 // beforeinput alone. Never promote a draft edit or IME correction.
 $('caret-text').addEventListener('beforeinput',event=>{
  const field=event.currentTarget;
- if(!event.cancelable||event.defaultPrevented||event.isComposing||composingDraft||
+ if(event.defaultPrevented||event.isComposing||composingDraft||
     field!==document.activeElement||field.value||!pendingCaret||!state.engine)return;
  const type=event.inputType;
  // Soft line breaks depend on the layout and cannot be inferred from XML.
  const deletion=/^delete(Content|Word|HardLine)(Backward|Forward)$/.exec(type);
  if(state.busy){
-  if(caretBatch&&deletion){
-   event.preventDefault();
+  // Even a non-cancelable deletion or a visual line boundary makes
+  // queued positions unsafe. Never apply the deletion to the document.
+  if(caretBatch&&(deletion||/^delete(?:SoftLine(?:Backward|Forward)|EntireSoftLine)$/.test(type))){
+   if(event.cancelable)event.preventDefault();
    blockCaretQueue();
   }
   return;
  }
+ if(!event.cancelable)return;
  if(type==='historyUndo'||type==='historyRedo'){
   // An empty textarea can still have undoable edits after clearing a draft.
   // Leave those to the browser just as for Ctrl+Z and Ctrl+Y.
