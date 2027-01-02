@@ -508,7 +508,8 @@ async function caretTask(snapshot,submitted,action){
    requestNext(requestedDraft);
    verified=await task(()=>applyCaretStep(origin,...move),caretForm);
   }
-  if(verified&&movesBlocked)status('Ausstehende Tasten verworfen. Bitte die Position prüfen und die Eingabe selbst bestätigen.');
+  if(verified&&movesBlocked)status($('status').textContent+
+   ' Ausstehende Tasten verworfen. Bitte die Position prüfen und die Eingabe selbst bestätigen.');
   if(verified&&!movesBlocked&&pendingCaret?.selection&&requestedDraft!==null&&requestedDraft===field.value)
    status(pendingCaret.selection.formatOnly||copyOnlyRange(pendingCaret)?
     'Diese Auswahl kann nicht ersetzt werden. Die Eingabe bleibt im Entwurf.':
@@ -992,14 +993,29 @@ function protectClearedDraft(){
  status('Entwurf geleert. Mit Strg+Z wiederherstellen oder vor dem Bearbeiten im Dokument die Einfügemarke neu setzen.');
  return true;
 }
-// Some virtual keyboards send only beforeinput. Hardware deletion is
-// handled at keydown and preventDefault suppresses its beforeinput.
-// Never promote a draft edit, IME correction or queued delete to a file edit.
+// A delete while the worker is busy invalidates the intended position.
+// Stop queued navigation and automatic submission together, on all keyboards.
+function blockCaretQueue(){
+ pendingMoves.length=0;
+ movesBlocked=true;
+ requestNext(null);
+}
+// Hardware deletion is handled at keydown. Virtual keyboards can send
+// beforeinput alone. Never promote a draft edit or IME correction.
 $('caret-text').addEventListener('beforeinput',event=>{
  const field=event.currentTarget;
  if(!event.cancelable||event.defaultPrevented||event.isComposing||composingDraft||
-    field!==document.activeElement||field.value||!pendingCaret||state.busy||!state.engine)return;
+    field!==document.activeElement||field.value||!pendingCaret||!state.engine)return;
  const type=event.inputType;
+ // Soft line breaks depend on the layout and cannot be inferred from XML.
+ const deletion=/^delete(Content|Word|HardLine)(Backward|Forward)$/.exec(type);
+ if(state.busy){
+  if(caretBatch&&deletion){
+   event.preventDefault();
+   blockCaretQueue();
+  }
+  return;
+ }
  if(type==='historyUndo'||type==='historyRedo'){
   // An empty textarea can still have undoable edits after clearing a draft.
   // Leave those to the browser just as for Ctrl+Z and Ctrl+Y.
@@ -1009,8 +1025,6 @@ $('caret-text').addEventListener('beforeinput',event=>{
   historyShortcut(redo);
   return;
  }
- // Soft line breaks depend on the layout and cannot be inferred from XML.
- const deletion=/^delete(Content|Word|HardLine)(Backward|Forward)$/.exec(type);
  if(!deletion)return;
  event.preventDefault();
  if(protectClearedDraft())return;
@@ -1032,8 +1046,10 @@ caretForm.addEventListener('keydown',event=>{
    // Never defer a destructive key. On overflow, discard outstanding
    // steps and require manual confirmation instead of guessing a target.
    if(command[1]||pendingMoves.length>=maxPendingMoves||movesBlocked){
-    pendingMoves.length=0;movesBlocked=true;
-   }else pendingMoves.push(command);
+    blockCaretQueue();
+    return;
+   }
+   pendingMoves.push(command);
    requestNext(null);
    return;
   }

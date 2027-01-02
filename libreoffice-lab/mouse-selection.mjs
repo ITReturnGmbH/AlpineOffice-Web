@@ -241,6 +241,9 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    [['ArrowRight','ArrowRight'],'ÖstXerreich – Grüße'],
    [['ArrowLeft','ArrowLeft'],'boundary'],
    [['ArrowRight','Delete'],'blocked'],
+   [['ArrowRight','deleteContentBackward'],'blocked'],
+   [['deleteWordForward'],'blocked'],
+   [['Control+a','deleteHardLineBackward'],'blocked'],
    [Array(9).fill('ArrowRight'),'blocked'],
    [['Control+a','Escape'],'ÖXsterreich – Grüße'],
    [['ArrowRight','Escape'],'ÖXsterreich – Grüße']
@@ -249,7 +252,11 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
    await holdWorker();
    await field.press('ArrowRight');
    await page.waitForFunction(()=>!!window.continueEdit);
-   for(const key of keys)await field.press(key);
+   for(const key of keys){
+    if(!key.startsWith('delete'))await field.press(key);
+    else assert.equal(await field.evaluate((el,inputType)=>el.dispatchEvent(
+     new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true})),key),false);
+   }
    if(expected==='blocked')assert.ok(await page.getByText(/^Zu viele oder nicht unterstützte/).isVisible());
    await field.fill('X');await field.press('Control+Enter');
    await page.evaluate(()=>window.continueEdit());
@@ -258,7 +265,15 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     if(expected==='boundary')assert.match(await status.innerText(),/^Fehler: Absatzgrenze/);
     assert.equal(await field.inputValue(),'X');
     assert.ok(await page.locator('#undo').isDisabled());
-    await field.fill('');
+    if(keys.some(key=>key.startsWith('delete'))){
+     assert.match(await status.innerText(),/Ausstehende Tasten verworfen/);
+     assert.ok(await page.locator('#caret-selection').isHidden());
+     // Only the first verified step may survive. Confirm explicitly,
+     // verify the insertion location in the file, then restore the bytes.
+     await field.press('Control+Enter');await ready();
+     assert.equal(exportedText(await save()),'ÖXsterreich – Grüße');
+     await field.press('Control+z');await ready();
+    }else await field.fill('');
    }else{
     assert.equal(await field.inputValue(),'');
     assert.equal(exportedText(await save()),expected);

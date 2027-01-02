@@ -26,7 +26,7 @@ try{
   assert.deepEqual(await field.evaluate((el,inputType)=>{
    const send=()=>el.dispatchEvent(new InputEvent('beforeinput',{inputType,bubbles:true,cancelable:true}));
    return [send(),send()];
-  },type),[false,true],type);
+  },type),[false,!type.startsWith('delete')],type);
  }
  async function snapshot(){
   const download=page.waitForEvent('download');

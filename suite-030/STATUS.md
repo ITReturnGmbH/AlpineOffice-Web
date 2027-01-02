@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – virtuelle Löschtasten während einer laufenden Prüfung
+
+Ein simuliertes `beforeinput` für die Rücktaste im leeren Feld wurde während einer Cursorprüfung ignoriert. Nach zwei Schritten nach links und schneller Bestätigung von „X“ wurde „Mit GrüßXen“ gespeichert. Jetzt verwerfen abbrechbare Löschereignisse für Zeichen, Wörter und Absatzbereiche die noch wartenden Schritte. Der laufende Schritt wird geprüft. Text bleibt bis zur erneuten Bestätigung im Entwurf.
+
+Die Browserprobe verzögert eine echte Worker-Anfrage und prüft virtuelle Rücktaste, Wortlöschung sowie Löschung bis zum Absatzanfang mit vorgemerkter Gesamtauswahl. Sie vergleicht den Text nach der manuellen Bestätigung und die vollständigen Dateibytes nach der Rücknahme in DOCX und ODT. Nicht abbrechbare Ereignisse, Umwandlungseingaben und die lokale Bearbeitung eines gefüllten Feldes bleiben beim Browser. Die Prüfung mit physischen Mobilgeräten ist offen.
+
 ### Slides – ausgeblendete Objekte in PPTX
 
 Der Dialog berücksichtigte die Sichtbarkeit einer Folie, zeigte aber ausgeblendete Objekte mit Namen, Text und Alternativtext. Jetzt bleiben direkt mit `p:cNvPr/@hidden` markierte Objekte und ihre untergeordneten Texte aus dem Dialog und der Positionsvorschau heraus. Ausgeblendete Notizfelder werden übersprungen. Explizites `false` oder `0` an einem Kind hebt die Ausblendung der Gruppe nicht auf.
