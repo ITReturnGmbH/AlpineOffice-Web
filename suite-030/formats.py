@@ -1652,13 +1652,23 @@ elif argv[1]=='verify':
     assert [page.strip() for page in public_pages]==['Anfang','Ende','']
     public_html=(root/'audience.html').read_text()
     assert public_html.count('<section ')==2 and public_html.index('Anfang')<public_html.index('Ende')
-    assert all(value not in public_html for value in ('Reserve','Nur intern','Geheimer Hinweis'))
+    private=('Reserve','Nur intern','Geheimer Hinweis','Private Schlussnotiz')
+    assert all(value not in public_html for value in private)
+    audience=Presentation(root/'audience.pptx')
+    assert [s.shapes[0].text for s in audience.slides]==['Anfang','Ende']
+    for slide in audience.slides:
+        assert slide._element.get('show','1') in ('1','true')
+        assert not slide.has_notes_slide or not slide.notes_slide.notes_text_frame.text.strip()
+    with ZipFile(root/'audience.pptx') as archive:
+        for part in archive.namelist():
+            data=archive.read(part)
+            assert all(value.encode() not in data for value in private),part
     def check_visibility(filename,titles,hidden,changed):
         deck=Presentation(root/filename)
         assert [s.shapes[0].text for s in deck.slides]==titles
         assert [s._element.get('show','1') in ('0','false') for s in deck.slides]==hidden
         for slide,title in zip(deck.slides,titles,strict=True):
-            expected_note='Geheimer Hinweis' if title.startswith('Reserve') else ''
+            expected_note='Geheimer Hinweis' if title.startswith('Reserve') else ('Private Schlussnotiz' if title=='Ende' else '')
             assert slide.notes_slide.notes_text_frame.text.strip()==expected_note
         with ZipFile(root/filename) as out, ZipFile(root/'hidden-native.pptx') as source:
             props=ElementTree.fromstring(out.read('docProps/app.xml'))

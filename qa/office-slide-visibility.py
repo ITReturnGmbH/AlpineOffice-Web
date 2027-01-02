@@ -19,6 +19,7 @@ visible = ['Alpen & Täler', 'Leer', 'Geschützt', 'Zusatz']
 files = {
     'jump-first': (['Übersicht', *visible], [True, False, False, False, False]),
     'jump-last': ([*visible, 'Übersicht'], [False, False, False, False, True]),
+    'audience': (['Anfang', 'Ende'], [False, False]),
     'hidden-native': (titles, [False, True, False]),
     'shown': (titles, [False, False, False]),
     'restored-hidden': (titles, [False, True, False]),
@@ -40,6 +41,7 @@ def verify(target, name, order, hidden):
         notes, = page.findall(presentation+'notes')
         text = ''.join(notes.itertext())
         assert ('Geheimer Hinweis' in text) == title.startswith('Reserve')
+        assert ('Private Schlussnotiz' in text) == (title == 'Ende' and name != 'audience')
         assert ('Bestehende Notiz' in text) == (title == 'Übersicht')
         assert ('Unverändert' in text) == (title == 'Geschützt')
     output = subprocess.check_output(['pdftotext', target/(name+'.pdf'), '-']).decode()

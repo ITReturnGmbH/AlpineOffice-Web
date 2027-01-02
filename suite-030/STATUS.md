@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Slides – bearbeitbare Präsentation für das Publikum
+
+Im nativen Projekt erzeugt Slides eine eigene PPTX aus den sichtbaren Folien. Die Archivprüfung suchte in jedem Bestandteil nach dem Titel und dem Text der ausgeblendeten Folie sowie den Notizen einer ausgeblendeten und einer sichtbaren Folie. Alle vier Prüftexte fehlten. Die anschließend aus demselben Projekt gespeicherte vollständige Fassung enthielt alle drei Folien mit den zugehörigen Notizen. `python3 qa/office-slide-visibility.py` bestätigte Reihenfolge, Notizen und Druckausgabe in LibreOffice Impress. Die Prüfung umfasst keine Bereinigung eingebetteter Bilddaten oder importierter Fremddateien.
+
 ### Calc – Ausblendungen bei der Weitergabe
 
 Nach bestätigtem Import zeigt Calc die Inhalte zur Bearbeitung. Einfache Ausblendungen innerhalb des Rasters bleiben nun nach Speichern, Neuladen und Export in XLSX und ODS erhalten. Im Test verschoben sich Zeile 2 und Spalte B auf Zeile 3 und Spalte C. Bei einem vorangestellten besonders ausgeblendeten Excel-Blatt meldete openpyxl das sichtbare zweite Blatt als aktiv. Die letzte sichtbare Tabelle ist vor dem Löschen geschützt. Unter **Start → Ausblendungen aufheben** lässt sich das aktuelle Blatt für Datenkopien freigeben. Rücknahme und Wiederholung wurden geprüft.

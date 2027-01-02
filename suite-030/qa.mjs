@@ -2531,7 +2531,8 @@ try{
  const html=await readFile(root+'slides.html','utf8');
  assert.match(html,/color:#000000;background:#ffffff/i);
  assert.ok(!html.includes('Sprechertext'));
- await click('Datei');await save(/PowerPoint/,'new.pptx');
+ const notesWarning=page.waitForEvent('dialog',d=>d.message().includes('enthält Sprechernotizen.'));
+ await click('Datei');await save(/PowerPoint/,'new.pptx');await notesWarning;
  await click('Datei');await save('Folien als PDF (.pdf)','slides.pdf');
  const pdfErrors=await page.evaluate(async()=>{
   const {slidesPdf}=await import('./assets/page-pdf.js');
@@ -2562,6 +2563,7 @@ try{
   await pages.first().click();await click('Löschen');
   await page.getByText('Bitte zuerst eine andere Folie einblenden.').waitFor();
   await pages.nth(1).click();await click('Folie hinzufügen');await title.fill('Ende');
+  await label('Sprechernotizen').fill('Private Schlussnotiz');
   await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
   await page.reload();await page.locator('.file-open').first().click();
   assert.deepEqual(await pages.allTextContents(),['Anfang','Ausgeblendet · Reserve','Ende']);
@@ -2591,6 +2593,7 @@ try{
   await click('Datei');await save('Folien (.html)','audience.html');
   assert.doesNotMatch(await readFile(root+'audience.html','utf8'),/Reserve|Nur intern|Geheimer Hinweis/);
   await click('Datei');await save('Folien als PDF (.pdf)','audience.pdf');
+  await click('Datei');await save('PPTX für Publikum (.pptx)','audience.pptx');
   const warning=page.waitForEvent('dialog',d=>d.message().includes('ausgeblendete Folien und Sprechernotizen'));
   await click('Datei');await save(/PowerPoint/,'hidden-native.pptx');await warning;
   await open('hidden-native.pptx');

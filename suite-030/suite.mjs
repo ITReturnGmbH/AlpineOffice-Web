@@ -171,12 +171,22 @@ export function enhance030(module,ctx){
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){
   pageHistory(ctx,view,tool);
+  const audiencePages=()=>{
+   const pages=doc.data.pages.filter(page=>!page.hidden).map(({title,text,color,shape,picture,table,labels})=>
+    ({title,text,color,shape,picture,table,labels}));
+   if(!pages.length)throw Error('Bitte zuerst eine Folie einblenden.');
+   return structuredClone(pages);
+  };
+  view.output['PPTX für Publikum (.pptx)']=()=>writePresentation('Vortrag',audiencePages());
   view.output['Folien als PDF (.pdf)']=async()=>{
-   const pages=structuredClone(doc.data.pages.filter(page=>!page.hidden));
+   const pages=audiencePages();
    await (await import('./page-pdf.js')).slidesPdf(doc.title,pages);
   };
   view.output['PowerPoint (.pptx)']=()=>{
-   if(doc.data.pages.some(page=>page.hidden)&&!confirm('Die PPTX-Datei enthält auch ausgeblendete Folien und Sprechernotizen. Trotzdem herunterladen?'))return;
+   const privateParts=[];
+   if(doc.data.pages.some(page=>page.hidden))privateParts.push('ausgeblendete Folien');
+   if(doc.data.pages.some(page=>page.notes))privateParts.push('Sprechernotizen');
+   if(privateParts.length&&!confirm('Die PPTX-Datei enthält '+privateParts.join(' und ')+'. Für eine Kopie ohne diese Inhalte „PPTX für Publikum“ wählen. Vollständige Datei herunterladen?'))return;
    return writePresentation(doc.title,structuredClone(doc.data.pages));
   };
  }
