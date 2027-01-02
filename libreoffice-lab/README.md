@@ -91,6 +91,8 @@ Solange die Eingabemethode einen Vorschlag umwandelt, bleiben die Kürzel des Do
 
 Fällt LibreOffice während der nächsten Zeicheneingabe aus, zuerst die laufende Umwandlung der Eingabemethode bestätigen oder abbrechen. Writer wartet mit dem Zusammenführen beider Entwürfe auf das Ende der Umwandlung oder das Verlassen des Textfeldes. Danach den Text kontrollieren und mit **Arbeitskopie und Entwurf sichern (.zip)** separat sichern. Der Entwurf wird beim Neustart des Workers nicht automatisch eingefügt. Ein Absturz des Browserprozesses vor der Sicherung kann offene Eingaben weiterhin verlieren.
 
+Wenn eine Cursorbewegung während der Verarbeitung scheitert, prüfe vor dem Bestätigen, ob der gesamte Entwurf an die aktuelle Stelle gehört. Bei zwei getrennt vorgesehenen Eingaben enthält die Notfall-ZIP in `Hinweise.txt` die Grenze zwischen den Teilen als UTF-16-Position, solange der zusammengeführte Text unverändert ist. Nach einer Änderung kann diese Grenze ungültig sein. Writer kennzeichnet den Entwurf dann für die manuelle Zuordnung. Lade die ZIP herunter, bevor du den Text aufteilst.
+
 ## Gegenprobe mit einem lokalen Office-Programm
 
 Nach erfolgreichem vollständigem Browserlauf und `python3 verify.py` im Verzeichnis `libreoffice-lab` optional `python3 office_check.py` ausführen. Die Zusatzprüfung verwendet ausschließlich die synthetischen Testausgaben. Benötigt werden `soffice`, `pdftotext` und `pdfimages` auf dem Testsystem. Ein separates temporäres Profil dient zum Rendern von zwei DOCX- und zwei ODT-Dateien. Die Prüfung kontrolliert Eingabetext, zwei Bildobjekte, die Reihenfolge aller 150 Absatzmarken und den Inhalt der Schlusstabelle. Beim Textvergleich wird der Leerraum vereinheitlicht. Ein vollständiger visueller Vergleich steht aus.

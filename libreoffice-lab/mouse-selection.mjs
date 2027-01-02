@@ -2,6 +2,7 @@ import {pageFixture} from './test-page-layout.mjs';
 import {discardPrompt} from './draft-check.mjs';
 // Exercise real rendered glyphs, native range verification and exported files.
 import {chromium} from 'playwright-core';
+import JSZip from 'jszip';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -275,9 +276,23 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     if(expected==='boundary')assert.match(await status.innerText(),/^Fehler: Absatzgrenze/);
     assert.equal(await field.inputValue(),'X');
     assert.ok(await page.locator('#undo').isDisabled());
-    if(keys.some(key=>key.startsWith('delete'))){
+    const deleted=keys.some(key=>key.startsWith('delete'));
+    if(deleted){
      assert.match(await status.innerText(),/Ausstehende Tasten verworfen/);
      assert.ok(await page.locator('#caret-selection').isHidden());
+    }
+    if(expected==='boundary'||keys.includes('deleteSoftLineBackward')){
+     await page.getByText(/^Cursorbewegung nicht übernommen/).waitFor();
+     await field.press('Control+s');
+     const saved=page.waitForEvent('download');
+     await page.locator('#rescue-draft').click();
+     const zip=await JSZip.loadAsync(await readFile(await (await saved).path()),{checkCRC32:true});
+     assert.equal(await zip.file('Entwurf.txt').async('string'),'X');
+     assert.deepEqual(await zip.file('Arbeitskopie.'+ext).async('nodebuffer'),baseline);
+     assert.match(await zip.file('Hinweise.txt').async('string'),/Zielposition noch nicht bestätigt/);
+     await ready();
+    }
+    if(deleted){
      // Only the first verified step may survive. Confirm explicitly,
      // verify the insertion location in the file, then restore the bytes.
      await field.press('Control+Enter');await ready();

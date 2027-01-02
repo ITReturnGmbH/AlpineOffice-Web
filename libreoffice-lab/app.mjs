@@ -270,8 +270,17 @@ const rescueProgress=document.createElement('p');
 rescueProgress.setAttribute('role','status');
 rescueProgress.hidden=true;
 $('status').after(rescueBox,rescueProgress);
+// A failed movement can leave two pieces of input in one textarea.
+// Keep the original split only for that caret and that exact text.
+const uncertainDrafts=new WeakMap();
+const placementWarning=document.createElement('p');
+placementWarning.className='note';placementWarning.hidden=true;
+placementWarning.setAttribute('role','status');
+placementWarning.textContent='Cursorbewegung nicht übernommen. Bitte die Position prüfen. Beim Bestätigen wird der gesamte Entwurf an der aktuellen Stelle eingefügt.';
+$('caret-text').before(placementWarning);
 function updateRescue(){
  const draft=draftField();
+ placementWarning.hidden=caretBatch||!draft||!uncertainDrafts.has(pendingCaret);
  if(!draft)manualRescue=false;
  rescueBox.hidden=!state.bytes||!draft||(!manualRescue&&(caretBatch||!!state.engine));
  $('rescue-draft').disabled=rescueBox.hidden||exportingPending||(caretBatch?!recoverySnapshot():state.busy);
@@ -283,7 +292,9 @@ function rescueSnapshot(){
  const text=pendingCaret?confirmedDraft():confirmedWord();
  if(pendingCaret?!text:text===point.word)return null;
  const page=point.point[0]+1;
- const note=!pendingCaret?wordNote(page,point.word):
+ const uncertain=uncertainDrafts.get(point);
+ const note=uncertain?(text===uncertain.text?uncertain.note:unconfirmedPosition):
+  !pendingCaret?wordNote(page,point.word):
   point.selection?selectionNote(page,point):insertionNote(page,point.offset);
  return {bytes:state.bytes,format:state.format,text,note};
 }
@@ -487,7 +498,7 @@ function commitCaret(modified,next,position,offset){
 async function caretTask(snapshot,submitted,action){
  if(state.busy||!state.engine||snapshot!==pendingCaret)return;
  const field=$('caret-text');
- let follow=false;
+ let follow=false,verified=false,moving=!submitted;
  submittedDraft=submitted?{point:snapshot,text:submitted}:null;
  manualRescue=false;
  if(!exportingPending)rescueProgress.hidden=true;
@@ -496,14 +507,15 @@ async function caretTask(snapshot,submitted,action){
  // during navigation, even when it is already empty.
  const editsBeforeMove=draftEdits;
  caretBatch=true;pendingNote.hidden=false;
- if(submitted){field.value='';draftEdits=0;}
+ if(submitted){uncertainDrafts.delete(snapshot);field.value='';draftEdits=0;}
  field.focus({preventScroll:true});
  if(submittedDraft)recovery.changed();
  try{
-  let verified=await task(action,caretForm);
+  verified=await task(action,caretForm);
   // A move must start from the last verified position. Keep the textarea
   // intact while resolving each step, including unconfirmed IME input.
   while(verified&&pendingMoves.length&&pendingCaret&&state.engine&&!movesBlocked){
+   moving=true;
    const move=pendingMoves.shift(),origin=pendingCaret;
    requestNext(requestedDraft);
    verified=await task(()=>applyCaretStep(origin,...move),caretForm);
@@ -521,8 +533,16 @@ async function caretTask(snapshot,submitted,action){
  }finally{
   // Worker errors and rejected changes leave the old document untouched.
   // An autosave failure after a successful edit must not duplicate it.
-  if(state.bytes===snapshot.source&&submitted){
-   if(composingDraft)await finishComposition(field);
+  const prepend=state.bytes===snapshot.source&&submitted;
+  if(prepend&&composingDraft)await finishComposition(field);
+  // Snapshot before merging the textarea or draining the queue. Otherwise
+  // the next autosave would silently bind all text to the previous caret.
+  if(pendingCaret&&(field.value||composingDraft)&&
+     (movesBlocked||pendingMoves.length||moving&&!verified)){
+   const record=recoverySnapshot(true);
+   uncertainDrafts.set(pendingCaret,{text:record?.text,note:record?.note??unconfirmedPosition});
+  }
+  if(prepend){
    const {selectionStart,selectionEnd,selectionDirection}=field;
    field.value=submitted+field.value;
    field.setSelectionRange(submitted.length+selectionStart,submitted.length+selectionEnd,selectionDirection);

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Entwurf nach abgebrochener Cursorbewegung
+
+Bei einer blockierten LibreOffice-Anfrage mit „Probe“, vorgemerkter Pfeiltaste nach rechts und „雪“ blieb nach dem Abbruch zwar „Probe雪“ erhalten. Die nächste Sicherung enthielt jedoch nur die ursprüngliche Einfügestelle. Writer bewahrt jetzt den Hinweis auf die Trennung an UTF-16-Position 5 in der automatischen Entwurfssicherung und im manuellen ZIP. Bei abweichendem Text verlangt die Sicherung eine manuelle Zuordnung. Das Eingabefeld warnt vor der gemeinsamen Übernahme.
+
+Der [Abbruchtest](../libreoffice-lab/worker-stop.mjs) prüft in ODT beide Sicherungswege, Änderung des Entwurfs, Neustart und erneute Bestätigung. Die [Cursorprobe](../libreoffice-lab/mouse-selection.mjs) prüft bei verworfenen Schritten und einer Absatzgrenze zusätzlich die manuelle ZIP mit unveränderter Arbeitskopie in ODT und DOCX.
+
 ### Slides – Objekte mit Abstand in PPTX platzieren
 
 In der Objektansicht unter „Ausrichten an“ ein anderes Objekt wählen. „Links daneben“, „Rechts daneben“, „Darüber“ und „Darunter“ zentrieren die Auswahl an der jeweils anderen Achse. Der Abstand in Zentimetern gilt zwischen den Objektkästen. Bei 0 liegen die Kanten aneinander. Leere oder negative Werte und Ziele außerhalb der Folie sperren „Ausrichten“. Die Änderungen lassen sich zurücknehmen und wiederholen.

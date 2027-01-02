@@ -69,12 +69,14 @@ try{
  await el('file').setInputFiles('qa-output/fixture.odt');
  await page.waitForFunction(()=>!document.querySelector('#reset').disabled,null,{timeout:150000});
  await el('canvas').click({position:{x:110,y:100}});
+ await el('pending-toggle').check();
  await field.fill('Probe');
  for(const manual of [true,false]){
   await page.evaluate(()=>{window.breakReply='editorOperationResult';});
   await field.press('Control+Enter');
   await page.waitForFunction(()=>!window.breakReply,null,{timeout:90000});
   if(manual){
+   await field.press('ArrowRight');
    await page.keyboard.insertText('雪');
    await field.press('Control+Enter');
    await stop(false);
@@ -89,6 +91,25 @@ try{
   const rescue=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
   assert.equal(await rescue.file('Entwurf.txt').async('string'),'Probe雪');
   assert.deepEqual(await rescue.file('Arbeitskopie.odt').async('nodebuffer'),await readFile('qa-output/fixture.odt'));
+  const hints=await rescue.file('Hinweise.txt').async('string');
+  if(manual){
+   assert.match(hints,/Cursorbewegung ab UTF-16-Position 5/);
+   await page.getByText(/^Cursorbewegung nicht übernommen/).waitFor();
+   await el('pending-state').filter({hasText:'lokal gesichert'}).waitFor();
+   const local=await JSZip.loadAsync(await download(el('pending-download')),{checkCRC32:true});
+   assert.equal(await local.file('Hinweise.txt').async('string'),hints);
+   assert.equal(await local.file('Entwurf.txt').async('string'),'Probe雪');
+   // Editing invalidates the split. Never guess a new offset.
+   await field.fill('Neu: Probe雪');
+   await el('pending-state').filter({hasText:'Zielposition noch nicht bestätigt'}).waitFor();
+   const changed=await JSZip.loadAsync(await download(el('rescue-draft')),{checkCRC32:true});
+   assert.match(await changed.file('Hinweise.txt').async('string'),/Zielposition noch nicht bestätigt/);
+   await field.fill('Probe雪');
+   console.log('PASS split point after cancelled worker, local and manual rescue, edited draft unbound');
+  }else{
+   assert.doesNotMatch(hints,/Cursorbewegung|Zielposition noch nicht bestätigt/);
+   assert.ok(await page.getByText(/^Cursorbewegung nicht übernommen/).isHidden());
+  }
   await start();
   await page.evaluate(()=>window.lateReply());
   assert.equal(await field.inputValue(),'Probe雪');
