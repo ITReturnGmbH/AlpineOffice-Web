@@ -21,16 +21,16 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Sicherheit und Datenschutz|Vorhanden, Teilumfang|0.3.0|P0|H|H|App-Shell, alle Dokumente|
 |Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Verarbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
-|Design|Einheitliches Menüband mit Registerkarten|Gemeinsame Tastaturnavigation in sechs Modulen geprüft, Gruppen offen|0.3.0|P1|M|M|Menüband, alle Module|
-|Design|Einheitliche Werkzeuggruppen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliches Menüband mit Registerkarten|Gemeinsame Tastaturnavigation in sechs Modulen geprüft, beschriftete Werkzeuggruppen in allen Startregistern|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Werkzeuggruppen|Calc, Slides, Notes und Draw mit gemeinsamen Gruppen nach Writer-Vorbild. Elf Register bei 320 und 1366 px geprüft. PDF und Writer behalten ihre vorhandenen Gruppen|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Farben|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
-|Design|Einheitliche Symbole|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Symbole|Acht gemeinsame Symbole für wiederkehrende Befehle in Calc, Slides, Notes und Draw. Weitere Befehle offen|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Schaltflächen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Abstände|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Seitenleisten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Dialogfenster|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
-|Design|Einheitliche Datei-Menüs|Vorhanden, Teilumfang|0.3.0|P0|H|H|Menüband, alle Module|
+|Design|Einheitliche Datei-Menüs|Sicherung, Dokument, Export und Druck in Calc, Slides, Notes und Draw. Writer und PDF mit eigenen Datei-Ansichten|0.3.0|P0|H|H|Menüband, alle Module|
 |Design|Einheitliche Speicherfunktionen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Exportfunktionen|Vorhanden, Teilumfang|0.3.0|P0|H|H|Menüband, alle Module|
 |Design|Gleiche Navigation zwischen den Modulen|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|

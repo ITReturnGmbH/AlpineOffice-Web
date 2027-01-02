@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Gemeinsames Menüband für Calc, Slides, Notes und Draw
+
+Die vier Module gruppieren die vorhandenen Bedienelemente nach Aufgabe. Sie teilen sich Symbole für häufige Befehle, eine kompakte Titelleiste am Desktop und dieselbe Gliederung unter Datei. Die Reihenfolge und die ursprünglichen Schaltflächen bleiben erhalten. Writer und PDF verwenden weiterhin ihre eigenen Werkzeuggruppen.
+
+Der [Chromium-Test](command-groups.mjs) prüft 109 Bedienelemente auf elf Registern bei 320 px mit Touch-Emulation im Dunkelmodus sowie bei 1366 px im Hellmodus. Jedes Element lässt sich vollständig ins Menüband holen. Der Test prüft die Rückkehr zum Anfang und den Fokus auf dem letzten verfügbaren Werkzeug des Startregisters. Die Prüfung deckt keine echten Mobilgeräte oder Screenreader ab.
+
 ### Slides – interne Foliensprünge und Aktionsprüfung
 
 Bisher konnte eine unbekannte DrawingML-Aktion ohne externe Beziehung in die PPTX-Kopie gelangen. Der Import prüft jetzt die Aktionsattribute von `hlinkClick`, `hlinkHover` und `hlinkMouseOver` in den üblichen und strikten DrawingML-Namensräumen. Nur definierte Navigationsaktionen werden akzeptiert. Direkte Foliensprünge brauchen eine eindeutige interne Folienbeziehung und eine vorhandene XML-Datei am unterstützten Pfad. Unübliche Pfade und weitere Aktionen können auch bei gültigen Präsentationen zur Ablehnung führen.

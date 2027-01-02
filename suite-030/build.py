@@ -305,6 +305,7 @@ patch('class:`work-title`+(y?" alp-work-title":"" )','class:"work-title alp-work
 patch('class:y?"alp-work-title-text":null','class:"alp-work-title-text"')
 patch('class:y?"primary alp-work-save":"primary"','class:"primary alp-work-save"')
 patch('e(`nav`,{class:`ribbon-tabs`,"aria-label":h(`Menüband`)})', 'e(`div`,{class:`ribbon-tabs`,role:"toolbar","aria-label":h(`Menüband`)})')
+patch('y?b(n):n)),y&&e==="Einfügen"', 'y?b(n):d.groupCommands?.(e,n,h)??n)),y&&e==="Einfügen"')
 patch('class:`flag`,"aria-label":`Österreich`','class:`flag`,role:"img","aria-label":`Österreich`')
 patch('class:`work-body`},d.body','class:`work-body`,tabindex:y?0:-1},d.body')
 patch('y&&e==="Einfügen"&&alpCompactInsert()', 'y&&e==="Einfügen"&&alpCompactInsert(),y&&e==="Start"&&writerLabels(o)')

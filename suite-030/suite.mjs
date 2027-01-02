@@ -164,9 +164,102 @@ async function drawingImage(view){
  }finally{URL.revokeObjectURL(url);}
 }
 
+// The archived modules own the controls and their listeners. Move those
+// nodes into labelled groups without cloning them or changing tab order.
+const commandGroups={
+ calc:{
+  Start:[['Tabellenblätter',2],['Reihenfolge',2],['Blattverwaltung',3]],
+  Bearbeiten:[['Verlauf',2],['Auswahl',2],['Verschieben',2],['Zwischenablage',3],['Zeilen und Spalten',4],['Suche',2],['Auswertung',2]],
+  Format:[['Zellen',1],['Zahlen',1],['Übertragen',1]]
+ },
+ slides:{Start:[['Folien',2],['Organisieren',3],['Vortrag',2],['Folieninhalt',4],['Darstellung',2],['Verlauf',2]]},
+ notes:{
+  Start:[['Notizseiten',2],['Organisieren',3],['Bilder',1],['Verlauf',2],['Suche',1]],
+  Format:[['Schrift',2],['Struktur',3],['Vorschau',1]]
+ },
+ draw:{Start:[['Zeichnen',4],['Auswahl und Stift',3],['Darstellung',2],['Beschriftung',1],['Objekte',2],['Ebenen',2],['Verlauf',2]]}
+};
+// Use a single set of decorative line icons for recurring actions.
+const commandIcons={
+ add:'M8 3v10M3 8h10',
+ copy:'M5 5h8v9H5zM10 3V2H2v9h1',
+ delete:'M2 4h12M6 4V2h4v2M4 4l1 10h6l1-10M7 7v4M9 7v4',
+ undo:'M6 3 2 7l4 4M2 7h7q5 0 5 6',
+ redo:'M10 3l4 4-4 4M14 7H7q-5 0-5 6',
+ save:'M2 2h10l2 2v10H2zM5 2v4h6V2M5 14V9h6v5',
+ search:'M11 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM10 10l4 4',
+ print:'M5 5V2h6v3M5 12H2V5h12v7h-3M5 9h6v5H5z'
+};
+function commandIcon(button,name){
+ if(!name||button.querySelector('.office-icon'))return;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ const path=document.createElementNS(svg.namespaceURI,'path');
+ svg.setAttribute('viewBox','0 0 16 16');svg.setAttribute('aria-hidden','true');
+ svg.classList.add('office-icon');
+ path.setAttribute('d',commandIcons[name]);svg.append(path);button.prepend(svg);
+}
+function groupedCommands(kind,tab,items,translate){
+ const layout=tab==='Datei'?[['Sicherung',3],['Dokument',2],['Export',items.length-6],['Druck',1]]:commandGroups[kind][tab];
+ // Leave new or unexpected sets intact until their layout is defined.
+ if(!layout||layout.some(([,size])=>size<1)||layout.reduce((n,[,size])=>n+size,0)!==items.length)return items;
+ const actions=tab==='Datei'?{0:'save',[items.length-1]:'print'}:
+  tab==='Start'?{
+   calc:{0:'add',4:'copy',6:'delete'},slides:{0:'add',1:'copy',4:'delete',13:'undo',14:'redo'},
+   notes:{0:'add',1:'copy',4:'delete',6:'undo',7:'redo',8:'search'},draw:{14:'undo',15:'redo'}
+  }[kind]:tab==='Bearbeiten'?{0:'undo',1:'redo',6:'copy',13:'search'}:{};
+ for(const [index,name] of Object.entries(actions))commandIcon(items[index],name);
+ const strip=document.createElement('div'),row=document.createElement('div');
+ strip.className='office-strip';
+ row.className='office-groups';
+ let offset=0;
+ for(const [caption,count] of layout){
+  const group=document.createElement('div'),body=document.createElement('div'),title=document.createElement('span');
+  title.textContent=translate(caption);
+  title.setAttribute('aria-hidden','true');
+  group.className='office-group';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',title.textContent);
+  body.append(...items.slice(offset,offset+count));
+  offset+=count;
+  group.append(body,title);
+  row.append(group);
+ }
+ const edge=(symbol,label,dir)=>{
+  const button=document.createElement('button');
+  button.type='button';button.textContent=symbol;
+  button.title=translate(label);
+  button.setAttribute('aria-label',button.title);
+  button.onclick=()=>{
+   const area=row.getBoundingClientRect();
+   const boxes=Array.from(row.querySelectorAll('button,input,select'),el=>el.getBoundingClientRect())
+    .filter(box=>box.width).sort((a,b)=>a.left-b.left);
+   // Align the first clipped control at the opposite edge. If the
+   // remaining space contains only group padding, go to the edge.
+   const clipped=dir>0?boxes.find(b=>b.right>area.right+1):boxes.reverse().find(b=>b.left<area.left-1);
+   const shift=clipped?(dir>0?clipped.left-area.left:clipped.right-area.right):0;
+   row.scrollLeft+=dir*shift>1?shift:dir*row.clientWidth;
+  };
+  return button;
+ };
+ const prev=edge('‹','Werkzeuge nach links',-1),next=edge('›','Werkzeuge nach rechts',1);
+ strip.append(prev,row,next);
+ function sync(){
+  const overflow=row.scrollWidth>strip.clientWidth+1;
+  prev.hidden=next.hidden=!overflow;
+  prev.disabled=row.scrollLeft<1;
+  next.disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+ }
+ row.addEventListener('scroll',sync,{passive:true});
+ const size=new ResizeObserver(sync);
+ size.observe(strip);
+ for(const group of row.children)size.observe(group);
+ return [strip];
+}
+
 export function enhance030(module,ctx){
  const view=module.render(ctx),doc=ctx.doc;
  view.body.addEventListener('keydown',ribbonJump);
+ if(Object.hasOwn(commandGroups,doc.kind))view.groupCommands=(...args)=>groupedCommands(doc.kind,...args);
  const tool=(title,fn)=>button(title,fn,ctx.notice);
  if(doc.kind==='calc'){view.output['OpenDocument-Tabelle (.ods)']=()=>writeOds(doc,ctx.calculate030);sheetTools(ctx,view,tool);workbookHistory(ctx,view,tool);attachLayoutExport(doc,view,ctx.calculate030);}
  if(doc.kind==='slides'){

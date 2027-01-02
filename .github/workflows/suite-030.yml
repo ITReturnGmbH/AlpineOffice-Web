@@ -85,6 +85,7 @@ jobs:
           check_web node local-data.mjs
           check_web node concurrent.mjs
           check_web node writer-keys.mjs
+          check_web node command-groups.mjs
           check_web node accessibility.mjs
           check_web node ../qa/ribbon-contrast.mjs
           check_web node html-export.mjs
