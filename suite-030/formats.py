@@ -508,6 +508,32 @@ if argv[1]=='generate':
         <p:tgtEl><p:spTgt spid="{animated.shape_id}"><p:txEl><p:charRg st="2" end="5"/></p:txEl></p:spTgt></p:tgtEl>
         </p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'''))
     timed.save(root/'character-target.pptx')
+    visibility=Presentation()
+    page=visibility.slides.add_slide(visibility.slide_layouts[6])
+    def mark_hidden(shape,flag='1'):
+        meta=shape._element.find('./*/{*}cNvPr')
+        meta.set('hidden',flag)
+    def labelled(parent,y,text):
+        shape=parent.add_textbox(Inches(1), Inches(y), Inches(4), Inches(.5))
+        shape.text=text
+        shape.name=text
+        return shape
+    mark_hidden(labelled(page.shapes,1,'Entwurf intern'),' true ')
+    group=page.shapes.add_group_shape()
+    mark_hidden(group)
+    mark_hidden(labelled(group.shapes,2,'Gruppe intern'),'0')
+    mark_hidden(labelled(page.shapes,3,'Freigabe'),' false ')
+    hidden_pic=page.shapes.add_picture(BytesIO(image.getvalue()), Inches(1), Inches(4))
+    mark_hidden(hidden_pic)
+    hidden_pic.name='Foto intern'
+    hidden_pic._element.find('./*/{*}cNvPr').set('descr','Beschreibung intern')
+    visible_pic=page.shapes.add_picture(BytesIO(image.getvalue()), Inches(3), Inches(4))
+    mark_hidden(visible_pic,'0')
+    visible_pic._element.find('./*/{*}cNvPr').set('descr','Seeblick')
+    notes=page.notes_slide
+    notes.notes_text_frame.text='Notiz intern'
+    mark_hidden(notes.notes_placeholder)
+    visibility.save(root/'object-visibility.pptx')
     protected=Presentation(root/'input.pptx')
     paragraph=protected.slides[0].shapes.title.text_frame.paragraphs[0]
     paragraph.runs[0].font.fill.gradient()
@@ -1579,6 +1605,18 @@ elif argv[1]=='verify':
             assert len(body.findall('{*}bg'))==int(color is not None)
             assert body[0].tag.endswith('}bg' if color else '}spTree')
     print('PASS PPTX backgrounds, unchanged gradient, media, geometry and layout inheritance')
+    with ZipFile(root/'object-visibility.pptx') as source, ZipFile(root/'object-visibility-copy.pptx') as output:
+        assert set(source.namelist())==set(output.namelist())
+        for part in source.namelist():
+            original=source.read(part)
+            if part!='ppt/slides/slide1.xml':
+                assert original==output.read(part),part
+                continue
+            assert original.count(b'<a:t>Freigabe</a:t>')==original.count(b'descr="Seeblick"')==1
+            expected=original.replace(b'<a:t>Freigabe</a:t>',b'<a:t>Ausblick</a:t>').replace(
+                b'descr="Seeblick"',b'descr="Bergsee"')
+            assert ElementTree.canonicalize(expected)==ElementTree.canonicalize(output.read(part))
+    print('PASS PPTX visible edits only, including unchanged hidden group, image metadata and notes part')
     with ZipFile(root/'character-target.pptx') as source, ZipFile(root/'character-target-copy.pptx') as output:
         assert set(source.namelist())==set(output.namelist())
         for part in source.namelist():

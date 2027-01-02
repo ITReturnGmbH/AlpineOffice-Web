@@ -2161,6 +2161,33 @@ try{
   await click('Schließen');
   console.log('PASS PPTX paragraph alignment, shared runs, undo, redo, inheritance and protected fields');
  }
+ phase='PPTX hidden objects';
+ {
+  const check=async(text,description)=>{
+   await label('Text 1').waitFor();
+   await page.getByText(/^Ausgeblendete Objekte bleiben/).waitFor();
+   assert.equal(await label('Text 1').inputValue(),text);
+   assert.equal(await label('Text 2').count(),0);
+   assert.equal(await label('Notiz 1').count(),0);
+   assert.equal(await label('Alternativtext Bild 1').inputValue(),description);
+   assert.equal(await page.locator('.pptx-description').count(),1);
+   assert.equal(await label('Folienobjekt').locator('option').count(),2);
+   assert.doesNotMatch(await page.getByRole('dialog',{name:/PPTX bearbeiten/}).textContent(),/intern/);
+   assert.ok(await button('Eine Ebene nach vorne').isDisabled());
+  };
+  await open('object-visibility.pptx');
+  await check('Freigabe','Seeblick');
+  await label('Text 1').fill('Ausblick');
+  await label('Alternativtext Bild 1').fill('Bergsee');
+  await click('Rückgängig');await check('Ausblick','Seeblick');
+  await click('Wiederholen');await check('Ausblick','Bergsee');
+  await save('PPTX-Kopie herunterladen','object-visibility-copy.pptx');
+  await click('Schließen');
+  await open('object-visibility-copy.pptx');
+  await check('Ausblick','Bergsee');
+  await click('Schließen');
+  console.log('PASS PPTX hidden shape, group, picture and notes, editing visible siblings and reopening');
+ }
  phase='PPTX protected text targets';
  {
   await open('character-target.pptx');

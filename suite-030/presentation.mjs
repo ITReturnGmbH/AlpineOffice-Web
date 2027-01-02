@@ -130,6 +130,17 @@ const related=(xml,type)=>children(xml.documentElement,packageRels,'Relationship
 // unrecognized lock as protected rather than allowing an unintended edit.
 const preventsTextEdit=lock=>['noTextEdit','noSelect'].some(key=>
  lock.hasAttribute(key)&&!['0','false'].includes(lock.getAttribute(key).trim()));
+// A hidden group suppresses all descendants even if the child has
+// hidden="0". Visibility here is independent of the slide's show flag.
+function hiddenObjects(xml){
+ const hidden=new Set();
+ for(const props of xml.getElementsByTagNameNS(presentation,'cNvPr')){
+  const owner=props.parentElement?.parentElement;
+  if(owner&&props.hasAttribute('hidden')&&!['0','false'].includes(props.getAttribute('hidden').trim()))
+   hidden.add(owner);
+ }
+ return hidden;
+}
 const textLocked=shape=>{
  const props=first(shape,presentation,'nvSpPr');
  return children(first(props,presentation,'cNvSpPr'),drawing,'spLocks').some(preventsTextEdit);
@@ -147,6 +158,8 @@ async function noteTemplate(read,rels,manifest){
  const root=(await read('ppt/'+match[1])).documentElement;
  if(root.namespaceURI!==presentation||root.localName!=='notesMaster')return;
  const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
+ const hidden=hiddenObjects(root);
+ if(hidden.has(tree))return;
  const indices=new Map();
  for(const shape of children(tree,presentation,'sp')){
   const props=first(shape,presentation,'nvSpPr');
@@ -154,7 +167,7 @@ async function noteTemplate(read,rels,manifest){
   const type=ph?.getAttribute('type');
   if(type!=='body'&&type!=='sldImg')continue;
   const idx=ph.getAttribute('idx')??'0';
-  if(!/^\d{1,9}$/.test(idx)||indices.has(type)||type==='body'&&textLocked(shape))return;
+  if(!/^\d{1,9}$/.test(idx)||indices.has(type)||hidden.has(shape)||type==='body'&&textLocked(shape))return;
   indices.set(type,idx);
  }
  if(indices.size!==2||indices.get('body')===indices.get('sldImg'))return;
@@ -269,16 +282,17 @@ function attachNote(part,types,used,write){
 // not editable note text.
 // A picture description belongs to its own cNvPr, even when several
 // pictures share one image. Never read or rewrite the media itself.
-function pictureDescriptions(xml,zip,links){
+function pictureDescriptions(xml,zip,links,hidden){
  const tree=first(first(xml.documentElement,presentation,'cSld'),presentation,'spTree');
  const pictures=children(tree,presentation,'pic');
- if(!links||pictures.length>100)return [];
+ if(!links||hidden.has(tree)||pictures.length>100)return [];
  const unique=(parent,ns,key)=>{
   const matches=children(parent,ns,key);
   if(matches.length===1)return matches[0];
  };
  const result=[];
  for(const pic of pictures){
+  if(hidden.has(pic))continue;
   const nv=unique(pic,presentation,'nvPicPr'),props=unique(nv,presentation,'cNvPr');
   const blip=unique(unique(pic,presentation,'blipFill'),drawing,'blip');
   if(!props||!blip||blip.hasAttributeNS(relations,'link')||
@@ -321,12 +335,12 @@ async function speakerNotes(zip,read,slidePath,used,template,links){
  const xml=await read(path),root=xml.documentElement;
  validateSlidePart(xml,'notes');
  const tree=first(first(root,presentation,'cSld'),presentation,'spTree');
- const runs=[],pending=[];
+ const runs=[],pending=[],hidden=hiddenObjects(xml);
  for(const shape of children(tree,presentation,'sp')){
   const props=first(shape,presentation,'nvSpPr');
   const ph=first(first(props,presentation,'nvPr'),presentation,'ph');
   if(ph?.getAttribute('type')!=='body')continue;
-  if(textLocked(shape))continue;
+  if(hidden.has(tree)||hidden.has(shape)||textLocked(shape))continue;
   const body=first(shape,presentation,'txBody');
   // Populate a plain empty placeholder only in memory until text is entered.
   const paras=children(body,drawing,'p');
@@ -344,13 +358,13 @@ async function speakerNotes(zip,read,slidePath,used,template,links){
    }
   }
  }
- return {path,xml,runs,pending,dirty:false};
+ return {path,xml,runs,pending,concealed:hidden.size>0,dirty:false};
 }
 
 // Protect calculated fields and text in locked shapes or groups. Resolve
 // locks once per object, even for shapes containing thousands of text runs.
-export function editableRuns030(xml){
- const locked=new WeakSet();
+export function editableRuns030(xml,hidden=hiddenObjects(xml)){
+ const locked=new WeakSet(hidden);
  // Character offsets in animation targets refer to the whole shape,
  // not just the individual run being edited. Protect all its runs.
  const targets=new Set();
@@ -783,10 +797,11 @@ export async function editPresentation030(file){
   usedPaths.add(path);
   const xml=await read(path);
   validateSlidePart(xml,'sld');
-  const runs=editableRuns030(xml);
+  const concealed=hiddenObjects(xml);
+  const runs=editableRuns030(xml,concealed);
   const linksPath=relPart(path);
   const slideLinks=zip.file(linksPath)?await read(linksPath):null;
-  const pictures=pictureDescriptions(xml,zip,slideLinks&&relationshipMap(slideLinks));
+  const pictures=pictureDescriptions(xml,zip,slideLinks&&relationshipMap(slideLinks),concealed);
   const notes=await speakerNotes(zip,read,path,usedPaths,template,slideLinks);
   if((total+=runs.length+(notes?notes.runs.length-notes.pending.length:0))>5000)throw Error('Mehr als 5000 Textabschnitte.');
   const show=xml.documentElement.getAttribute('show')?.trim();
@@ -794,7 +809,7 @@ export async function editPresentation030(file){
   const hidden=show==='0'||show==='false';
   const background=backgroundColor(xml),effect=transitionEffect(xml);
   const {advance,speed}=transitionSettings(xml)??{};
-  slides.push({id,path,xml,runs,notes,pictures,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,
+  slides.push({id,path,xml,runs,notes,pictures,concealed,dirty:false,hidden,initialHidden:hidden,background,initialBackground:background,
    effect,initialEffect:effect,advance,initialAdvance:advance,speed,initialSpeed:speed});
  }
  const reordered=()=>slides.some((slide,i)=>slide.id!==ids[i]);
@@ -848,7 +863,7 @@ export async function editPresentation030(file){
  }
  function updateRuns(slide){
   const previous=slide.runs.length;
-  slide.runs=editableRuns030(slide.xml);
+  slide.runs=editableRuns030(slide.xml,slide.concealed);
   total+=slide.runs.length-previous;
  }
  function setText(part,node,value){
@@ -933,7 +948,7 @@ export async function editPresentation030(file){
  redo.onclick=()=>travel(future,past);
  syncHistory();
 
- help.textContent+=' Ausgeblendete Folien und Notizen bleiben in der PPTX-Datei enthalten.';
+ help.textContent+=' Ausgeblendete Folien, Objekte und Notizen bleiben in der PPTX-Datei enthalten.';
  visibility.onclick=()=>{
   const index=select.selectedIndex,slide=slides[index];
   if(save.disabled||visibility.disabled)return;
@@ -1024,6 +1039,11 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
+  if(slide.concealed.size||slide.notes?.concealed){
+   const hint=document.createElement('p');
+   hint.textContent='Ausgeblendete Objekte bleiben in der Datei enthalten und werden hier nicht angezeigt.';
+   fields.append(hint);
+  }
   if(slide.xml.getElementsByTagNameNS(drawing,'r').length>slide.runs.length){
    const protection=document.createElement('p');
    protection.textContent='Geschützte Textabschnitte bleiben unverändert. Dazu gehören gesperrte Objekte, alternative Darstellungen und Texte mit Animationen für einzelne Zeichen.';

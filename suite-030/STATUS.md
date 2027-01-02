@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – ausgeblendete Objekte in PPTX
+
+Der Dialog berücksichtigte die Sichtbarkeit einer Folie, zeigte aber ausgeblendete Objekte mit Namen, Text und Alternativtext. Jetzt bleiben direkt mit `p:cNvPr/@hidden` markierte Objekte und ihre untergeordneten Texte aus dem Dialog und der Positionsvorschau heraus. Ausgeblendete Notizfelder werden übersprungen. Explizites `false` oder `0` an einem Kind hebt die Ausblendung der Gruppe nicht auf.
+
+Die Probe bearbeitet einen sichtbaren Text und die Beschreibung eines sichtbaren Bildes, nimmt die letzte Änderung zurück und wiederholt sie. Nach erneutem Öffnen bleiben die ausgeblendeten Inhalte geschützt. Der Paketvergleich prüft die Folie mit kanonischem XML und alle übrigen Teile byteweise. Die Kopie enthält weiterhin die ausgeblendeten Daten. Sichtbarkeit aus Animationen und geerbte Eigenschaften von Layouts oder Mastern werden hier nicht ausgewertet.
+
 ### Calc – Blattnamen an beiden Bereichsgrenzen
 
 Calc erkennt wiederholte Blattnamen auch bei abweichender Großschreibung, Apostrophen im Namen und Leerzeichen hinter dem Ausrufezeichen. Der ODS-Export akzeptiert Leerzeichen am Doppelpunkt. Die Browserprobe öffnet eine XLSX-Datei, ergänzt eine Formel im Raster und fügt eine Zeile mit dem Wert 7 sowie eine Spalte ein. Die Summe steigt von 8 auf 15 und fällt nach dem Löschen wieder auf 8. Die Datenkopien behalten die gemischten absoluten und relativen Koordinaten. Unterschiedliche Zielblätter, externe Arbeitsmappen und 3D-Bezüge bleiben ausgeschlossen.

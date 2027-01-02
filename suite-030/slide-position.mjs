@@ -25,10 +25,10 @@ export function positionPanel(manifest,slide,changed,selected){
  const size=child(manifest.documentElement,p,'sldSz');
  const width=integer(size,'cx'),height=integer(size,'cy');
  const tree=child(child(slide.xml.documentElement,p,'cSld'),p,'spTree');
- if(!tree||!width||!height||width/height>5||height/width>5)return;
+ if(!tree||slide.concealed?.has(tree)||!width||!height||width/height>5||height/width>5)return;
  const objects=[];
  for(const node of tree.children){
-  if(node.namespaceURI!==p||!['sp','pic'].includes(node.localName))continue;
+  if(node.namespaceURI!==p||!['sp','pic'].includes(node.localName)||slide.concealed?.has(node))continue;
   const transform=child(child(node,p,'spPr'),a,'xfrm');
   const off=child(transform,a,'off'),ext=child(transform,a,'ext');
   if(!off||!ext||Number(transform.getAttribute('rot'))!==0)continue;
@@ -445,7 +445,7 @@ export function shapeTools(manifest,slide,refresh,remaining=5000){
  const size=child(manifest.documentElement,p,'sldSz');
  const width=integer(size,'cx'),height=integer(size,'cy');
  const xml=slide.xml,tree=child(child(xml.documentElement,p,'cSld'),p,'spTree');
- if(!tree||!width||!height||width/height>5||height/width>5||
+ if(!tree||slide.concealed?.has(tree)||!width||!height||width/height>5||height/width>5||
     width<cm||height<cm||!child(tree,p,'nvGrpSpPr')||!child(tree,p,'grpSpPr'))return;
  const ids=new Set();
  for(const props of xml.getElementsByTagNameNS(p,'cNvPr')){
