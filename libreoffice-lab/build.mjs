@@ -381,6 +381,9 @@ Expat 2.7.1, HarfBuzz 8.5.0, libxml2 2.13.8, libtiff 4.7.0 and zlib 1.3.1.
 Core source archives also supply notices for Pixman 0.42.2, libwebp 1.5.0,
 Little CMS 2.16, Graphite2 1.3.14, librevenge 0.0.5, libodfgen 0.1.8
 and libmwaw 0.3.22. The WebP notices include the additional patent grant.
+Reference archives for libwps 0.4.14, Hunspell 1.7.2 (including MySpell),
+MyThes 1.2.5 and Hyphen 2.8.8 supply additional notices. These cover
+library code. Dictionary data and hyphenation patterns require separate review.
 The libxml2 notices include the separate headers from dict.c and list.c.
 Cairo and libtiff notices come from mirrors of the respective release tags.
 The included alternative license texts are provided for review.

@@ -232,6 +232,76 @@
       "source": "https://deb.debian.org/debian/pool/main/libm/libmwaw/libmwaw_0.3.22.orig.tar.xz#libmwaw-0.3.22/COPYING.MPL",
       "gitBlob": "894e96f4585ba78c35b576e1c3854ad6c444f26e",
       "sha256": "5ec5e6a11d8c438c304802989b4d101c7bff6d4d8143142f63bfa8988a3f270b"
+    },
+    "libwps-COPYING.LGPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libw/libwps/libwps_0.4.14.orig.tar.xz#libwps-0.4.14/COPYING.LGPL",
+      "gitBlob": "e5ab03e1238af66de157fae2e6270d7e8f967f93",
+      "sha256": "592987e8510228d546540b84a22444bde98e48d03078d3b2eefcd889bec5ce8c"
+    },
+    "libwps-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libw/libwps/libwps_0.4.14.orig.tar.xz#libwps-0.4.14/COPYING.MPL",
+      "gitBlob": "14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    "hunspell-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/AUTHORS",
+      "gitBlob": "65ceecad2d40249df59eec0bd58a68225c2e450f",
+      "sha256": "a0f915313286a6e359ffb3e6586adb445849a79f2e9f0380fae14365fc064519"
+    },
+    "hunspell-license.hunspell.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/license.hunspell",
+      "gitBlob": "fad5a162300e7d1719ff6b7ba3713aaaa501a4bc",
+      "sha256": "3f7ddd07c296edbfe0a47c7bcc82038ad347a2c4f672345b24f95c624db68513"
+    },
+    "hunspell-license.myspell.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/license.myspell",
+      "gitBlob": "2da533075026777f93882fdeb11ff02a711d4b81",
+      "sha256": "dcda061adeed22b26f276c01ec374f930789ae0d684e5aa8f8be309dd680ff20"
+    },
+    "hunspell-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/COPYING",
+      "gitBlob": "1f963da0d1ca40ea60730c03befcbbc6771740c3",
+      "sha256": "640d90f6ee401241ff62834d0d1b33f83049e99b8bfdfa04ed1b0a1635dde3e7"
+    },
+    "hunspell-COPYING.LESSER.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/COPYING.LESSER",
+      "gitBlob": "67cd97bbc24235b687a0786be6a095dd0d715279",
+      "sha256": "7c6699c75f87b52bdc542db26d6b1b92892577cda46e20eceb79e2790a1c291b"
+    },
+    "hunspell-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz#hunspell-1.7.2/COPYING.MPL",
+      "gitBlob": "7714141d154290f53e9e60c615a8edc9b51a8df7",
+      "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f"
+    },
+    "mythes-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/m/mythes/mythes_1.2.5.orig.tar.xz#mythes-1.2.5/AUTHORS",
+      "gitBlob": "274fd9a40f931afa02cd0b7d917e6399d8c93f4d",
+      "sha256": "e190c126baa88859580b223e426bfddcaf3614254b70d5e68e27a9f792f9955e"
+    },
+    "mythes-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/m/mythes/mythes_1.2.5.orig.tar.xz#mythes-1.2.5/COPYING",
+      "gitBlob": "b6bf70a0c7fecebd07bba243d3996e4f5e1923f2",
+      "sha256": "253031afa265c7bec5d2e195c659129a7ff254f9d57c57a08eba4a9051868840"
+    },
+    "hyphen-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz#hyphen-2.8.8/AUTHORS",
+      "gitBlob": "e1e0f3c844eced78ca05d77532b62462a62814d7",
+      "sha256": "b8a243a1b62af15ffda0e3bbda75e057b92b25019e14ef625b739359a1a49bc1"
+    },
+    "hyphen-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz#hyphen-2.8.8/COPYING",
+      "gitBlob": "4c278cb7735202c80322312efcb2c8d62e103eec",
+      "sha256": "8674da7542da10dec11e50a0d3cdad219a79de80f405bc54894fb20207944d94"
+    },
+    "hyphen-COPYING.LGPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz#hyphen-2.8.8/COPYING.LGPL",
+      "gitBlob": "c4792dd27a32d2ce510ec3e6ea008d87a7bdbe9a",
+      "sha256": "5bbcbb737e60fe9deba08ecbd00920cfcc3403ba2e534c64fdeea49d6bb87509"
+    },
+    "hyphen-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz#hyphen-2.8.8/COPYING.MPL",
+      "gitBlob": "7714141d154290f53e9e60c615a8edc9b51a8df7",
+      "sha256": "53692a2ed6c6a2c6ec9b32dd0b820dfae91e0a1fcdf625ca9ed0bdf8705fcc4f"
     }
   },
   "coreDownloadsSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4",

@@ -68,7 +68,7 @@ Der Haupteditor übernimmt ein einfaches PAGE-Feld im letzten Absatz einer Stand
 
 ### Writer-Labor – Laufzeithinweise und Herkunft
 
-Der Build liefert 40 geprüfte Texte im Quellarchiv und im durchsuchbaren Lizenzhinweis aus. Für Pixman, libwebp, Little CMS, Graphite2, librevenge, libodfgen und libmwaw wurden 15 Texte anhand der von Core vorgegebenen Archivprüfsummen abgeglichen. Der Abgleich erfasst auch die gesonderten libxml2-Hinweise und die Lizenzalternativen für Cairo und FreeType. Die [Komponentenprüfung](LICENSE-REVIEW.md#laufzeitkomponenten-der-writer-engine) trennt Versionszeichenfolgen, Archivvergleiche und indirekte Hinweise aus dem Binärmodul. Die vollständige Verbindung zwischen den Quellen und dem kompilierten WASM-Modul bleibt offen.
+Der Build liefert 54 geprüfte Texte im Quellarchiv und im durchsuchbaren Lizenzhinweis aus. Die 14 zusätzlichen Texte für libwps, Hunspell einschließlich MySpell, MyThes und Hyphen sind nach einem Offline-Neustart verfügbar. Acht Zeichenfolgen im WASM-Modul stimmen mit Literalen in den vier Quellarchiven überein. Für Pixman, libwebp, Little CMS, Graphite2, librevenge, libodfgen und libmwaw wurden 15 Texte anhand der von Core vorgegebenen Archivprüfsummen abgeglichen. Der Abgleich erfasst auch die gesonderten libxml2-Hinweise und die Lizenzalternativen für Cairo und FreeType. Die [Komponentenprüfung](LICENSE-REVIEW.md#laufzeitkomponenten-der-writer-engine) trennt Versionszeichenfolgen, Archivvergleiche und indirekte Hinweise aus dem Binärmodul. Die vollständige Verbindung zwischen den Quellen und dem kompilierten WASM-Modul bleibt offen.
 
 ### Slides – Breite eines Textfelds direkt auf der Folie ändern
 

@@ -36,6 +36,14 @@ archives = [
      'libodfgen-0.1.8', ['AUTHORS', 'COPYING.LGPL', 'COPYING.MPL']),
     ('MWAW', 'https://deb.debian.org/debian/pool/main/libm/libmwaw/libmwaw_0.3.22.orig.tar.xz',
      'libmwaw-0.3.22', ['COPYING.LGPL', 'COPYING.MPL']),
+    ('WPS', 'https://deb.debian.org/debian/pool/main/libw/libwps/libwps_0.4.14.orig.tar.xz',
+     'libwps-0.4.14', ['COPYING.LGPL', 'COPYING.MPL']),
+    ('HUNSPELL', 'https://deb.debian.org/debian/pool/main/h/hunspell/hunspell_1.7.2+really1.7.2.orig.tar.gz',
+     'hunspell-1.7.2', ['AUTHORS', 'license.hunspell', 'license.myspell', 'COPYING', 'COPYING.LESSER', 'COPYING.MPL']),
+    ('MYTHES', 'https://deb.debian.org/debian/pool/main/m/mythes/mythes_1.2.5.orig.tar.xz',
+     'mythes-1.2.5', ['AUTHORS', 'COPYING']),
+    ('HYPHEN', 'https://deb.debian.org/debian/pool/main/h/hyphen/hyphen_2.8.8.orig.tar.gz',
+     'hyphen-2.8.8', ['AUTHORS', 'COPYING', 'COPYING.LGPL', 'COPYING.MPL']),
 ]
 sources = [
     ('freetype/freetype', '42608f77f20749dd6ddc9e0536788eaad70ea4b5',
@@ -98,6 +106,17 @@ with ZipFile(writer / 'converter-sources.zip') as archive:
                     link += '#L1-L' + str(len(raw.splitlines()))
             verify(archive, name, link, raw, **metadata)
 
+    # engine_inventory.py checks both NUL-delimited strings against the
+    # pinned binary. Match their literal spellings in the source tarballs.
+    inventory = json.loads((root / 'suite-030/results/engine-inventory.json').read_bytes())
+    if inventory['runtimeNotices'] != manifest['runtimeNotices']:
+        raise ValueError('Rebuild the engine inventory before comparing sources')
+    evidence = {
+        'WPS': ('libwps', ['src/lib/XYWrite.cpp', 'src/lib/LotusSpreadsheet.cpp']),
+        'HUNSPELL': ('Hunspell', ['src/hunspell/hunzip.hxx', 'src/hunspell/affixmgr.cxx']),
+        'MYTHES': ('MyThes', ['mythes.cxx', 'mythes.cxx']),
+        'HYPHEN': ('Hyphen', ['hyphen.c', 'hyphen.c']),
+    }
     listing = archive.read('licenses/runtime/download.lst').decode()
     inputs = dict(re.findall(r'^(\w+) := (\S+)$', listing, re.M))
     for key, url, folder, files in archives:
@@ -106,6 +125,17 @@ with ZipFile(writer / 'converter-sources.zip') as archive:
         if len(data) > 30_000_000 or hashlib.sha256(data).hexdigest() != inputs[key + '_SHA256SUM']:
             raise ValueError('Review source archive ' + url)
         with tarfile.open(fileobj=io.BytesIO(data)) as package:
+            if key in evidence:
+                component, paths = evidence[key]
+                values = inventory['wasmMarkers'][component]
+                for path, value in zip(paths, values, strict=True):
+                    source = package.getmember(folder + '/' + path)
+                    if not source.isfile() or not 0 < source.size <= 2_000_000:
+                        raise ValueError('Unexpected source member ' + source.name)
+                    literal = '"' + value.replace('\n', '\\n') + '"'
+                    if literal.encode() not in package.extractfile(source).read():
+                        raise ValueError('Review WASM marker in ' + source.name)
+                print('PASS two source literals also found in WASM for', component)
             for filename in files:
                 member = folder + '/' + filename
                 entry = package.getmember(member)
