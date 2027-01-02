@@ -183,6 +183,10 @@ Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüg
 
 **Markdown-Vorschau** zeigt einfache Überschriften, Hervorhebungen und Tabellen auf der aktuellen Seite. Sie lädt keine externen Inhalte und zeigt HTML als Text. Die Vorschau ist auf 200.000 Zeichen und 5.000 Zeilen begrenzt. Das Projekt und die Markdown-Datei behalten den Quelltext. Externe Markdown-Programme können HTML und Verweise anders behandeln. Über **Start** lassen sich Änderungen innerhalb der laufenden Sitzung zurücknehmen und wiederholen. Der Verlauf ist auf 40 Schritte und vier Millionen serialisierte Zeichen pro Richtung begrenzt.
 
+## Bilder in AlpineWriter
+
+Bild auswählen und **Bildbeschreibung und Beschriftung** öffnen. **Bildtitel** und **Alternativtext** können getrennt bearbeitet und gelöscht werden. Nur die **neue Bildbeschriftung** fügt einen sichtbaren Absatz ein. Bei älteren ODT-Dateien ohne beide Felder verwendet Writer den Objektnamen als bisherigen Alternativtext. Prüfe deshalb, ob er das Bild verständlich beschreibt.
+
 ## Tabellen in AlpineWriter
 
 Unter **Einfügen → Weitere Seitenfelder → Seitenzahlen** kann Writer oben oder unten eine laufende Seitenzahl setzen. Oben kann sie allein stehen, dem Kopfzeilentext folgen oder eine eigene Position neben dem Text belegen. Eine einfache Kopfzeile erhält beim Formatwechsel eine einheitliche Schriftgestaltung. Unten schreibt Writer die Seitenzahl in DOCX und ODT in einen eigenen Absatz unter dem optionalen Fußzeilentext. Bei einer einzelnen Seitenvorlage übernimmt Writer die Abstände einfacher Kopf- und Fußzeilen innerhalb der Seitenränder. Andere Schriften, überlappende Abstände und Vorlagenwechsel können die Umbrüche verändern. Sätze wie „Seite X von Y“, getrennte Abschnitte und dreigeteilte Fußzeilen sind von dieser Übernahme ausgenommen.

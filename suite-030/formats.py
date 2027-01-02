@@ -228,6 +228,11 @@ if argv[1]=='generate':
     doc.sections[0].header_distance=Twips(0)
     doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
+    picture_doc=Document(root/'rich-writer.docx')
+    picture_prop=picture_doc.inline_shapes[0]._inline.docPr
+    picture_prop.set('title','Tal & "See"')
+    picture_prop.set('descr','Blau <grün>')
+    picture_doc.save(root/'picture-title.docx')
     from docx.shared import Pt as WordPt
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     breaks=Document()
@@ -2104,6 +2109,20 @@ elif argv[1]=='verify':
     for original in ['odt','docx']:
         verify_visible('review-'+original,'Bergland geprüft',[b'InternerKommentar',b'Verworfen'])
         verify_visible('visible-'+original,'Talblick geprüft',[b'InternDirekt',b'InternVorlage',b'InternAbsatz',b'InternDanach'])
+    for picture,expected_fields in [('picture-title-out',('Berg "Ötztal"','Oben & unten\n<Ort>')),('picture-clear',('',''))]:
+        with ZipFile(root/(picture+'.docx')) as archive:
+            document=ElementTree.fromstring(archive.read('word/document.xml'))
+            prop,=document.findall('.//{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}docPr')
+            assert (prop.get('title',''),prop.get('descr',''))==expected_fields
+            assert 'Oben & unten' not in ''.join(document.itertext())
+        with ZipFile(root/(picture+'.odt')) as archive:
+            document=ElementTree.fromstring(archive.read('content.xml'))
+            frame,=document.findall('.//{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}frame')
+            svg='{urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0}'
+            assert (frame.findtext(svg+'title',''),frame.findtext(svg+'desc'))==expected_fields
+            frame.clear()
+            assert 'Oben & unten' not in ''.join(document.itertext())
+    print('PASS Writer picture metadata in Word and OpenDocument XML')
     rich=Document(root/'writer-output.docx')
     assert rich.sections[0].header_distance.twips==0
     assert rich.sections[0].footer_distance.twips==815

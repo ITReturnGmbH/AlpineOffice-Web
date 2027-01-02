@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Bildtitel und Alternativtext
+
+Der Webeditor trennt die beiden Felder von der sichtbaren Beschriftung. Chromium öffnete eine DOCX mit einem eingebetteten PNG, änderte beide Felder, lud den lokalen Stand erneut und prüfte DOCX und ODT vor und nach dem Leeren. Die XML-Prüfung umfasst Sonderzeichen und mehrzeiligen Text. Bei der lokalen Konvertierung mit LibreOffice Desktop blieben die bearbeiteten Werte in beiden Richtungen erhalten.
+
+Die Zuordnung in DOCX setzt passende Reihenfolge und Anzahl der importierten Bilder voraus. Ursprüngliche Objektnamen werden beim Export neu vergeben. Gruppierte Zeichnungen, alternative Darstellungen und die Wiedergabe mit Screenreadern sind offen.
+
 ### Slides – Bildbeschreibungen in importierten Präsentationen
 
 Im PPTX-Dialog lassen sich Alternativtexte pro Bild bearbeiten, ergänzen und entfernen. Die Beschreibung wird am jeweiligen Bildobjekt gespeichert. Bildtitel und eingebettete Medien bleiben erhalten. Die Eingabe teilt sich die Zeichenumwandlung mit Texten und Notizen. Vorläufige Eingaben gelangen weder in die Datei noch in den Verlauf.

@@ -4179,6 +4179,46 @@ try{
  }
  await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ phase='Writer image descriptions';
+ {
+  const img=page.locator('article.paper img').first();
+  const original=['Tal & "See"','Blau <grün>'],edited=['Berg "Ötztal"','Oben & unten\n<Ort>'];
+  async function checkPicture(expected){
+   await img.waitFor();
+   assert.deepEqual(await img.evaluate(n=>[n.title,n.alt]),expected);
+  }
+  async function editPicture(before,after){
+   await img.click();
+   await click('Bildbeschreibung und Beschriftung');
+   for(const [index,name] of ['Bildtitel','Alternativtext'].entries()){
+    assert.equal(await label(name).inputValue(),before[index]);
+    await label(name).fill(after[index]);
+   }
+   await click('Übernehmen');
+   await checkPicture(after);
+  }
+  await open('picture-title.docx');
+  await checkPicture(original);
+  await editPicture(original,edited);
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();await checkPicture(edited);
+  await click('Datei');
+  await save(/^Word-Datei/,'picture-title-out.docx');
+  await save(/^LibreOffice-Datei/,'picture-title-out.odt');
+  for(const ext of ['docx','odt']){
+   await open('picture-title-out.'+ext);
+   await checkPicture(edited);
+  }
+  await editPicture(edited,['','']);
+  await click('Datei');
+  await save(/^Word-Datei/,'picture-clear.docx');
+  await save(/^LibreOffice-Datei/,'picture-clear.odt');
+  for(const ext of ['docx','odt']){
+   await open('picture-clear.'+ext);
+   await checkPicture(['','']);
+  }
+  console.log('PASS Writer picture title, multiline description, local reload, DOCX and ODT, clearing both');
+ }
  phase='Writer named page layout';
  await open('layout-brief.odt');
  await paper.getByText('Vorlage Brief',{exact:true}).waitFor();

@@ -424,6 +424,21 @@ patch('je(`Spalte löschen`,`col-remove`)',
       'je(`Spalte nach links`,`col-left`),je(`Spalte nach rechts`,`col-right`),je(`Tabellenschritt zurück`,`undo`),je(`Tabellenschritt wiederholen`,`redo`)')
 patch('function p(e,t,n=V()){','function p(e,t,n=V()){if(tableShortcut(i,e))return;')
 code='import {editTableAxis,tableKey,tableShortcut,watchCellTyping} from "./word-table.js";\n'+code
+for anchor,replacement in [
+    ('let t=e.tagName===`IMG`?e.getAttribute(`src`)',
+     'const pictureTitle=e.title;let t=e.tagName===`IMG`?e.getAttribute(`src`)'),
+    ('e.setAttribute(`alt`,r||``);if(imageStyle)',
+     'e.setAttribute(`alt`,r||``);if(pictureTitle)e.title=pictureTitle;if(imageStyle)'),
+    ('const alt=e("input",{"aria-label":"Alternativtext",value:image.alt||"",maxlength:250}),caption=',
+     'const alt=e("textarea",{"aria-label":"Alternativtext",rows:3}),pictureTitle=e("textarea",{"aria-label":"Bildtitel",rows:2});alt.value=image.alt;pictureTitle.value=image.title;const caption='),
+    ('image.alt=alt.value;const value=caption',
+     'image.alt=alt.value;image.title=pictureTitle.value;const value=caption'),
+    ('e("label",{},"Alternativtext",alt),',
+     'e("label",{},"Bildtitel",pictureTitle),e("label",{},"Alternativtext",alt),'),
+]:
+    if code.count(anchor)!=1:
+        raise ValueError(f'Review Writer picture metadata at {anchor}')
+    code=code.replace(anchor,replacement)
 code='import {validLabels,updateLabels,labelMarkup,enableMovement} from "./slide-labels.js";\nimport {layoutOfficeText,bandInset,watchEmptyParagraphs,stripEmptyCarets} from "./word-spacing.js";\nimport {validTable,updateTable,tableElement} from "./slide-table.js";\nimport {importDrawing,extendStroke,objectTools,validCaptions,readObjects,captionNode} from "./draw.js";\nimport {updatePicture,validShape,validPicture,pictureMarkup,noteImageMarkup} from "./slide-image.js";\nimport {styledXlsx} from "./workbook.js";\nimport {slideInk} from "./slide-color.js";\nimport {fileRevision030,projectSnapshot030,writeProject030,projectLimit030,checkImportSize030,remember030,change030,saveStatus030,retry030,fork030} from "./project-storage.js";\nimport {formatTools,showNumber,validFormats,validTypography,plainNumber,refreshGrid} from "./number-format.js";\nimport {readDelimited} from "./delimited.js";\nimport {exportBackup,readBackup,restoreCopies,queueRecovery,recoveryPreference,recoveryList} from "./recovery.js";\nimport {validVisibility,aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,nextName030} from "./references.js";\nimport {openOds} from "./ods.js";\nimport {present030,ribbon030,writerLabels,pageInput030,enhance030,recovery030,editPresentation030,openSheet030,importWriter030,rename030} from "./suite.js";\n'+code
 notes = code.index(' const notes=[',code.index('function alpUpdatesPage()'))
 code = code[:notes]+' const notes=["Interne Entwicklungsversion. Nur für Tests mit Kopien."]'+code[code.index('];',notes)+1:]
@@ -434,6 +449,16 @@ subprocess.run(["node","--input-type=module","--check"],input=code,text=True,che
 # Use the original single-section header/footer distances when available.
 writer, = (src/'assets').glob('writer-docx-*.js')
 word = writer.read_text()
+for anchor,replacement in [
+    ('if(docPr?.getAttribute("descr"))img.alt=docPr.getAttribute("descr");',
+     'if(docPr){img.alt=docPr.getAttribute("descr")??"";img.title=docPr.getAttribute("title")??""}'),
+    ('altText:{title:e.alt||``,description:e.alt||``,name:e.alt||``}',
+     'altText:{title:e.title||``,description:e.alt||``,name:"Bild"}'),
+]:
+    if word.count(anchor)!=1:
+        raise ValueError(f'Review Writer picture metadata at {anchor}')
+    word=word.replace(anchor,replacement)
+
 if word.count('header:200,footer:200')!=1:
     raise ValueError('Review Word page margins')
 word=word.replace('header:200,footer:200', ','.join(
@@ -483,6 +508,17 @@ word='import {wordFooterNumber,wordPadding,emptyCaret,paragraphKey,paragraphText
 (assets/writer.name).write_text(word)
 odt=src/'assets/odt-0184.js'
 odt_code=odt.read_text()
+for anchor,replacement in [
+    ('img.alt=attr(node,"draw","name")||"Bild";',
+     'const title=child(node,"svg","title");img.title=title?.textContent??"";img.alt=child(node,"svg","desc")?.textContent??(title?"":attr(node,"draw","name"));'),
+    ('esc(n.alt||"Bild")',
+     'esc("Bild "+file)'),
+    ('xlink:actuate="onLoad"/></draw:frame>',
+     'xlink:actuate="onLoad"/>\'+(n.title?\'<svg:title>\'+esc(n.title)+\'</svg:title>\':\'\')+\'<svg:desc>\'+esc(n.alt||"")+\'</svg:desc></draw:frame>'),
+]:
+    if odt_code.count(anchor)!=1:
+        raise ValueError(f'Review Writer picture metadata at {anchor}')
+    odt_code=odt_code.replace(anchor,replacement)
 anchor='add(cell,"fo:padding","0.1cm")'
 if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT table margins')
