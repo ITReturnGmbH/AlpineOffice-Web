@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – geschützte Textbereiche in PPTX
+
+Verweist eine Animation auf feste Zeichenpositionen, lässt der Dialog die Texte des gesamten Zielobjekts unverändert. Damit bleiben auch Bereiche über zwei Textabschnitte erhalten. Bei alternativen Darstellungen schützt Slides beide Zweige. Die Sperrwerte für Auswahl und Textbearbeitung berücksichtigen umgebenden Leerraum, auch bei Sprechernotizen.
+
+In Chromium ließ sich das unabhängige Textfeld derselben Folie bearbeiten, zurücknehmen, wiederherstellen und nach dem Download erneut öffnen. Die XML-Prüfung verglich die Folie bis auf diese Änderung und alle anderen Paketteile. LibreOffice Impress zeigte beim lokalen PDF-Export vor und nach der Änderung „Bergsee“, „Gesperrt“ und die Ersatzdarstellung „Ersatz“. Nur „Tal“ wurde zu „Tal & Höhe“. Die Wiedergabe der Animation selbst und der Vergleich in PowerPoint stehen aus.
+
 ### Writer – Bildtitel und Alternativtext
 
 Der Webeditor trennt die beiden Felder von der sichtbaren Beschriftung. Chromium öffnete eine DOCX mit einem eingebetteten PNG, änderte beide Felder, lud den lokalen Stand erneut und prüfte DOCX und ODT vor und nach dem Leeren. Nur für ältere ODT-Dateien mit dem Generator AlpineWriter dient der Objektname als Ersatz für fehlende Bildtexte. Die XML-Prüfung umfasst Sonderzeichen und mehrzeiligen Text. Bei der lokalen Konvertierung mit LibreOffice Desktop blieben die bearbeiteten Werte in beiden Richtungen erhalten.

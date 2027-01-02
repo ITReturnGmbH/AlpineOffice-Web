@@ -2129,6 +2129,25 @@ try{
   await click('Schließen');
   console.log('PASS PPTX paragraph alignment, shared runs, undo, redo, inheritance and protected fields');
  }
+ phase='PPTX protected text targets';
+ {
+  await open('character-target.pptx');
+  const editable=label('Text 1');
+  await editable.waitFor();
+  assert.equal(await editable.inputValue(),'Tal');
+  assert.equal(await label('Text 2').count(),0);
+  await page.getByText(/^Geschützte Textabschnitte/).waitFor();
+  await editable.fill('Tal & Höhe');
+  await click('Rückgängig');assert.equal(await editable.inputValue(),'Tal');
+  await click('Wiederholen');assert.equal(await editable.inputValue(),'Tal & Höhe');
+  await save('PPTX-Kopie herunterladen','character-target-copy.pptx');
+  await click('Schließen');
+  await open('character-target-copy.pptx');
+  assert.equal(await editable.inputValue(),'Tal & Höhe');
+  assert.equal(await label('Text 2').count(),0);
+  await click('Schließen');
+  console.log('PASS PPTX character target, whitespace locks, alternate content and independent edit');
+ }
  phase='PPTX character formatting';
  await open('input.pptx');
  const showStyle=()=>page.getByText('Schrift für Text 1',{exact:true}).click();

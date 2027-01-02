@@ -240,7 +240,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Slides|Folienlayouts|Text, Text mit Bild oder Form sowie Tabelle, weitergehende Aufteilung offen|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Folienmaster|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Übergänge|Einfache Effekte, Geschwindigkeit und Weiterschaltung per Zeit oder Klick in bestehenden PPTX bearbeitbar, Browserwiedergabe offen|0.3.0 teilweise|P2|H|M|Seitenmodell, Folien und Medien|
-|Slides|Animationen|Offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
+|Slides|Animationen|Zeichenbereiche und zugehörige Texte in importierter PPTX geschützt. Bearbeitung und Wiedergabe offen|Später|P2|H|M|Seitenmodell, Folien und Medien|
 |Slides|Präsentationsmodus|Tastaturnavigation überspringt ausgeblendete Folien, Notizen bleiben privat im Vortrag|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Vollbilddarstellung|Chromium-Vollbild und Fensteransicht bei Ablehnung mit 390 px geprüft|0.3.0|P1|M|M|Seitenmodell, Folien und Medien|
 |Slides|Sprecheransicht, soweit sinnvoll|Eigenes Fenster in nativen Projekten, Notizen erst nach Einblenden, nächster sichtbarer Titel und gemeinsame Navigation geprüft. Zwei reale Bildschirme offen|0.3.0|P2|H|M|Seitenmodell, Folien und Medien|

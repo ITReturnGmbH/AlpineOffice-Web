@@ -126,10 +126,13 @@ const contentTypes='http://schemas.openxmlformats.org/package/2006/content-types
 const relPart=path=>path.replace(/([^/]+)$/,'_rels/$1.rels');
 const related=(xml,type)=>children(xml.documentElement,packageRels,'Relationship')
  .filter(link=>link.getAttribute('Type')===relations+'/'+type);
+// XML Schema booleans accept surrounding whitespace. Treat an
+// unrecognized lock as protected rather than allowing an unintended edit.
+const preventsTextEdit=lock=>['noTextEdit','noSelect'].some(key=>
+ lock.hasAttribute(key)&&!['0','false'].includes(lock.getAttribute(key).trim()));
 const textLocked=shape=>{
  const props=first(shape,presentation,'nvSpPr');
- const locks=first(first(props,presentation,'cNvSpPr'),drawing,'spLocks');
- return ['noTextEdit','noSelect'].some(k=>['1','true'].includes(locks?.getAttribute(k)));
+ return children(first(props,presentation,'cNvSpPr'),drawing,'spLocks').some(preventsTextEdit);
 };
 
 // Only reuse an unambiguous notes master. Never copy another slide's notes,
@@ -348,9 +351,28 @@ async function speakerNotes(zip,read,slidePath,used,template,links){
 // locks once per object, even for shapes containing thousands of text runs.
 export function editableRuns030(xml){
  const locked=new WeakSet();
+ // Character offsets in animation targets refer to the whole shape,
+ // not just the individual run being edited. Protect all its runs.
+ const targets=new Set();
+ for(const range of xml.getElementsByTagNameNS(presentation,'charRg')){
+  const text=range.parentElement,target=text?.parentElement;
+  if(text?.namespaceURI===presentation&&text.localName==='txEl'&&
+     target?.namespaceURI===presentation&&target.localName==='spTgt'){
+   const id=target.getAttribute('spid')?.trim();
+   if(/^\+?\d+$/.test(id))targets.add(Number(id));
+  }
+ }
+ if(targets.size)for(const props of xml.getElementsByTagNameNS(presentation,'cNvPr')){
+  const id=props.getAttribute('id')?.trim(),shape=props.parentElement?.parentElement;
+  if(shape&&/^\+?\d+$/.test(id)&&targets.has(Number(id)))locked.add(shape);
+ }
+ // Changing only one compatibility branch leaves other viewers showing
+ // stale text. Preserve both until their contents can be edited together.
+ for(const alternative of xml.getElementsByTagNameNS(
+  'http://schemas.openxmlformats.org/markup-compatibility/2006','AlternateContent'))locked.add(alternative);
  for(const kind of ['spLocks','graphicFrameLocks','grpSpLocks']){
   for(const lock of xml.getElementsByTagNameNS(drawing,kind)){
-   if(!['noTextEdit','noSelect'].some(k=>['1','true'].includes(lock.getAttribute(k))))continue;
+   if(!preventsTextEdit(lock))continue;
    for(let p=lock.parentElement;p;p=p.parentElement){
     if(p.namespaceURI===presentation&&['sp','graphicFrame','grpSp'].includes(p.localName)){
      locked.add(p);break;
@@ -1002,6 +1024,11 @@ export async function editPresentation030(file){
   forward.disabled=!allowMove||select.selectedIndex===slides.length-1;
   fields.replaceChildren();
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
+  if(slide.xml.getElementsByTagNameNS(drawing,'r').length>slide.runs.length){
+   const protection=document.createElement('p');
+   protection.textContent='Geschützte Textabschnitte bleiben unverändert. Dazu gehören gesperrte Objekte, alternative Darstellungen und Texte mit Animationen für einzelne Zeichen.';
+   fields.append(protection);
+  }
   const background=document.createElement('label'),colors=document.createElement('select');
   background.className='pptx-background';
   background.append('Folienhintergrund ',colors);

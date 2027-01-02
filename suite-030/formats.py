@@ -433,6 +433,34 @@ if argv[1]=='generate':
     last._p.get_or_add_pPr().set('algn','dist')
     frame.add_paragraph().text='Mehr Text'
     paragraphs.save(root/'paragraph-input.pptx')
+    # A character range crosses two runs. A change to either would
+    # invalidate its offsets, even if the other run were left untouched.
+    timed=Presentation()
+    page=timed.slides.add_slide(timed.slide_layouts[6])
+    def box(y,text):
+        shape=page.shapes.add_textbox(Inches(1),Inches(y),Inches(6),Inches(.5))
+        shape.text=text
+        return shape
+    animated=box(1,'Berg')
+    animated.text_frame.paragraphs[0].add_run().text='see'
+    box(2,'Tal')
+    restricted=box(3,'Gesperrt')
+    restricted._element.find('./{*}nvSpPr/{*}cNvSpPr').append(parse_xml(
+        '<a:spLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noTextEdit=" true "/>'))
+    choice=box(4,'Original')
+    fallback=box(4,'Ersatz')
+    alternate=parse_xml('''<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main">
+        <mc:Choice Requires="a14"/><mc:Fallback/></mc:AlternateContent>''')
+    page.shapes._spTree.append(alternate)
+    alternate[0].append(choice._element)
+    alternate[1].append(fallback._element)
+    page._element.append(parse_xml(f'''<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:tnLst><p:par><p:cTn id="1" dur="indefinite" nodeType="tmRoot"><p:childTnLst>
+        <p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="2" dur="500"/>
+        <p:tgtEl><p:spTgt spid="{animated.shape_id}"><p:txEl><p:charRg st="2" end="5"/></p:txEl></p:spTgt></p:tgtEl>
+        </p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'''))
+    timed.save(root/'character-target.pptx')
     protected=Presentation(root/'input.pptx')
     paragraph=protected.slides[0].shapes.title.text_frame.paragraphs[0]
     paragraph.runs[0].font.fill.gradient()
@@ -1482,6 +1510,20 @@ elif argv[1]=='verify':
             assert len(body.findall('{*}bg'))==int(color is not None)
             assert body[0].tag.endswith('}bg' if color else '}spTree')
     print('PASS PPTX backgrounds, unchanged gradient, media, geometry and layout inheritance')
+    with ZipFile(root/'character-target.pptx') as source, ZipFile(root/'character-target-copy.pptx') as output:
+        assert set(source.namelist())==set(output.namelist())
+        for part in source.namelist():
+            if part!='ppt/slides/slide1.xml':
+                assert source.read(part)==output.read(part),part
+                continue
+            original=source.read(part)
+            assert original.count(b'<a:t>Tal</a:t>')==1
+            expected=original.replace(b'<a:t>Tal</a:t>',b'<a:t>Tal &amp; H\xc3\xb6he</a:t>')
+            # Requires refers to a prefix in an attribute value. Check the
+            # binding separately as XML tree comparisons discard it.
+            assert b'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"' in output.read(part)
+            assert ElementTree.canonicalize(expected)==ElementTree.canonicalize(output.read(part))
+    print('PASS all PPTX animation targets, alternative representations and locked content preserved')
     with ZipFile(root/'protected-ink.pptx') as source, ZipFile(root/'protected-edited.pptx') as output:
         def protected_fills(archive):
             slide=ElementTree.fromstring(archive.read('ppt/slides/slide1.xml'))
