@@ -23,6 +23,13 @@ markers={
     'libpng':['libpng error: %s','1.6.47'],
     'ICU':['icudt74l/root.res','icudt74l/en.res'],
     'Emscripten':['3.1.74'],
+    'Pixman':['_pixman_implementation_create','PIXMAN_DISABLE'],
+    'libwebp':['WebPGetInfo() failed','WebPPictureInit() failed'],
+    'Little CMS':['_cmsWriteXYZNumber','_cmsReadXYZNumber'],
+    'Graphite2':['N9graphite210CachedCmapE','N9graphite210DirectCmapE'],
+    'librevenge':['N10librevenge15RVNGInputStreamE','N10librevenge17RVNGTextInterfaceE'],
+    'libodfgen':['libodfgen/','N9libodfgen12DummyDeleterE'],
+    'libmwaw':['N7libmwaw13FileExceptionE','N7libmwaw14ParseExceptionE'],
     'Cairo':['cairo_surface_destroy','1.17.6'],
     'OpenSSL':['OPENSSL_init_crypto','3.0.16'],
     'FreeType':['FREETYPE_PROPERTIES','error occurred in libfreetype'],
@@ -51,6 +58,11 @@ def runtime_notices(archive):
                       'libxml2-Copyright.txt','libxml2-dict.c.txt','libxml2-list.c.txt',
                       'fontconfig-COPYING.txt','liblangtag-README.txt','liblangtag-COPYING.txt',
                       'libjpeg-turbo-LICENSE.md.txt','libjpeg-turbo-README.ijg.txt','libpng-LICENSE.txt',
+                      'pixman-COPYING.txt','libwebp-COPYING.txt','libwebp-PATENTS.txt',
+                      'libwebp-AUTHORS.txt','lcms2-LICENSE.txt','graphite2-COPYING.txt',
+                      'graphite2-LICENSE.txt','librevenge-AUTHORS.txt','librevenge-COPYING.LGPL.txt',
+                      'librevenge-COPYING.MPL.txt','libodfgen-AUTHORS.txt','libodfgen-COPYING.LGPL.txt',
+                      'libodfgen-COPYING.MPL.txt','libmwaw-COPYING.LGPL.txt','libmwaw-COPYING.MPL.txt',
                       'icu-LICENSE.txt','cldr-unicode-license.txt','emscripten-LICENSE.txt','emscripten-AUTHORS.txt','emscripten-COPYRIGHT.txt'}:
         raise ValueError('Review runtime notice set')
     product=(engine/'ENGINE-NOTICE.txt').read_bytes()
@@ -72,6 +84,10 @@ def runtime_notices(archive):
     inputs=dict(re.findall(r'^(\w+)_TARBALL := (\S+)$',downloads.decode(),re.M))
     micro=dict(re.findall(r'^(\w+_VERSION_MICRO) := (\d+)$',downloads.decode(),re.M))
     for key,name in [('CAIRO','cairo-1.17.6.tar.xz'),('LIBXML','libxml2-2.13.8.tar.xz'),
+                     ('PIXMAN','pixman-0.42.2.tar.gz'),('LIBWEBP','libwebp-1.5.0.tar.gz'),
+                     ('LCMS2','lcms2-2.16.tar.gz'),('GRAPHITE','graphite2-minimal-1.3.14.tgz'),
+                     ('REVENGE','librevenge-0.0.5.tar.bz2'),('ODFGEN','libodfgen-0.1.8.tar.xz'),
+                     ('MWAW','libmwaw-0.3.22.tar.xz'),
                      ('OPENSSL','openssl-3.0.16.tar.gz'),('LIBTIFF','tiff-4.7.0.tar.xz'),
                      ('EXPAT','expat-2.7.1.tar.xz'),('HARFBUZZ','harfbuzz-8.5.0.tar.xz'),
                      ('FREETYPE','freetype-2.13.3.tar.xz'),('ZLIB','zlib-1.3.1.tar.xz'),

@@ -33,7 +33,7 @@ export async function writeSources(root,dest,sources,worker){
  const notices=[];
  const runtime=Object.entries(sources.runtimeNotices);
  const disk=await readdir(new URL('licenses/runtime/',import.meta.url));
- if(runtime.length!==25||disk.length!==runtime.length+1||!disk.includes('download.lst')||
+ if(runtime.length!==40||disk.length!==runtime.length+1||!disk.includes('download.lst')||
     runtime.some(([name])=>!name.endsWith('.txt')||!disk.includes(name)))
   throw Error('Incomplete runtime notices');
  for(const [name,{source}] of runtime){

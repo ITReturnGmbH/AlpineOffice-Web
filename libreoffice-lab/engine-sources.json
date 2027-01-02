@@ -157,6 +157,81 @@
       "gitBlob": "dda44748eaffc90a4438342af1479caf24953be1",
       "sha256": "f7e1dd16905738b50f2c88c14bb778b1730c2023c2910485106d1cc8078fa1c7",
       "sourceBlob": "20df26c87c7c324fe85d6e835972bbf82780e19e"
+    },
+    "pixman-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/p/pixman/pixman_0.42.2.orig.tar.gz#pixman-0.42.2/COPYING",
+      "gitBlob": "6168dea56f386e79f99313c26fb0ab320e992854",
+      "sha256": "fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793"
+    },
+    "libwebp-COPYING.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebp_1.5.0.orig.tar.gz#libwebp-1.5.0/COPYING",
+      "gitBlob": "7a6f99547d4d6b4c5e6d5321acfaeba313e08de3",
+      "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf"
+    },
+    "libwebp-PATENTS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebp_1.5.0.orig.tar.gz#libwebp-1.5.0/PATENTS",
+      "gitBlob": "caedf607e95ae4c3dc84d057fddcc301cd0e4863",
+      "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c"
+    },
+    "libwebp-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libw/libwebp/libwebp_1.5.0.orig.tar.gz#libwebp-1.5.0/AUTHORS",
+      "gitBlob": "6772bcd127c7f26ccbc52f699bdee88d70d6f0c0",
+      "sha256": "b97b44ab6fc6f4b2e9c5b5ad84fe4f7bd198696fc6b43830598c3e1364b84df4"
+    },
+    "lcms2-LICENSE.txt": {
+      "source": "https://github.com/mm2/Little-CMS/releases/download/lcms2.16/lcms2-2.16.tar.gz#lcms2-2.16/LICENSE",
+      "gitBlob": "85480b50b0c5860b541dc3b0032084c55ca91dcd",
+      "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
+    },
+    "graphite2-COPYING.txt": {
+      "source": "https://github.com/silnrsi/graphite/releases/download/1.3.14/graphite2-minimal-1.3.14.tgz#graphite2-1.3.14/COPYING",
+      "gitBlob": "f6630af5336c6314e857cde538819435df645b9d",
+      "sha256": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1"
+    },
+    "graphite2-LICENSE.txt": {
+      "source": "https://github.com/silnrsi/graphite/releases/download/1.3.14/graphite2-minimal-1.3.14.tgz#graphite2-1.3.14/LICENSE",
+      "gitBlob": "2d2d780e6014b850ca3b8437452e24eba5f96508",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+    },
+    "librevenge-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2#librevenge-0.0.5/AUTHORS",
+      "gitBlob": "8da11001c8d4c52a518ee97fa5905652f40f3e8b",
+      "sha256": "c3f9e0ae894146e2e24873c407fe4558fdbf5d0e67581eb8f9d58b860d6c48fc"
+    },
+    "librevenge-COPYING.LGPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2#librevenge-0.0.5/COPYING.LGPL",
+      "gitBlob": "e5ab03e1238af66de157fae2e6270d7e8f967f93",
+      "sha256": "592987e8510228d546540b84a22444bde98e48d03078d3b2eefcd889bec5ce8c"
+    },
+    "librevenge-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2#librevenge-0.0.5/COPYING.MPL",
+      "gitBlob": "14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    "libodfgen-AUTHORS.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libo/libodfgen/libodfgen_0.1.8.orig.tar.xz#libodfgen-0.1.8/AUTHORS",
+      "gitBlob": "dad942adc0c0c35cfa1426cd1645b0411ed6a059",
+      "sha256": "4ca51c5e2ccf1db0bdbc87b5133a2f7299ad402146666f46b6348c5104575a1b"
+    },
+    "libodfgen-COPYING.LGPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libo/libodfgen/libodfgen_0.1.8.orig.tar.xz#libodfgen-0.1.8/COPYING.LGPL",
+      "gitBlob": "e5ab03e1238af66de157fae2e6270d7e8f967f93",
+      "sha256": "592987e8510228d546540b84a22444bde98e48d03078d3b2eefcd889bec5ce8c"
+    },
+    "libodfgen-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libo/libodfgen/libodfgen_0.1.8.orig.tar.xz#libodfgen-0.1.8/COPYING.MPL",
+      "gitBlob": "14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    "libmwaw-COPYING.LGPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libm/libmwaw/libmwaw_0.3.22.orig.tar.xz#libmwaw-0.3.22/COPYING.LGPL",
+      "gitBlob": "b07b3900ead1e0b78dcab674aca4ded74349bd37",
+      "sha256": "f5d28e9b5afce80e8eb516ddac33a866d72bf0e01a9333b8a45a1e68037c0bba"
+    },
+    "libmwaw-COPYING.MPL.txt": {
+      "source": "https://deb.debian.org/debian/pool/main/libm/libmwaw/libmwaw_0.3.22.orig.tar.xz#libmwaw-0.3.22/COPYING.MPL",
+      "gitBlob": "894e96f4585ba78c35b576e1c3854ad6c444f26e",
+      "sha256": "5ec5e6a11d8c438c304802989b4d101c7bff6d4d8143142f63bfa8988a3f270b"
     }
   },
   "coreDownloadsSha256": "ba5e08d1c7f3efe990811cd3b9bf2d592d7d263fab3489e39c14b41e3d9b2ee4",

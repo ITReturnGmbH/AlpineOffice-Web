@@ -37,12 +37,12 @@ Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pd
 
 Nach dem Web-Build und `python3 suite-030/engine_inventory.py` im Repository-Stamm führen zwei weitere Befehle den Vergleich mit öffentlichen Quellen über HTTPS aus. Dabei werden keine Dokumente hochgeladen.
 
-- `python3 qa/runtime-sources.py` vergleicht 22 Hinweise im Quellarchiv und im durchsuchbaren Text mit den Quellen. Das Skript prüft 16 Dateien und zwei Kommentarblöcke an festgelegten Git-Revisionen. Für die beiden libxml2-Auszüge kontrolliert es zusätzlich die vollständigen Quelldateien anhand ihrer Git-Blob-IDs. Vier weitere Hinweise stammen aus den Archiven von Expat, HarfBuzz, zlib und OpenSSL. Das Skript vergleicht zunächst die Abhängigkeitsliste mit der Core-Revision und prüft dann die SHA-256-Werte der Archive vor dem Lesen der einzelnen Dateien.
+- `python3 qa/runtime-sources.py` vergleicht 37 Hinweise im Quellarchiv und im durchsuchbaren Text mit den Quellen. Das Skript prüft 16 Dateien und zwei Kommentarblöcke an festgelegten Git-Revisionen. Für die beiden libxml2-Auszüge kontrolliert es zusätzlich die vollständigen Quelldateien anhand ihrer Git-Blob-IDs. 19 weitere Hinweise stammen aus den Archiven von Expat, HarfBuzz, zlib, OpenSSL, Pixman, libwebp, Little CMS, Graphite2, librevenge, libodfgen und libmwaw. Das Skript vergleicht zunächst die Abhängigkeitsliste mit der Core-Revision und prüft dann die SHA-256-Werte der Archive vor dem Lesen der einzelnen Dateien.
 - `python3 qa/config-resources.py` vergleicht die übrigen drei Hinweise mit den Quellarchiven von Fontconfig und liblangtag sowie die eingebetteten Konfigurations- und Sprachdaten mit den dokumentierten Quellen.
 
-Der [lokale Inventartest](../suite-030/LICENSE-REVIEW.md) mit FontTools prüft alle 25 Texte ohne Netz. Für die zusätzlichen acht Komponenten sind die Belegarten und verbleibenden Unsicherheiten dort einzeln aufgeführt.
+Der [lokale Inventartest](../suite-030/LICENSE-REVIEW.md) mit FontTools prüft alle 40 Texte ohne Netz. Für die einzelnen Komponenten sind die Belegarten und verbleibenden Unsicherheiten dort einzeln aufgeführt.
 
-Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `8c5836ca4271ec2c4d6631011516ab9afc4a91136a51b556ce8a08f7e2b29c2c`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
+Die SHA-256-Prüfsumme von `writer/converter-sources.zip` ist `71790410d7c8471a5bad39bb5b5581bb1187db1e9eaebf8ba4f39f1ce74471ad`. Die beiden Builds ergaben trotz unterschiedlicher Zeitzonen dieselben Dateien. Der Bytevergleich bestätigt die Herkunft der Hinweise. Er lässt offen, mit welchen Compileroptionen und weiteren Komponenten die WASM-Datei tatsächlich erstellt wurde.
 
 
 ## Ressourcen von LibreOffice

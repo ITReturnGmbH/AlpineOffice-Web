@@ -557,6 +557,10 @@ test('converter refuses incomplete runtime notices and altered licence or Core d
  const root=new URL('node_modules/@matbee/libreoffice-converter',import.meta.url).pathname;
  const build=()=>writeSources(root,'missing-output',manifest,'browser.worker.global.js');
  const notices=manifest.runtimeNotices;
+ const grant=notices['libwebp-PATENTS.txt'];
+ delete notices['libwebp-PATENTS.txt'];
+ await assert.rejects(build,{message:'Incomplete runtime notices'});
+ notices['libwebp-PATENTS.txt']=grant;
  const name='libxml2-dict.c.txt';
  const header=notices[name];
  notices[name]={...header,source:''};

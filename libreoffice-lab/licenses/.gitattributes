@@ -10,3 +10,10 @@ runtime/* -text
 runtime/emscripten-LICENSE.txt whitespace=-trailing-space
 runtime/cairo-COPYING-*.txt whitespace=-blank-at-eof
 runtime/libtiff-LICENSE.md.txt whitespace=-trailing-space
+runtime/graphite2-LICENSE.txt whitespace=-blank-at-eof
+runtime/lcms2-LICENSE.txt whitespace=-trailing-space
+runtime/libmwaw-COPYING.*.txt whitespace=-trailing-space
+runtime/libodfgen-COPYING.MPL.txt whitespace=-trailing-space
+runtime/librevenge-COPYING.MPL.txt whitespace=-trailing-space
+runtime/libwebp-COPYING.txt whitespace=-blank-at-eof
+runtime/pixman-COPYING.txt whitespace=-trailing-space

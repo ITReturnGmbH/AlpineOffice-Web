@@ -14,10 +14,28 @@ writer = root / 'suite-030/dist/writer'
 manifest = json.loads((lab / 'engine-sources.json').read_bytes())
 product = (writer / 'ENGINE-NOTICE.txt').read_bytes()
 archives = [
-    ('EXPAT', 'https://github.com/libexpat/libexpat/releases/download/R_2_7_1/', 'COPYING'),
-    ('HARFBUZZ', 'https://github.com/harfbuzz/harfbuzz/releases/download/8.5.0/', 'COPYING'),
-    ('ZLIB', 'https://github.com/madler/zlib/releases/download/v1.3.1/', 'LICENSE'),
-    ('OPENSSL', 'https://github.com/openssl/openssl/releases/download/openssl-3.0.16/', 'LICENSE.txt'),
+    ('EXPAT', 'https://github.com/libexpat/libexpat/releases/download/R_2_7_1/expat-2.7.1.tar.xz',
+     'expat-2.7.1', ['COPYING']),
+    ('HARFBUZZ', 'https://github.com/harfbuzz/harfbuzz/releases/download/8.5.0/harfbuzz-8.5.0.tar.xz',
+     'harfbuzz-8.5.0', ['COPYING']),
+    ('ZLIB', 'https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.xz',
+     'zlib-1.3.1', ['LICENSE']),
+    ('OPENSSL', 'https://github.com/openssl/openssl/releases/download/openssl-3.0.16/openssl-3.0.16.tar.gz',
+     'openssl-3.0.16', ['LICENSE.txt']),
+    ('PIXMAN', 'https://deb.debian.org/debian/pool/main/p/pixman/pixman_0.42.2.orig.tar.gz',
+     'pixman-0.42.2', ['COPYING']),
+    ('LIBWEBP', 'https://deb.debian.org/debian/pool/main/libw/libwebp/libwebp_1.5.0.orig.tar.gz',
+     'libwebp-1.5.0', ['COPYING', 'PATENTS', 'AUTHORS']),
+    ('LCMS2', 'https://github.com/mm2/Little-CMS/releases/download/lcms2.16/lcms2-2.16.tar.gz',
+     'lcms2-2.16', ['LICENSE']),
+    ('GRAPHITE', 'https://github.com/silnrsi/graphite/releases/download/1.3.14/graphite2-minimal-1.3.14.tgz',
+     'graphite2-1.3.14', ['COPYING', 'LICENSE']),
+    ('REVENGE', 'https://deb.debian.org/debian/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2',
+     'librevenge-0.0.5', ['AUTHORS', 'COPYING.LGPL', 'COPYING.MPL']),
+    ('ODFGEN', 'https://deb.debian.org/debian/pool/main/libo/libodfgen/libodfgen_0.1.8.orig.tar.xz',
+     'libodfgen-0.1.8', ['AUTHORS', 'COPYING.LGPL', 'COPYING.MPL']),
+    ('MWAW', 'https://deb.debian.org/debian/pool/main/libm/libmwaw/libmwaw_0.3.22.orig.tar.xz',
+     'libmwaw-0.3.22', ['COPYING.LGPL', 'COPYING.MPL']),
 ]
 sources = [
     ('freetype/freetype', '42608f77f20749dd6ddc9e0536788eaad70ea4b5',
@@ -82,18 +100,17 @@ with ZipFile(writer / 'converter-sources.zip') as archive:
 
     listing = archive.read('licenses/runtime/download.lst').decode()
     inputs = dict(re.findall(r'^(\w+) := (\S+)$', listing, re.M))
-    for key, base, filename in archives:
-        tarball = inputs[key + '_TARBALL']
-        url = base + tarball
+    for key, url, folder, files in archives:
         with urlopen(url, timeout=60) as response:
             data = response.read(30_000_001)
         if len(data) > 30_000_000 or hashlib.sha256(data).hexdigest() != inputs[key + '_SHA256SUM']:
-            raise ValueError('Review source archive ' + tarball)
-        member = tarball.split('.tar.')[0] + '/' + filename
+            raise ValueError('Review source archive ' + url)
         with tarfile.open(fileobj=io.BytesIO(data)) as package:
-            entry = package.getmember(member)
-            if not entry.isfile() or not 0 < entry.size <= 100000:
-                raise ValueError('Unexpected notice member ' + member)
-            raw = package.extractfile(entry).read()
-        name = key.lower() + '-' + filename.removesuffix('.txt') + '.txt'
-        verify(archive, name, url + '#' + member, raw)
+            for filename in files:
+                member = folder + '/' + filename
+                entry = package.getmember(member)
+                if not entry.isfile() or not 0 < entry.size <= 100000:
+                    raise ValueError('Unexpected notice member ' + member)
+                raw = package.extractfile(entry).read()
+                name = folder.split('-')[0] + '-' + filename.removesuffix('.txt') + '.txt'
+                verify(archive, name, url + '#' + member, raw)
