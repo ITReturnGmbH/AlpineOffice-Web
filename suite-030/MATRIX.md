@@ -22,7 +22,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Suite|Barrierearme Bedienung|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Suite|Zuverlässige Verarbeitung größerer Dokumente|Vorhanden, Teilumfang|0.3.0|P1|M|M|App-Shell, alle Dokumente|
 |Design|Einheitliches Menüband mit Registerkarten|Rückkehr aus Werkzeugen und Datei mit Esc in sechs Modulen, beschriftete Werkzeuggruppen in allen Startregistern|0.3.0|P1|M|M|Menüband, alle Module|
-|Design|Einheitliche Werkzeuggruppen|Calc, Slides, Notes und Draw mit gemeinsamen Gruppen nach Writer-Vorbild. Elf Register bei 320 und 1366 px geprüft. PDF und Writer behalten ihre vorhandenen Gruppen|0.3.0|P1|M|M|Menüband, alle Module|
+|Design|Einheitliche Werkzeuggruppen|Calc, Slides, Notes und Draw mit gemeinsamen Gruppen nach Writer-Vorbild. Elf Register bei 320 und 1366 px geprüft, einschließlich Fokus vor der ersten Größenmessung. PDF und Writer behalten ihre vorhandenen Gruppen|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Farben|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Gleiche Schriftarten|Vorhanden, Teilumfang|0.3.0|P1|M|M|Menüband, alle Module|
 |Design|Einheitliche Symbole|Acht gemeinsame Symbole für wiederkehrende Befehle in Calc, Slides, Notes und Draw. Weitere Befehle offen|0.3.0|P1|M|M|Menüband, alle Module|

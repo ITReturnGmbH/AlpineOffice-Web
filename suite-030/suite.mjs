@@ -260,7 +260,18 @@ function groupedCommands(kind,tab,items,translate){
   next.disabled=right;
  }
  row.addEventListener('scroll',sync,{passive:true});
- const size=new ResizeObserver(sync);
+ // A command may already have focus when the first measurement adds
+ // the arrows and narrows the row. Preserve focus on resize, but never
+ // pull the user back when they scroll the strip manually.
+ function revealFocus(){
+  const active=document.activeElement;
+  if(!row.contains(active))return;
+  const box=active.getBoundingClientRect(),area=row.getBoundingClientRect();
+  if(box.left<area.left)row.scrollLeft+=Math.floor(box.left-area.left);
+  else if(box.right>area.right)row.scrollLeft+=Math.ceil(box.right-area.right);
+ }
+ row.addEventListener('focusin',revealFocus);
+ const size=new ResizeObserver(()=>{sync();revealFocus();});
  size.observe(strip);
  for(const group of row.children)size.observe(group);
  return [strip];

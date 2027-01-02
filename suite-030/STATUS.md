@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Menüband – Fokus nach dem Einblenden der Pfeiltasten
+
+Der [Integrationslauf für 8f27852](https://github.com/ITReturnGmbH/AlpineOffice-Web/actions/runs/53281826367) brach beim Sichtbarkeitstest ab. Bei 320 Pixel Fensterbreite verkleinerten die nachträglich eingeblendeten Pfeile den Bereich für Befehle von 308 auf 226 Pixel. In Calc, Notes und Draw ragte der letzte fokussierte Befehl dadurch rund 74 Pixel über den rechten Rand hinaus.
+
+Die Werkzeugleiste prüft den Fokus beim Eintritt und nach der Größenmessung. Beim manuellen Scrollen bleibt die gewählte Ansicht bestehen. Die Browserprobe setzt den Fokus unmittelbar beim Registerwechsel und misst die Lage des Befehls nach zwei Bildwechseln in Calc, Slides, Notes und Draw.
+
 ### Writer-Labor – geprüfte Einfügestellen nach einem Neustart
 
 Die Entwurfssicherung und die Notfall-ZIP vermerken bei einer bereits geprüften Einfügemarke die Seite und die UTF-16-Position im Dokument. Vorher reichte dieselbe Arbeitskopie mit einem beliebigen leeren Eingabefeld. Jetzt prüft Writer bei einem neuen Klick die Position anhand einer temporären Dokumentkopie. Erst eine separate Bestätigung übernimmt den Text ins Dokument. Sicherungen aus einem noch ungeprüften ersten Klick und ältere Sicherungen enthalten nur einen Seitenhinweis. Hier bleibt die manuelle Wahl mit ausdrücklicher Bestätigung möglich.

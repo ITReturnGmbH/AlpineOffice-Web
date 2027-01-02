@@ -44,12 +44,19 @@ try{
     });
     assert.deepEqual(result,{count:counts[index],missing:[],named:true,start:true,overflow:false,icons:true},label);
    }
-   await tabs[1].click();
-   const controls=page.locator('.office-groups :is(button,input,select):enabled');
-   await controls.last().focus();
-   await page.waitForFunction(()=>{const box=document.activeElement.getBoundingClientRect();
-    const row=document.activeElement.closest('.office-groups')?.getBoundingClientRect();
-    return row&&box.left>=row.left-1&&box.right<=row.right+1;});
+   // Switch and focus in the same task, before ResizeObserver can
+   // introduce the two scroll buttons and shrink the visible width.
+   await tabs[0].click();
+   const focused=await tabs[1].evaluate(async tab=>{
+    tab.click();
+    const row=document.querySelector('.office-groups');
+    const control=Array.from(row.querySelectorAll(':is(button,input,select):enabled')).at(-1);
+    control.focus();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const box=control.getBoundingClientRect(),bounds=row.getBoundingClientRect();
+    return {active:document.activeElement===control,left:box.left-bounds.left,right:bounds.right-box.right};
+   });
+   assert.ok(focused.active&&focused.left>=-1&&focused.right>=-1,kind+' '+width+' '+JSON.stringify(focused));
    console.log('PASS',kind,theme,width,'all commands visible via scrolling and focus');
   }
   assert.deepEqual(errors,[]);
