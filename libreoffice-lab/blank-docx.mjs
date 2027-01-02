@@ -52,6 +52,10 @@ try{
  await field.press('Control+Enter');
  await status('Native ');
  const original=await snapshot();
+ await field.press('Meta+a');
+ await status('Textauswahl geprüft');
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Wien\nMit Grüßen“');
+ assert.deepEqual(await snapshot(),original);
  await field.press('Control+Home');
  await status('Einfügemarke am Dokumentanfang');
  await field.press('Control+Shift+End');
@@ -67,7 +71,7 @@ try{
  await status('Entwurf geleert');
  await erase('deleteWordBackward');
  await status('Entwurf geleert');
- for(const key of ['Control+x','Control+c','Control+b','Control+i','Control+u']){
+ for(const key of ['Control+a','Control+x','Control+c','Control+b','Control+i','Control+u']){
   await field.press(key);
   assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/,key);
  }

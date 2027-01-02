@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
+import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,simpleBodySelection,bodyBreaks,clickOrigin,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,isSingleInsertion,removeEdge,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText} from './safety.mjs';
 
 test('insertion preserves every other character, including repeated boundaries',()=>{
  for(const old of ['','aaaa','aababb','Österreich','abc\nabc']){
@@ -363,6 +363,22 @@ test('first cursor key requires a matching native selection next to the click',(
  for(const cursor of [null,box(20),box(31),{...box(30),selection:'20, 50, 10, 20;40, 50, 10, 20'}]){
   assert.equal(clickOrigin([0,.02,.06],cursor,1),null);
  }
+});
+
+test('whole text selection requires every paragraph to belong to the simple document body',()=>{
+ const body={ownerDocument:{getElementsByTagNameNS:()=>[]}};
+ const para=()=>({parentElement:body,localName:'p',namespaceURI:'urn:oasis:names:tc:opendocument:xmlns:text:1.0',
+  children:[],getAttributeNS:()=>null});
+ const a=para(),b=para();
+ assert.equal(simpleBodySelection(body,[],[]),false);
+ assert.equal(simpleBodySelection(body,[a],['Wien']),true);
+ assert.equal(simpleBodySelection(body,[a],['A\tB']),false);
+ assert.equal(simpleBodySelection(body,[a,b],['Wien','Graz']),true);
+ b.parentElement={localName:'table-cell'};
+ assert.equal(simpleBodySelection(body,[a,b],['Wien','Graz']),false);
+ assert.equal(simpleBodySelection(body,[b],['Graz']),false);
+ a.children=[{localName:'frame'}];
+ assert.equal(simpleBodySelection(body,[a],['Foto']),false);
 });
 
 test('only consecutive plain body paragraphs allow crossing in both directions',()=>{

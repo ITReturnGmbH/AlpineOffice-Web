@@ -394,6 +394,11 @@ function simpleParagraphs(body,paragraphs,lines,navigationOnly=false,selectionOn
 // ordinary separator preceding the paragraph that carries it.
 const endsPage=p=>terminalPageBreak(p.lastElementChild?.lastElementChild);
 
+export function simpleBodySelection(body,paragraphs,lines){
+ const allowed=simpleParagraphs(body,paragraphs,lines,false,true);
+ return allowed.length>0&&allowed.every(Boolean);
+}
+
 export function bodyBreaks(body,paragraphs,lines,{navigationOnly=false,selectionOnly=false}={}){
  const breaks=new Set(),allowed=simpleParagraphs(body,paragraphs,lines,navigationOnly,selectionOnly);
  if(!allowed.length)return breaks;

@@ -122,7 +122,7 @@ try{
  await field.press('Control+a');
  await field.press('Control+x');
  assert.equal(await field.inputValue(),'');
- for(const key of ['Control+x','Control+c','Control+b']){
+ for(const key of ['Control+a','Control+x','Control+c','Control+b']){
   await step(key,/^Entwurf geleert/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Lokaler Entwurf');
  }
@@ -161,6 +161,13 @@ try{
   assert.deepEqual(await exportOdt(),expected);
   console.log('PASS offline byte-exact ODT',type);
  }
+ await step('Control+a',/^Textauswahl geprüft/);
+ const whole='Grüße aus Graz\n\nWeiter nach Wien';
+ assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „'+whole+'“');
+ await field.press('Control+c');
+ await page.waitForFunction(async value=>await navigator.clipboard.readText()===value,whole);
+ assert.deepEqual(await exportOdt(),saved);
+ console.log('PASS offline select all, clipboard including blank paragraph and unchanged ODT');
  await step('Control+End',/^Einfügemarke am Dokumentende/);
  for(let i=0;i<2;i++)await step('ArrowLeft',/^Einfügemarke/);
  await virtual('deleteHardLineBackward',/^Absatzbereich gelöscht/);

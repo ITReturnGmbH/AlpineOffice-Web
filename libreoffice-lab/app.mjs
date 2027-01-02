@@ -1,7 +1,7 @@
 import {rescueHints,installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
-import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
+import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,simpleBodySelection,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
 import {WorkerBrowserConverter,createWasmPaths} from '@matbee/libreoffice-converter/browser';
 import JSZip from 'jszip';
 const $=id=>document.getElementById(id);
@@ -188,7 +188,7 @@ inline.addEventListener('keydown',event=>{
 // offset and the last native cursor rectangle on the displayed page.
 const caretForm=document.createElement('form');
 caretForm.id='caret-edit';caretForm.className='inline-edit caret-edit';caretForm.hidden=true;
-caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Am Rand führt ein weiterer Sprung in den benachbarten Absatz. Ohne Auswahl löschen Strg+Rücktaste und Strg+Entf nur innerhalb des Absatzes, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Über einen automatischen Seitenwechsel mit einem einfachen Absatzwechsel kannst du die Auswahl durch bis zu zwölf Absätze ersetzen, löschen oder als Text ausschneiden. Strg+V fügt Text in das Eingabefeld ein. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
+caretForm.innerHTML='<label for="caret-text">Fortlaufend schreiben (Vorschau)</label><textarea id="caret-text" rows="3" spellcheck="true" placeholder="Hier direkt tippen; Enter für neue Absätze. Strg+Enter übernimmt den Text."></textarea><p class="note">Strg+Enter übernimmt den Text. Bei leerem Feld wirken ←, →, Rücktaste und Entf auch zwischen einfachen Textabsätzen. Bei einem automatischen Seitenwechsel folgt die Vorschau der geprüften Einfügemarke. Rücktaste am Anfang oder Entf am Ende verbindet sie. Nach einem Klick prüft Writer zuerst die Position. Bis zu acht weitere Pfeilschritte können warten. Esc verwirft wartende Schritte. Strg+← und Strg+→ springen zum Wortanfang oder Absatzrand. Am Rand führt ein weiterer Sprung in den benachbarten Absatz. Ohne Auswahl löschen Strg+Rücktaste und Strg+Entf nur innerhalb des Absatzes, einschließlich Leerzeichen und Satzzeichen im Bereich. Umschalt mit ← oder → markiert Text, mit Strg wortweise. Strg+C kopiert die Auswahl, Strg+X schneidet sie als Text aus. Über einen automatischen Seitenwechsel mit einem einfachen Absatzwechsel kannst du die Auswahl durch bis zu zwölf Absätze ersetzen, löschen oder als Text ausschneiden. Strg+V fügt Text in das Eingabefeld ein. Strg+A oder ⌘A markiert bei leerem Feld den gesamten einfachen Dokumenttext bis 500 UTF-16-Einheiten. Strg+↑ und Strg+↓ springen zum Absatzanfang oder -ende. Am Rand führt ein weiterer Sprung zum Anfang des vorherigen oder Ende des nächsten einfachen Absatzes. Mit Umschalt markieren sie den Text bis dorthin. Strg+Z und Strg+Y wechseln nach der Übernahme den Dokumentstand. Escape schließt das Feld. Das Verwerfen eines offenen Entwurfs muss bestätigt werden.</p><button type="submit">Einfügen</button><button type="button" id="caret-backspace">Letztes Zeichen im Wort löschen</button><button type="button" id="caret-delete">Erstes Zeichen im Wort löschen</button><button type="button" id="caret-cancel">Abbrechen</button>';
 document.querySelector('.paper').append(caretForm);
 const caretMarker=document.createElement('span');caretMarker.id='caret-marker';
 caretMarker.className='caret-marker';caretMarker.hidden=true;
@@ -800,7 +800,19 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const pkg=await readPackage(state.bytes,state.format);checkEditable(pkg);
   const lines=pkg.paragraphs.map(p=>flatten(p,state.format));
   const text=lines.join('\n');
-  const word=unit==='word',paragraph=unit==='paragraph',documentEdge=unit==='document';
+  const all=unit==='all';
+  const word=unit==='word',paragraph=unit==='paragraph',documentEdge=unit==='document'||all;
+  if(all){
+   if(!text){status('Kein Dokumenttext zum Markieren.');return;}
+   if(text.length>selectionLimit)throw Error('Gesamtauswahl bis '+selectionLimit+' UTF-16-Einheiten möglich. Bitte einen Teil markieren.');
+   if(!simpleBodySelection(pkg.body,pkg.paragraphs,lines))
+    throw Error('Gesamtauswahl nur in einfachen Textabsätzen möglich.');
+   // Resolve the anchor on a copy. Do not move the live caret or expose
+   // a partial selection if either document edge fails verification.
+   const start=await documentPosition(pkg,text,-1);
+   if(!start)throw Error('Dokumentanfang nicht eindeutig.');
+   snapshot={...start,source:state.bytes};
+  }
   const edge=direction<0?0:text.length;
   const edgeStatus=direction<0?'Einfügemarke am Dokumentanfang.':'Einfügemarke am Dokumentende.';
   if(snapshot.offset===undefined&&(!documentEdge||extend)){
@@ -921,7 +933,7 @@ async function applyCaretStep(snapshot,direction,erase,unit,extend=false,replace
   const crossed=target.value.split('\n').length-1;
   // A native paragraph selection can end at an empty line or a page edge.
   // Confirm the position by inserting a marker into a disposable copy.
-  if((crossed||pageChanged||across)&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
+  if((all||crossed||pageChanged||across)&&!erase&&await probeOffset(state.bytes,pkg,position.point,{text})!==target.offset)
    throw Error('Absatzwechsel nicht eindeutig. Bitte die gewünschte Stelle anklicken.');
   if(extend){
    await revealCaret({...position,offset:target.offset,selection:{anchor,value:target.value,formatOnly:formatOnlyRange(pkg,lines,target),boxes:across?[]:selectionBoxes(cursor)}});
@@ -1020,6 +1032,12 @@ caretForm.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
   event.preventDefault();
   if(!event.repeat)cancelDraft(caretForm,closeCaret);
+  return;
+ }
+ if(event.target===$('caret-text')&&pendingCaret&&!event.target.value&&
+    (event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();
+  if(!event.repeat&&!protectClearedDraft())stepCaret(pendingCaret,1,false,'all',true);
   return;
  }
  if(event.target===$('caret-text')&&pendingCaret?.selection&&

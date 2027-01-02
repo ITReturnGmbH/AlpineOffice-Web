@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – gesamten einfachen Text markieren
+
+Bei leerem Eingabefeld markiert Strg+A oder ⌘A den einfachen Dokumenttext bis 500 UTF-16-Einheiten. Writer prüft beide Textgrenzen in Arbeitskopien. Die Tastenkombination gilt bei gefülltem Feld nur für den Entwurf. Nach dem Leeren bleibt dessen lokale Rücknahme geschützt.
+
+Der Chromium-Test markierte ein ODT aus einer Teilmarkierung heraus, ersetzte den Text und prüfte Rücknahme und Wiederholung bytegenau. Über der Grenze blieb die Datei ohne Teilmarkierung erhalten. Der DOCX-Test prüfte die Befehlstaste als Meta-Ereignis unter Linux. Offline übernahm die Zwischenablage drei Absätze einschließlich der Leerzeile. Strukturen wie Tabellen und eingebettete Objekte, freie native Auswahl in langen Dokumenten und eine reale Apple-Tastatur sind damit nicht abgenommen.
+
 ### Slides – bearbeitbare Präsentation für das Publikum
 
 Im nativen Projekt erzeugt Slides eine eigene PPTX aus den sichtbaren Folien. Die Archivprüfung suchte in jedem Bestandteil nach dem Titel und dem Text der ausgeblendeten Folie sowie den Notizen einer ausgeblendeten und einer sichtbaren Folie. Alle vier Prüftexte fehlten. Die anschließend aus demselben Projekt gespeicherte vollständige Fassung enthielt alle drei Folien mit den zugehörigen Notizen. `python3 qa/office-slide-visibility.py` bestätigte Reihenfolge, Notizen und Druckausgabe in LibreOffice Impress. Die Prüfung umfasst keine Bereinigung eingebetteter Bilddaten oder importierter Fremddateien.
