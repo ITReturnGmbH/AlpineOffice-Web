@@ -443,7 +443,8 @@ if argv[1]=='generate':
         return shape
     animated=box(1,'Berg')
     animated.text_frame.paragraphs[0].add_run().text='see'
-    box(2,'Tal')
+    destination=timed.slides.add_slide(timed.slide_layouts[6])
+    box(2,'Tal').click_action.target_slide=destination
     restricted=box(3,'Gesperrt')
     restricted._element.find('./{*}nvSpPr/{*}cNvSpPr').append(parse_xml(
         '<a:spLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noTextEdit=" true "/>'))
@@ -1523,7 +1524,10 @@ elif argv[1]=='verify':
             # binding separately as XML tree comparisons discard it.
             assert b'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"' in output.read(part)
             assert ElementTree.canonicalize(expected)==ElementTree.canonicalize(output.read(part))
-    print('PASS all PPTX animation targets, alternative representations and locked content preserved')
+    linked=Presentation(root/'character-target-copy.pptx')
+    jump=next(shape for shape in linked.slides[0].shapes if shape.text=='Tal & Höhe')
+    assert jump.click_action.target_slide==linked.slides[1]
+    print('PASS PPTX animation targets, alternative representations, locked content and slide jump preserved')
     with ZipFile(root/'protected-ink.pptx') as source, ZipFile(root/'protected-edited.pptx') as output:
         def protected_fills(archive):
             slide=ElementTree.fromstring(archive.read('ppt/slides/slide1.xml'))

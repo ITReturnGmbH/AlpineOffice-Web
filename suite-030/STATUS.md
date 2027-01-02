@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – interne Foliensprünge und Aktionsprüfung
+
+Bisher konnte eine unbekannte DrawingML-Aktion ohne externe Beziehung in die PPTX-Kopie gelangen. Der Import prüft jetzt die Aktionsattribute von `hlinkClick`, `hlinkHover` und `hlinkMouseOver` in den üblichen und strikten DrawingML-Namensräumen. Nur definierte Navigationsaktionen werden akzeptiert. Direkte Foliensprünge brauchen eine eindeutige interne Folienbeziehung und eine vorhandene XML-Datei am unterstützten Pfad. Unübliche Pfade und weitere Aktionen können auch bei gültigen Präsentationen zur Ablehnung führen.
+
+Der [lokale Importtest](../qa/office-import-policy.mjs) umfasst Folie, Layout und Master. Im Bearbeitungstest bleibt der Sprung auf Folie 2 nach Umbenennen des verknüpften Textfeldinhalts, Rücknahme, Wiederholung, Export und erneutem Öffnen erhalten. Die unabhängige Prüfung liest das Ziel mit python-pptx und vergleicht die Paketdateien. Ein Wiedergabetest in PowerPoint und die vollständige Sicherheitsprüfung bleiben offen.
+
 ### Calc – Summen und Mittelwerte an einer Betragsgrenze
 
 Zehnmal 0,10 ergab sichtbar 1, während die Bedingung `SUMME(A1:A10)>=1` falsch blieb. Calc verwendet jetzt kompensierte Summation nach Neumaier, auch für Mittelwerte und Varianten mit einer oder mehreren Bedingungen. Der Vergleich bleibt unverändert. Im [Browser-Test](../qa/calc-cents.mjs) erreichen alle sechs Varianten bei 100 Cent die Grenze und unterschreiten sie bei 99 Cent. Der Test prüft Formeln und gespeicherte Ergebnisse in XLSX und ODS vor dem Reimport und berechnet die Grenze nach einer Änderung erneut.

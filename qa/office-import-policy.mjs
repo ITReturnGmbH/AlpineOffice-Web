@@ -78,6 +78,65 @@ try{
   assert.match(reason,/^Aktive Office-Inhalte/,(blocked??source)+' '+reason);
   console.log('PASS',source,'accepted and unsupported declaration refused',blocked??'header');
  }
+ const actions=await page.evaluate(async original=>{
+  const {officeArchive}=await import('./assets/presentation.js');
+  const bytes=Uint8Array.from(atob(original),c=>c.charCodeAt(0));
+  const part='ppt/presentation.xml';
+  const zip=await officeArchive(bytes,part,'pptx');
+  const standard='http://schemas.openxmlformats.org/drawingml/2006/main';
+  const strict='http://purl.oclc.org/ooxml/drawingml/main';
+  const results=[];
+  for(const [path,kind,namespace,action] of [
+   ['ppt/slides/slide1.xml','hlinkClick',standard,'ppaction://hlinkshowjump?jump=nextslide'],
+   ['ppt/slides/slide1.xml','hlinkClick',standard,'urn:example:unsupported'],
+   ['ppt/slideMasters/slideMaster1.xml','hlinkHover',strict,'urn:example:unsupported'],
+   ['ppt/slideLayouts/slideLayout1.xml','hlinkMouseOver',standard,'urn:example:unsupported'],
+   ['ppt/slides/slide1.xml','hlinkClick',standard,'ppaction://hlinkshowjump?jump=nextslide&amp;extra=1'],
+  ]){
+   const source=await zip.file(path).async('string');
+   const node='<d:'+kind+' xmlns:d="'+namespace+'" action="'+action+'"/>';
+   const edited=source.replace(/<p:cNvPr([^>]*?)\/>/,'<p:cNvPr$1>'+node+'</p:cNvPr>');
+   if(source===edited)throw Error('Missing fixture properties in '+path);
+   zip.file(path,edited);
+   const data=await zip.generateAsync({type:'uint8array'});
+   try{await officeArchive(data,part,'pptx');results.push('allowed');}
+   catch(error){
+    if(!error.message.startsWith('Aktive Office-Inhalte'))throw error;
+    results.push('refused');
+   }
+   zip.file(path,source);
+  }
+  return results;
+ },await fixture('input.pptx'));
+ assert.deepEqual(actions,['allowed','refused','refused','refused','refused']);
+ console.log('PASS PPTX internal navigation allowed and unknown actions refused across slides, masters and layouts');
+ const jumps=await page.evaluate(async original=>{
+  const {officeArchive}=await import('./assets/presentation.js');
+  const bytes=Uint8Array.from(atob(original),c=>c.charCodeAt(0));
+  const part='ppt/presentation.xml',path='ppt/slides/_rels/slide1.xml.rels';
+  const zip=await officeArchive(bytes,part,'pptx');
+  const source=await zip.file(path).async('string');
+  const outcomes=[];
+  for(const edited of [
+   source.replace('Target="slide2.xml"','Target="missing.xml"'),
+   source.replace('relationships/slide"','relationships/slideLayout"'),
+   source.replace('Target="slide2.xml"','Target="slide2.xml" TargetMode="External"'),
+   source.replace('Id="rId2"','Id="rId9"'),
+   source.replace('Id="rId1"','Id="rId2"')
+  ]){
+   if(edited===source)throw Error('Missing slide relationship in fixture');
+   zip.file(path,edited);
+   const data=await zip.generateAsync({type:'uint8array'});
+   try{await officeArchive(data,part,'pptx');outcomes.push('allowed');}
+   catch(error){
+    if(!/^(Aktive Office-Inhalte|Datei mit externen Verknüpfungen)/.test(error.message))throw error;
+    outcomes.push('refused');
+   }
+  }
+  return outcomes;
+ },await fixture('character-target.pptx'));
+ assert.deepEqual(jumps,Array(5).fill('refused'));
+ console.log('PASS slide jump refused for missing target, wrong role, external, missing or duplicate relationship');
  assert.deepEqual(outside,[]);
  console.log('PASS no requests outside the local origin');
 }finally{await browser.close();}

@@ -238,6 +238,61 @@ function rejectActive(){
  throw Error('Aktive Office-Inhalte, eingebettete Objekte oder Datenverbindungen werden nicht unterstützt.');
 }
 
+// PowerPoint actions are stored inline, independently of external
+// relationships. Only allow navigation understood by the copy editor.
+const showJump=/^ppaction:\/\/hlinkshowjump\?jump=(?:firstslide|lastslide|nextslide|previousslide|lastslideviewed|endshow)$/i;
+const drawingNamespaces=new Set(['http://schemas.openxmlformats.org/drawingml/2006/main',
+ 'http://purl.oclc.org/ooxml/drawingml/main']);
+async function checkPresentationActions(zip,types){
+ // Include XML parts with unconventional names, regardless of ZIP order.
+ const extensions=new Set(['xml']),paths=new Set();
+ for(const node of types.children){
+  if(!/[+/]xml$/i.test(node.getAttribute('ContentType')?.split(';')[0].trim()))continue;
+  if(node.localName==='Override')paths.add(node.getAttribute('PartName')?.slice(1));
+  if(node.localName==='Default')extensions.add(node.getAttribute('Extension')?.toLowerCase());
+ }
+ for(const entry of Object.values(zip.files)){
+  const path=entry.name;
+  if(entry.dir||(!paths.has(path)&&!extensions.has(path.split('.').pop().toLowerCase())))continue;
+  const source=await entry.async('text');
+  if(!source.includes('action'))continue;
+  const xml=parseXml(source);
+  let targets;
+  for(const node of xml.querySelectorAll('[action]')){
+   if(!drawingNamespaces.has(node.namespaceURI)||
+      !['hlinkClick','hlinkHover','hlinkMouseOver'].includes(node.localName))continue;
+   const action=node.getAttribute('action');
+   if(!action)continue;
+   const id=node.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')??
+    node.getAttributeNS('http://purl.oclc.org/ooxml/officeDocument/relationships','id');
+   if(showJump.test(action)&&!id)continue;
+   if(action.toLowerCase()!=='ppaction://hlinksldjump'||!id)rejectActive();
+   if(!targets){
+    const base=path.lastIndexOf('/')+1;
+    const rels=zip.file(path.slice(0,base)+'_rels/'+path.slice(base)+'.rels');
+    if(!rels)rejectActive();
+    const root=parseXml(await rels.async('text')).documentElement;
+    if(root.namespaceURI!=='http://schemas.openxmlformats.org/package/2006/relationships'||
+       root.localName!=='Relationships')rejectActive();
+    targets=new Map();
+    for(const link of root.children){
+     const key=link.getAttribute('Id');
+     if(link.namespaceURI!==root.namespaceURI||link.localName!=='Relationship'||
+        !key||targets.has(key))rejectActive();
+     targets.set(key,link);
+    }
+   }
+   const link=targets.get(id);
+   if(!link||!['http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide',
+     'http://purl.oclc.org/ooxml/officeDocument/relationships/slide'].includes(link.getAttribute('Type')))rejectActive();
+   const target=link.getAttribute('Target');
+   if(!target||/[?#%:\\]/.test(target)||target.trim()!==target)rejectActive();
+   const resolved=new URL(target,'https://office.invalid/'+path);
+   if(resolved.origin!=='https://office.invalid'||!/^\/ppt\/slides\/[^/]+\.xml$/i.test(resolved.pathname)||!zip.file(resolved.pathname.slice(1)))rejectActive();
+  }
+ }
+}
+
 export async function readOfficePackage(bytes,part,JSZip,format){
  let relationships,types,content,manifest;
  const zip=await verifiedOfficeZip(bytes,part,JSZip);
@@ -300,5 +355,6 @@ export async function readOfficePackage(bytes,part,JSZip,format){
  }
  if(part==='content.xml')await checkOpenDocument(zip,format,content,manifest);
  else checkMainPart(part,format,relationships,types,content);
+ if(part==='ppt/presentation.xml')await checkPresentationActions(zip,types);
  return zip;
 }
