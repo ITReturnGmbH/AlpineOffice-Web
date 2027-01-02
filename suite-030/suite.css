@@ -168,6 +168,12 @@ dialog.present-dialog.slide-expanded[open] {margin:0;padding:0;border-radius:0;m
 }
 .slide :is(input,textarea)::placeholder {color:currentColor;opacity:1}
 .workspace .work-title button.primary.alp-work-save {color:white;background:#1263b5}
+/* The Writer groups are zoomed to fit. Keep keyboard focus legible at
+   narrow widths even when the controls themselves are scaled down. */
+.suite-writer .writer-toolbar:not([data-writer-tab="Datei"]) :is(button,input,textarea,select):focus-visible {
+  outline-width:calc(3px / var(--alp-ribbon-scale,1));
+  outline-offset:calc(-3px / var(--alp-ribbon-scale,1));
+}
 .suite-writer .writer-toolbar [data-glyph]::before {content:attr(data-glyph)}
 .suite-writer .work-body:focus-visible {outline:3px solid var(--office-focus);outline-offset:-3px}
 @media (min-width:900px) {

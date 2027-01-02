@@ -866,7 +866,35 @@ function ribbonJump(event){
   [selection.anchorNode,selection.anchorOffset,selection.focusNode,selection.focusOffset]:null;
  const input=typeof target.selectionStart==='number'?
   [target.selectionStart,target.selectionEnd,target.selectionDirection]:null;
- ribbonOrigins.set(bar,{button,target,range,input,value:input?target.value:null});
+ // Tab may move into the commands and Shift+Tab back to the tabs.
+ // Only retain the selection during navigation. A command can replace
+ // content, change the selection or open a dialog with its own Escape.
+ ribbonOrigins.get(bar)?.cancel();
+ const tools=bar.closest('.workspace').querySelector('.toolbar');
+ const controller=new AbortController(),{signal}=controller;
+ function cancel(){
+  controller.abort();
+  ribbonOrigins.delete(bar);
+ }
+ function leave(e){
+  if(!bar.contains(e.relatedTarget)&&!tools?.contains(e.relatedTarget))cancel();
+ }
+ ribbonOrigins.set(bar,{button,target,range,input,value:input?target.value:null,cancel});
+ bar.addEventListener('focusout',leave,{signal});
+ if(tools){
+  tools.addEventListener('focusout',leave,{signal});
+  for(const type of ['click','input','change'])
+   tools.addEventListener(type,cancel,{capture:true,signal});
+  tools.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.keyCode===229||
+      e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.closest('dialog,[popover]')||
+      CSS.supports('selector(:popover-open)')&&tools.querySelector(':popover-open'))return;
+   e.preventDefault();e.stopPropagation();
+   // Move focus off the file view before its contents are replaced.
+   button.focus({preventScroll:true});
+   returnFromRibbon(bar);
+  },{signal});
+ }
  button.focus();
  button.scrollIntoView({block:'nearest',inline:'nearest'});
 }
@@ -882,7 +910,7 @@ function returnFromRibbon(bar){
   button.click();
   return;
  }
- ribbonOrigins.delete(bar);
+ origin.cancel();
  if(!body?.contains(target)||!target.getClientRects().length||target.disabled){
   body?.focus();return;
  }
@@ -932,12 +960,9 @@ export function ribbon030(bar,...buttons){
 
  }
  bar.setAttribute('aria-keyshortcuts','Alt+F10');
- bar.title='Alt+F10 vom Dokument zum Menüband · Esc vom Register zurück';
+ bar.title='Alt+F10 vom Dokument zum Menüband · Esc vor dem Ausführen eines Befehls zurück';
  bar.replaceChildren(...buttons);
  tabStop(selected);
- bar.onfocusout=event=>{
-  if(!bar.contains(event.relatedTarget))ribbonOrigins.delete(bar);
- };
  bar.onfocusin=event=>{
   if(buttons.includes(event.target))tabStop(event.target);
  };

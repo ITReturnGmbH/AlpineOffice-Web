@@ -170,7 +170,7 @@ Die [lokale Rückkehrprobe](README.md#lokale-rückkehrprobe) verwendet den Unter
 
 ### Tastatur – Vom Dokument zum Menüband und zurück
 
-Alt+F10 fokussiert bei sichtbaren Registern das aktive Register. Escape auf einem Register bringt den Fokus ins Dokument zurück. Die Browserprobe ersetzt nach dem Rücksprung eine rückwärts markierte Textstelle in Writer, Calc, Slides und Notes. In Draw und PDF prüft sie die Rückkehr zur Zeichenfläche im Verschiebemodus beziehungsweise zur ersten Schaltfläche im Dokumentbereich. Dialoge, laufende Zeichenumwandlungen und vom Betriebssystem belegte Tastenkombinationen sind ausgenommen. Die Bildschirmleser- und Geräteabnahme bleibt offen.
+Alt+F10 fokussiert bei sichtbaren Registern das aktive Register. Escape auf einem Register oder Werkzeug bringt den Fokus ins Dokument zurück, auch aus der Dateiansicht. Die Rückkehr endet bei Aktivierung eines Befehls, einer Eingabe oder beim Verlassen des Menübands. Die Browserprobe erweitert nach dem Rücksprung eine rückwärts markierte Textstelle in Writer, Calc, Slides und Notes und ersetzt sie anschließend. Bei 320 px prüft Chromium mit erzwungenen Systemfarben Tab und Umschalt+Tab sowie die sichtbaren Fokusringe. Writer gleicht die Verkleinerung der Werkzeuggruppen bei der Umrandung aus. In Draw und PDF prüft sie die Rückkehr zur Zeichenfläche im Verschiebemodus beziehungsweise zur ersten Schaltfläche im Dokumentbereich. Dialoge, laufende Zeichenumwandlungen und vom Betriebssystem belegte Tastenkombinationen sind ausgenommen. Die Bildschirmleser- und Geräteabnahme bleibt offen.
 
 ### Calc – ODS-Vorlagen mit leeren Zellen
 

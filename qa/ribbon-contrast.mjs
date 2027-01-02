@@ -16,7 +16,7 @@ try{
    const x=(Math.max(rect.left,0)+Math.min(rect.right,innerWidth))/2;
    const y=(Math.max(rect.top,0)+Math.min(rect.bottom,innerHeight))/2;
    return document.activeElement===el&&
-    style.outlineStyle!=='none'&&parseFloat(style.outlineWidth)>=2&&el.contains(document.elementFromPoint(x,y));
+    style.outlineStyle!=='none'&&parseFloat(style.outlineWidth)*(el.currentCSSZoom??1)>=2&&el.contains(document.elementFromPoint(x,y));
   });
   assert.ok(found,step);
  }
@@ -32,6 +32,16 @@ try{
    Notes:'.work-body textarea',Slides:'[aria-label="Folientitel"]',Calc:'[aria-label="B2"]'};
   const source=page.locator(selectors[kind]).first();
   await source.focus();
+  await key('Alt+F10');
+  await key('Tab');
+  await check(page.locator('.toolbar :focus'),kind+' first command');
+  await key('Shift+Tab');
+  await check(bar.locator('button[aria-pressed=true]'),kind+' reverse tab');
+  await key('Tab');
+  await key('Tab');
+  await check(page.locator('.toolbar :focus'),kind+' second command');
+  await key('Escape');
+  await check(source,kind+' return from command');
   for(const path of ['End','Home']){
    await key('Alt+F10');
    await check(bar.locator('button[aria-pressed=true]'),kind+' active tab');

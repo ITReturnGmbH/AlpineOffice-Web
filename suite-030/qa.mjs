@@ -4774,6 +4774,40 @@ try{
   await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Datei'}).waitFor();
   await page.keyboard.press('Escape');
   await page.waitForFunction(el=>document.activeElement===el,await source.elementHandle(),{timeout:3000});
+  phase=kind+' command navigation and selection';
+  if(editing){
+   await page.keyboard.press('End');
+   await page.keyboard.press('Shift+ArrowLeft');
+   await page.keyboard.press('Shift+ArrowLeft');
+  }
+  await page.keyboard.press('Alt+F10');
+  const firstCommand=page.locator('.toolbar button:enabled:visible').first();
+  if(engine==='chromium')await page.keyboard.press('Tab');
+  else await firstCommand.focus();
+  const inTools=()=>page.evaluate(()=>!!document.activeElement.closest('.toolbar'));
+  assert.ok(await inTools(),kind+' command');
+  await page.evaluate(()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{
+   key:'Escape',isComposing:true,bubbles:true,cancelable:true
+  })));
+  assert.ok(await inTools(),kind+' composing command');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(el=>document.activeElement===el,await source.elementHandle(),{timeout:3000});
+  if(editing){
+   // Continuing the selection left must extend it, not shrink it.
+   await page.keyboard.press('Shift+ArrowLeft');
+   await page.keyboard.insertText('teg');
+   assert.equal(await source.evaluate(el=>el.value??el.innerText.trim()),'Bergsteg',kind);
+  }
+  phase=kind+' file command and return';
+  await page.keyboard.press('Alt+F10');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await ribbon.locator('button[aria-pressed="true"]:focus').filter({hasText:'Datei'}).waitFor();
+  await firstCommand.focus();
+  assert.ok(await inTools(),kind+' file command');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(el=>document.activeElement===el,await source.elementHandle(),{timeout:3000});
+  console.log('PASS command focus, IME guard and return',kind);
   console.log('PASS ribbon shortcut and return',kind);
   console.log('PASS ribbon focus and keyboard',kind);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),kind);
