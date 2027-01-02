@@ -33,13 +33,14 @@ try{
   return bytes;
  }
  const files=[];
+ for(const source of ['number-right','header-separate'])
  for(const ext of ['odt','docx']){
-  const name='Seiten.'+ext;
-  const buffer=await readFile(new URL('../suite-030/results/number-right.'+ext,import.meta.url));
+  const name=source+'.'+ext;
+  const buffer=await readFile(new URL('../suite-030/results/'+name,import.meta.url));
   await page.locator('#file').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
   await page.waitForFunction(n=>document.querySelector('#filename').innerText===n&&!document.querySelector('#reset').disabled,name);
   const canvas=page.locator('#canvas');
-  const position=await canvas.evaluate(c=>{
+  const position=await canvas.evaluate((c,header)=>{
    const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data,r=c.getBoundingClientRect();
    const rows=[];
    for(let y=0;y<h;y++){
@@ -51,9 +52,9 @@ try{
     row.left=Math.min(row.left,left);row.bottom=y;
    }
    if(rows.length<10)throw Error('Expected multiple paragraphs');
-   const row=rows[0];
+   const row=rows[header?1:0];
    return {x:(row.left-2)*r.width/w,y:(row.top+row.bottom)*r.height/(2*h)};
-  });
+  },source==='header-separate');
   await canvas.click({position});
   await field.fill('Österreich ');
   await step('Control+Enter',/^Native/,1);
@@ -63,25 +64,27 @@ try{
   await step('Control+y',/^Dokumentstand/,1);
   assert.ok(joined.equals(await save()));
   await field.press('Escape');
-  const file=join(dir,ext+'.'+ext);
+  const file=join(dir,source+'-'+ext+'.'+ext);
   await writeFile(file,joined);
   files.push(file);
-  console.log('PASS Insert at the first line, exact undo and redo',ext);
+  console.log('PASS Insert at the first line, exact undo and redo',name);
  }
  assert.deepEqual(errors,[]);
  execFileSync('soffice',['-env:UserInstallation='+pathToFileURL(join(dir,'profile')).href,'--headless','--convert-to','pdf','--outdir',dir,...files],
   {timeout:240000,env:{...process.env,XDG_CACHE_HOME:join(dir,'cache')}});
+ for(const source of ['number-right','header-separate'])
  for(const ext of ['odt','docx']){
-  const text=execFileSync('pdftotext',['-enc','UTF-8',join(dir,ext+'.pdf'),'-'],{encoding:'utf8'});
+  const text=execFileSync('pdftotext',['-layout','-enc','UTF-8',join(dir,source+'-'+ext+'.pdf'),'-'],{encoding:'utf8'});
   const pages=text.trim().split('\f');
   assert.equal(pages.length,3);
   const body=pages.map((part,index)=>{
    const words=part.trim().split(/\s+/);
-   assert.deepEqual(words.splice(-4),['Archiv','PAGE','12',String(index+1)]);
+   if(source==='header-separate')assert.deepEqual(words.splice(0,4),['Bericht','PAGE','12',String(index+1)]);
+   else assert.deepEqual(words.splice(-4),['Archiv','PAGE','12',String(index+1)]);
    return words.join(' ');
   }).join(' ');
   assert.equal(body,'Österreich '+Array.from({length:75},(_,i)=>'Absatz Nummer '+(i+1)).join(' '));
-  console.log('PASS desktop Writer shows the expected text on each of three pages',ext);
+  console.log('PASS desktop Writer shows the expected text on each of three pages',source,ext);
  }
 }finally{
  await browser.close();
