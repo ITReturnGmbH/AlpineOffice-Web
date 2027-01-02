@@ -218,7 +218,7 @@ function groupedCommands(kind,tab,items,translate){
   title.setAttribute('aria-hidden','true');
   group.className='office-group';
   group.setAttribute('role','group');
-  group.setAttribute('aria-label',title.textContent);
+  group.setAttribute('aria-label',translate('Werkzeuge')+' · '+title.textContent);
   body.append(...items.slice(offset,offset+count));
   offset+=count;
   group.append(body,title);

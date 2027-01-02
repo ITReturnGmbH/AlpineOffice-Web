@@ -38,7 +38,7 @@ try{
       }
      }
      return {count:controls.length,missing:controls.filter(c=>!seen.has(c)).map(c=>c.textContent||c.outerHTML),
-      named:Array.from(row.children).every(g=>g.getAttribute('role')==='group'&&!!g.getAttribute('aria-label')),
+      named:Array.from(row.children).every(g=>g.getAttribute('role')==='group'&&g.getAttribute('aria-label')==='Werkzeuge · '+g.lastElementChild.textContent),
       start:row.scrollLeft<1,overflow:document.documentElement.scrollWidth>innerWidth+1,
       icons:controls.every(c=>c.querySelectorAll('.office-icon').length<=1)};
     });
