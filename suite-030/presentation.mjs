@@ -1041,7 +1041,7 @@ export async function editPresentation030(file){
   if(!slide.runs.length)fields.textContent='Diese Folie enthält keine bearbeitbaren Textabschnitte.';
   if(slide.concealed.size||slide.notes?.concealed){
    const hint=document.createElement('p');
-   hint.textContent='Ausgeblendete Objekte bleiben in der Datei enthalten und werden hier nicht angezeigt.';
+   hint.textContent='Ausgeblendete Objekte bleiben in der Datei enthalten. Andere Programme können sie anzeigen oder in PDF übernehmen. Prüfe die Ausgabe vor der Weitergabe.';
    fields.append(hint);
   }
   if(slide.xml.getElementsByTagNameNS(drawing,'r').length>slide.runs.length){

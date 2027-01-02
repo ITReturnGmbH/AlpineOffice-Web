@@ -2165,7 +2165,7 @@ try{
  {
   const check=async(text,description)=>{
    await label('Text 1').waitFor();
-   await page.getByText(/^Ausgeblendete Objekte bleiben/).waitFor();
+   await page.getByText(/^Ausgeblendete Objekte bleiben.*in PDF übernehmen/).waitFor();
    assert.equal(await label('Text 1').inputValue(),text);
    assert.equal(await label('Text 2').count(),0);
    assert.equal(await label('Notiz 1').count(),0);

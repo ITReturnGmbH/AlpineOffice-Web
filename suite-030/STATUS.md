@@ -8,7 +8,7 @@
 
 Der Dialog berücksichtigte die Sichtbarkeit einer Folie, zeigte aber ausgeblendete Objekte mit Namen, Text und Alternativtext. Jetzt bleiben direkt mit `p:cNvPr/@hidden` markierte Objekte und ihre untergeordneten Texte aus dem Dialog und der Positionsvorschau heraus. Ausgeblendete Notizfelder werden übersprungen. Explizites `false` oder `0` an einem Kind hebt die Ausblendung der Gruppe nicht auf.
 
-Die Probe bearbeitet einen sichtbaren Text und die Beschreibung eines sichtbaren Bildes, nimmt die letzte Änderung zurück und wiederholt sie. Nach erneutem Öffnen bleiben die ausgeblendeten Inhalte geschützt. Der Paketvergleich prüft die Folie mit kanonischem XML und alle übrigen Teile byteweise. Die Kopie enthält weiterhin die ausgeblendeten Daten. Sichtbarkeit aus Animationen und geerbte Eigenschaften von Layouts oder Mastern werden hier nicht ausgewertet.
+Die Probe bearbeitet einen sichtbaren Text und die Beschreibung eines sichtbaren Bildes, nimmt die letzte Änderung zurück und wiederholt sie. Nach erneutem Öffnen bleiben die ausgeblendeten Inhalte geschützt. Der Paketvergleich prüft die Folie mit kanonischem XML und alle übrigen Teile byteweise. Die Kopie enthält weiterhin die ausgeblendeten Daten. Bei `hidden=" true "` mit Leerzeichen zeigte LibreOffice Impress den Text aus Original und Kopie in PDF. `hidden="true"` und `hidden="1"` blendeten ihn aus. Slides erhält die ursprünglichen Attribute und warnt vor der Weitergabe. Sichtbarkeit aus Animationen und geerbte Eigenschaften von Layouts oder Mastern werden hier nicht ausgewertet.
 
 ### Calc – Blattnamen an beiden Bereichsgrenzen
 
