@@ -242,12 +242,22 @@ function groupedCommands(kind,tab,items,translate){
   return button;
  };
  const prev=edge('‹','Werkzeuge nach links',-1),next=edge('›','Werkzeuge nach rechts',1);
+ // A tab change may focus the first command before the first resize
+ // notification. Never offer an unmeasured arrow as a tab stop.
+ prev.hidden=next.hidden=true;
  strip.append(prev,row,next);
  function sync(){
   const overflow=row.scrollWidth>strip.clientWidth+1;
+  const left=row.scrollLeft<1,right=row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+  const active=document.activeElement;
+  if((active===prev&&(!overflow||left))||(active===next&&(!overflow||right))){
+   const commands=row.querySelectorAll(':is(button,input,select):enabled');
+   const target=active===prev?commands[0]:commands[commands.length-1];
+   target?.focus();
+  }
   prev.hidden=next.hidden=!overflow;
-  prev.disabled=row.scrollLeft<1;
-  next.disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+  prev.disabled=left;
+  next.disabled=right;
  }
  row.addEventListener('scroll',sync,{passive:true});
  const size=new ResizeObserver(sync);
@@ -883,8 +893,11 @@ function ribbonJump(event){
  bar.addEventListener('focusout',leave,{signal});
  if(tools){
   tools.addEventListener('focusout',leave,{signal});
-  for(const type of ['click','input','change'])
-   tools.addEventListener(type,cancel,{capture:true,signal});
+  for(const type of ['click','input','change']){
+   tools.addEventListener(type,e=>{
+    if(!e.target.closest('.office-strip > button'))cancel();
+   },{capture:true,signal});
+  }
   tools.addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.keyCode===229||
       e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.closest('dialog,[popover]')||
