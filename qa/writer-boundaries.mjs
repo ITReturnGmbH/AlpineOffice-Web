@@ -49,4 +49,31 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
   await press('Control+End',/^Einfügemarke am Dokumentende/);
   assert.deepEqual(await save(),initial);
  }
+ async function holdWorker(){
+  await page.evaluate(()=>{
+   const send=Worker.prototype.postMessage;
+   Worker.prototype.postMessage=function(...args){
+    Worker.prototype.postMessage=send;
+    window.continueEdit=()=>{delete window.continueEdit;send.apply(this,args);};
+   };
+  });
+ }
+ // Verify the queued action fails closed beyond the selection limit.
+ await field.fill('Ö');
+ await press('Control+Enter',/^Native/);
+ const tooLong=await save();
+ assert.equal(content(tooLong),text+'Ö');
+ await holdWorker();
+ await field.press('ArrowLeft');
+ await page.waitForFunction(()=>!!window.continueEdit);
+ await field.press('Control+a');
+ await field.fill('Ersatz');await field.press('Control+Enter');
+ await page.evaluate(()=>window.continueEdit());
+ await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled);
+ assert.match(await status.innerText(),/^Fehler: Gesamtauswahl bis 500/);
+ assert.equal(await field.inputValue(),'Ersatz');
+ assert.ok(await page.locator('#caret-selection').isHidden());
+ await field.fill('');
+ assert.deepEqual(await save(),tooLong);
+ console.log('PASS queued select-all at 501 units preserved input and exact document');
 }finally{await browser.close();}
