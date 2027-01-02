@@ -233,6 +233,18 @@ if argv[1]=='generate':
     picture_prop.set('title','Tal & "See"')
     picture_prop.set('descr','Blau <grün>')
     picture_doc.save(root/'picture-title.docx')
+    for name,generator in [('legacy','AlpineWriter'),('external','Writer')]:
+        with ZipFile(root/('picture-'+name+'.odt'),'w') as package:
+            package.writestr('mimetype','application/vnd.oasis.opendocument.text')
+            package.writestr('Pictures/alpine-1.png',image.getvalue())
+            package.writestr('meta.xml',f'''<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0">
+                <office:meta><meta:generator>{generator}</meta:generator></office:meta></office:document-meta>''')
+            package.writestr('content.xml','''<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                xmlns:xlink="http://www.w3.org/1999/xlink"><office:body><office:text><text:p>
+                <draw:frame draw:name="Bergsee"><draw:image xlink:href="Pictures/alpine-1.png"/></draw:frame>
+                </text:p></office:text></office:body></office:document-content>''')
     from docx.shared import Pt as WordPt
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     breaks=Document()

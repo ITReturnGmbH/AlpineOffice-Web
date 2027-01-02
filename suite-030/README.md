@@ -185,7 +185,7 @@ Mehrzeilige Eingaben ab 8.192 Zeichen verarbeitet Notes bei abbrechbaren Einfüg
 
 ## Bilder in AlpineWriter
 
-Bild auswählen und **Bildbeschreibung und Beschriftung** öffnen. **Bildtitel** und **Alternativtext** können getrennt bearbeitet und gelöscht werden. Nur die **neue Bildbeschriftung** fügt einen sichtbaren Absatz ein. Bei älteren ODT-Dateien ohne beide Felder verwendet Writer den Objektnamen als bisherigen Alternativtext. Prüfe deshalb, ob er das Bild verständlich beschreibt.
+Bild auswählen und **Bildbeschreibung und Beschriftung** öffnen. **Bildtitel** und **Alternativtext** können getrennt bearbeitet und gelöscht werden. Nur die **neue Bildbeschriftung** fügt einen sichtbaren Absatz ein. Bei älteren AlpineWriter-ODT-Dateien ohne beide Felder verwendet Writer den Objektnamen als bisherigen Alternativtext. Prüfe deshalb, ob er das Bild verständlich beschreibt.
 
 ## Tabellen in AlpineWriter
 

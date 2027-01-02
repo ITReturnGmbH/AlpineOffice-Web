@@ -510,7 +510,7 @@ odt=src/'assets/odt-0184.js'
 odt_code=odt.read_text()
 for anchor,replacement in [
     ('img.alt=attr(node,"draw","name")||"Bild";',
-     'const title=child(node,"svg","title");img.title=title?.textContent??"";img.alt=child(node,"svg","desc")?.textContent??(title?"":attr(node,"draw","name"));'),
+     'const title=child(node,"svg","title");img.title=title?.textContent??"";img.alt=child(node,"svg","desc")?.textContent??(!title&&nodes(meta,"meta","generator")[0]?.textContent==="AlpineWriter"?attr(node,"draw","name"):"");'),
     ('esc(n.alt||"Bild")',
      'esc("Bild "+file)'),
     ('xlink:actuate="onLoad"/></draw:frame>',

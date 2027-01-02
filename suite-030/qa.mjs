@@ -4197,6 +4197,10 @@ try{
    await click('Übernehmen');
    await checkPicture(after);
   }
+  await open('picture-legacy.odt');
+  await checkPicture(['','Bergsee']);
+  await open('picture-external.odt');
+  await checkPicture(['','']);
   await open('picture-title.docx');
   await checkPicture(original);
   await editPicture(original,edited);
