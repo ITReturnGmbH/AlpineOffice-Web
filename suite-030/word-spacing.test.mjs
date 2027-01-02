@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wordPadding,odtPadding,bandInset,odtPageBands} from './word-spacing.mjs';
+import {wordPadding,odtPadding,bandInset,odtPageBands,odtHeaderNumber} from './word-spacing.mjs';
 
 test('Word table padding preserves zero, units and asymmetric margins',()=>{
  const values={left:108,top:0,right:90,bottom:1};
@@ -70,4 +70,21 @@ test('Invalid and overlapping band distances cannot produce negative sizes or in
   assert.doesNotMatch(xml,/ foo=|NaN|Infinity/);
  }
  assert.match(odtPageBands({footerDistanceTwips:1439},2.54,true).xml,/fo:margin-top="0pt"/);
+});
+
+test('Header tab stops respect asymmetric margins and direction of the label and number',()=>{
+ const data={header:'Text',alpHeaderFormat:{align:'right'},alpHeaderNumber:'left'};
+ const {xml,style}=odtHeaderNumber(data,String,21,{left:2,right:3});
+ assert.match(xml,/<text:page-number.*<text:tab\/><text:tab\/>Text/);
+ assert.match(style,/position="8cm".*position="16cm"/);
+ assert.match(odtPageBands({alpHeaderNumber:'center'},2,false).xml,/header-style/);
+});
+
+test('Header project settings never become arbitrary XML or invalid field positions',()=>{
+ const bad='x" bad="1';
+ const data={header:'Text',alpHeaderNumber:bad,alpHeaderFormat:{align:bad,size:bad,color:bad}};
+ const {xml,style}=odtHeaderNumber(data,String,21,{left:2,right:3});
+ assert.doesNotMatch(xml+style,/ bad=|NaN|page-number/);
+ assert.match(style,/fo:font-size="9pt"/);
+ assert.deepEqual(odtHeaderNumber({alpHeaderNumber:bad},String,21,{}),{style:'',xml:''});
 });

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – laufende Seitenzahlen in der Kopfzeile
+
+Der Haupteditor übernimmt eine einzelne laufende Seitenzahl aus einer einfachen Kopfzeile. Sie kann allein stehen, dem Text folgen oder mit Tabulatoren getrennt ausgerichtet sein. Die DOCX-Übernahme berücksichtigt ausdrücklich ausgeschaltete Fett- und Kursivschrift. In ODT werden auch einfache Textabschnitte um das Feld gelesen. Bei der unabhängigen Briefvorlage blieben „Akten 24“ und die Formatierung erhalten, der zuletzt gespeicherte Seitenwert 7 wurde nicht zum festen Text.
+
+Der Chromium-Test geht über DOCX → ODT → DOCX und entfernt anschließend das Feld. Die lokale Prüfung mit `python3 qa/office-writer-pages.py` bestätigte alle 18 Seiten der sechs neuen Dateien sowie die bisherigen Fußzeilen. Zusätzlich wurden die drei DOCX-Dateien lokal von LibreOffice nach ODT konvertiert und im Haupteditor erneut als DOCX gespeichert. Alle drei enthielten weiter ein PAGE-Feld. Die Übernahme behandelt die Kopfzeile als einheitlich formatiert. Verschiedene Zeichenstile innerhalb derselben Kopfzeile, Rahmen, mehrere Felder und abweichende Vorlagen für gerade und ungerade Seiten bleiben offen.
+
 ### Writer – Seitenränder über DOCX und ODT
 
 Der ODT-Import folgt der Seitenvorlage der ersten Masterseite. Aus dem Außenrand und der Mindesthöhe der Kopf- oder Fußzeile rekonstruiert Writer den Textrand. Beim Export bleibt der Abstand zur Blattkante getrennt erhalten, wenn er kleiner als der Textrand ist. Eine eigene Absatzvorlage verhindert zusätzlichen Abstand unter der Fußzeile.

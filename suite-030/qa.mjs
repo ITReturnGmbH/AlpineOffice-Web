@@ -4089,6 +4089,22 @@ try{
   await open('number-cached.docx');await editor.waitFor();
   await click('Datei');await save(/^Word-Datei/,'number-right-cached.docx');
  }
+ phase='Writer header page numbers';
+ {
+  for(const [kind,option] of [['solo','Oben mittig'],['inline','Kopfzeile – hinter dem Text'],['separate','Oben rechts']]){
+   const stem='header-'+kind;
+   await open(kind==='solo'?'number-blank.docx':'number-header.docx');
+   await paper.waitFor();
+   await click('Einfügen');await click(/Weitere Seitenfelder/);await click(/Seitenzahlen/);await click(option);
+   await click('Datei');await save(/^Word-Datei/,stem+'.docx');
+   await open(stem+'.docx');await paper.waitFor();
+   await click('Datei');await save(/^LibreOffice-Datei/,stem+'.odt');
+   await open(stem+'.odt');await paper.waitFor();
+   await click('Datei');await save(/^Word-Datei/,stem+'-again.docx');
+  }
+  await click('Einfügen');await click(/Weitere Seitenfelder/);await click(/Seitenzahlen/);await click('Keine Seitenzahlen');
+  await click('Datei');await save(/^LibreOffice-Datei/,'header-removed.odt');
+ }
  phase='Writer empty paragraphs';
  {
   await open('placeholders.docx');

@@ -244,14 +244,14 @@ export function stripEmptyCarets(snapshot){
 // A final paragraph containing just PAGE is distinct from inline counters,
 // tabbed zones and literal digits in the preceding paragraph.
 const alignments=['left','center','right'];
-function footerParts(band,uri){
+function bandParts(band,uri){
  const parts=[...band?.children||[]];
  if(parts.length<1||parts.length>2||parts.some(p=>p.namespaceURI!==uri||p.localName!=='p'))return [];
  return [parts.pop(),parts[0]];
 }
 
 export function wordFooterNumber(band){
- const [p,plain]=footerParts(band.documentElement,ns);
+ const [p,plain]=bandParts(band.documentElement,ns);
  if(!p)return;
  const all=(root,tag)=>[...root?.getElementsByTagNameNS(ns,tag)||[]];
  if([...plain?.children||[]].some(n=>n.namespaceURI!==ns||n.localName!=='pPr'&&
@@ -278,35 +278,120 @@ export function wordFooterNumber(band){
  return {number:align,text:all(plain,'t').map(n=>n.textContent).join('').slice(0,160),author:false};
 }
 
+const pageField='<text:page-number text:select-page="current">1</text:page-number>';
+const odtAlignment=side=>side==='left'?'start':side==='right'?'end':'center';
+
+function currentPage(node,NS){
+ return node.namespaceURI===NS.text&&node.localName==='page-number'&&
+  !node.hasAttributeNS(NS.text,'page-adjust')&&
+  (node.getAttributeNS(NS.text,'select-page')||'current')==='current'&&
+  !node.hasAttributeNS(NS.style,'num-format')&&/^\d*$/.test(node.textContent.trim());
+}
+
+function namedStyle(node,family,styles,NS){
+ const name=node?.getAttributeNS(NS.text,'style-name');
+ if(!name)return;
+ return [...styles.getElementsByTagNameNS(NS.style,'style')].find(n=>
+  n.getAttributeNS(NS.style,'family')===family&&n.getAttributeNS(NS.style,'name')===name);
+}
+
+function paragraphStyle(p,styles,NS){
+ const style=namedStyle(p,'paragraph',styles,NS);
+ const props=style?.getElementsByTagNameNS(NS.style,'paragraph-properties')[0];
+ const align=props?.getAttributeNS(NS.fo,'text-align');
+ return {style,props,side:align==='end'?'right':align==='start'||!align?'left':align};
+}
+
+export function odtHeaderNumber(data,txt,width,margins){
+ const number=alignments.includes(data.alpHeaderNumber)?data.alpHeaderNumber:'';
+ if(!data.header&&!number)return {style:'',xml:''};
+ const format=data.alpHeaderFormat||{};
+ const align=alignments.includes(format.align)?format.align:'left';
+ const text=txt(data.header||'');
+ let content=text+(number&&text?'<text:s/>':'')+(number?pageField:'');
+ let tabs='',side=text?align:number;
+ if(text&&number&&align!==number){
+  const available=Math.max(1,width-margins.left-margins.right);
+  tabs='<style:tab-stops>'+['center','right'].map((type,i)=>
+   '<style:tab-stop style:type="'+type+'" style:position="'+Number((available*(i+1)/2).toFixed(4))+'cm"/>'
+  ).join('')+'</style:tab-stops>';
+  side='left';
+  content=alignments.map(slot=>slot===align?text:slot===number?pageField:'').join('<text:tab/>');
+ }
+ const size=Number.isFinite(format.size)?Math.min(24,Math.max(8,format.size)):9;
+ const color=typeof format.color==='string'&&/^#[a-f0-9]{6}$/i.test(format.color)?format.color:'#334155';
+ const style='<style:style style:name="AlpHeader" style:family="paragraph">'+
+  '<style:paragraph-properties fo:margin-bottom="0pt" fo:text-align="'+odtAlignment(side)+'">'+tabs+'</style:paragraph-properties>'+
+  '<style:text-properties fo:font-size="'+size+'pt" fo:color="'+color+'" fo:font-weight="'+(format.bold===true?'bold':'normal')+
+  '" fo:font-style="'+(format.italic===true?'italic':'normal')+'"/></style:style>';
+ return {style,xml:'<style:header><text:p text:style-name="AlpHeader">'+content+'</text:p></style:header>'};
+}
+
+export function readOdtHeader(header,styles,NS){
+ const fallback={header:header?.textContent.trim().slice(0,2000)||''};
+ const [p,extra]=bandParts(header,NS.text);
+ if(!p||extra)return fallback;
+ const {style,props,side}=paragraphStyle(p,styles,NS);
+ if(!alignments.includes(side))return fallback;
+ const slots=['','',''];
+ // Writer can wrap the field and the label in separate styled spans.
+ // Flatten one level only and leave other field structures untouched.
+ const nodes=[...p.childNodes].flatMap(n=>n.namespaceURI===NS.text&&n.localName==='span'?[...n.childNodes]:[n]);
+ let slot=0,field=-1;
+ for(const node of nodes){
+  if(node.nodeType===3)slots[slot]+=node.data;
+  else if(node.namespaceURI!==NS.text)return fallback;
+  else if(node.localName==='tab'&&slot<2)slot++;
+  else if(node.localName==='s')slots[slot]+=odtSpaces(node,NS);
+  else if(field<0&&currentPage(node,NS))field=slot;
+  else return fallback;
+  if(slots[slot].length>2001||field===slot&&node.nodeType===3&&node.data.trim())return fallback;
+ }
+ let align=side,number=field<0?'':side;
+ if(slot){
+  const stops=[...props?.getElementsByTagNameNS(NS.style,'tab-stop')||[]];
+  const occupied=slots.flatMap((value,i)=>value.trim()?[i]:[]);
+  if(slot!==2||field<0||occupied.length!==1||occupied[0]===field||stops.length!==2||
+     stops.some((stop,i)=>stop.getAttributeNS(NS.style,'type')!==alignments[i+1]))return fallback;
+  align=alignments[occupied[0]];
+  number=alignments[field];
+ }
+ const span=namedStyle(p.getElementsByTagNameNS(NS.text,'span')[0],'text',styles,NS);
+ const properties=element=>element?.getElementsByTagNameNS(NS.style,'text-properties')[0];
+ const attr=name=>properties(span)?.getAttributeNS(NS.fo,name)||properties(style)?.getAttributeNS(NS.fo,name);
+ const format={align,bold:attr('font-weight')==='bold',italic:attr('font-style')==='italic'};
+ if(/^#[a-f0-9]{6}$/i.test(attr('color')))format.color=attr('color');
+ if(/^\d{1,2}(?:\.\d+)?pt$/.test(attr('font-size')))format.size=parseFloat(attr('font-size'));
+ return {header:slots.join('').trim().slice(0,2000),alpHeaderNumber:number,alpHeaderFormat:format};
+}
+
+function odtSpaces(node,NS){
+ return ' '.repeat(Math.min(2000,Math.max(1,Number(node.getAttributeNS(NS.text,'c'))||1)));
+}
+
 export function odtFooterNumber(data,txt){
  const align=data.alpPageNumber;
  const numbered=alignments.includes(align)&&!Array.isArray(data.alpFooterZones);
  const plainStyle=data.footer?'<style:style style:name="AlpFooterText" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0pt"/></style:style>':'';
  const style=numbered?'<style:style style:name="AlpFooterNumber" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0pt" fo:text-align="'+
-  (align==='left'?'start':align==='right'?'end':'center')+'"/></style:style>':'';
+  odtAlignment(align)+'"/></style:style>':'';
  const text=data.footer?'<text:p text:style-name="AlpFooterText">'+txt(data.footer)+'</text:p>':'';
- const field=numbered?'<text:p text:style-name="AlpFooterNumber"><text:page-number text:select-page="current">1</text:page-number></text:p>':'';
+ const field=numbered?'<text:p text:style-name="AlpFooterNumber">'+pageField+'</text:p>':'';
  return {style:plainStyle+style,xml:text||field?'<style:footer>'+text+field+'</style:footer>':''};
 }
 
 export function readOdtFooter(footer,styles,NS){
  const fallback={footer:footer?.textContent.trim().slice(0,2000)||''};
- const [p,plain]=footerParts(footer,NS.text);
+ const [p,plain]=bandParts(footer,NS.text);
  if(!p||p.children.length!==1)return fallback;
  const field=p.firstElementChild;
- if(field.namespaceURI!==NS.text||field.localName!=='page-number'||field.hasAttributeNS(NS.text,'page-adjust')||
-    (field.getAttributeNS(NS.text,'select-page')||'current')!=='current'||field.hasAttributeNS(NS.style,'num-format')||
-    p.textContent.trim()!==field.textContent.trim()||!/^\d*$/.test(field.textContent.trim()))return fallback;
- const name=p.getAttributeNS(NS.text,'style-name');
- const style=[...styles.getElementsByTagNameNS(NS.style,'style')].find(n=>
-  n.getAttributeNS(NS.style,'family')==='paragraph'&&n.getAttributeNS(NS.style,'name')===name);
- const align=style?.getElementsByTagNameNS(NS.style,'paragraph-properties')[0]?.getAttributeNS(NS.fo,'text-align');
- const number=align==='end'?'right':align==='start'||!align?'left':align;
+ if(!currentPage(field,NS)||p.textContent.trim()!==field.textContent.trim())return fallback;
+ const {side:number}=paragraphStyle(p,styles,NS);
  if(!alignments.includes(number))return fallback;
  let text='';
  for(const node of plain?.childNodes||[]){
   if(node.nodeType===3)text+=node.data;
-  else if(node.namespaceURI===NS.text&&node.localName==='s')text+=' '.repeat(Math.min(2000,Math.max(1,Number(node.getAttributeNS(NS.text,'c'))||1)));
+  else if(node.namespaceURI===NS.text&&node.localName==='s')text+=odtSpaces(node,NS);
   else if(node.namespaceURI===NS.text&&node.localName==='tab')text+='\t';
   else if(node.namespaceURI===NS.text&&node.localName==='line-break')text+='\n';
   else return fallback;
@@ -328,7 +413,7 @@ export function odtPageBands(data,base,hasFooter){
  }
  let xml='';
  for(const [name,side,gap] of bands){
-  if(!(name==='header'?data.header:hasFooter))continue;
+  if(!(name==='header'?data.header||alignments.includes(data.alpHeaderNumber):hasFooter))continue;
   const distance=data[name+'DistanceTwips'],total=toTwips(margins[side]);
   let properties='fo:min-height="0.5cm" fo:margin-'+gap+'="0.3cm"';
   if(Number.isInteger(distance)&&distance>=0&&distance<total){

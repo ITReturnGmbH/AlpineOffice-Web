@@ -459,6 +459,9 @@ for anchor,replacement in [
     word=word.replace(anchor,replacement)
 word='import {commentPoints,attachComment} from "./word-comments.js";\n'+word
 for anchor,replacement in [
+    ('bold:!!l_(runProp||p,"b")[0],italic:!!l_(runProp||p,"i")[0]',
+     'bold:enabled("b"),italic:enabled("i")'),
+    ('runProp=l_(p,"rPr")[0],format=', 'runProp=l_(p,"rPr")[0],enabled=key=>{const el=l_(runProp||p,key)[0];return !!el&&!["false","0","off"].includes(at(el))},format='),
     ('if(r==="footer"){const para=', 'if(r==="footer"){const numbered=wordFooterNumber(band);if(numbered)return numbered;const para='),
     ('p.alpFooterAuthor=p.footer.author;', 'if(p.footer.number)p.alpPageNumber=p.footer.number;p.alpFooterAuthor=p.footer.author;')]:
     if word.count(anchor)!=1:
@@ -507,21 +510,24 @@ for anchor,replacement in [
      'layout=child(nodes(styles,"style","page-layout").find(node=>layoutName&&attr(node,"style","name")===layoutName),"style","page-layout-properties")||nodes(styles,"style","page-layout-properties")[0]'),
     ('const master=nodes(styles,"style","master-page")[0],p={','const p={...readOdtBands(layout,master,margins,child,attr,cm),'),
     ('Math.round(value*100)/100:1.4','Number(value.toFixed(4)):1.4'),
-    ('||1.4,ma=[','||1.4,pageFooter=odtFooterNumber(data,txt),bands=odtPageBands(data,base,pageFooter.xml),ma=['),
+    ('||1.4,ma=[','||1.4,pageFooter=odtFooterNumber(data,txt),bands=odtPageBands(data,base,pageFooter.xml),pageHeader=odtHeaderNumber(data,txt,w,bands.margins),ma=['),
     ('(Number.isFinite(data.margins?.[side])?data.margins[side]:base)','Number(bands.margins[side].toFixed(6))'),
     ("""(data.header?'<style:header-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-bottom="0.3cm"/></style:header-style>':"")+(data.footer?'<style:footer-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-top="0.3cm"/></style:footer-style>':"")""",'bands.xml')]:
     if odt_code.count(anchor)!=1:
         raise ValueError(f'Review ODT page margins at {anchor}')
     odt_code=odt_code.replace(anchor,replacement)
 for anchor,replacement in [
+    ('header:child(master,"style","header")?.textContent.trim().slice(0,2000)||""',
+     '...readOdtHeader(child(master,"style","header"),styles,NS)'),
+    ("""(data.header?'<style:header><text:p>'+txt(data.header)+'</text:p></style:header>':"")""",'pageHeader.xml'),
     ('footer:child(master,"style","footer")?.textContent.trim().slice(0,2000)||""',
      '...readOdtFooter(child(master,"style","footer"),styles,NS)'),
-    ('<office:automatic-styles><style:page-layout',"""<office:automatic-styles>'+pageFooter.style+'<style:page-layout"""),
+    ('<office:automatic-styles><style:page-layout',"""<office:automatic-styles>'+pageHeader.style+pageFooter.style+'<style:page-layout"""),
     ("""(data.footer?'<style:footer><text:p>'+txt(data.footer)+'</text:p></style:footer>':"")""",'pageFooter.xml')]:
     if odt_code.count(anchor)!=1:
         raise ValueError(f'Review ODT page numbers at {anchor}')
     odt_code=odt_code.replace(anchor,replacement)
-odt_code='import {odtPageBands,readOdtBands,odtFooterNumber,readOdtFooter} from "./word-spacing.js";\n'+odt_code
+odt_code='import {odtHeaderNumber,readOdtHeader,odtPageBands,readOdtBands,odtFooterNumber,readOdtFooter} from "./word-spacing.js";\n'+odt_code
 (assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')

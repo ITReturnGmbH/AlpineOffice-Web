@@ -165,6 +165,19 @@ if argv[1]=='generate':
     letter.addElement(footer_style)
     layout_doc.automaticstyles.addElement(letter)
     standard=MasterPage(name='Standard',pagelayoutname=letter)
+    from odf.style import Header
+    from odf.text import PageNumber
+    header=Header()
+    header_line=P()
+    emphasis=Style(name='Kopftext',family='text')
+    emphasis.addElement(TextProperties(fontweight='bold',fontstyle='italic',fontsize='12pt',color='#173a52'))
+    layout_doc.automaticstyles.addElement(emphasis)
+    header_line.addElement(Span(stylename=emphasis,text='Akten 24 '))
+    wrapper=Span(stylename=emphasis)
+    wrapper.addElement(PageNumber(selectpage='current',text='7'))
+    header_line.addElement(wrapper)
+    header.addElement(header_line)
+    standard.addElement(header)
     footer=Footer()
     footer.addElement(P(text='Archiv Tirol'))
     standard.addElement(footer)
@@ -244,6 +257,9 @@ if argv[1]=='generate':
     for i in range(75):
         pages.add_paragraph('Absatz Nummer '+str(i+1))
     pages.save(root/'number-blank.docx')
+    header_doc=Document(root/'number-blank.docx')
+    header_doc.sections[0].header.paragraphs[0].text='Bericht PAGE 12'
+    header_doc.save(root/'number-header.docx')
     pages.sections[0].footer.paragraphs[0].text='Archiv PAGE 12'
     pages.save(root/'number-text.docx')
     from docx.oxml import parse_xml
@@ -1852,6 +1868,11 @@ elif argv[1]=='verify':
     assert (letter.page_width.twips,letter.page_height.twips)==(12240,15840)
     assert (letter.bottom_margin.twips,letter.footer_distance.twips)==(1440,720)
     assert letter.footer.paragraphs[0].text=='Archiv Tirol'
+    header_line=letter.header.paragraphs[0]
+    assert header_line.text.strip()=='Akten 24'
+    assert header_line.runs[0].bold and header_line.runs[0].italic
+    assert header_line.runs[0].font.size.pt==12 and str(header_line.runs[0].font.color.rgb)=='173A52'
+    assert [n.text.strip() for n in header_line._p.findall('.//{*}instrText')]==['PAGE']
     print('PASS ODT master page selects named Letter layout and footer inset')
     for side in ['left','center','right']:
         stem='number-'+side
@@ -1877,6 +1898,30 @@ elif argv[1]=='verify':
     assert not removed.getElementsByType(odftext.PageNumber)
     assert teletype.extractText(removed)=='Archiv PAGE 12'
     print('PASS footer PAGE field, alignment, literal text and removal through DOCX, ODT and DOCX')
+    for kind in ['solo','inline','separate']:
+        stem='header-'+kind
+        literal='' if kind=='solo' else 'Bericht PAGE 12'
+        for suffix in ['.docx','-again.docx']:
+            path=root/(stem+suffix)
+            section=Document(path).sections[0]
+            assert (section.top_margin.twips,section.header_distance.twips)==(1440,720)
+            with ZipFile(path) as package:
+                hdr=ElementTree.fromstring(package.read('word/header1.xml'))
+            assert [n.text.strip() for n in hdr.iterfind('.//{*}instrText')]==['PAGE']
+            assert ''.join(n.text or '' for n in hdr.iterfind('.//{*}t')).strip()==literal
+            assert len(hdr.findall('.//{*}r/{*}tab'))==(2 if kind=='separate' else 0)
+            for attr in ['b','i']:
+                assert all(n.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val') in ['false','0','off'] for n in hdr.findall('.//{*}'+attr))
+        master=load(str(root/(stem+'.odt'))).masterstyles
+        assert len(master.getElementsByType(odftext.PageNumber))==1
+        with ZipFile(root/(stem+'.odt')) as package:
+            hdr=ElementTree.fromstring(package.read('styles.xml')).find('.//{*}header')
+        assert ''.join(hdr.itertext())==literal+'1'
+        assert len(hdr.findall('.//{*}tab'))==(2 if kind=='separate' else 0)
+    removed=load(str(root/'header-removed.odt')).masterstyles
+    assert not removed.getElementsByType(odftext.PageNumber)
+    assert teletype.extractText(removed)=='Bericht PAGE 12'
+    print('PASS centered, inline and tabbed header fields, regular font and removal')
     blank_expected=['Start','','Mitte','\n','Ende','','Nachtrag\n\n']
     blank_doc=Document(root/'placeholders-copy.docx')
     assert [p.text for p in blank_doc.tables[0].cell(0,0).paragraphs]==blank_expected
