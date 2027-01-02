@@ -1,4 +1,4 @@
-import {rescueHints,installRecovery,unconfirmedPosition,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
+import {rescueHints,installRecovery,unconfirmedPosition,insertionNote,insertionTarget,wordNote,selectionNote,selectionPages,matchesDraft} from './pending.mjs';
 import {packBackup,unpackBackup} from './portable.mjs';
 import {readOfficePackage,parseXml} from './archive.mjs';
 import {emptyParagraphOrigin,blankDocxBody,replacementPlan,insertionStarts,manualStarts,terminalPageBreak,simpleBodySelection,bodyBreaks,clickOrigin,selectionLimit,dragRange,toggledFlags,comparableParagraphs,matchesReplacement,tableStructure,guardWorker,searchSteps,removeEdge,isSingleInsertion,insertionEnd,insertionPosition,cursorPosition,stepPosition,selectionBoxes,selectionRange,paragraphTarget,wordTarget,adjacentText,sealDraft,verifyDraft} from './safety.mjs';
@@ -284,7 +284,7 @@ function rescueSnapshot(){
  if(pendingCaret?!text:text===point.word)return null;
  const page=point.point[0]+1;
  const note=!pendingCaret?wordNote(page,point.word):
-  point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
+  point.selection?selectionNote(page,point):insertionNote(page,point.offset);
  return {bytes:state.bytes,format:state.format,text,note};
 }
 // Once the textarea is cleared for continued typing, the previous text
@@ -304,7 +304,7 @@ function recoverySnapshot(automatic=false){
  }
  if(submittedDraft.point!==pendingCaret)return null;
  const {point,text}=submittedDraft,page=point.point[0]+1;
- let note=point.selection?selectionNote(page,point):'Seite '+page+' – Text einfügen';
+ let note=point.selection?selectionNote(page,point):insertionNote(page,point.offset);
  if(extra&&(pendingMoves.length||movesBlocked))
   note+='\nFolgetext nach vorgemerkter Cursorbewegung ab UTF-16-Position '+text.length+'. Bitte getrennt prüfen.';
  return {bytes:state.bytes,format:state.format,text:text+extra,note};
@@ -1421,20 +1421,42 @@ function restoreTarget(){
   (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
    pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdits&&!field.value&&!caretForm.hidden);
  if(!ready())return null;
- return record=>{
+ return async record=>{
   if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
   if(state.format!==record.format||state.bytes.length!==record.bytes.length||
      !state.bytes.every((byte,i)=>byte===record.bytes[i]))
    return 'Andere Arbeitskopie. Bitte die Arbeitskopie aus der Entwurfs-ZIP öffnen.';
   const target=word?{kind:'word',page:state.page+1,word:point.word}:
-   point.selection?{kind:'selection',page:state.page+1,point}:{kind:'insert'};
+   point.selection?{kind:'selection',page:state.page+1,point}:{kind:'insert',page:state.page+1,offset:point.offset};
   if(record.note===unconfirmedPosition)return unconfirmedPosition;
-  if(!matchesDraft(record,target))
+  const saved=target.kind==='insert'&&insertionTarget(record.note);
+  // A click is only an approximate position. Resolve it on a disposable
+  // document and recheck the original target after the worker returns.
+  if(saved&&saved.page===target.page&&target.offset===undefined){
+   const ok=await task(async()=>{
+    const pkg=await readPackage(state.bytes,state.format);
+    checkEditable(pkg);
+    target.offset=await probeOffset(state.bytes,pkg,point.point);
+    status('Einfügestelle für den Entwurf geprüft.');
+   },caretForm);
+   if(!ok||target.offset===null)return 'Einfügestelle unklar. Bitte die Position mit den Pfeiltasten prüfen.';
+   if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
+  }
+  if(!matchesDraft(record,target)){
+   if(saved){
+    const current=target.offset===undefined?'':' Aktuelle UTF-16-Position '+target.offset+'.';
+    return 'Entwurf passt nicht zur Einfügestelle. Gesichert auf Seite '+saved.page+
+     ' an UTF-16-Position '+saved.offset+'.'+current+' Bitte die ursprüngliche Stelle wählen.';
+   }
    return 'Entwurf passt nicht zur Einfügestelle, Auswahl oder zum gewählten Wort. Bitte die ZIP-Datei prüfen.';
+  }
   const prompt=word?'Entwurf für „'+point.word+'“ auf Seite '+target.page+' zur Prüfung laden?':
    point.selection?'Entwurf für die markierte Auswahl auf '+selectionPages(target.page,point)+' zur Prüfung laden?':
-   record.note+' (ursprüngliche Position). Text an der jetzt gewählten Stelle zur Prüfung laden?';
+   saved?record.note+'. Geprüfte Position stimmt überein. Text zur Prüfung laden?':
+   record.note+'. Genaue Position nicht gespeichert. Text an der gewählten Stelle auf Seite '+target.page+' zur Prüfung laden?';
   if(!confirm(prompt+' Das Dokument bleibt zunächst unverändert.'))return 'Laden abgebrochen.';
+  // Pin the verified offset for the actual insertion and later backups.
+  if(saved)point.offset=saved.offset;
   field.value=record.text;
   if(word)point.edited=true;
   else draftEdits++;

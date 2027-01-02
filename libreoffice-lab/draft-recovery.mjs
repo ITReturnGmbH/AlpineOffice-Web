@@ -73,6 +73,67 @@ async function crash(session){
  const stopped=session.send('Browser.crash').catch(()=>{});
  await closed;await stopped;
 }
+async function recoverInsertion(ext){
+ const {makeDocument,readParagraphs}=await pageFixture(ext);
+ const file={name:'Ziel.'+ext,mimeType:'application/octet-stream',
+  buffer:await makeDocument(['Österreich','Österreich'])};
+ const field=()=>el('caret-text');
+ async function press(key){
+  await field().press(key);
+  await page.waitForFunction(()=>!document.querySelector('#caret-cancel').disabled,null,{timeout:90000});
+  assert.doesNotMatch(await el('status').innerText(),/^Fehler:/,key);
+ }
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await open(file);
+ await press('Control+End');await press('Control+ArrowUp');
+ await el('pending-toggle').check();
+ await field().fill('Alpin-');await wait('lokal gesichert');
+ const saved=page.waitForEvent('download');
+ await el('pending-download').click();
+ const buffer=await readFile(await (await saved).path());
+ const zip=await JSZip.loadAsync(buffer,{checkCRC32:true});
+ const note=await zip.file('Hinweise.txt').async('string');
+ assert.match(note,/Seite 1 – Text einfügen \(UTF-16-Position 11\)/);
+ await crash(await context.newCDPSession(page));
+ context=await launch();page=await context.newPage();await page.goto(url);
+ await open(file);
+ await press('Control+Home');
+ const local=()=>el('pending-restore').click();
+ const portable=()=>el('pending-import').setInputFiles({name:'Entwurf.zip',mimeType:'application/zip',buffer});
+ const load=ext==='odt'?local:portable;
+ // Both paragraphs begin with the same word. Matching the page alone
+ // would allow an accidental insertion at the first occurrence.
+ await load();await wait('passt nicht');
+ assert.match(await el('pending-state').innerText(),/UTF-16-Position 11.*Aktuelle UTF-16-Position 0/);
+ assert.equal(await field().inputValue(),'');
+ assert.ok(await el('undo').isDisabled());
+ await press('Control+End');await press('Control+ArrowUp');
+ await load();await wait('Laden abgebrochen');
+ assert.equal(await field().inputValue(),'');
+ await press('Escape');
+ const {x,y,count}=await lastRenderedLine(el('canvas'));
+ assert.equal(count,2);
+ await el('canvas').click({position:{x,y}});
+ let prompt;
+ page.once('dialog',d=>{prompt=d.message();return d.accept();});
+ await load();await wait('Entwurf geladen');
+ assert.match(prompt,/UTF-16-Position 11/);
+ assert.equal(await field().inputValue(),'Alpin-');
+ assert.ok(await el('undo').isDisabled());
+ await press('Control+Enter');
+ async function save(){
+  const download=page.waitForEvent('download');
+  await press('Control+s');
+  return readFile(await (await download).path());
+ }
+ assert.deepEqual(await readParagraphs(page,await save()),['Österreich','Alpin-Österreich']);
+ await press('Control+z');
+ assert.deepEqual(await save(),file.buffer);
+ page.once('dialog',d=>d.accept());
+ await el('pending-delete').click();await wait('gelöscht');
+ await context.close();
+ console.log('PASS verified insertion position after crash, identical paragraphs, click, edit and exact undo',ext);
+}
 async function recoverSelection(){
  // Repeated "A" on the same page must not identify the wrong range.
  const zip=await JSZip.loadAsync(await readFile('qa-output/fixture.odt'));
@@ -395,6 +456,7 @@ async function recoverMovement(ext){
 }
 
 try{
+ for(const ext of ['odt','docx'])await recoverInsertion(ext);
  for(const ext of ['odt','docx'])await recoverMovement(ext);
  for(const ext of ['odt','docx']){await recoverBoundary(ext);await recoverBoundary(ext,true);}
  context=await launch();page=await context.newPage();await page.goto(url);

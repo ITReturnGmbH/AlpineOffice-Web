@@ -991,3 +991,24 @@ test('rescue ZIP binds the draft and operation to the working copy, preserves a 
  }
  await assert.rejects(readRescue({size:30*1024*1024+1},JSZip),/30 MB/);
 });
+
+test('insertion drafts bind a verified UTF-16 position, including zero, to its page',async()=>{
+ const {insertionNote,insertionTarget,matchesDraft}=await import('./pending.mjs');
+ for(const offset of [0,1,'Grüße 🌲'.length,100000]){
+  const target={kind:'insert',page:2,offset};
+  const record={text:'Alpin',note:insertionNote(2,offset)};
+  assert.deepEqual(insertionTarget(record.note),{page:2,offset});
+  assert.ok(matchesDraft(record,target));
+  for(const patch of [{page:1},{offset:offset+1},{offset:undefined},{kind:'word',word:'Ort'}])
+   assert.ok(!matchesDraft(record,{...target,...patch}));
+  for(const suffix of ['\nFolgetext nach vorgemerkter Cursorbewegung',' ','0'])
+   assert.ok(!matchesDraft({...record,note:record.note+suffix},target));
+ }
+ for(const offset of [-1,0.5,null,Number.MAX_SAFE_INTEGER+1])
+  assert.throws(()=>insertionNote(1,offset));
+ for(const invalid of ['01','-1','9007199254740992','1.1',''])
+  assert.equal(insertionTarget('Seite 1 – Text einfügen (UTF-16-Position '+invalid+')'),undefined);
+ const legacy={text:'Klick',note:insertionNote(1)};
+ assert.equal(legacy.note,'Seite 1 – Text einfügen');
+ assert.ok(matchesDraft(legacy,{kind:'insert',page:2,offset:8}));
+});

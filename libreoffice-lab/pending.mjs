@@ -55,6 +55,20 @@ async function checksum({version,id,format,bytes,text,note}){
 // Version 1 binds the operation and original word to the checksummed note.
 // Never convert a selection replacement into an insertion or word edit.
 export const unconfirmedPosition='Zielposition noch nicht bestätigt. Bitte den Text aus der ZIP-Datei manuell zuordnen.';
+// A fresh click has no verified offset until the first native operation.
+// Keep those notes and old snapshots available for manual placement.
+export function insertionNote(page,offset){
+ const prefix='Seite '+page+' – Text einfügen';
+ if(offset===undefined)return prefix;
+ if(!Number.isSafeInteger(offset)||offset<0)throw Error('Einfügeposition unklar.');
+ return prefix+' (UTF-16-Position '+offset+')';
+}
+export function insertionTarget(note){
+ const match=/^Seite ([1-9][0-9]*) – Text einfügen \(UTF-16-Position (0|[1-9][0-9]*)\)$/u.exec(note);
+ if(!match)return;
+ const page=Number(match[1]),offset=Number(match[2]);
+ if(Number.isSafeInteger(page)&&Number.isSafeInteger(offset))return {page,offset};
+}
 export const wordNote=(page,word)=>'Seite '+page+' – Wort ersetzen\nBisheriges Wort: '+word;
 // Include the verified UTF-16 range, independent of drag direction. Older
 // selection notes lack positions and remain available through ZIP only.
@@ -84,7 +98,11 @@ export function matchesDraft(record,target){
   // matching rule without relaxing either offset or the selected text.
   return record.note===selectionNote(page,point)||record.note===rangeNote('Seite '+page,point);
  }
- if(target.kind==='insert')return /^Seite [1-9][0-9]* – Text einfügen$/u.test(record.note);
+ if(target.kind==='insert'){
+  const saved=insertionTarget(record.note);
+  if(saved)return saved.page===target.page&&saved.offset===target.offset;
+  return /^Seite [1-9][0-9]* – Text einfügen$/u.test(record.note);
+ }
  return target.kind==='word'&&!!target.word&&record.text!==target.word&&
   !/[\r\n\t]/.test(record.text+target.word)&&record.note===wordNote(target.page,target.word);
 }
@@ -164,7 +182,7 @@ export function installRecovery({JSZip,after,db,snapshot,composing,download,vali
   enqueue(async()=>{
    const record=file?await readRescue(file,JSZip):await verified();
    if(!record)return;
-   message.textContent=restore(record);
+   message.textContent=await restore(record);
   });
  }
  bar.querySelector('#pending-restore').onclick=()=>loadDraft();
