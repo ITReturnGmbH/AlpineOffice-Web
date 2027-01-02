@@ -1,4 +1,4 @@
-# Paketquellen im Entwicklungsbuild d915356
+# Paketquellen im Entwicklungsbuild f7decf5
 
 Nach dem Linux-Build und der Inventarerstellung mit `suite-030/inventory.py` aus dem Repository-Stamm `node qa/package-scope.mjs` ausführen. Für einen zweiten Build dessen Repository-Verzeichnis als Argument angeben. Der Test vergleicht den tatsächlichen Code von Writer mit einem erneuten esbuild-Lauf und erfasst alle direkten npm-Eingaben mit einem Beitrag zur Ausgabe.
 
@@ -32,6 +32,12 @@ Die mitgelieferten Hinweise nennen qpdf 12.2.0 (Apache 2.0), zlib 1.3.1 (zlib), 
 
 Nach einem Webtest mit `suite-030/results/slides.pdf` prüft `node qa/offline-pdf-slides.mjs` gegen den lokalen Entwicklungsserver die elf PDF.js-Texte und beide qpdf-Hinweise in Chromium ohne Verbindung und bei deaktiviertem HTTP-Cache. Alle dreizehn Texte entsprachen dem lokalen Build.
 
+
+## Herstellerpatch der Writer-Engine
+
+`python3 qa/engine-patch.py --upstream` liest die öffentliche Wurzel des in `engine-sources.json` festgelegten LibreOffice-Quellbaums und die 29 vom Herstellerpatch geänderten Dateien. Die fünf hinzugefügten Pfade müssen in der vollständigen Wurzelliste fehlen. Alternativ prüft `python3 qa/engine-patch.py /pfad/zum/core` die passenden Dateien eines lokalen Quellbaums ohne Netzwerkzugriff.
+
+Das Skript prüft zuerst den Patch selbst und jede Ausgangsdatei, wendet den Patch in einem temporären Verzeichnis an und prüft dann alle 34 Ergebnisse. Die [63 vollständigen SHA-256-Werte](engine-patch.sha256) ergänzen die neunstelligen Git-Blob-Präfixe aus dem Patch. Die Liste wurde aus dem lokalen Referenzbaum und den lokal erzeugten Patch-Ergebnissen erstellt. Der Abruf der Originale und die erneute Anwendung bestätigten sämtliche Werte. Das Verfahren führt keine Herstellerskripte aus und verändert den lokalen Quellbaum nicht. Die Ergebnisse belegen die Reproduzierbarkeit der Quelländerungen. Ein bytegleicher Neubau von `soffice.wasm` steht noch aus.
 
 ## Writer-Laufzeithinweise
 
