@@ -129,12 +129,28 @@ export function positionPanel(manifest,slide,changed,selected){
  for(const [key,title] of [['center','Folienmitte'],['left','Linker Rand'],['middleX','Horizontal zentrieren'],
    ['right','Rechter Rand'],['top','Oberer Rand'],['middleY','Vertikal zentrieren'],['bottom','Unterer Rand']])
   alignment.add(new Option(title,key));
+ const adjacent=new Map([['before','Links daneben'],['after','Rechts daneben'],['above','Darüber'],['below','Darunter']]);
+ const group=element('optgroup');
+ group.label='Am Bezugsobjekt zentriert';
+ for(const [key,title] of adjacent)group.append(new Option(title,key));
+ alignment.append(group);
+ const gapLabel=element('label','Abstand (cm)'),gap=element('input');
+ gap.type='number';gap.step='any';gap.min='0';gap.value='0';gap.inputMode='decimal';
+ gap.oninput=syncAlignment;
+ gapLabel.append(gap);
  apply.type='button';
  function destination(){
   const target=objects[reference.value]??{x:0,y:0,w:width,h:height};
   const dx=target.w-active.w,dy=target.h-active.h;
   const x=target.x,y=target.y;
+  // Use the XML units throughout. Only the gap from the control and
+  // a half-unit centre need rounding, never the existing object bounds.
+  const amount=adjacent.has(alignment.value)?gap.valueAsNumber:0;
+  const distance=Math.round(amount*cm);
+  if(amount<0||!Number.isSafeInteger(distance))return;
   const [left,top]={
+   before:[x-active.w-distance,y+dy/2],after:[x+target.w+distance,y+dy/2],
+   above:[x+dx/2,y-active.h-distance],below:[x+dx/2,y+target.h+distance],
    center:[x+dx/2,y+dy/2],left:[x,active.y],middleX:[x+dx/2,active.y],right:[x+dx,active.y],
    top:[active.x,y],middleY:[active.x,y+dy/2],bottom:[active.x,y+dy]
   }[alignment.value].map(Math.round);
@@ -185,17 +201,23 @@ export function positionPanel(manifest,slide,changed,selected){
   if(objects[reference.value]===active)reference.value='slide';
   objects.forEach((obj,i)=>{reference.options[i+1].disabled=obj===active;});
   syncSize();
-  alignment.options[0].textContent=reference.value==='slide'?'Folienmitte':'Objektmitte';
+  const onSlide=reference.value==='slide';
+  alignment.options[0].textContent=onSlide?'Folienmitte':'Objektmitte';
+  group.hidden=group.disabled=onSlide;
+  if(onSlide&&adjacent.has(alignment.value))alignment.value='center';
+  gapLabel.hidden=gap.disabled=!adjacent.has(alignment.value);
+  const invalidGap=!gap.disabled&&(!Number.isFinite(gap.valueAsNumber)||gap.valueAsNumber<0);
   apply.disabled=!destination();
   warning.hidden=!apply.disabled;
-  warning.textContent=apply.disabled?'Diese Ausrichtung würde das Objekt über den Folienrand verschieben.':'';
+  warning.textContent=invalidGap?'Bitte einen Abstand ab 0 cm eingeben.':
+   apply.disabled?'Diese Ausrichtung würde das Objekt über den Folienrand verschieben.':'';
  }
  reference.onchange=alignment.onchange=syncAlignment;
  apply.onclick=()=>{
   const point=destination();
   if(point)move(active,...point);
  };
- tools.append(reference,alignment,apply,warning,axis,match,sizeNotice);
+ tools.append(reference,alignment,gapLabel,apply,warning,axis,match,sizeNotice);
  const reset=element('button','Position und Größe zurücksetzen');
  reset.onclick=()=>move(active,...slide.positions.get(active.off));
  tools.append(reset);

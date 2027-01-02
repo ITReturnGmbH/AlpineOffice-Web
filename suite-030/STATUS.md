@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Slides – Objekte mit Abstand in PPTX platzieren
+
+In der Objektansicht unter „Ausrichten an“ ein anderes Objekt wählen. „Links daneben“, „Rechts daneben“, „Darüber“ und „Darunter“ zentrieren die Auswahl an der jeweils anderen Achse. Der Abstand in Zentimetern gilt zwischen den Objektkästen. Bei 0 liegen die Kanten aneinander. Leere oder negative Werte und Ziele außerhalb der Folie sperren „Ausrichten“. Die Änderungen lassen sich zurücknehmen und wiederholen.
+
+Die [Browserprobe](qa.mjs) platziert ein Textfeld und ein Bild, prüft die Grenzen und öffnet die gespeicherte Kopie. Die [Dateiprüfung](formats.py) vergleicht alle vier Platzierungen auf 5 mm Abstand und schützt die übrigen Inhalte durch einen Paketvergleich. Der Abstand gilt für die expliziten Objektmaße. Schatten und Außenkonturen zählen nicht mit. Die Funktion verschiebt nur das gewählte Objekt und erzeugt keine dauerhafte Verbindung.
+
 ### Calc – wiederholte Blattnamen beim ODS-Import
 
 AlpineCalc akzeptiert jetzt auch in ODS einen Bereich mit demselben Blattnamen an beiden Enden. Schreibweise und Verankerung des Blatts müssen übereinstimmen. Einfache und in Apostrophe gesetzte Namen lassen sich kombinieren. Bezüge über verschiedene Blätter hinweg innerhalb eines Bereichs und externe Arbeitsmappen bleiben gesperrt.

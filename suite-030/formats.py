@@ -1998,6 +1998,31 @@ elif argv[1]=='verify':
                     node.find('./{*}spPr/{*}xfrm/{*}ext').attrib.update(cx=str(w),cy=str(h))
                     assert ElementTree.tostring(expected)==ElementTree.tostring(ElementTree.fromstring(copy.read(name)))
     print('PASS PPTX reference size, only extents changed, full restoration and picture ratio')
+    # 0.5 cm equals 180000 EMU. Check the actual edges and centre lines,
+    # then compare the entire package except the one expected offset.
+    for side in ['before','after','above','below']:
+        result=root/f'align-{side}.pptx'
+        shapes=Presentation(result).slides[0].shapes
+        picture,caption=shapes[2],shapes[3]
+        if side in ['before','after']:
+            assert caption.left-picture.left-picture.width==180000
+            assert 2*caption.top+caption.height==2*picture.top+picture.height
+        else:
+            upper,lower=(caption,picture) if side=='above' else (picture,caption)
+            assert lower.top-upper.top-upper.height==180000
+            assert 2*caption.left+caption.width==2*picture.left+picture.width
+        moved,kind=(picture,'pic') if side=='before' else (caption,'sp')
+        with ZipFile(root/'align-input.pptx') as source, ZipFile(result) as saved:
+            assert set(source.namelist())==set(saved.namelist())
+            for name in source.namelist():
+                if name!='ppt/slides/slide1.xml':
+                    assert source.read(name)==saved.read(name),name
+                    continue
+                expected=ElementTree.fromstring(source.read(name))
+                node=expected.findall('.//{*}spTree/{*}'+kind)[-1]
+                node.find('./{*}spPr/{*}xfrm/{*}off').attrib.update(x=str(moved.left),y=str(moved.top))
+                assert ElementTree.tostring(expected)==ElementTree.tostring(ElementTree.fromstring(saved.read(name)))
+    print('PASS PPTX adjacent placement on four sides, exact 5 mm gap and unchanged surrounding content')
     aligned=Presentation(root/'align-object.pptx').slides[0]
     picture,caption=aligned.shapes[2],aligned.shapes[3]
     assert caption.left==picture.left==914400

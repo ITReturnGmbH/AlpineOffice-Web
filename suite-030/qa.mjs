@@ -3210,6 +3210,38 @@ try{
   assert.equal(await target.inputValue(),'slide');
   assert.ok(await target.locator('option').nth(2).isDisabled());
   await target.selectOption('0');
+  const gap=label('Abstand (cm)');
+  assert.ok(await gap.isHidden());
+  await mode.selectOption('before');
+  assert.ok(await apply.isDisabled());
+  await mode.selectOption('after');
+  for(const bad of ['','-0.1','100']){
+   await gap.fill(bad);assert.ok(await apply.isDisabled());
+   assert.ok(await undo.isDisabled());
+  }
+  await gap.fill('0');await apply.click();await position(2057400,1555750);
+  await undo.click();await position(5486400,3657600);
+  await target.selectOption('0');await mode.selectOption('after');
+  await gap.fill('0.5');await apply.click();await position(2237400,1555750);
+  await save('PPTX-Kopie herunterladen','align-after.pptx');
+  await mode.selectOption('above');await apply.click();await position(114300,277200);
+  await save('PPTX-Kopie herunterladen','align-above.pptx');
+  await mode.selectOption('below');await apply.click();await position(114300,2834300);
+  await save('PPTX-Kopie herunterladen','align-below.pptx');
+  await target.selectOption('slide');
+  assert.equal(await mode.inputValue(),'center');
+  assert.ok(await gap.isHidden());
+  await undo.click();await position(114300,277200);
+  await redo.click();await position(114300,2834300);
+  for(let i=0;i<3;i++)await undo.click();
+  await position(5486400,3657600);
+  await label('Folienobjekt').selectOption({index:0});
+  await target.selectOption('1');await mode.selectOption('before');
+  await gap.fill('0.5');await apply.click();await position(4163400,3930650);
+  await save('PPTX-Kopie herunterladen','align-before.pptx');
+  await undo.click();await position(914400,1828800);
+  await label('Folienobjekt').selectOption({index:1});
+  await target.selectOption('0');
   await mode.selectOption('right');
   assert.ok(await apply.isDisabled());
   await dialog.getByText(/über den Folienrand verschieben/).waitFor();
@@ -3232,7 +3264,10 @@ try{
   await open('align-object.pptx');
   await label('Folienobjekt').selectOption({index:1});await position(914400,1555750);
   await click('Schließen');
-  console.log('PASS PPTX reference alignment, bounds, history and reopen');
+  await open('align-below.pptx');
+  await label('Folienobjekt').selectOption({index:1});await position(114300,2834300);
+  await click('Schließen');
+  console.log('PASS PPTX reference alignment, gap on four sides, bounds, history and reopen');
  }
  phase='PPTX object order';
  {
