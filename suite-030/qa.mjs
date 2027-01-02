@@ -4345,6 +4345,37 @@ try{
   await click('Datei');await save(/^Word-Datei/,'line-styles-again.docx');
   console.log('PASS DOCX cell breaks, distinct paragraph styles, long text and repeated export');
  }
+ phase='Writer vertical cell alignment';
+ {
+  await open('vertical-cells.docx');
+  const cells=page.locator('article.paper[contenteditable] table').first().locator('td,th');
+  const check=async expected=>{
+   await cells.nth(4).waitFor();
+   assert.deepEqual(await cells.evaluateAll(nodes=>nodes.map(c=>c.style.verticalAlign)),expected);
+  };
+  await check(['top','middle','bottom','top','']);
+  await cells.nth(3).click();
+  await click('Einfügen');
+  if(await button('Tabellenwerkzeuge').count())await click('Tabellenwerkzeuge');
+  await click('Tabellenformatierung');
+  await label('Vertikale Ausrichtung').selectOption('middle');
+  assert.equal(await label('Spaltenbreite (cm)').inputValue(),'3.048');
+  await page.locator('#modal').getByRole('button',{name:'Anwenden',exact:true}).click();
+  const expected=['top','middle','bottom','middle',''];
+  await check(expected);
+  await click('Datei');
+  await save(/^Word-Datei/,'vertical-copy.docx');
+  await save(/^LibreOffice-Datei/,'vertical-copy.odt');
+  await open('vertical-copy.odt');
+  await check(expected);
+  await click('Datei');
+  await save(/^Word-Datei/,'vertical-via-odt.docx');
+  await open('vertical-via-odt.docx');
+  await check(expected);
+  await open('vertical-inherited.odt');
+  await check(['bottom','top','middle','','bottom']);
+  console.log('PASS Writer vertical cell alignment, dialog, DOCX and ODT round trip');
+ }
  phase='Writer table navigation and structure';
  {
   await open('rich-writer.docx');

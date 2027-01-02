@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer – vertikale Ausrichtung in DOCX- und ODT-Tabellen
+
+Die Breite 3,048 cm blockierte den Formatdialog durch die bisherige Schrittweite von 0,1 cm. Bei einer reinen Änderung der Ausrichtung schreibt Writer die Spaltenbreite jetzt nur dann neu, wenn auch der Zahlenwert geändert wurde. Der ODT-Export speichert oben, mittig und unten ausgerichtete Zellen. Der Import folgt bis zu 20 Zellvorlagen und beendet die Suche bei Zyklen, anderen Vorlagenarten und expliziter automatischer Ausrichtung. Die ursprüngliche Vorlagenhierarchie wird beim Export nicht rekonstruiert.
+
+Für eine fünfspaltige Tabelle prüft der Browser eine Ausrichtungsänderung und das erneute Öffnen über DOCX → ODT → DOCX. Die unabhängige [Desktop-Prüfung](../qa/office-writer-table.py) vergleicht die Textpositionen der drei gespeicherten Dateien in von LibreOffice erzeugten PDFs. Die mittigen Zellen standen jeweils auf Höhe der dritten von fünf Zeilen und die untere auf Höhe der fünften. Komplexe verbundene Zellen und unterschiedliche Standardausrichtungen anderer Office-Programme bleiben offen.
+
 ### Writer – Auswahl und Cursor nach Änderungen in Tabellen
 
 Wenn die Rücknahme des Browsers den Zellinhalt unverändert lässt, kann der Haupteditor die letzte zusammenhängende Texteingabe in einer einfachen Zelle wiederherstellen. Bisher sprang die Einfügemarke dabei ans Zellende. Writer merkt sich jetzt beide Auswahlenden innerhalb der jeweiligen Text- und Formatierungselemente. Der vorhandene Vergleich mit dem aktuellen Zellinhalt schützt weiterhin vor dem Überschreiben späterer Änderungen.

@@ -337,3 +337,28 @@ export function applyOdtWidths(table,node,styles,cm){
     Array.from(row.cells).some(cell=>cell.rowSpan!==1||cell.colSpan!==1)))return;
  for(const row of rows)for(const cell of row.cells)cell.style.width=widths[cell.cellIndex];
 }
+
+// Table-cell alignment belongs to the cell, independently of paragraph
+// alignment and superscript/subscript. An explicit automatic or unknown
+// value stops inheritance. Never copy arbitrary style values into CSS.
+export function cellAlignment(value){
+ return ['top','middle','bottom'].includes(value)?value:'';
+}
+
+export function odtCellAlignment(definition,styles){
+ const ns='urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+ const seen=new Set();
+ while(definition&&seen.size<20&&!seen.has(definition)){
+  if(definition.getAttributeNS(ns,'family')!=='table-cell')break;
+  seen.add(definition);
+  const props=Array.from(definition.children).filter(el=>
+   el.namespaceURI===ns&&el.localName==='table-cell-properties');
+  if(props.length>1)break;
+  const align=props[0]?.getAttributeNS(ns,'vertical-align');
+  if(align!=null)return cellAlignment(align.trim());
+  const parent=definition.getAttributeNS(ns,'parent-style-name');
+  if(!parent)break;
+  definition=styles.get(parent);
+ }
+ return '';
+}

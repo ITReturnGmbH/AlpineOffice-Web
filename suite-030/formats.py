@@ -228,6 +228,35 @@ if argv[1]=='generate':
     doc.sections[0].header_distance=Twips(0)
     doc.sections[0].footer_distance=Twips(815)
     doc.save(root/'rich-writer.docx')
+    from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT as VA
+    aligned=Document()
+    aligned.add_paragraph('Höhenvergleich')
+    row=aligned.add_table(rows=1,cols=5).rows[0]
+    for cell,text,alignment in zip(row.cells,['Oben','Mitte','Unten','Ändern','Standard'],[VA.TOP,VA.CENTER,VA.BOTTOM,VA.TOP,None]):
+        cell.text=text
+        if alignment is not None:
+            cell.vertical_alignment=alignment
+    for extra in ['zwei','drei','vier','fünf']:
+        row.cells[0].add_paragraph(extra)
+    aligned.save(root/'vertical-cells.docx')
+    inherited=OpenDocumentText()
+    family='table-cell'
+    base_cell=Style(name='Basis',family=family)
+    base_cell.addElement(TableCellProperties(verticalalign='bottom'))
+    inherited.styles.addElement(base_cell)
+    grid_table=Table(name='Auswahl')
+    grid_row=TableRow()
+    for name,value in [('Erben',None),('Oben','top'),('Mitte','middle'),('Automatisch','automatic'),('Unten','bottom')]:
+        style=Style(name=name,family=family,parentstylename=base_cell)
+        if value:
+            style.addElement(TableCellProperties(verticalalign=value))
+        inherited.automaticstyles.addElement(style)
+        entry=TableCell(stylename=style)
+        entry.addElement(P(text=name))
+        grid_row.addElement(entry)
+    grid_table.addElement(grid_row)
+    inherited.text.addElement(grid_table)
+    inherited.save(str(root/'vertical-inherited.odt'))
     picture_doc=Document(root/'rich-writer.docx')
     picture_prop=picture_doc.inline_shapes[0]._inline.docPr
     picture_prop.set('title','Tal & "See"')
@@ -2101,6 +2130,19 @@ elif argv[1]=='verify':
     blank_cell=load(str(root/'placeholders-copy.odt')).text.getElementsByType(TableCell)[0]
     assert [teletype.extractText(p) for p in blank_cell.getElementsByType(odftext.P)]==blank_expected
     print('PASS empty paragraphs and standalone manual break in DOCX and ODT')
+    from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT as VA
+    for name in ['vertical-copy.docx','vertical-via-odt.docx']:
+        row=Document(root/name).tables[0].rows[0]
+        assert [c.vertical_alignment for c in row.cells]==[VA.TOP,VA.CENTER,VA.BOTTOM,VA.CENTER,None]
+        assert [c.width.twips for c in row.cells]==[1728]*5
+        assert [c.text for c in row.cells]==['Oben\nzwei\ndrei\nvier\nfünf','Mitte','Unten','Ändern','Standard']
+    aligned=load(str(root/'vertical-copy.odt'))
+    alignments={st.getAttribute('name'):pr.getAttribute('verticalalign')
+                for st in aligned.automaticstyles.getElementsByType(Style)
+                for pr in st.getElementsByType(TableCellProperties)}
+    assert [alignments[c.getAttribute('stylename')] for c in aligned.text.getElementsByType(TableCell)]==[
+        'top','middle','bottom','middle',None]
+    print('PASS DOCX and ODT table cell alignment and unchanged widths through both exports')
     grid=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']]
     for name in ['writer-table.docx','writer-table-via-odt.docx']:
         changed=Document(root/name)

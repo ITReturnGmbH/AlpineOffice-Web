@@ -49,3 +49,17 @@ with TemporaryDirectory(prefix='writer-table-') as name:
                 assert not any(w[4] == 'Stadt' for w in words)
             assert page.get_images()
             print('PASS Writer 3x3 rendered table and picture', filename)
+
+    for filename in ['vertical-copy.docx', 'vertical-copy.odt', 'vertical-via-odt.docx']:
+        out = target / filename
+        out.mkdir()
+        subprocess.run(['soffice', '-env:UserInstallation='+(target/'profile').as_uri(),
+                        '--headless', '--convert-to', 'pdf', '--outdir', out, root/filename],
+                       check=True, env=dict(os.environ, XDG_CACHE_HOME=str(target/'cache')), timeout=180)
+        with fitz.open(out / (Path(filename).stem+'.pdf')) as pdf:
+            assert len(pdf)==1
+            y = {w[4]: w[1] for w in pdf[0].get_text('words')}
+            assert y['Oben'] < y['drei'] < y['fünf']
+            for text, line in [('Mitte','drei'), ('Ändern','drei'), ('Unten','fünf'), ('Standard','Oben')]:
+                assert abs(y[text]-y[line]) < 2, (filename, text, y)
+            print('PASS Writer vertical positions', filename, y)

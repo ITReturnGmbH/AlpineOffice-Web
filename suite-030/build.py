@@ -415,6 +415,13 @@ patch('t.innerHTML=e;alpStripGeneratedHyphens(t.content);',
 patch('headerY=Math.max(15,flow.top*.65)', 'headerY=bandInset(data.headerDistanceTwips,flow.top,hf.size*4/3,true)')
 patch('zoneY=flow.height-Math.max(12,flow.bottom*.35)', 'zoneY=flow.height-bandInset(data.footerDistanceTwips,flow.bottom,12,false)')
 patch('ctx.fillText(footer,x,flow.height-Math.max(12,flow.bottom*.35))', 'ctx.fillText(footer,x,zoneY)')
+# Imported widths are measured in twips and rarely match a 0.1 cm step.
+# Do not reapply one row's width when changing an unrelated property.
+patch('const width=e("input",{type:"number",min:.2,max:25,step:.1,placeholder:"Unverändert","aria-label":"Spaltenbreite (cm)",value:parseFloat(cell.style.width)||""});',
+      'const originalWidth=cell.style.width.endsWith("cm")?parseFloat(cell.style.width):NaN;'
+      'const width=e("input",{type:"number",min:.2,max:25,step:"any",placeholder:"Unverändert","aria-label":"Spaltenbreite (cm)",value:originalWidth>=.2&&originalWidth<=25?originalWidth:""});')
+patch('if(width.value)for(const row of rows){const col=row.cells[cell.cellIndex]',
+      'if(width.value&&width.valueAsNumber!==originalWidth)for(const row of rows){const col=row.cells[cell.cellIndex]')
 # Writer keeps a cloned range while a ribbon control has focus.
 begin=code.index('function Lt(t,n,r,i){let a=getSelection()?.anchorNode')
 end=code.index('var Rt=`modulepreload`',begin)
@@ -538,10 +545,19 @@ if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT annotation handling')
 odt_code=odt_code.replace(anchor,
     'if(k===NS.office&&["annotation","annotation-end"].includes(l)){skipped++;return}'+anchor)
+for anchor,replacement in [
+    ('const st=map.get(styleName),prop=child(st,"style","table-cell-properties"),color=attr(prop,"fo","background-color");',
+     'const st=map.get(styleName),prop=child(st,"style","table-cell-properties"),color=attr(prop,"fo","background-color");el.style.verticalAlign=odtCellAlignment(st,map);'),
+    ('if(family==="table-cell"){add(cell,"fo:background-color",color(css.backgroundColor));',
+     'if(family==="table-cell"){add(cell,"style:vertical-align",cellAlignment(css.verticalAlign));add(cell,"fo:background-color",color(css.backgroundColor));')
+]:
+    if odt_code.count(anchor)!=1:
+        raise ValueError('Review ODT cell alignment')
+    odt_code=odt_code.replace(anchor,replacement)
 anchor='await children(el);const repeat='
 if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT column width import')
-odt_code='import {applyOdtWidths} from "./word-table.js";\n'+odt_code.replace(
+odt_code='import {applyOdtWidths,cellAlignment,odtCellAlignment} from "./word-table.js";\n'+odt_code.replace(
     anchor,'await children(el);if(l==="table")applyOdtWidths(el,node,map,cm);const repeat=')
 # LibreOffice can emit a default layout before the one referenced by the master.
 for anchor,replacement in [
