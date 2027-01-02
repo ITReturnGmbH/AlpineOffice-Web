@@ -4066,6 +4066,10 @@ try{
  }
  await click('Datei');await save(/^Word-Datei/,'writer-via-odt.docx');
  console.log('PASS Writer rich text, table edit, image, save, reopen, DOCX, ODT and PDF downloads');
+ phase='Writer named page layout';
+ await open('layout-brief.odt');
+ await paper.getByText('Vorlage Brief',{exact:true}).waitFor();
+ await click('Datei');await save(/^Word-Datei/,'layout-brief.docx');
  phase='Writer page numbers';
  {
   const editor=page.locator('article.paper[contenteditable]').first();

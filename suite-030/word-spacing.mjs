@@ -281,11 +281,12 @@ export function wordFooterNumber(band){
 export function odtFooterNumber(data,txt){
  const align=data.alpPageNumber;
  const numbered=alignments.includes(align)&&!Array.isArray(data.alpFooterZones);
- const style=numbered?'<style:style style:name="AlpFooterNumber" style:family="paragraph"><style:paragraph-properties fo:text-align="'+
+ const plainStyle=data.footer?'<style:style style:name="AlpFooterText" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0pt"/></style:style>':'';
+ const style=numbered?'<style:style style:name="AlpFooterNumber" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0pt" fo:text-align="'+
   (align==='left'?'start':align==='right'?'end':'center')+'"/></style:style>':'';
- const text=data.footer?'<text:p>'+txt(data.footer)+'</text:p>':'';
+ const text=data.footer?'<text:p text:style-name="AlpFooterText">'+txt(data.footer)+'</text:p>':'';
  const field=numbered?'<text:p text:style-name="AlpFooterNumber"><text:page-number text:select-page="current">1</text:page-number></text:p>':'';
- return {style,xml:text||field?'<style:footer>'+text+field+'</style:footer>':''};
+ return {style:plainStyle+style,xml:text||field?'<style:footer>'+text+field+'</style:footer>':''};
 }
 
 export function readOdtFooter(footer,styles,NS){
@@ -312,4 +313,49 @@ export function readOdtFooter(footer,styles,NS){
   if(text.length>=2000)break;
  }
  return {footer:text.slice(0,2000),alpPageNumber:number};
+}
+
+// Word measures the text area and the outer edge of each band from the
+// page edge. ODF places the band inside the page area. Its minimum height
+// (including the gap) accounts for the difference between those distances.
+const bands=[['header','top','bottom'],['footer','bottom','top']];
+const toTwips=cm=>Math.round(cm*1440/2.54);
+export function odtPageBands(data,base,hasFooter){
+ const margins={};
+ for(const side of sides){
+  const value=data.margins?.[side];
+  margins[side]=Number.isFinite(value)&&value>=0&&value<=8?value:base;
+ }
+ let xml='';
+ for(const [name,side,gap] of bands){
+  if(!(name==='header'?data.header:hasFooter))continue;
+  const distance=data[name+'DistanceTwips'],total=toTwips(margins[side]);
+  let properties='fo:min-height="0.5cm" fo:margin-'+gap+'="0.3cm"';
+  if(Number.isInteger(distance)&&distance>=0&&distance<total){
+   margins[side]=distance*2.54/1440;
+   const height=(total-distance)/20;
+   // LibreOffice reserves about 1 mm and lets the actual text shrink
+   // the dynamic gap. This keeps the footer against the outer margin.
+   const spacing=Math.max(0,total-distance-toTwips(.1))/20;
+   properties='fo:min-height="'+height+'pt" style:dynamic-spacing="true" fo:margin-'+gap+'="'+spacing+'pt"';
+  }
+  xml+='<style:'+name+'-style><style:header-footer-properties '+properties+'/></style:'+name+'-style>';
+ }
+ return {xml,margins};
+}
+
+export function readOdtBands(layout,master,margins,child,attr,cm){
+ const result={};
+ if(!layout||!master)return result;
+ for(const [name,side] of bands){
+  if(!child(master,'style',name))continue;
+  const band=child(layout.parentElement,'style',name+'-style');
+  const props=child(band,'style','header-footer-properties');
+  const height=cm(attr(props,'fo','min-height')||attr(props,'svg','height'));
+  const outer=cm(attr(layout,'fo','margin-'+side)||attr(layout,'fo','margin'));
+  if(!Number.isFinite(outer+height)||outer<0||height<=0||outer+height>8.001)continue;
+  margins[side]=Number((outer+height).toFixed(4));
+  result[name+'DistanceTwips']=toTwips(outer);
+ }
+ return result;
 }

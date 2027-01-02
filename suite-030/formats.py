@@ -153,6 +153,24 @@ if argv[1]=='generate':
     from odf.opendocument import OpenDocumentText
     from odf.style import TextProperties
     from odf.text import Span
+    from odf.style import DefaultPageLayout,PageLayout,PageLayoutProperties,FooterStyle,HeaderFooterProperties,MasterPage,Footer
+    layout_doc=OpenDocumentText()
+    fallback=DefaultPageLayout()
+    fallback.addElement(PageLayoutProperties(margin='1cm'))
+    layout_doc.styles.addElement(fallback)
+    letter=PageLayout(name='Brief')
+    letter.addElement(PageLayoutProperties(pagewidth='8.5in',pageheight='11in',margintop='1in',marginbottom='0.5in',marginleft='1.25in',marginright='1.25in'))
+    footer_style=FooterStyle()
+    footer_style.addElement(HeaderFooterProperties(minheight='0.5in',margintop='0.4602in',dynamicspacing='true'))
+    letter.addElement(footer_style)
+    layout_doc.automaticstyles.addElement(letter)
+    standard=MasterPage(name='Standard',pagelayoutname=letter)
+    footer=Footer()
+    footer.addElement(P(text='Archiv Tirol'))
+    standard.addElement(footer)
+    layout_doc.masterstyles.addElement(standard)
+    layout_doc.text.addElement(P(text='Vorlage Brief'))
+    layout_doc.save(str(root/'layout-brief.odt'))
     hidden_odt=OpenDocumentText()
     secret_style=Style(name='Intern',family='text')
     secret_style.addElement(TextProperties(display='none'))
@@ -1830,10 +1848,17 @@ elif argv[1]=='verify':
     line_odt=load(str(root/'line-styles-copy.odt'))
     assert [teletype.extractText(c) for c in line_odt.text.getElementsByType(TableCell)]==target
     print('PASS manual line breaks, DOCX run fonts and alignment and ODT table text')
+    letter=Document(root/'layout-brief.docx').sections[0]
+    assert (letter.page_width.twips,letter.page_height.twips)==(12240,15840)
+    assert (letter.bottom_margin.twips,letter.footer_distance.twips)==(1440,720)
+    assert letter.footer.paragraphs[0].text=='Archiv Tirol'
+    print('PASS ODT master page selects named Letter layout and footer inset')
     for side in ['left','center','right']:
         stem='number-'+side
         literal='' if side=='center' else 'Archiv PAGE 12'
         for suffix in ['.docx','-again.docx']+(['-cached.docx'] if side=='right' else []):
+            numbered_section=Document(root/(stem+suffix)).sections[0]
+            assert (numbered_section.bottom_margin.twips,numbered_section.footer_distance.twips)==(1440,720)
             with ZipFile(root/(stem+suffix)) as package:
                 footer_xml=ElementTree.fromstring(package.read('word/footer1.xml'))
             assert [n.text.strip() for n in footer_xml.iterfind('.//{*}instrText')]==['PAGE']
@@ -1954,6 +1979,9 @@ elif argv[1]=='verify':
         assert ''.join(master.find('{*}header').itertext())=='Kopfzeile Tirol'
         assert ''.join(master.find('{*}footer').itertext())=='Fußzeile Tirol'
     for copy in [rich,Document(root/'writer-via-odt.docx')]:
+        section=copy.sections[0]
+        assert (section.header_distance.twips,section.footer_distance.twips)==(0,815)
+        assert [x.twips for x in (section.top_margin,section.bottom_margin,section.left_margin,section.right_margin)]==[1440,1440,1800,1800]
         assert copy.sections[0].header.paragraphs[0].text=='Kopfzeile Tirol'
         assert copy.sections[0].footer.paragraphs[0].text=='Fußzeile Tirol'
     assert extracted.split()==' '.join(['Kopfzeile Tirol',*expected,'Fußzeile Tirol']).split(),extracted

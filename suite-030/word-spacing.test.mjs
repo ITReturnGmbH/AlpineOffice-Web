@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wordPadding,odtPadding,bandInset} from './word-spacing.mjs';
+import {wordPadding,odtPadding,bandInset,odtPageBands} from './word-spacing.mjs';
 
 test('Word table padding preserves zero, units and asymmetric margins',()=>{
  const values={left:108,top:0,right:90,bottom:1};
@@ -48,4 +48,26 @@ test('only plain Word text and line breaks allow reconstruction of formatted spa
  assert.ok(!allowed(node('br',{clear:'all'})));
  assert.ok(!allowed({...node('t'),namespaceURI:'other'}));
  assert.ok(!allowed(node('drawing')));
+});
+
+
+test('ODT page margin plus dynamic band height recovers the Word text margin',()=>{
+ const data={header:'Tirol',headerDistanceTwips:0,footerDistanceTwips:815,margins:{top:2.54,bottom:2.54}};
+ const {xml,margins}=odtPageBands(data,1.4,true);
+ assert.equal(margins.top,0);
+ assert.equal(Math.round(margins.bottom*1440/2.54),815);
+ assert.equal(data.margins.bottom,2.54);
+ assert.match(xml,/fo:min-height="72pt"/);
+ assert.match(xml,/fo:min-height="31.25pt"/);
+ assert.equal(odtPageBands({footerDistanceTwips:720},2.54,false).xml,'');
+});
+
+test('Invalid and overlapping band distances cannot produce negative sizes or inject markup',()=>{
+ for(const bad of [null,NaN,Infinity,-5,0.5,1440,1441,'0" foo="']){
+  const {xml,margins}=odtPageBands({footerDistanceTwips:bad},2.54,true);
+  assert.equal(margins.bottom,2.54);
+  assert.match(xml,/fo:min-height="0.5cm"/);
+  assert.doesNotMatch(xml,/ foo=|NaN|Infinity/);
+ }
+ assert.match(odtPageBands({footerDistanceTwips:1439},2.54,true).xml,/fo:margin-top="0pt"/);
 });

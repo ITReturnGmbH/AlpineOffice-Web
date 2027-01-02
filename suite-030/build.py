@@ -500,17 +500,28 @@ if odt_code.count(anchor)!=1:
     raise ValueError('Review ODT column width import')
 odt_code='import {applyOdtWidths} from "./word-table.js";\n'+odt_code.replace(
     anchor,'await children(el);if(l==="table")applyOdtWidths(el,node,map,cm);const repeat=')
+# LibreOffice can emit a default layout before the one referenced by the master.
+for anchor,replacement in [
+    ('const layout=nodes(styles,"style","page-layout-properties")[0]',
+     'const master=nodes(styles,"style","master-page")[0],layoutName=attr(master,"style","page-layout-name"),'
+     'layout=child(nodes(styles,"style","page-layout").find(node=>layoutName&&attr(node,"style","name")===layoutName),"style","page-layout-properties")||nodes(styles,"style","page-layout-properties")[0]'),
+    ('const master=nodes(styles,"style","master-page")[0],p={','const p={...readOdtBands(layout,master,margins,child,attr,cm),'),
+    ('Math.round(value*100)/100:1.4','Number(value.toFixed(4)):1.4'),
+    ('||1.4,ma=[','||1.4,pageFooter=odtFooterNumber(data,txt),bands=odtPageBands(data,base,pageFooter.xml),ma=['),
+    ('(Number.isFinite(data.margins?.[side])?data.margins[side]:base)','Number(bands.margins[side].toFixed(6))'),
+    ("""(data.header?'<style:header-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-bottom="0.3cm"/></style:header-style>':"")+(data.footer?'<style:footer-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-top="0.3cm"/></style:footer-style>':"")""",'bands.xml')]:
+    if odt_code.count(anchor)!=1:
+        raise ValueError(f'Review ODT page margins at {anchor}')
+    odt_code=odt_code.replace(anchor,replacement)
 for anchor,replacement in [
     ('footer:child(master,"style","footer")?.textContent.trim().slice(0,2000)||""',
      '...readOdtFooter(child(master,"style","footer"),styles,NS)'),
-    ('zip.file("styles.xml",decl+', 'const pageFooter=odtFooterNumber(data,txt);zip.file("styles.xml",decl+'),
     ('<office:automatic-styles><style:page-layout',"""<office:automatic-styles>'+pageFooter.style+'<style:page-layout"""),
-    ('(data.footer?\'<style:footer-style>', '(pageFooter.xml?\'<style:footer-style>'),
     ("""(data.footer?'<style:footer><text:p>'+txt(data.footer)+'</text:p></style:footer>':"")""",'pageFooter.xml')]:
     if odt_code.count(anchor)!=1:
         raise ValueError(f'Review ODT page numbers at {anchor}')
     odt_code=odt_code.replace(anchor,replacement)
-odt_code='import {odtFooterNumber,readOdtFooter} from "./word-spacing.js";\n'+odt_code
+odt_code='import {odtPageBands,readOdtBands,odtFooterNumber,readOdtFooter} from "./word-spacing.js";\n'+odt_code
 (assets/odt.name).write_text(odt_code)
 # SheetJS omits formula cells whose cached <v> is empty without sheetStubs.
 calc, = (src/'assets').glob('calc-xlsx-*.js')

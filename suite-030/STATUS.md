@@ -4,13 +4,19 @@
 
 ## Aktueller Prüfstand
 
+### Writer – Seitenränder über DOCX und ODT
+
+Der ODT-Import folgt der Seitenvorlage der ersten Masterseite. Aus dem Außenrand und der Mindesthöhe der Kopf- oder Fußzeile rekonstruiert Writer den Textrand. Beim Export bleibt der Abstand zur Blattkante getrennt erhalten, wenn er kleiner als der Textrand ist. Eine eigene Absatzvorlage verhindert zusätzlichen Abstand unter der Fußzeile.
+
+Mit `python3 qa/office-writer-pages.py` endeten die drei Seiten bei allen sechs Kopien nach Absatz 26, 52 und 75. Die Unterkante der Seitenzahl lag in LibreOffice bei 36,03 bis 36,04 Punkt Abstand. Beim Dokument mit Bild und Tabelle blieben Kopfzeile, Textbeginn und Fußzeile in beiden Formaten jeweils innerhalb eines Punkts der Sollwerte 0, 72 und 40,75. Die Formatprüfung liest zusätzlich ein ODT mit vorangestellter Standardvorlage und abweichender benannter Briefvorlage. Seitenwechsel zwischen verschiedenen Vorlagen, überlappende Ränder, abweichende Schriften und mehrzeilige Inhalte bleiben gesondert zu prüfen.
+
 ### Writer-Labor – nach der ersten Eingabe weiterarbeiten
 
 Nach einer bestätigten Einfügung per Klick in ein gefülltes Dokument verlor Strg+Z den Tastaturfokus. Die Rücknahme speichert jetzt auch die ursprüngliche Klickstelle ohne ungeprüfte Zeichenposition. Bei ODT und DOCX mit 130 Absätzen konnten zwei verschiedene Texte nacheinander an derselben Stelle eingefügt und jeweils bytegenau zurückgenommen werden. Die Gegenprobe mit `node qa/writer-footer-pages.mjs` benötigt die Ergebnisse von `suite-030/qa.mjs` und das lokale Labor auf Port 4173. Nach Eingabe, Rücknahme und Wiederholung zeigten beide Dokumente in LibreOffice die 75 Absätze mit der Ergänzung sowie die drei richtigen Seitenzahlen.
 
 ### Writer – Seitenzahl im eigenen Fußzeilenabsatz
 
-Der Haupteditor übernimmt ein einfaches PAGE-Feld im letzten Absatz einer Standardfußzeile. Bei den von LibreOffice neu gespeicherten DOCX- und ODT-Dateien blieb die rechtsbündige Seitenzahl nach dem Browserimport dynamisch. Der zwischengespeicherte Wert 3 im DOCX erschien nicht als zusätzlicher Text. Der Browser prüft alle drei Ausrichtungen und das Entfernen der Seitenzahl. Der Text „Archiv PAGE 12“ bleibt dabei unverändert. Nach dem Browserlauf prüft `python3 qa/office-writer-pages.py` mit einer separaten LibreOffice-Installation und Poppler alle sechs ODT- und DOCX-Kopien. Lokal zeigten alle 18 Seiten die richtige Nummer und Ausrichtung. Bei 75 Absätzen endete die erste ODT-Seite nach Absatz 25 und die erste DOCX-Seite nach Absatz 26. Der vertikale Abstand zur Blattkante unterschied sich ebenfalls. Offen bleiben Layouttreue, komplexe Felder, Abschnitte und die Prüfung in Microsoft Word.
+Der Haupteditor übernimmt ein einfaches PAGE-Feld im letzten Absatz einer Standardfußzeile. Bei den von LibreOffice neu gespeicherten DOCX- und ODT-Dateien blieb die rechtsbündige Seitenzahl nach dem Browserimport dynamisch. Der zwischengespeicherte Wert 3 im DOCX erschien nicht als zusätzlicher Text. Der Browser prüft alle drei Ausrichtungen und das Entfernen der Seitenzahl. Der Text „Archiv PAGE 12“ bleibt dabei unverändert. Nach dem Browserlauf prüft `python3 qa/office-writer-pages.py` mit einer separaten LibreOffice-Installation und Poppler alle sechs ODT- und DOCX-Kopien. Lokal zeigten alle 18 Seiten die richtige Nummer und Ausrichtung. Vor der Korrektur der Seitenränder endete bei 75 Absätzen die erste ODT-Seite nach Absatz 25 und die erste DOCX-Seite nach Absatz 26. Der vertikale Abstand zur Blattkante unterschied sich ebenfalls. Offen bleiben Layouttreue, komplexe Felder, Abschnitte und die Prüfung in Microsoft Word.
 
 ### Writer-Labor – Laufzeithinweise und Herkunft
 
