@@ -748,18 +748,20 @@ export function directedRound030(value,places,away=null){
  if(!Number.isFinite(value)||!Number.isFinite(places))throw Error('#ZAHL!');
  if(value===0)return 0;
  const digits=Math.trunc(places);
- // Use spreadsheet precision to avoid rounding up binary noise in 0.1+0.2.
- const [mantissa,exponent]=Math.abs(value).toExponential(14).split('e');
+ // Use the shortest round-tripping decimal for ROUND. Converting the
+ // binary value straight to 15 digits can round a trailing decimal 5
+ // down, e.g. 4.02 - 3.37 is represented as 0.6499999999999995.
+ const [mantissa,exponent]=Math.abs(value).toExponential(away===null?undefined:14).split('e');
  const shift=Number(exponent)+digits;
- if(shift>=14){
-  // The target already retains all 15 spreadsheet digits. Avoid
-  // truncating large integers or inventing a fractional tie here.
-  if(away!==null||shift>=16)return value;
-  const [m,e]=Math.abs(value).toExponential().split('e');
-  const rounded=Math.round(Number(m+'e'+(Number(e)+digits)));
-  return Math.sign(value)*Number(rounded+'e'+(-digits));
- }
- const scaled=shift < -1?0:Number(mantissa+'e'+shift);
+ if(shift>=16||away!==null&&shift>=14)return value;
+ let scaled;
+ if(shift < -1)scaled=0;
+ else if(away===null&&shift<14&&mantissa.length>16){
+  // At least one guard digit follows the 15 significant digits.
+  const decimal=mantissa.replace('.','');
+  const units=Number(decimal.slice(0,15))+Number(decimal[15]>='5');
+  scaled=Number(units+'e'+(shift-14));
+ }else scaled=Number(mantissa+'e'+shift);
  const units=away===null?Math.round(scaled):away?Math.ceil(scaled)||1:Math.floor(scaled);
  if(!units)return 0;
  const result=Number(units+'e'+(-digits));

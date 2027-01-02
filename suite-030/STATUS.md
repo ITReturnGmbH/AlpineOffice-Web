@@ -196,6 +196,10 @@ Die Browserprobe verwendet sechs Absätze mit sieben editierbaren Textabschnitte
 
 ### Calc – auf Zehner oder Nachkommastellen runden
 
+Der [lokale Vergleich mit LibreOfficeDev](../qa/calc-rounding.mjs) erzeugt mit `node qa/calc-rounding.mjs` eine externe Testdatei. Für alle Zahlenpaare aus ganzen Zahlen von 0 bis 1000, deren Differenz auf die Ziffer 5 endet, prüft er `ROUND(a/100-b/100,1)` und `ROUND(a/1000-b/1000,2)`. Die 100.200 Zeilen dienen ausschließlich der externen Nachrechnung. Die Web-App prüft die Rechenfunktion direkt, die Auswertung im Raster und der Dateiaustausch werden separat an einer kleinen Arbeitsmappe geprüft.
+
+In allen 200.400 Vergleichen stimmten die Ergebnisse mit LibreOfficeDev überein. Beide Programme wichen bei 2.436 Rechnungen mit Centbeträgen und 1.562 Rechnungen mit Tausendsteln von der exakten dezimalen Rundung ab. Das ist eine gezielte Auswahl von Grenzfällen. Für entsprechend sensible Berechnungen Beträge als ganze Cent führen und erst nach der Differenzbildung in Euro umrechnen.
+
 Bei `=RUNDEN(1,15-1;1)` ergab eine kleine binäre Abweichung vor der Korrektur 0,1. Calc rundet jetzt auf 0,2 und bei umgekehrter Subtraktion auf −0,2. Der benachbarte Wert 0,149999999999999 bleibt beim Runden auf eine Nachkommastelle bei 0,1. Die Berechnung verwendet weiterhin Gleitkommazahlen. Bei starker Auslöschung wie `=RUNDEN(1,005-1;2)` kann sich das Ergebnis von exakter Dezimalrechnung unterscheiden. Hier liefern sowohl die Web-App als auch das geprüfte LibreOfficeDev 0.
 
 AUFRUNDEN erhöht bei einem Rest den Betrag, ABRUNDEN verringert ihn. So ergeben `=AUFRUNDEN(-12,341;2)` und `=ABRUNDEN(-12,341;2)` die Werte −12,35 und −12,34. Die Stellenzahl −1 rundet auf Zehner. Calc verschiebt den Dezimalpunkt mit 15 signifikanten Stellen, damit kleine binäre Rechenabweichungen an einer Dezimalgrenze das Ergebnis nicht um eine ganze Einheit verändern.

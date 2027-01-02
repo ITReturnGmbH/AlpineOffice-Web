@@ -645,6 +645,7 @@ test('directional rounding works on magnitudes and respects decimal places and d
 test('ROUND corrects decimal ties after subtraction while keeping nearby values distinct',()=>{
  const {read}=sample();
  for(const [expr,expected] of [
+  ['4,02-3,37;1',0.7],['3,37-4,02;1',-0.7],['0,6499999999999994;1',0.6],
   ['1,15-1;1',0.2],['1-1,15;1',-0.2],['0,35-0,2;1',0.2],
   ['0,3-0,2-0,05;1',0.1],['0,7-0,555;2',0.15],['-2,675;2',-2.68],
   ['0,149999999999999;1',0.1],['-0,149999999999999;1',-0.1],
