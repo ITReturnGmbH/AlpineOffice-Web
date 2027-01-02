@@ -19,14 +19,42 @@ function segments(source,other,scope){
  return result;
 }
 
+// Some producers qualify both ends of a range. Collapse only matching
+// sheet names, preserving anchors, quoted strings and unrelated tokens.
+export function compactScopes(source){
+ if(!source.includes('!'))return source;
+ if(source.length>2001)throw Error('#LIMIT!');
+ let result='',position=0,previous;
+ for(const match of source.matchAll(scopes)){
+  const token=match[0],between=source.slice(position,match.index);
+  result+=between;
+  position=match.index+token.length;
+  if(token.startsWith('"')){
+   result+=token;
+   previous=undefined;
+   continue;
+  }
+  const name=fold(unquote(token));
+  const address=/^\s*(?=\$?[A-Z]\$?[1-9]\d*\b)/i.exec(source.slice(position));
+  if(address)position+=address[0].length;
+  if(address&&previous===name&&/^\$?[A-Z]\$?[1-9]\d*\s*:\s*$/i.test(between)){
+   previous=undefined;
+   continue;
+  }
+  result+=token;
+  previous=name;
+ }
+ return result+source.slice(position);
+}
+
 export function tokens030(source,lex){
  if(!source.includes('!'))return lex(source);
- return segments(source,lex,name=>[{sheet:name}]).flat();
+ return segments(compactScopes(source),lex,name=>[{sheet:name}]).flat();
 }
 
 export function translate030(source,translate,exportNames){
  if(!source.includes('!'))return translate(source);
- return segments(source,translate,name=>{
+ return segments(compactScopes(source),translate,name=>{
   if(!name||name.length>31||/[\x00-\x1f\\/?*\[\]:]/.test(name))throw Error('#BEZUG!');
   if(!exportNames)return quote(name);
   const target=exportNames.get(fold(name));
@@ -575,6 +603,7 @@ const expressionToken=new RegExp([
 function referenceMapper(names,target,parse,invalid,transform){
  return function rewrite(formula,sheet,key){
   if(formula.length>2001)invalid();
+  formula=compactScopes(formula);
   let pos=0,result='';
   while(pos<formula.length){
    expressionToken.lastIndex=pos;

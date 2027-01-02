@@ -834,6 +834,16 @@ if argv[1]=='generate':
     linked.create_sheet("History")["A1"]=42
     overview["C1"]="=History!A1"
     linked.save(root/'linked.xlsx')
+    scoped=Workbook()
+    scoped.active.title='Bilanz'
+    scoped.active['A1']="=SUM('O''Brien & Co'! $A1 : 'O''BRIEN & CO'! A$2)"
+    scoped.active['A2']='=SUM(C1 : C2)'
+    scoped.active['C1']=11
+    scoped.active['C2']=12
+    data=scoped.create_sheet("O'Brien & Co")
+    data['A1']=3
+    data['A2']=5
+    scoped.save(root/'scoped.xlsx')
     from openpyxl.utils.datetime import CALENDAR_MAC_1904
     mac=Workbook()
     mac.epoch=CALENDAR_MAC_1904
@@ -1034,6 +1044,18 @@ elif argv[1]=='verify':
     assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'
     print('PASS ODS via odfpy, roundtrip to XLSX with formulas and values')
+    for name,col,end,sep in [('scoped-shift.xlsx','B',3,' : '),('scoped-back.xlsx','A',2,':')]:
+        report=load_workbook(root/name)['Bilanz']
+        assert report['A1'].value==f"=SUM('O''Brien & Co'!${col}1{sep}{col}${end})"
+        assert report['A2'].value==f'=SUM(C1{sep}C2)'
+        assert report['A3'].value==f"=SUM('O''Brien & Co'!{col}1{sep}{col}{end})"
+    for name,col,end,total in [('scoped.ods','A',2,8),('scoped-shift.ods','B',3,15)]:
+        cells=load(str(root/name)).spreadsheet.getElementsByType(TableCell)
+        assert [(c.getAttribute('formula'),float(c.getAttribute('value'))) for c in cells if c.getAttribute('formula')]==[
+            (f"of:=SUM([$'O''Brien & Co'.${col}1:.{col}${end}])",total),
+            ('of:=SUM([.C1:.C2])',23),
+            (f"of:=SUM([$'O''Brien & Co'.{col}1:.{col}{end}])",total)]
+    print('PASS XLSX and ODS single and repeated sheet qualifiers with mixed anchors and spaced ranges')
     for output,area,lookup,column,coord in [
         ('shifted.xlsx','$B$1:B3','$B$1:$C$3','B1:B3','B3'),
         ('shifted-back.xlsx','$A$1:A2','$A$1:$B$2','A1:A2','A2')

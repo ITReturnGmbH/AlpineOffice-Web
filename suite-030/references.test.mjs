@@ -333,7 +333,7 @@ test('same coordinates can move to another sheet in either tab order',()=>{
 
 test('cross-sheet moves refuse occupied or referenced targets and partial or ambiguous ranges',()=>{
  for(const extra of [{formats:{E4:'0.00'}},{typography:{D3:{weight:'bold'}}},{cells:{E4:'7'}},
-  ...['=D3','=SUMME(C3:F8)','=SUMME(Ost!A1:A3)','=SUMME(Ost!A1:Ost!B2)','=INDIREKT("A1")'].map(f=>({cells:{F2:f}}))]){
+  ...['=D3','=SUMME(C3:F8)','=SUMME(Ost!A1:A3)','=SUMME(Ost!A1:West!B2)','=INDIREKT("A1")'].map(f=>({cells:{F2:f}}))]){
   const sheets=[{name:'Ost',cells:{A1:'4'}},{name:'West',cells:{},...extra}];
   const before=structuredClone(sheets);
   assert.throws(()=>movedCells(sheets,0,rectangle('A1:B2'),rectangle('D3'),1));
@@ -879,4 +879,35 @@ test('ten cents ten times reach the threshold without rounding up a shortfall',(
  }
  assert.equal(read('=SUMME(100000000000000;0,01;-100000000000000)'),0.01);
  assert.equal(read('=SUMME(0,01;100000000000000;-100000000000000)'),0.01);
+});
+
+test('identical scope at both endpoints survives evaluation, copy and structural edits',()=>{
+ const {sheets,read}=sample();
+ const expr="=SUMME('O''Brien & Co'! $A1 : 'O''BRIEN & CO'! A$2)";
+ assert.equal(read(expr),8);
+ assert.equal(read("=SUMME(Büro! A1 : 'büro'! A1)"),7);
+ assert.equal(read('="Büro! A1 : Büro! A2"'),'Büro! A1 : Büro! A2');
+ assert.equal(read(expr),8);
+ const [item]=copiedFormulas(sheets,0,rectangle('D1'),rectangle('E2'),[{key:'E2',value:expr}]);
+ assert.equal(item.value,"=SUMME('O''Brien & Co'!$A2 : B$2)");
+ shiftAxis(sheets,1,'A2','row',1);
+ assert.equal(sheets[0].cells.D1,"=SUMME('O''Brien & Co'!$A1 : A$3)");
+ assert.equal(translate030('SUM(Büro! A1:BÜRO! A2)+"Büro! A1:Büro! A2"',s=>s),
+  "SUM('Büro'!A1:A2)+\"Büro! A1:Büro! A2\"");
+});
+
+test('different range endpoint sheets remain unsupported and edits are atomic',()=>{
+ const {sheets,read}=sample();
+ assert.equal(read("=SUMME(Büro!A1:'O''Brien & Co'!A2)"),'#BEZUG!');
+ const before=structuredClone(sheets);
+ assert.throws(()=>shiftAxis(sheets,1,'A2','row',1),/Zellbezug/);
+ assert.deepEqual(sheets,before);
+});
+
+test('cross-sheet move retargets a complete range with the same sheet at both ends',()=>{
+ const sheets=[{name:'Ost',cells:{A1:'4'}},{name:'West',cells:{F2:'=SUMME(Ost!A1:Ost!B2)'}}];
+ const next=movedCells(sheets,0,rectangle('A1:B2'),rectangle('D3'),1);
+ assert.equal(next[1].cells.F2,"=SUMME('West'!D3:E4)");
+ assert.equal(evaluate(next[1].cells,'F2',{},next),4);
+ assert.equal(sheets[1].cells.F2,'=SUMME(Ost!A1:Ost!B2)');
 });

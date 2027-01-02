@@ -1,4 +1,4 @@
-import {checkVisibility} from './references.js';
+import {checkVisibility,compactScopes} from './references.js';
 import {clockSerial,odsTimestamp,timestampFormat} from './number-format.js';
 import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
@@ -203,7 +203,7 @@ function tableXml(sheet,calculate,sheets,formats){
    const expr=!textCells?.[key]&&raw.startsWith('=');
    if(expr&&value===undefined)throw Error(name+' · '+key+' – Formel konnte nicht berechnet werden. Bitte vor dem ODS-Export korrigieren.');
    const {attributes,label}=formats.cell(sheet,key,value);
-   const f=expr?' table:formula="'+escape(formula(raw,true))+'"':'';
+   const f=expr?' table:formula="'+escape(formula(compactScopes(raw),true))+'"':'';
    const body=escape(label).replace(/ +/g,s=>'<text:s text:c="'+s.length+'"/>').replaceAll('\t','<text:tab/>').replace(/\r\n?|\n/g,'<text:line-break/>');
    xml+='<table:table-cell '+attributes+f+'><text:p>'+body+'</text:p></table:table-cell>';
   }

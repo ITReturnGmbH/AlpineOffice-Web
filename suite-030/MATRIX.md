@@ -210,7 +210,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|ODS exportieren|Ausgeblendete Blätter, Zeilen, Spalten, Zelltypen, Schriftgestaltung, Zahlenformate, Exponenten neben E-Spaltenbezügen, Blattverweise und XLSX-Rückimport geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Formeln|Arithmetik, Logik, Suche und Blattbezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Formeln|Arithmetik, Logik, Suche und Blattbezüge geprüft. Wiederholte Blattnamen und gemischte Bezüge bei Zeilen- und Spaltenänderungen mit XLSX und ODS geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellformatierungen|Zahlenformate, Schrift, Farben und Rahmen im Bereich geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zahlenformate|40 ODS-Masken im Browser geprüft, leere Zellen bis Z200 einschließlich wiederholter ODS-Zellen mit Zeilen- und Spaltenvorgaben, XLSX mit openpyxl geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellen|Auswahl als eigene XLSX-Tabelle mit Filtern und Werten, Bearbeitung der Tabellenstruktur offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

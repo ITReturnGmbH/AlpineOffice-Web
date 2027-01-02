@@ -980,6 +980,38 @@ try{
  await click('Bericht');
  await checkLookups();
  console.log('PASS binary lookup gaps, ODS protection, XLSX reload and repair');
+ phase='Calc ranges with repeated sheet names';
+ {
+  await open('scoped.xlsx');
+  const check=async total=>{
+   await page.waitForFunction(n=>document.querySelector('.sheet textarea[aria-label="A1"]')?.value===n,total);
+   assert.equal(await label('A2').inputValue(),'23');
+  };
+  await check('8');
+  await label('A3').fill("=SUMME('O''Brien & Co'! A1 : 'O''Brien & Co'! A2)");
+  await label('A3').press('Tab');
+  assert.equal(await label('A3').inputValue(),'8');
+  await click('Datei');await save(/OpenDocument-Tabelle/,'scoped.ods');
+  await click("O'Brien & Co");await label('A2').click();
+  await click('Bearbeiten');await click('Zeile einfügen');
+  await label('A2').fill('7');await label('A2').press('Tab');
+  await label('A1').click();await click('Spalte einfügen');
+  await click('Bilanz');await check('15');
+  assert.equal(await label('A3').inputValue(),'15');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'scoped-shift.xlsx');
+  await save(/OpenDocument-Tabelle/,'scoped-shift.ods');
+  for(const name of ['scoped-shift.xlsx','scoped-shift.ods']){
+   await open(name);await check('15');
+   assert.equal(await label('A3').inputValue(),'15');
+  }
+  await click("O'Brien & Co");await label('B2').click();
+  await click('Bearbeiten');await click('Zeile löschen');await click('Bestätigen');
+  await label('A1').click();await click('Spalte löschen');await click('Bestätigen');
+  await click('Bilanz');await check('8');
+  assert.equal(await label('A3').inputValue(),'8');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'scoped-back.xlsx');
+  console.log('PASS Calc repeated sheet qualifiers, spaced ranges, edits, XLSX and ODS');
+ }
  phase='Calc structural edits';
  await open('linked.xlsx');
  await click("O'Brien & Co");

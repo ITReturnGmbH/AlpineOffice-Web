@@ -10,7 +10,7 @@ const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und OD
 
 // Match only a complete reference at the current position. Never fold case
 // inside a sheet name. OpenFormula uses a dot before each cell address.
-const calc=/(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_.]*))!)?(\$?[A-Z]\$?[1-9]\d*)(?::(\$?[A-Z]\$?[1-9]\d*))?/iuy;
+const calc=/(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_.]*))!)?(\$?[A-Z]\$?[1-9]\d*)(?:\s*:\s*(\$?[A-Z]\$?[1-9]\d*))?/iuy;
 const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-Z]\$?[1-9]\d*)(?::\.(\$?[A-Z]\$?[1-9]\d*))?\]/iuy;
 // Attribute whitespace is normalised by XML. Reject line breaks and tabs
 // instead of silently changing a criterion when saving to content.xml.

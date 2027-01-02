@@ -118,3 +118,9 @@ test('LibreOffice statistical extensions import and normalize to standard OpenFo
  for(const name of ['VAR.X','STDEV.PP','OTHER.VAR.S','COM.MICROSOFT.VAR.SX'])
   assert.throws(()=>formula('of:='+name+'([.A1:.A5])',false));
 });
+
+test('OpenFormula compacts spaced range separators without altering literal criteria',()=>{
+ assert.equal(formula('=ZÄHLENWENN(X!$A1 : B$2;"A1 : B2")',true),
+  "of:=COUNTIF([$'X'.$A1:.B$2];\"A1 : B2\")");
+ assert.throws(()=>formula('=SUMME(A1 : X!A2)',true));
+});

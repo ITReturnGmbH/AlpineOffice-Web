@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Blattnamen an beiden Bereichsgrenzen
+
+Calc erkennt wiederholte Blattnamen auch bei abweichender Großschreibung, Apostrophen im Namen und Leerzeichen hinter dem Ausrufezeichen. Der ODS-Export akzeptiert Leerzeichen am Doppelpunkt. Die Browserprobe öffnet eine XLSX-Datei, ergänzt eine Formel im Raster und fügt eine Zeile mit dem Wert 7 sowie eine Spalte ein. Die Summe steigt von 8 auf 15 und fällt nach dem Löschen wieder auf 8. Die Datenkopien behalten die gemischten absoluten und relativen Koordinaten. Unterschiedliche Zielblätter, externe Arbeitsmappen und 3D-Bezüge bleiben ausgeschlossen.
+
 ### Writer – verbundene Tabellenzellen
 
 Beim DOCX-Import überspringt Writer die Fortsetzung senkrechter Verbindungen und berücksichtigt die Breite waagerechter Verbindungen. Bei ODT summiert er die direkt definierten absoluten Spaltenbreiten. Der Test ändert Text und Breite in der vierten Spalte neben einer senkrechten Verbindung und prüft DOCX sowie DOCX → ODT → DOCX. Die erste Zeile enthält eine Verbindung über zwei Spalten. Für ein vollständiges DOCX-Spaltenraster benötigt Writer je Spalte mindestens eine einzeln bemessene Zelle. Unregelmäßige Raster, gruppierte ODT-Spalten und relative Breiten bleiben offen.
