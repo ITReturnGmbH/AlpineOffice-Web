@@ -239,6 +239,23 @@ if argv[1]=='generate':
     for extra in ['zwei','drei','vier','fünf']:
         row.cells[0].add_paragraph(extra)
     aligned.save(root/'vertical-cells.docx')
+    joined=Document()
+    joined.add_paragraph('Bericht')
+    matrix=joined.add_table(rows=3,cols=4)
+    matrix.autofit=False
+    for i,twips in enumerate([1440,2160,2880,2160]):
+        matrix.columns[i].width=Twips(twips)
+        for row in matrix.rows:
+            row.cells[i].width=Twips(twips)
+    matrix.cell(0,0).merge(matrix.cell(0,1))
+    matrix.cell(0,2).merge(matrix.cell(1,2))
+    for i,texts in enumerate([['West',None,'Nord','Ost'],['A','B',None,'Mitte'],['C','D','E','F']]):
+        for j,text in enumerate(texts):
+            if text is not None:
+                cell=matrix.cell(i,j)
+                cell.text=text
+                cell.vertical_alignment=[VA.TOP,VA.CENTER,VA.BOTTOM][(i+j)%3]
+    joined.save(root/'joined.docx')
     inherited=OpenDocumentText()
     family='table-cell'
     base_cell=Style(name='Basis',family=family)
@@ -2143,6 +2160,17 @@ elif argv[1]=='verify':
     assert [alignments[c.getAttribute('stylename')] for c in aligned.text.getElementsByType(TableCell)]==[
         'top','middle','bottom','middle',None]
     print('PASS DOCX and ODT table cell alignment and unchanged widths through both exports')
+    for name in ['joined-copy.docx','joined-via-odt.docx']:
+        table=Document(root/name).tables[0]
+        widths=[1440,2160,2880,2520]
+        assert [c.width.twips for c in table.columns]==widths
+        assert [[c.width.twips for c in r.cells] for r in table.rows]==[[3600,3600,2880,2520],widths,widths]
+        assert [[c.text for c in r.cells] for r in table.rows]==[
+            ['West','West','Nord','Ost'],['A','B','Nord','Mitte Neu'],['C','D','E','F']]
+        assert [c.vertical_alignment for c in table.rows[1].cells]==[VA.CENTER,VA.BOTTOM,VA.BOTTOM,VA.CENTER]
+        assert table.cell(0,0)._tc is table.cell(0,1)._tc
+        assert table.cell(0,2)._tc is table.cell(1,2)._tc
+    print('PASS DOCX mixed spans, text edit and logical column resize including ODT round trip')
     grid=[['Ort','Land','Meter'],['Graz','Steiermark','353'],['Innsbruck','Tirol','574']]
     for name in ['writer-table.docx','writer-table-via-odt.docx']:
         changed=Document(root/name)

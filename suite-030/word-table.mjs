@@ -311,7 +311,71 @@ export function editTableAxis(ctx,paper,action,range){
  remember(ctx,paper,table,{before,after:snapshot(table,target),nodes,added,name});
 }
 
-// Resolve only direct ODT column styles on rectangular, unmerged tables.
+// Word includes vertical continuations as physical cells. HTML omits them.
+// Only transfer styles if all surviving cells match the imported spans.
+export function wordRow(nodes,row,grid,child,val){
+ const result=[];
+ let x=0;
+ for(const [ci,node] of nodes.entries()){
+  const pr=child(node,"tcPr");
+  const span=Number(val(pr,"gridSpan","val")||1);
+  if(!Number.isInteger(span)||span<1||span>250)return [];
+  const merge=child(pr,"vMerge");
+  if(!merge||val(pr,"vMerge","val")==="restart"){
+   const cell=row.cells[result.length];
+   if(cell?.colSpan!==span)return [];
+   const width=x+span<=grid.length?grid.slice(x,x+span).reduce((a,b)=>a+b,0):0;
+   result.push({ci,cell,pr,tw:Number(val(pr,"tcW","w"))||width});
+  }
+  x+=span;
+ }
+ return result.length===row.cells.length?result:[];
+}
+
+// Index by logical column. A rowspan reserves its columns in later rows.
+function tableGrid(table){
+ const until=[],entries=[];
+ let columns;
+ for(const [y,row] of Array.from(table.rows).entries()){
+  let x=0;
+  for(const cell of row.cells){
+   while(until[x]>y)x++;
+   const end=x+cell.colSpan;
+   if(end>250||!cell.rowSpan||y+cell.rowSpan>table.rows.length)return;
+   entries.push({cell,x,end});
+   for(;x<end;x++){
+    if(until[x]>y)return;
+    until[x]=y+cell.rowSpan;
+   }
+  }
+  while(until[x]>y)x++;
+  columns??=x;
+  if(x!==columns)return;
+ }
+ if(columns)return {columns,entries};
+}
+
+// A spanning cell cannot be formatted in just one of its columns.
+export function singleColumn(table,cell){
+ const entries=tableGrid(table)?.entries;
+ const selected=entries?.find(e=>e.cell===cell);
+ if(!selected)return;
+ const column=entries.filter(e=>e.x<=selected.x&&selected.x<e.end);
+ if(column.every(e=>e.end===e.x+1))return column.map(e=>e.cell);
+}
+
+export function wordColumns(table){
+ const grid=tableGrid(table);
+ if(!grid)return;
+ const widths=Array(grid.columns).fill(0);
+ for(const {cell,x,end} of grid.entries){
+  if(end===x+1&&!widths[x]&&cell.style.width.endsWith("cm"))
+   widths[x]=Math.round(parseFloat(cell.style.width)*1440/2.54);
+ }
+ if(widths.every(w=>w>0))return widths;
+}
+
+// Resolve direct ODT column styles on rectangular grids, including spans.
 // Grouped, relative and incomplete column definitions keep automatic layout.
 export function applyOdtWidths(table,node,styles,cm){
  const ns='urn:oasis:names:tc:opendocument:xmlns:table:1.0';
@@ -329,13 +393,13 @@ export function applyOdtWidths(table,node,styles,cm){
   if(props.length!==1||props[0].hasAttributeNS(style,'rel-column-width'))return;
   const width=cm(props[0].getAttributeNS(style,'column-width'));
   if(!Number.isFinite(width)||width<=0||width>100)return;
-  for(let n=0;n<count;n++)widths.push(width+'cm');
+  for(let n=0;n<count;n++)widths.push(width);
  }
  if(!widths.length)return;
- const rows=Array.from(table.rows);
- if(rows.some(row=>row.cells.length!==widths.length||
-    Array.from(row.cells).some(cell=>cell.rowSpan!==1||cell.colSpan!==1)))return;
- for(const row of rows)for(const cell of row.cells)cell.style.width=widths[cell.cellIndex];
+ const grid=tableGrid(table);
+ if(!grid||grid.columns!==widths.length)return;
+ for(const {cell,x,end} of grid.entries)
+  cell.style.width=widths.slice(x,end).reduce((a,b)=>a+b,0)+'cm';
 }
 
 // Table-cell alignment belongs to the cell, independently of paragraph

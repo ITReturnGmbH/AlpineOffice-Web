@@ -4345,6 +4345,49 @@ try{
   await click('Datei');await save(/^Word-Datei/,'line-styles-again.docx');
   console.log('PASS DOCX cell breaks, distinct paragraph styles, long text and repeated export');
  }
+ phase='Writer merged table';
+ {
+  const view=async (name,edited='Mitte Neu')=>{
+   await open(name);
+   const t=page.locator('article.paper[contenteditable] table').first();
+   await t.waitFor();
+   const last=edited==="Mitte"?2160:2520;
+   assert.deepEqual(await t.evaluate(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>
+    [c.textContent.trim(),c.colSpan,c.rowSpan,Math.round(parseFloat(c.style.width)*1440/2.54),c.style.verticalAlign]))),[
+    [['West',2,1,3600,'top'],['Nord',1,2,2880,'bottom'],['Ost',1,1,last,'top']],
+    [['A',1,1,1440,'middle'],['B',1,1,2160,'bottom'],[edited,1,1,last,'middle']],
+    [['C',1,1,1440,'bottom'],['D',1,1,2160,'top'],['E',1,1,2880,'middle'],['F',1,1,last,'bottom']]
+   ],name);
+   return t;
+  };
+  const table=await view('joined.docx','Mitte');
+  await table.getByText('Mitte',{exact:true}).click();
+  await page.keyboard.press('End');
+  await page.keyboard.insertText(' Neu');
+  const dialog=async text=>{
+   await table.getByText(text,{exact:true}).click();
+   await click('Einfügen');
+   if(await button('Tabellenwerkzeuge').count())await click('Tabellenwerkzeuge');
+   await click('Tabellenformatierung');
+  };
+  const apply=()=>page.locator('#modal').getByRole('button',{name:'Anwenden',exact:true}).click();
+  await dialog('West');
+  assert.ok(await label('Spaltenbreite (cm)').isDisabled());
+  assert.ok(await label('Anwenden auf').evaluate(n=>n.options[2].disabled));
+  await apply();
+  await dialog('Mitte Neu');
+  await label('Spaltenbreite (cm)').fill('4.445');
+  await apply();
+  await click('Datei');
+  await save(/^Word-Datei/,'joined-copy.docx');
+  await save(/^LibreOffice-Datei/,'joined-copy.odt');
+  await view('joined-copy.docx');
+  await view('joined-copy.odt');
+  await click('Datei');
+  await save(/^Word-Datei/,'joined-via-odt.docx');
+  await view('joined-via-odt.docx');
+  console.log('PASS Writer merged table widths, alignment and edit beside rowspan through DOCX and ODT');
+ }
  phase='Writer vertical cell alignment';
  {
   await open('vertical-cells.docx');

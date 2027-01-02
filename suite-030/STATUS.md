@@ -4,6 +4,10 @@
 
 ## Aktueller Prüfstand
 
+### Writer – verbundene Tabellenzellen
+
+Beim DOCX-Import überspringt Writer die Fortsetzung senkrechter Verbindungen und berücksichtigt die Breite waagerechter Verbindungen. Bei ODT summiert er die direkt definierten absoluten Spaltenbreiten. Der Test ändert Text und Breite in der vierten Spalte neben einer senkrechten Verbindung und prüft DOCX sowie DOCX → ODT → DOCX. Die erste Zeile enthält eine Verbindung über zwei Spalten. Für ein vollständiges DOCX-Spaltenraster benötigt Writer je Spalte mindestens eine einzeln bemessene Zelle. Unregelmäßige Raster, gruppierte ODT-Spalten und relative Breiten bleiben offen.
+
 ### Writer – vertikale Ausrichtung in DOCX- und ODT-Tabellen
 
 Die Breite 3,048 cm blockierte den Formatdialog durch die bisherige Schrittweite von 0,1 cm. Bei einer reinen Änderung der Ausrichtung schreibt Writer die Spaltenbreite jetzt nur dann neu, wenn auch der Zahlenwert geändert wurde. Der ODT-Export speichert oben, mittig und unten ausgerichtete Zellen. Der Import folgt bis zu 20 Zellvorlagen und beendet die Suche bei Zyklen, anderen Vorlagenarten und expliziter automatischer Ausrichtung. Die ursprüngliche Vorlagenhierarchie wird beim Export nicht rekonstruiert.

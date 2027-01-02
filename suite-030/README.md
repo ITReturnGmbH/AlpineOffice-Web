@@ -205,6 +205,8 @@ Beim Öffnen einer DOCX-Datei unterscheidet der Haupteditor manuelle Zeilenumbr�
 
 Im Haupteditor mit **Tab** zur nächsten Zelle und mit **Umschalt+Tab** zur vorherigen wechseln. Am Tabellenanfang und -ende bleibt der normale Fokuswechsel des Browsers verfügbar. In verschachtelten Tabellen gilt die Navigation innerhalb der aktuellen Tabelle.
 
+Bei verbundenen Zellen zählt Writer die Spalten anhand des Tabellenrasters. Überspannt eine Zelle mehrere Spalten, sind die Breite und die Formatierung einer ganzen Spalte in diesem Bereich deaktiviert. Die Zelle selbst lässt sich weiterhin formatieren.
+
 Über **Einfügen → Tabellenwerkzeuge → Tabellenformatierung** lassen sich Inhalte oben, mittig oder unten ausrichten. Eine importierte Spaltenbreite wie 3,048 cm kann beim Ändern der Ausrichtung stehen bleiben. Erst wenn du einen anderen Wert zwischen 0,2 und 25 cm eingibst, setzt Writer die Breite für die ganze Spalte. DOCX und ODT speichern die vertikale Ausrichtung. Bei ODT übernimmt Writer auch die Ausrichtung aus einer übergeordneten Zellvorlage und speichert den wirksamen Wert direkt.
 
 Unter **Einfügen → Tabellenwerkzeuge** eine Zeile oberhalb oder unterhalb beziehungsweise eine Spalte links oder rechts einfügen. Die Eingabe beginnt in der neuen Zelle. Zum Löschen eine einzelne Zelle wählen und die Nummer der Zeile oder Spalte prüfen. Die Bestätigung entfernt alle Inhalte dieser Zeile oder Spalte. Beim Entfernen einer gefüllten Zeile oder Spalte über den Verlauf fragt Writer erneut nach.

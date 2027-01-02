@@ -419,9 +419,11 @@ patch('ctx.fillText(footer,x,flow.height-Math.max(12,flow.bottom*.35))', 'ctx.fi
 # Do not reapply one row's width when changing an unrelated property.
 patch('const width=e("input",{type:"number",min:.2,max:25,step:.1,placeholder:"Unverändert","aria-label":"Spaltenbreite (cm)",value:parseFloat(cell.style.width)||""});',
       'const originalWidth=cell.style.width.endsWith("cm")?parseFloat(cell.style.width):NaN;'
-      'const width=e("input",{type:"number",min:.2,max:25,step:"any",placeholder:"Unverändert","aria-label":"Spaltenbreite (cm)",value:originalWidth>=.2&&originalWidth<=25?originalWidth:""});')
+      'const width=e("input",{type:"number",min:.2,max:25,step:"any",placeholder:"Unverändert","aria-label":"Spaltenbreite (cm)",value:originalWidth>=.2&&originalWidth<=25?originalWidth:""});'
+      'const column=singleColumn(table,cell);if(!column){scope.options[2].disabled=true;width.disabled=true;width.value="";width.placeholder="Spalte nicht eindeutig"}')
+patch('()=>rows.map(row=>row.cells[cell.cellIndex]).filter(Boolean)', '()=>column||[]')
 patch('if(width.value)for(const row of rows){const col=row.cells[cell.cellIndex]',
-      'if(width.value&&width.valueAsNumber!==originalWidth)for(const row of rows){const col=row.cells[cell.cellIndex]')
+      'if(column&&width.value&&width.valueAsNumber!==originalWidth)for(const col of column){')
 # Writer keeps a cloned range while a ribbon control has focus.
 begin=code.index('function Lt(t,n,r,i){let a=getSelection()?.anchorNode')
 end=code.index('var Rt=`modulepreload`',begin)
@@ -434,7 +436,7 @@ patch('je(`Spalte löschen`,`col-remove`)',
       'je(`Spalte löschen`,`col-remove`),je(`Zeile nach oben`,`row-up`),je(`Zeile nach unten`,`row-down`),'
       'je(`Spalte nach links`,`col-left`),je(`Spalte nach rechts`,`col-right`),je(`Tabellenschritt zurück`,`undo`),je(`Tabellenschritt wiederholen`,`redo`)')
 patch('function p(e,t,n=V()){','function p(e,t,n=V()){if(tableShortcut(i,e))return;')
-code='import {editTableAxis,tableKey,tableShortcut,watchCellTyping} from "./word-table.js";\n'+code
+code='import {singleColumn,editTableAxis,tableKey,tableShortcut,watchCellTyping} from "./word-table.js";\n'+code
 for anchor,replacement in [
     ('let t=e.tagName===`IMG`?e.getAttribute(`src`)',
      'const pictureTitle=e.title;let t=e.tagName===`IMG`?e.getAttribute(`src`)'),
@@ -460,6 +462,16 @@ subprocess.run(["node","--input-type=module","--check"],input=code,text=True,che
 # Use the original single-section header/footer distances when available.
 writer, = (src/'assets').glob('writer-docx-*.js')
 word = writer.read_text()
+word='import {wordRow,wordColumns} from "./word-table.js";\n'+word
+for anchor,replacement in [
+    ('if(cells.length!==table.rows[ri].cells.length)continue;for(let ci=0;ci<cells.length;ci++){const cell=table.rows[ri].cells[ci],pr=child(cells[ci],"tcPr"),tw=Number(val(pr,"tcW","w"))||grid[ci],fill=',
+     'for(const {ci,cell,pr,tw} of wordRow(cells,table.rows[ri],grid,child,val)){const fill='),
+    ('columnWidths:[...a.rows[0].cells].every(cell=>cell.style.width.endsWith("cm"))?[...a.rows[0].cells].map(cell=>Math.round(parseFloat(cell.style.width)*1440/2.54)):void 0',
+     'columnWidths:wordColumns(a)'),
+]:
+    if word.count(anchor)!=1:
+        raise ValueError(f'Review Writer table grid at {anchor}')
+    word=word.replace(anchor,replacement)
 for anchor,replacement in [
     ('if(docPr?.getAttribute("descr"))img.alt=docPr.getAttribute("descr");',
      'if(docPr){img.alt=docPr.getAttribute("descr")??"";img.title=docPr.getAttribute("title")??""}'),
