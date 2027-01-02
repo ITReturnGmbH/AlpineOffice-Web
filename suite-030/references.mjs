@@ -463,6 +463,32 @@ export function conditional030(name,args,criterion){
  return average?total/count:total;
 }
 
+// Center before squaring so a large common offset does not erase the
+// spread. Scale the deviations to keep standard deviations representable
+// even when their squares would overflow or underflow.
+function dispersion(name,values){
+ const population=name==='STABWN'||name==='VARIANZEN';
+ const divisor=values.length-(population?0:1);
+ if(divisor<=0)throw Error('#DIV/0!');
+ const origin=values[0];
+ let scale=0;
+ for(const n of values)scale=Math.max(scale,Math.abs(n-origin));
+ if(!scale)return 0;
+ // Opposite signs at the extremes can overflow the subtraction itself.
+ const overflow=!Number.isFinite(scale);
+ if(overflow)scale=Number.MAX_VALUE;
+ const normalized=n=>overflow?n/scale-origin/scale:(n-origin)/scale;
+ let sum=0;
+ for(const n of values)sum+=normalized(n);
+ const mean=sum/values.length;
+ let squares=0;
+ for(const n of values)squares+=(normalized(n)-mean)**2;
+ const variance=squares/divisor;
+ const result=name==='STABW'||name==='STABWN'?Math.sqrt(variance)*scale:variance*scale*scale;
+ if(!Number.isFinite(result))throw Error('#ZAHL!');
+ return result;
+}
+
 // Excel counts direct logical values and numeric text but ignores them
 // in references. Keep the argument origin until after coercion.
 export function aggregate030(name,args,numeric,reduce){
@@ -481,7 +507,7 @@ export function aggregate030(name,args,numeric,reduce){
    }else if(name!=='ANZAHL')throw Error('#WERT!');
   }
  }
- return reduce(numbers);
+ return reduce?reduce(numbers):dispersion(name,numbers);
 }
 
 // AND and OR ignore empty or text cells in references, including ranges.

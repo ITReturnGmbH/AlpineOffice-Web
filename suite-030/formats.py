@@ -636,6 +636,11 @@ if argv[1]=='generate':
         times.active[key].number_format='hh:mm:ss'
     times.active['C1'].number_format='yyyy-mm-dd hh:mm:ss'
     times.save(root/'time-functions.xlsx')
+    dispersion=Workbook()
+    for value,name in zip([2,'Text',4,None],['STDEV.S','STDEV.P','VAR.S','VAR.P'],strict=True):
+        dispersion.active.append([value,'=_xlfn.'+name+'($A$1:A5)'])
+    dispersion.active.append([6])
+    dispersion.save(root/'dispersion.xlsx')
     ranks=Workbook()
     ranks.active.append([9,9,2,'=LARGE($A$1:B4,C1)'])
     ranks.active.append([-4,0,None,'=SMALL($A$1:B4,C1)'])
@@ -1123,6 +1128,21 @@ elif argv[1]=='verify':
     assert [c.value.date().isoformat() for c in results[2][:2]]==['2023-02-28','2023-03-31']
     assert [c.value for c in results[2][2:]]==[3,2,1,6]
     print('PASS calendar formulas, month shifts, weekdays, date type and changed XLSX caches')
+
+    from math import isclose, sqrt
+    functions=['STDEV','STDEVP','VAR','VARP']
+    dispersion=load(str(root/'dispersion.ods')).spreadsheet.getElementsByType(TableCell)
+    expr=[c for c in dispersion if c.getAttribute('formula')]
+    assert [c.getAttribute('formula') for c in expr]==['of:='+fn+'([.$A$1:.A5])' for fn in functions]
+    for cell,value in zip(expr,[2,sqrt(8/3),4,8/3],strict=True):
+        assert isclose(float(cell.getAttribute('value')),value,rel_tol=1e-12)
+    edited=load_workbook(root/'dispersion-copy.xlsx').active
+    results=load_workbook(root/'dispersion-copy.xlsx',data_only=True).active
+    assert edited['A5'].value==12
+    for i,(fn,value) in enumerate(zip(functions,[sqrt(28),sqrt(56/3),28,56/3],strict=True),1):
+        assert edited['B'+str(i)].value=='='+fn+'($A$1:A5)'
+        assert isclose(results['B'+str(i)].value,value,rel_tol=1e-12)
+    print('PASS sample and population dispersion, OpenFormula and recalculated XLSX caches')
 
     ranked=load(str(root/'rank.ods')).spreadsheet.getElementsByType(TableCell)
     expr=[c for c in ranked if c.getAttribute('formula')]

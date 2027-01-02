@@ -825,3 +825,26 @@ test('Reject invalid imported visibility settings before writing XML',()=>{
  assert.throws(()=>checkVisibility([{hiddenState:'veryHidden'}]),/sichtbar/);
  checkVisibility([{}, {hiddenState:'hidden',hiddenRows:[1,200],hiddenColumns:[1,26]}]);
 });
+
+test('dispersion distinguishes samples, populations, numeric ranges and large offsets',()=>{
+ const {read,sheets}=sample();
+ sheets[0].cells={A1:'2',A2:'Text',A3:'4',A4:'=WAHR()',A5:'6'};
+ assert.equal(read('=VARIANZ(A1:A6)'),4);
+ assert.equal(read('=STABW(A1:A6)'),2);
+ assert.equal(read('=VARIANZEN(A1:A6)'),8/3);
+ assert.equal(read('=STABWN(A1:A6)'),Math.sqrt(8/3));
+ assert.equal(read('=VARIANZ("2";4;6)'),4);
+ assert.equal(read("=VARIANZ('O''Brien & Co'!A1:A2)"),2);
+ assert.equal(read('=VARIANZEN(3;WAHR())'),1);
+ assert.equal(read('=STABW(A1)'),'#DIV/0!');
+ assert.equal(read('=WENNFEHLER(VARIANZ(A1);77)'),77);
+ assert.equal(read('=VARIANZEN(A1)'),0);
+ assert.equal(read('=STABWN(A2)'),'#DIV/0!');
+ assert.equal(read('=STABW(2;"nein")'),'#WERT!');
+ assert.equal(read('=VARIANZEN(D1)'),'#KREIS!');
+ assert.equal(read('=VARIANZ(100000000000001;100000000000002;100000000000003)'),1);
+ assert.equal(read('=STABWN(1E200;-1E200)'),1e200);
+ assert.equal(read('=STABWN(1E-200;-1E-200)'),1e-200);
+ assert.equal(read('=STABWN(1E308;-1E308)'),1e308);
+ assert.equal(read('=VARIANZEN(1E200;-1E200)'),'#ZAHL!');
+});

@@ -1,4 +1,6 @@
 """Recalculate the browser arithmetic exports without cached formula results."""
+from math import isclose
+from statistics import stdev, pstdev, variance, pvariance
 from tempfile import TemporaryDirectory
 from office_recalculate import fixtures, recalculate
 
@@ -22,7 +24,18 @@ def verify(stem, keys, before, after, name):
     print('PASS desktop Calc evaluated ODS and XLSX formulas without cached results', stem)
 
 
+def verify_dispersion(name):
+    keys = ['B1', 'B2', 'B3', 'B4']
+    first, edited = recalculate(fixtures / 'dispersion.ods', fixtures / 'dispersion-copy.xlsx', keys, name)
+    for actual, series in [(first, [2, 4, 6]), (edited, [2, 4, 12])]:
+        for value, function in zip(actual, [stdev, pstdev, variance, pvariance], strict=True):
+            assert isclose(value, function(series), rel_tol=1e-12), (value, series, function.__name__)
+    print('PASS desktop Calc recalculation and Python sample and population statistics')
+
+
 if __name__ == '__main__':
+    with TemporaryDirectory(prefix='calc-dispersion-') as name:
+        verify_dispersion(name)
     for case in cases:
         with TemporaryDirectory(prefix='calc-arithmetic-') as name:
             verify(*case, name)

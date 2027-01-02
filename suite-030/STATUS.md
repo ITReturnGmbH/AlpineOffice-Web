@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Standardabweichung und Varianz
+
+Die vier Funktionen STABW, STABWN, VARIANZ und VARIANZEN berücksichtigen Zahlen in Bereichen und unterscheiden Stichproben von Grundgesamtheiten. Tests prüfen auch verschiedene Zelltypen, Direktwerte, den Blattwechsel, Fehler, Zirkelbezüge sowie große und kleine Größenordnungen. Bei zu wenigen Zahlen meldet Calc `#DIV/0!`.
+
+Die Browserprüfung liest eine XLSX-Datei mit den vier modernen Excel-Namen, speichert ODS, ändert einen Messwert und öffnet die exportierte XLSX-Datei erneut. Der Export verwendet die klassischen Formeln. LibreOffice Calc bestätigte die Ergebnisse auch nach Entfernen der vorberechneten Werte. Beim direkten Wechsel von Excel nach ODS schreibt LibreOffice Erweiterungsnamen wie `COM.MICROSOFT.STDEV.S`. Eine so erzeugte Datei wurde lokal in Chromium bearbeitet und erneut als ODS und XLSX gespeichert. Eine Prüfung in Microsoft Excel selbst steht aus.
+
 ### Writer-Labor – gesamten einfachen Text markieren
 
 Bei leerem Eingabefeld markiert Strg+A oder ⌘A den einfachen Dokumenttext bis 500 UTF-16-Einheiten. Writer prüft beide Textgrenzen in Arbeitskopien. Die Tastenkombination gilt bei gefülltem Feld nur für den Entwurf. Nach dem Leeren bleibt dessen lokale Rücknahme geschützt.

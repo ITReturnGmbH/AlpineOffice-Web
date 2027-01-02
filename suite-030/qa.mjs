@@ -699,6 +699,27 @@ try{
   assert.equal(await label('C2').inputValue(),'29');
   console.log('PASS leap day and date components after XLSX, ODS, edit and XLSX reimport');
  }
+ phase='Calc dispersion';
+ {
+  const values=async changed=>{
+   const expected=changed?[Math.sqrt(28),Math.sqrt(56/3),28,56/3]:[2,Math.sqrt(8/3),4,8/3];
+   for(const [i,n] of expected.entries()){
+    const raw=await label('B'+(i+1)).inputValue();
+    assert.ok(Math.abs(Number(raw.replace(',','.'))-n)<1e-8,raw+' expected '+n);
+   }
+  };
+  await open('dispersion.xlsx');await values(false);
+  for(const [i,fn] of ['STABW','STABWN','VARIANZ','VARIANZEN'].entries()){
+   const cell=label('B'+(i+1));
+   await cell.focus();assert.equal(await cell.inputValue(),'='+fn+'($A$1:A5)');
+  }
+  await click('Datei');await save(/OpenDocument-Tabelle/,'dispersion.ods');
+  await open('dispersion.ods');await values(false);
+  await label('A5').fill('12');await label('A5').press('Tab');await values(true);
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'dispersion-copy.xlsx');
+  await open('dispersion-copy.xlsx');await values(true);
+  console.log('PASS sample and population statistics in XLSX, ODS and edited XLSX');
+ }
  phase='Calc ranked values';
  {
   const values=async expected=>{

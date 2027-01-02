@@ -105,3 +105,16 @@ test('ODS uses the Microsoft extension for XLOOKUP and preserves quoted names',(
  for(const name of ['COM.MICROSOFT.OTHER','COM.MICROSOFT.XLOOKUPX','OTHER.XLOOKUP'])
   assert.throws(()=>formula(odf.replace('COM.MICROSOFT.XLOOKUP',name),false));
 });
+
+test('LibreOffice statistical extensions import and normalize to standard OpenFormula names',()=>{
+ for(const [modern,legacy,local] of [['STDEV.S','STDEV','STABW'],['STDEV.P','STDEVP','STABWN'],
+                                    ['VAR.S','VAR','VARIANZ'],['VAR.P','VARP','VARIANZEN']]){
+  const ods='of:='+legacy+'([.$A$1:.A5])';
+  const expr='='+local+'($A$1:A5)';
+  assert.equal(formula('of:=COM.MICROSOFT.'+modern+'([.$A$1:.A5])',false),expr);
+  assert.equal(formula(ods,false),expr);
+  assert.equal(formula(expr,true),ods);
+ }
+ for(const name of ['VAR.X','STDEV.PP','OTHER.VAR.S','COM.MICROSOFT.VAR.SX'])
+  assert.throws(()=>formula('of:='+name+'([.A1:.A5])',false));
+});

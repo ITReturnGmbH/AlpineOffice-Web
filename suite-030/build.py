@@ -245,7 +245,7 @@ patch('let e=n[r++];if(o(e))return()=>t(s(e));', 'if(n[r]?.sheet!==undefined){co
 patch('let r=t.flatMap(e=>e());if(e===`UND`)return r.length>0&&r.every(Boolean);if(e===`ODER`)return r.some(Boolean);',
       'if(e===`UND`||e===`ODER`)return logical030(e,t);let r=t.flatMap(e=>e());')
 patch('let r=t.flatMap(e=>e());if(e===`NICHT`)return n(1),!r[0];if(Object.hasOwn(T,e))return T[e](r.filter(e=>typeof e==`number`));',
-      'if(Object.hasOwn(T,e))return aggregate030(e,t,O,T[e]);let r=t.flatMap(e=>e());if(e===`NICHT`)return n(1),!r[0];')
+      'if(Object.hasOwn(T,e))return aggregate030(e,t,O,T[e]);if(["STABW","STABWN","VARIANZ","VARIANZEN"].includes(e))return aggregate030(e,t,O);let r=t.flatMap(e=>e());if(e===`NICHT`)return n(1),!r[0];')
 # Large repeated ranges can exceed the JS argument limit when spread.
 for op in ['min','max']:
     patch(f'Math.{op}(...e):0',f'e.reduce((a,b)=>Math.{op}(a,b)):0')
@@ -546,7 +546,7 @@ sheet=sheet.replace('function p(e){let r=t.book_new()','function p(e){const eShe
 # formulas so forward references also follow any necessary renaming.
 for anchor, replacement in [
     ('[A-ZÄ_][A-ZÄ_.0-9]*','[A-ZÄÖÜß_][A-ZÄÖÜß_.0-9]*'),
-    ('XLOOKUP:`XVERWEIS`','ROUNDUP:`AUFRUNDEN`,ROUNDDOWN:`ABRUNDEN`,LARGE:`KGRÖSSTE`,SMALL:`KKLEINSTE`,DATE:`DATUM`,EDATE:`EDATUM`,EOMONTH:`MONATSENDE`,WEEKDAY:`WOCHENTAG`,YEAR:`JAHR`,MONTH:`MONAT`,DAY:`TAG`,TIME:`ZEIT`,HOUR:`STUNDE`,MINUTE:`MINUTE`,SECOND:`SEKUNDE`,AVERAGEIF:`MITTELWERTWENN`,AVERAGEIFS:`MITTELWERTWENNS`,COUNTIFS:`ZÄHLENWENNS`,SUMIFS:`SUMMEWENNS`,LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,UPPER:`GROSS`,LOWER:`KLEIN`,TRIM:`GLÄTTEN`,CLEAN:`SÄUBERN`,FIND:`FINDEN`,REPLACE:`ERSETZEN`,SUBSTITUTE:`WECHSELN`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,HLOOKUP:`WVERWEIS`,XLOOKUP:`XVERWEIS`'),
+    ('XLOOKUP:`XVERWEIS`','"STDEV.S":`STABW`,"STDEV.P":`STABWN`,"VAR.S":`VARIANZ`,"VAR.P":`VARIANZEN`,STDEV:`STABW`,STDEVP:`STABWN`,VAR:`VARIANZ`,VARP:`VARIANZEN`,ROUNDUP:`AUFRUNDEN`,ROUNDDOWN:`ABRUNDEN`,LARGE:`KGRÖSSTE`,SMALL:`KKLEINSTE`,DATE:`DATUM`,EDATE:`EDATUM`,EOMONTH:`MONATSENDE`,WEEKDAY:`WOCHENTAG`,YEAR:`JAHR`,MONTH:`MONAT`,DAY:`TAG`,TIME:`ZEIT`,HOUR:`STUNDE`,MINUTE:`MINUTE`,SECOND:`SEKUNDE`,AVERAGEIF:`MITTELWERTWENN`,AVERAGEIFS:`MITTELWERTWENNS`,COUNTIFS:`ZÄHLENWENNS`,SUMIFS:`SUMMEWENNS`,LEFT:`LINKS`,RIGHT:`RECHTS`,MID:`TEIL`,LEN:`LÄNGE`,UPPER:`GROSS`,LOWER:`KLEIN`,TRIM:`GLÄTTEN`,CLEAN:`SÄUBERN`,FIND:`FINDEN`,REPLACE:`ERSETZEN`,SUBSTITUTE:`WECHSELN`,INDEX:`INDEX`,MATCH:`VERGLEICH`,VLOOKUP:`SVERWEIS`,HLOOKUP:`WVERWEIS`,XLOOKUP:`XVERWEIS`'),
     ('let t={},i={},a=n.Sheets[e]', 'let t={},i={},formats={},a=n.Sheets[e]'),
     ('n.t===`n`?t[e]=String(n.v)', 'n.t===`n`?t[e]=String(excelNumber(n.v,formats[e]))'),
     ('n.f?t[e]=', 'const mask=importedFormat(n.z);if(mask)formats[e]=mask;n.f?t[e]='),
