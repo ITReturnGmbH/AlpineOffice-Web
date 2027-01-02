@@ -1,3 +1,4 @@
+import {checkVisibility,hasHidden} from './references.js';
 import {borderSides,borderValue,cellEdges,validTypography,validFormats,importedFormat,earlyExcelDate} from './number-format.js';
 import {download,officeArchive,parseXml} from './presentation.js';
 
@@ -26,14 +27,20 @@ export function attachLayoutExport(doc,view,calculate){
   }
   return true;
  };
+ const visibility=ods=>{
+  const sheets=doc.data.sheets;
+  if(!sheets.some(hasHidden))return true;
+  const extra=ods&&sheets.some(s=>s.hiddenState==='veryHidden')?' In ODS werden besonders ausgeblendete Excel-Blätter nur einfach ausgeblendet.':'';
+  return confirm('Ausgeblendete Daten bleiben in der Datei enthalten und können wieder eingeblendet werden.'+extra+' Trotzdem exportieren?');
+ };
  const ods='OpenDocument-Tabelle (.ods)',saveOds=view.output[ods];
- view.output[ods]=()=>{if(checkLookups())return saveOds();};
+ view.output[ods]=()=>{if(visibility(true)&&checkLookups())return saveOds();};
  const checkDates=()=>{
   const address=earlyExcelDate(doc.data.sheets,calculate);
   return !address||confirm('Historisches Excel-Datum in '+address+'. LibreOffice kann Daten vor dem 1. März 1900 um einen Tag versetzt anzeigen. Der 29. Februar 1900 ist ein fiktiver Excel-Tag. XLSX mit unveränderten Excel-Zahlenwerten speichern?');
  };
  const key='Excel-Arbeitsmappe (.xlsx)',save=view.output[key];
- view.output[key]=()=>{if(checkDates()&&checkLookups())return save();};
+ view.output[key]=()=>{if(visibility(false)&&checkDates()&&checkLookups())return save();};
  const source=sources.get(doc.data);
  if(!source)return;
  view.output['XLSX mit Originallayout (Zahlen und Text)']=async()=>{
@@ -81,6 +88,8 @@ export async function layoutCopy(file,original,updated,calculate){
  for(const [index,before] of original.entries()){
   const after=updated[index],sheet=sheets[index];
   if(before.name!==after.name||before.name!==sheet.name)throw unsupported();
+  if(['hiddenRows','hiddenColumns','hiddenState'].some(key=>JSON.stringify(before[key])!==JSON.stringify(after[key])))
+   throw Error('Ausblendungen geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
   if(JSON.stringify(before.typography)!==JSON.stringify(after.typography))throw Error('Zellgestaltung geändert. Bitte die Excel-Arbeitsmappe als Datenkopie exportieren.');
   const keys=new Set([...Object.keys(before.formats??{}),...Object.keys(after.formats??{})]);
   for(const key of keys){
@@ -207,7 +216,7 @@ function worksheetPaths(book,rels){
   const path=target.startsWith('/')?target.slice(1):'xl/'+target;
   if(paths.has(path.toLowerCase()))throw invalid();
   ids.add(Number(id));names.add(name.toUpperCase());paths.add(path.toLowerCase());
-  return {name,path};
+  return {name,path,state:sheet.getAttribute("state")};
  });
 }
 
@@ -318,6 +327,25 @@ async function readerBytes(zip,bytes,sheets){
 
 // Validate even when no styles are present. SheetJS keeps only one of
 // several cells at the same address, so checking the parsed map alone loses data.
+function readVisibility(xml,sheet,state){
+ if(state&&state!=='visible')sheet.hiddenState=state;
+ const hidden=node=>['1','true'].includes(node.getAttribute('hidden'));
+ const rows=new Set(),cols=new Set();
+ for(const row of first(xml,'sheetData').children){
+  if(!hidden(row))continue;
+  const n=Number(row.getAttribute('r'));
+  if(!Number.isInteger(n)||n<1)throw Error('Ungültige ausgeblendete XLSX-Zeile.');
+  if(n<=200)rows.add(n);
+ }
+ for(const col of xml.getElementsByTagNameNS(ns,'col')){
+  if(!hidden(col))continue;
+  const start=Number(col.getAttribute('min')),end=Number(col.getAttribute('max'));
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||start>end)throw Error('Ungültige ausgeblendete XLSX-Spalte.');
+  for(let n=start;n<=Math.min(end,26);n++)cols.add(n);
+ }
+ if(rows.size)sheet.hiddenRows=[...rows].sort((a,b)=>a-b);
+ if(cols.size)sheet.hiddenColumns=[...cols].sort((a,b)=>a-b);
+}
 export async function readWorkbook(zip,bytes,parse){
  const sheets=worksheetPaths(await part(zip,'xl/workbook.xml'),await part(zip,'xl/_rels/workbook.xml.rels'));
  const data=parse(await readerBytes(zip,bytes,sheets));
@@ -327,6 +355,7 @@ export async function readWorkbook(zip,bytes,parse){
   const sheet=data.sheets[index],xml=await part(zip,path);
   if(sheet.name!==name||xml.documentElement.localName!=='worksheet'||xml.documentElement.namespaceURI!==ns||
      xml.getElementsByTagNameNS(ns,'sheetData').length!==1)throw Error('Ungültiges XLSX-Arbeitsblatt.');
+  readVisibility(xml,sheet,sheets[index].state);
   const seen=new Set(),groups=new Map();
   for(const cell of xml.getElementsByTagNameNS(ns,'c')){
    const address=cell.getAttribute('r'),row=cell.parentElement;
@@ -350,16 +379,18 @@ export async function readWorkbook(zip,bytes,parse){
    if(props&&validTypography({[address]:props}))(sheet.typography??={})[address]={...props};
   }
  }
+ checkVisibility(data.sheets);
  return data;
 }
 
 // Only modify fresh SheetJS output. Cell values, cached formula results,
 // references and formats on populated cells stay under the existing exporter’s control.
 function needsStyles(sheet){
- return sheet.typography||Object.keys(sheet.formats??{}).some(key=>!sheet.cells[key]);
+ return hasHidden(sheet)||sheet.typography||Object.keys(sheet.formats??{}).some(key=>!sheet.cells[key]);
 }
 
 export async function styledXlsx(data,encode){
+ checkVisibility(data.sheets);
  const bytes=encode(data);
  if(!data.sheets.some(needsStyles))return bytes;
  const zip=await officeArchive(new Uint8Array(bytes),'xl/workbook.xml');
@@ -442,6 +473,21 @@ export async function styledXlsx(data,encode){
   return formatIds.get(key);
  }
  const write=(path,xml)=>zip.file(path,new XMLSerializer().serializeToString(xml));
+ if(data.sheets.some(s=>s.hiddenState)){
+  const book=await part(zip,'xl/workbook.xml');
+  const tabs=book.getElementsByTagNameNS(ns,'sheet');
+  for(const [index,sheet] of data.sheets.entries()){
+   if(sheet.hiddenState)tabs[index].setAttribute('state',sheet.hiddenState);
+  }
+  if(data.sheets[0].hiddenState){
+   const active=data.sheets.findIndex(s=>!s.hiddenState);
+   if(!first(book,'bookViews'))book.documentElement.insertBefore(element(book.documentElement,'bookViews'),first(book,'sheets'));
+   const views=first(book,'bookViews');
+   if(!first(views,'workbookView'))views.append(element(views,'workbookView'));
+   first(views,'workbookView').setAttribute('activeTab',active);
+  }
+  write('xl/workbook.xml',book);
+ }
  for(const [index,sheet] of data.sheets.entries()){
   if(!needsStyles(sheet))continue;
   if(!validTypography(sheet.typography)||!validFormats(sheet.formats))throw Error('Ungültige Zellgestaltung.');
@@ -451,6 +497,19 @@ export async function styledXlsx(data,encode){
    rows.set(Number(row.getAttribute('r')),row);
    for(const cell of row.children)cells.set(cell.getAttribute('r'),cell);
   }
+  if(sheet.hiddenColumns?.length){
+   const cols=element(body,'cols');
+   for(const n of sheet.hiddenColumns)cols.append(element(cols,'col',{min:n,max:n,hidden:1}));
+   body.before(cols);
+  }
+  function ensureRow(y){
+   if(!rows.has(y)){
+    const row=element(body,'row',{r:y});rows.set(y,row);
+    body.insertBefore(row,Array.from(body.children).find(r=>Number(r.getAttribute('r'))>y)??null);
+   }
+   return rows.get(y);
+  }
+  for(const n of sheet.hiddenRows??[])ensureRow(n).setAttribute('hidden','1');
   const targets=new Set(Object.keys(sheet.typography??{}));
   for(const key of Object.keys(sheet.formats??{}))if(!cells.has(key))targets.add(key);
   for(const address of targets){
@@ -459,11 +518,7 @@ export async function styledXlsx(data,encode){
    let cell=cells.get(address);
    if(!cell){
     const y=Number(address.slice(1));
-    let row=rows.get(y);
-    if(!row){
-     row=element(body,'row',{r:y});rows.set(y,row);
-     body.insertBefore(row,Array.from(body.children).find(r=>Number(r.getAttribute('r'))>y)??null);
-    }
+    const row=ensureRow(y);
     cell=element(row,'c',{r:address});cells.set(address,cell);
     row.insertBefore(cell,Array.from(row.children).find(c=>c.getAttribute('r')[0]>address[0])??null);
    }

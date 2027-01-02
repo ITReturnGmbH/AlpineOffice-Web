@@ -116,7 +116,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Große bearbeitbare Tabellen|200 × 26 belegte Zellen und Neuladen in Chromium geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter erstellen|Freie Nummer bei Namenskollision und aktives Blatt nach Rückgängig und Wiederholen geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Tabellenblätter löschen|Mit Bestätigung implementiert|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Tabellenblätter löschen|Abbruch, Rücknahme, Wiederholung, Bezüge und Schutz des letzten sichtbaren Blatts geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter umbenennen|Doppelte Namen abgewiesen, Apostroph und Bezüge nach XLSX und ODS geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter duplizieren|Eigene und fremde Bezüge, Text, Blattreihenfolge und Ergebnisse nach XLSX und ODS geprüft|0.3.0|P1|M|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Tabellenblätter verschieben|Verschieben und Export geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
@@ -124,7 +124,7 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Zeilen löschen|Mit Bestätigung und Schutz direkter Bezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Spalten einfügen|Im Raster mit Formeln, Rückgängig und Datenkopie geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Spalten löschen|Mit Bestätigung und Schutz direkter Bezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|Zeilen und Spalten ausblenden|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|Zeilen und Spalten ausblenden|Importierte Ausblendungen beim Export erhalten, verschoben und aufgehoben. Neue Ausblendungen im Raster offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zeilenhöhen ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Spaltenbreiten ändern|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Zellbereiche markieren|Umschalt+Klick und Bereichseingabe bis Z200 geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
@@ -201,11 +201,11 @@ Erfasst sind die Funktionen des Auftrags. Bezug ist die integrierte Web-App aus 
 |Calc|Leistungsfähige Tabellenberechnung|400 bedingte Mittelwerte bei 5.200 Zellen mit Neuberechnung nach XLSX und ODS geprüft. Gemeinsame Wertebereiche nur innerhalb einer Rasteraktualisierung, komplexe Formelketten offen|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX öffnen|Unicode-Zeichenreferenzen in Einzelzellen und gemeinsamer Zeichenfolgentabelle, zwei Blätter, Formel ohne Ergebnis, Desktop-Calc und Hinweis auf ausgeblendete Daten geprüft. Gemeinsame Formeln nach Bearbeitung geprüft. Mehrdeutige Zellen und Blattziele, Matrixformeln, Datentabellen und Fehlerkonstanten abgewiesen|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|XLSX bearbeiten|Zahlen und einfache Texte, geteilte Zeichenfolgen blattübergreifend geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|XLSX wieder speichern|Datenkopie mit Schriftgestaltung, ausgeblendeten Zeilen, Spalten und Blättern einschließlich veryHidden, Layoutkopie mit Zahlen und Texten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|CSV importieren|Trennzeichen bei gleicher Häufigkeit, Kennungen und Formeltext geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|CSV exportieren|Aktives Blatt und Textschutz in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|CSV exportieren|Aktives Blatt, Textschutz und Abbruch bei ausgeblendeten Daten in Chromium geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|ODS importieren|Datenkopie mit Schriftgestaltung, Spaltenstilen, Kalendertagen, wiederholten Zeilen und Textwerten einschließlich CDATA. Fehlende Werttypen bei Wertattributen und leere Formelangaben abgewiesen. Warnung vor ausgeblendeten Daten geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
-|Calc|ODS exportieren|Zelltypen, Schriftgestaltung, Zahlenformate, Exponenten neben E-Spaltenbezügen, Blattverweise und XLSX-Rückimport geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
+|Calc|ODS exportieren|Ausgeblendete Blätter, Zeilen, Spalten, Zelltypen, Schriftgestaltung, Zahlenformate, Exponenten neben E-Spaltenbezügen, Blattverweise und XLSX-Rückimport geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Weitere geeignete Tabellenformate unterstützen|Offen|Später|P2|H|M|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Mehrere Tabellenblätter|Zwei Blätter mit XLSX geprüft|0.3.0|P0|H|H|Zellmodell, Formeln und Arbeitsmappen|
 |Calc|Formeln|Arithmetik, Logik, Suche und Blattbezüge geprüft|0.3.0|P1|M|M|Zellmodell, Formeln und Arbeitsmappen|

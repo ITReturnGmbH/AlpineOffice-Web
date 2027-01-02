@@ -1,3 +1,4 @@
+import {checkVisibility} from './references.js';
 import {clockSerial,odsTimestamp,timestampFormat} from './number-format.js';
 import {fo,number,style,readFormats,odsFormats} from './ods-numbers.js';
 import {formula} from './ods-formula.js';
@@ -37,6 +38,30 @@ function getText(cell){
  return result;
 }
 
+function hiddenTables(documents){
+ const definitions=new Map();
+ for(const doc of documents)for(const item of doc.getElementsByTagNameNS(style,'style')){
+  if(item.getAttributeNS(style,'family')!=='table')continue;
+  const props=item.getElementsByTagNameNS(style,'table-properties')[0];
+  definitions.set(item.getAttributeNS(style,'name'),{
+   display:props?.getAttributeNS(table,'display'),parent:item.getAttributeNS(style,'parent-style-name')
+  });
+ }
+ return sheet=>{
+  let name=sheet.getAttributeNS(table,'style-name');
+  const seen=new Set();
+  while(name&&definitions.has(name)){
+   if(seen.has(name)||seen.size>=64)throw unsupported();
+   seen.add(name);
+   const {display,parent}=definitions.get(name);
+   if(display!=null)return ['false','0'].includes(display);
+   name=parent;
+  }
+  return false;
+ };
+}
+const collapsed=node=>['collapse','filter'].includes(node.getAttributeNS(table,'visibility'));
+const hiddenStyle='<style:style style:name="AlpHidden" style:family="table"><style:table-properties table:display="false"/></style:style>';
 export async function readOds(file){
  if(!file.size||file.size>25*1024*1024)throw unsupported();
  const zip=await officeArchive(new Uint8Array(await file.arrayBuffer()),'content.xml','ods');
@@ -51,7 +76,8 @@ export async function readOds(file){
    throw Error('Das ODS-Bezugsdatum ist uneindeutig oder weicht vom 30.12.1899 ab. Der Import wurde zum Schutz der Datumswerte abgebrochen.');
  }
  const styles=zip.file('styles.xml');
- const {mask,texts}=styles?readFormats(parseXml(await styles.async('text')),xml):readFormats(xml);
+ const documents=styles?[parseXml(await styles.async('text')),xml]:[xml];
+ const {mask,texts}=readFormats(...documents),hidden=hiddenTables(documents);
  const tables=xml.getElementsByTagNameNS(table,'table');
  const sheets=[],names=new Set();
  let budget=2000000;
@@ -61,15 +87,20 @@ export async function readOds(file){
   if(!name||name.length>31||names.has(name.toUpperCase())||sheet.parentNode.localName!=='spreadsheet')throw unsupported();
   names.add(name.toUpperCase());
   const cells={},textCells={},formats={},typography={},columns=[];
+  const hiddenRows=[],hiddenColumns=[];
   for(const column of sheet.getElementsByTagNameNS(table,'table-column')){
    const count=repeat(column,table,'number-columns-repeated',16384);
    const name=column.getAttributeNS(table,'default-cell-style-name');
-   for(let i=0;i<count&&columns.length<26;i++)columns.push(name);
+   for(let i=0;i<count&&columns.length<26;i++){
+    columns.push(name);
+    if(collapsed(column))hiddenColumns.push(columns.length);
+   }
    if(columns.length>=26)break;
   }
   let row=0;
   for(const tr of sheet.getElementsByTagNameNS(table,'table-row')){
    const height=repeat(tr,table,'number-rows-repeated',1048576);
+   if(collapsed(tr))for(let i=row;i<Math.min(200,row+height);i++)hiddenRows.push(i+1);
    const rowStyle=tr.getAttributeNS(table,'default-cell-style-name');
    let col=0;
    for(const cell of tr.children){
@@ -130,8 +161,11 @@ export async function readOds(file){
    }
    row+=height;
   }
-  sheets.push({name,cells,textCells,...(Object.keys(typography).length?{typography}:{}),...(Object.keys(formats).length?{formats}:{})});
+  sheets.push({name,cells,textCells,...(hidden(sheet)?{hiddenState:'hidden'}:{}),
+   ...(hiddenRows.length?{hiddenRows}:{}),...(hiddenColumns.length?{hiddenColumns}:{}),
+   ...(Object.keys(typography).length?{typography}:{}),...(Object.keys(formats).length?{formats}:{})});
  }
+ checkVisibility(sheets);
  return {sheets};
 }
 
@@ -147,15 +181,20 @@ function escape(value){
 }
 function tableXml(sheet,calculate,sheets,formats){
  const {name,cells,textCells}=sheet;
- let width=1,height=1;
+ const rows=new Set(sheet.hiddenRows),columns=new Set(sheet.hiddenColumns);
+ let width=Math.max(1,...columns),height=Math.max(1,...rows);
  for(const key of new Set([...Object.keys(cells),...Object.keys(sheet.formats??{}),...Object.keys(sheet.typography??{})])){
   if(!/^[A-Z][1-9]\d{0,2}$/.test(key)||Number(key.slice(1))>200)throw unsupported();
   width=Math.max(width,key.charCodeAt(0)-64);
   height=Math.max(height,Number(key.slice(1)));
  }
- let xml='<table:table table:name="'+escape(name)+'"><table:table-column table:number-columns-repeated="'+width+'"/>';
+ let xml='<table:table table:name="'+escape(name)+'"'+(sheet.hiddenState?' table:style-name="AlpHidden"':'')+'>';
+ const visibility=(set,n)=>set.has(n)?' table:visibility="collapse"':'';
+ if(columns.size){
+  for(let i=1;i<=width;i++)xml+='<table:table-column'+visibility(columns,i)+'/>';
+ }else xml+='<table:table-column table:number-columns-repeated="'+width+'"/>';
  for(let y=0;y<height;y++){
-  xml+='<table:table-row>';
+  xml+='<table:table-row'+visibility(rows,y+1)+'>';
   for(let x=0;x<width;x++){
    const key=address(x,y),raw=cells[key];
    if(raw===undefined){xml+='<table:table-cell '+formats.empty(sheet.typography?.[key],sheet.formats?.[key])+'/>';continue;}
@@ -176,16 +215,20 @@ export async function writeOds(doc,calculate){
  doc={title:doc.title,data:structuredClone(doc.data)};
  const {default:Zip}=await import('./jszip.min-Brn995oq.js');
  const zip=new Zip();
+ checkVisibility(doc.data.sheets);
  const formats=odsFormats();
  const content=doc.data.sheets.map(s=>tableXml(s,calculate,doc.data.sheets,formats)).join('');
  zip.file('mimetype',mime,{compression:'STORE'});
- zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:number="'+number+'" xmlns:style="'+style+'" xmlns:fo="'+fo+'" xmlns:of="'+ns+'of:1.2" office:version="1.2">'+formats.faces()+'<office:automatic-styles>'+formats.xml()+'</office:automatic-styles><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
+ zip.file('content.xml','<office:document-content xmlns:office="'+office+'" xmlns:table="'+table+'" xmlns:text="'+text+'" xmlns:number="'+number+'" xmlns:style="'+style+'" xmlns:fo="'+fo+'" xmlns:of="'+ns+'of:1.2" office:version="1.2">'+formats.faces()+'<office:automatic-styles>'+formats.xml()+(doc.data.sheets.some(s=>s.hiddenState)?hiddenStyle:'')+'</office:automatic-styles><office:body><office:spreadsheet>'+content+'</office:spreadsheet></office:body></office:document-content>');
  zip.file('META-INF/manifest.xml','<manifest:manifest xmlns:manifest="'+ns+'manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="'+mime+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
  const file=await zip.generateAsync({type:'blob',mimeType:mime,compression:'DEFLATE'});
  const copy=await readOds(file);
  if(copy.sheets.length!==doc.data.sheets.length)throw unsupported();
  for(const [index,sheet] of doc.data.sheets.entries()){
   const saved=copy.sheets[index];
+  if(!!saved.hiddenState!==!!sheet.hiddenState||['hiddenRows','hiddenColumns'].some(key=>
+    JSON.stringify(saved[key]??[])!==JSON.stringify(sheet[key]??[])))
+   throw Error('Ausblendungen beim ODS-Export verändert. Export abgebrochen.');
   if(saved.name!==sheet.name||Object.keys(saved.cells).length!==Object.keys(sheet.cells).length)throw unsupported();
   for(const [key,properties] of Object.entries(sheet.typography??{})){
    if(Object.entries(properties).some(([field,value])=>saved.typography?.[key]?.[field]!==value))

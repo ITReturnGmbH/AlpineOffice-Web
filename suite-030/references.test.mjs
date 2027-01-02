@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {rectangle} from './delimited.mjs';
-import {aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
+import {checkVisibility,aggregate030,directedRound030,rankValue030,calendar030,text030,logical030,conditional030,lookup030,xlookup030,calculate030,tokens030,qualified030,translate030,duplicateSheet,renameReferences,checkRemoval,nextName030,shiftAxis,movedCells,copiedFormulas} from './references.mjs';
 
 // Exercise exactly the formula grammar shipped in the generated web build.
 const dir=new URL('./dist/assets/',import.meta.url);
@@ -798,4 +798,30 @@ test('XVERWEIS export reports only evaluated approximate lookups with missing ke
  sheets[1].cells.A3='0';
  assert.equal(run('='+lookup(-1)),30);
  assert.equal(gaps.length,2);
+});
+
+test('Visibility travels with axes, is detached on duplication and cannot leave every sheet hidden',()=>{
+ const sheets=[{name:'Tag',cells:{},hiddenColumns:[2,4],hiddenRows:[1,3]},{name:'Nacht',cells:{},hiddenState:'veryHidden'}];
+ assert.throws(()=>checkRemoval(sheets,0),/sichtbar/);
+ checkRemoval(sheets,1);
+ const copy=duplicateSheet(sheets,0);
+ shiftAxis(sheets,0,'B2','row',1);
+ shiftAxis(sheets,0,'B2','column',-1);
+ assert.deepEqual(sheets[0].hiddenRows,[1,4]);
+ assert.deepEqual(sheets[0].hiddenColumns,[3]);
+ assert.deepEqual(copy.hiddenRows,[1,3]);
+ assert.deepEqual(copy.hiddenColumns,[2,4]);
+ sheets[0].hiddenRows=[200];
+ const prior=structuredClone(sheets);
+ assert.throws(()=>shiftAxis(sheets,0,'A1','row',1),/außerhalb/);
+ assert.deepEqual(sheets,prior);
+});
+
+test('Reject invalid imported visibility settings before writing XML',()=>{
+ for(const bad of [{hiddenState:'hidden" bad="yes'},{hiddenColumns:[0]},{hiddenColumns:[27]},
+   {hiddenRows:[201]},{hiddenRows:[1,1]},{hiddenRows:[2,1]},{hiddenRows:'1'}]){
+  assert.throws(()=>checkVisibility([bad]),/Ungültige/);
+ }
+ assert.throws(()=>checkVisibility([{hiddenState:'veryHidden'}]),/sichtbar/);
+ checkVisibility([{}, {hiddenState:'hidden',hiddenRows:[1,200],hiddenColumns:[1,26]}]);
 });

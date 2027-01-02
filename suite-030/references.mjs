@@ -58,8 +58,24 @@ export function renameReferences(sheets,index,name){
  for(const [sheet,key,value] of edits)sheet.cells[key]=value;
  sheets[index].name=name;
 }
+// One-based positions match the grid and the XLSX row/column coordinates.
+export function validVisibility(sheet){
+ const axis=(values,max)=>values===undefined||Array.isArray(values)&&values.length<=max&&
+  values.every((n,i)=>Number.isInteger(n)&&n>=1&&n<=max&&(!i||n>values[i-1]));
+ return !!sheet&&[undefined,'hidden','veryHidden'].includes(sheet.hiddenState)&&
+  axis(sheet.hiddenRows,200)&&axis(sheet.hiddenColumns,26);
+}
+export function checkVisibility(sheets){
+ if(!sheets.every(validVisibility))throw Error('Ungültige Angaben zu ausgeblendeten Bereichen.');
+ if(sheets.every(s=>s.hiddenState))throw Error('Mindestens ein Blatt muss beim Export sichtbar bleiben.');
+}
+export function hasHidden(sheet){
+ return !!(sheet.hiddenState||sheet.hiddenRows?.length||sheet.hiddenColumns?.length);
+}
 export function checkRemoval(sheets,index){
  dependencies(sheets,index);
+ if(!sheets.some((sheet,i)=>i!==index&&!sheet.hiddenState))
+  throw Error('Mindestens ein Blatt muss beim Export sichtbar bleiben. Bitte zuerst ein Blatt hinzufügen.');
 }
 export function duplicateSheet(sheets,index){
  const copy=structuredClone(sheets[index]);
@@ -588,6 +604,13 @@ export function shiftAxis(sheets,index,active,axis,delta){
  });
  const next=sheets.map(sheet=>{
   const updated={...sheet};
+  const hidden=row?'hiddenRows':'hiddenColumns';
+  if(sheet===target&&sheet[hidden]){
+   const positions=sheet[hidden].filter(n=>delta>0||n!==pivot).map(moved);
+   if(positions.some(n=>n>limit))throw Error('Ein ausgeblendeter Bereich würde außerhalb von A1 bis Z200 liegen.');
+   if(positions.length)updated[hidden]=positions;
+   else delete updated[hidden];
+  }
   for(const field of ['cells','formats','textCells','typography']){
    if(!sheet[field])continue;
    const entries={};

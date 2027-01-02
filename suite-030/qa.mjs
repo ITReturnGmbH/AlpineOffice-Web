@@ -13,11 +13,11 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true});
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
- let cancelGap=false;
+ let cancelGap=false,cancelHidden=false;
  let cancelAxis=false,cancelReview=false,cancelSheet=false,cancelPicture=false,cancelDate=false;
  const pictureWarning='Nicht alle Bilder wurden übernommen';
  const warnings=[];page.on('dialog',d=>{if(d.message().startsWith(pictureWarning))warnings.push(d.message());});
- page.on('dialog',d=>cancelAxis&&d.message().startsWith('Spalte ')||d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
+ page.on('dialog',d=>cancelHidden&&d.message().startsWith('Ausgeblendete Daten')||cancelAxis&&d.message().startsWith('Spalte ')||d.message().startsWith('Diese Datenkopie enthält keine Schriftformatierung')||
   cancelGap&&d.message().startsWith('XVERWEIS in ')||
   cancelDate&&d.message().startsWith('Historisches Excel-Datum')||
   cancelReview&&/^(Eingeschränkte Writer-Kopie|Kopie ohne ausgeblendeten Text)/.test(d.message())||
@@ -251,6 +251,52 @@ try{
   assert.equal(await label('A2').inputValue(),'Interne Zeile');
   await click('Intern');
   assert.equal(await label('A1').inputValue(),'Interner Wert');
+  await click('Übersicht');
+  await click('Blatt löschen');
+  await page.getByText(/Mindestens ein Blatt muss beim Export sichtbar bleiben/).waitFor();
+  await label('B2').click();
+  await click('Bearbeiten');await click('Zeile einfügen');await click('Spalte einfügen');
+  await click('Rückgängig');await click('Wiederholen');
+  assert.equal(await label('C1').inputValue(),'Interne Spalte');
+  assert.equal(await label('A3').inputValue(),'Interne Zeile');
+  await label('A1').fill('Geprüft');await label('A1').press('Tab');
+  await page.locator('#save-state').filter({hasText:'Lokal gespeichert'}).waitFor();
+  await page.reload();await page.locator('.file-open').first().click();
+  assert.equal(await label('A1').inputValue(),'Geprüft');
+  await click('Datei');
+  const files=[],track=file=>files.push(file);
+  page.on('download',track);
+  for(const [suffix,action] of [['xlsx',/Excel-Arbeitsmappe/],['ods',/OpenDocument-Tabelle/]]){
+   cancelHidden=true;
+   const pending=page.waitForEvent('dialog',d=>d.message().startsWith('Ausgeblendete Daten'));
+   await click(action);
+   const message=(await pending).message();
+   assert.equal(message.includes('nur einfach ausgeblendet'),ext==='xlsx'&&suffix==='ods');
+   cancelHidden=false;
+   await save(action,'visibility-'+ext+'.'+suffix);
+  }
+  cancelHidden=true;
+  const warningCsv=page.waitForEvent('dialog',d=>d.message().includes('in CSV sichtbar'));
+  await click('Aktives Blatt (.csv)');await warningCsv;
+  cancelHidden=false;
+  page.off('download',track);
+  assert.equal(files.length,2);
+  if(ext==='xlsx'){
+   await click('Start');await click('Intern');await click('Blatt nach links');
+   await click('Datei');await save(/Excel-Arbeitsmappe/,'visibility-reordered.xlsx');
+   await click('Start');await click('Intern');await click('Blatt nach rechts');await click('Übersicht');
+   await click('Datei');
+  }
+  await click('Start');await click('Ausblendungen aufheben');
+  await page.getByText(/Zeilen 3 · Spalten C/).waitFor();
+  await click('Abbrechen');await click('Ausblendungen aufheben');await click('Bestätigen');
+  await click('Intern');await click('Ausblendungen aufheben');await click('Bestätigen');
+  await click('Bearbeiten');await click('Rückgängig');
+  await click('Start');await click('Ausblendungen aufheben');
+  await page.getByText(/ausgeblendetes Blatt/).waitFor();
+  await click('Abbrechen');await click('Bearbeiten');await click('Wiederholen');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'unhidden-'+ext+'.xlsx');
+
  }
  console.log('PASS XLSX and ODS hidden sheet warning, cancellation and explicit import');
  phase='XLSX and archive import';

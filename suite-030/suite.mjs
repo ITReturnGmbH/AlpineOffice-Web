@@ -8,7 +8,7 @@ import {editShape,editPicture,updatePicture} from './slide-image.js';
 import {fitRows,textDialog} from './number-format.js';
 import {slideInk,slidePalette} from './slide-color.js';
 import {replacementPreview,tableValues,pastePlan,pasteCells,rectangle,valueBlock,placeBlock,clipboardText} from './delimited.js';
-import {duplicateSheet,renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
+import {hasHidden,duplicateSheet,renameReferences,checkRemoval,shiftAxis,movedCells,copiedFormulas} from './references.js';
 import {writeOds} from './ods.js';
 import {exportTable,rememberSource,attachLayoutExport,readWorkbook} from './workbook.js';
 import {download,officeArchive,parseXml,writePresentation} from './presentation.js';
@@ -129,6 +129,16 @@ function sheetTools(ctx,view,tool){
   tool('Blatt duplizieren',()=>{
    const i=view.sheetIndex(),copy=duplicateSheet(sheets,i);
    sheets.splice(i+1,0,copy);ctx.change();view.showSheet(i+1);
+  }),tool('Ausblendungen aufheben',async()=>{
+   const sheet=sheets[view.sheetIndex()];
+   if(!hasHidden(sheet))return ctx.notice('Dieses Blatt hat keine übernommenen Ausblendungen.');
+   const parts=[];
+   if(sheet.hiddenState)parts.push(sheet.hiddenState==='veryHidden'?'besonders ausgeblendetes Blatt':'ausgeblendetes Blatt');
+   if(sheet.hiddenRows?.length)parts.push('Zeilen '+sheet.hiddenRows.join(', '));
+   if(sheet.hiddenColumns?.length)parts.push('Spalten '+sheet.hiddenColumns.map(n=>String.fromCharCode(64+n)).join(', '));
+   if(!await ctx.confirm('„'+sheet.name+'“ – '+parts.join(' · ')+'. Diese Inhalte in neuen XLSX- und ODS-Datenkopien sichtbar machen?'))return;
+   delete sheet.hiddenState;delete sheet.hiddenRows;delete sheet.hiddenColumns;
+   ctx.change();ctx.notice('Ausblendungen für Datenkopien aufgehoben.');
   }),tool('Blatt löschen',async()=>{
    if(sheets.length===1)return ctx.notice('Eine Arbeitsmappe braucht mindestens ein Blatt.');
    const i=view.sheetIndex();
@@ -705,11 +715,13 @@ function workbookHistory(ctx,view,tool){
     throw Error('Bitte zuerst die Formel in '+key+' prüfen.');
    return value;
   });
-  if(!confirm(range+' als eigenständige Excel-Tabelle mit Filtern speichern? Enthält nur die aktuellen Werte der Auswahl. Formeln, Zahlenformate und andere Blätter bleiben im Projekt.'))return;
+  const caution=hasHidden(sheet)?'Ausgeblendete Daten in der Auswahl werden in der neuen Tabelle sichtbar. ':'';
+  if(!confirm(caution+range+' als eigenständige Excel-Tabelle mit Filtern speichern? Enthält nur die aktuellen Werte der Auswahl. Formeln, Zahlenformate und andere Blätter bleiben im Projekt.'))return;
   download(ctx.doc.title+'-Tabelle.xlsx',await exportTable(rows));
  }));
  tools.push(tool('Diagramm aus Auswahl',()=>{
   const range=activeRange(),sheet=sheets[view.sheetIndex()];
+  if(hasHidden(sheet)&&!confirm('Ausgeblendete Daten in der Auswahl werden im Diagramm sichtbar. Fortfahren?'))return;
   const data=series(rectangle(range),key=>ctx.calculate030(sheet.cells,key,sheet.textCells,sheets));
   chartDialog(ctx,data,range,download);
  }));
@@ -722,6 +734,7 @@ function workbookHistory(ctx,view,tool){
  for(const [name,output] of Object.entries(view.output)){
   if(!name.endsWith('(.csv)'))continue;
   view.output[name]=(...args)=>{
+   if(hasHidden(sheets[view.sheetIndex()])&&!confirm('Ausgeblendete Daten des aktiven Blatts werden in CSV sichtbar. Trotzdem exportieren?'))return;
    if(Object.keys(sheets[view.sheetIndex()].typography??{}).length&&
       !confirm('Diese Datenkopie enthält keine Schriftformatierung, Ausrichtung, Zellfarben oder Rahmen. Bitte das AlpineOffice-Projekt für die Gestaltung aufbewahren. Fortfahren?'))return;
    return output(...args);

@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – Ausblendungen bei der Weitergabe
+
+Nach bestätigtem Import zeigt Calc die Inhalte zur Bearbeitung. Einfache Ausblendungen innerhalb des Rasters bleiben nun nach Speichern, Neuladen und Export in XLSX und ODS erhalten. Im Test verschoben sich Zeile 2 und Spalte B auf Zeile 3 und Spalte C. Bei einem vorangestellten besonders ausgeblendeten Excel-Blatt meldete openpyxl das sichtbare zweite Blatt als aktiv. Die letzte sichtbare Tabelle ist vor dem Löschen geschützt. Unter **Start → Ausblendungen aufheben** lässt sich das aktuelle Blatt für Datenkopien freigeben. Rücknahme und Wiederholung wurden geprüft.
+
+Die Formatprüfung liest beide XLSX- und beide ODS-Kopien mit openpyxl und odfpy. Die separate Prüfung `python3 qa/office-calc-visibility.py` rendert sie mit LibreOffice als PDF. Nur der öffentliche Zellwert soll dort erscheinen. Die interne Zeile, die Spalte und das Blatt bleiben im Dateipaket. Ausblendungen sind kein Zugriffsschutz. ODS kennt keine Excel-Stufe `veryHidden`. Gruppierungen, aktive Filterregeln, ausgeblendete Formatvorlagen für Zellinhalte und die Prüfung in Microsoft Excel bleiben offen. CSV, Druck und Auswahlwerkzeuge können die im Editor sichtbaren Daten ausgeben.
+
 ### Writer – laufende Seitenzahlen in der Kopfzeile
 
 Der Haupteditor übernimmt eine einzelne laufende Seitenzahl aus einer einfachen Kopfzeile. Sie kann allein stehen, dem Text folgen oder mit Tabulatoren getrennt ausgerichtet sein. Die DOCX-Übernahme berücksichtigt ausdrücklich ausgeschaltete Fett- und Kursivschrift. In ODT werden auch einfache Textabschnitte um das Feld gelesen. Bei der unabhängigen Briefvorlage blieben „Akten 24“ und die Formatierung erhalten, der zuletzt gespeicherte Seitenwert 7 wurde nicht zum festen Text.
@@ -1480,7 +1486,7 @@ Slides und die PDF-Konvertierung verwenden denselben PPTX-Generator mit privatem
 
 ### Datenschutz beim Tabellenimport
 
-Vor dem Einlesen als Datenkopie weist Calc bei XLSX und ODS darauf hin, dass ausgeblendete Blätter, Spalten und Zeilen sichtbar werden und in gespeicherten oder exportierten Kopien enthalten sein können. Der Hinweis gilt für alle Datenkopien. Er erkennt keine vertraulichen Inhalte und entfernt keine Werte. Das Ausblenden selbst bleibt in der Datenkopie unberücksichtigt. Bei einer XLSX-Layoutkopie bleiben auch ausgeblendete Informationen des Originals im Paket.
+Vor dem Einlesen als Datenkopie weist Calc bei XLSX und ODS darauf hin, dass ausgeblendete Blätter, Spalten und Zeilen sichtbar werden und in gespeicherten oder exportierten Kopien enthalten sein können. Der Hinweis gilt für alle Datenkopien. Er erkennt keine vertraulichen Inhalte und entfernt keine Werte. Neuere Datenkopien behalten einfache Ausblendungen beim Export bei. Bei einer XLSX-Layoutkopie bleiben auch ausgeblendete Informationen des Originals im Paket.
 
 Der Test verwendet eine XLSX-Datei mit einem als `veryHidden` markierten Blatt und eine ODS-Datei mit einem ausgeblendeten Blatt. Beide enthalten zudem eine ausgeblendete Zeile und Spalte. Bei Abbruch prüft der Test den lokalen Projektspeicher. Bei Zustimmung kontrolliert er alle drei zuvor ausgeblendeten Beispielwerte.
 

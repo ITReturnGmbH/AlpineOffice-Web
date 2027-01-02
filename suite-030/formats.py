@@ -792,6 +792,37 @@ elif argv[1]=='verify':
     from odf.style import Style,TextProperties,ParagraphProperties,TableCellProperties
     from office_check import verify_typography
     from odf import teletype
+    from odf.table import TableColumn,TableRow
+    from odf.style import TableProperties
+    for kind in ['xlsx','ods']:
+        book=load_workbook(root/f'visibility-{kind}.xlsx')
+        assert book.sheetnames==['Übersicht','Intern']
+        assert book['Intern'].sheet_state==('veryHidden' if kind=='xlsx' else 'hidden')
+        assert book['Intern']['A1'].value=='Interner Wert'
+        assert book.active.title=='Übersicht'
+        assert book.active['A1'].value=='Geprüft'
+        assert book.active['C1'].value=='Interne Spalte' and book.active.column_dimensions['C'].hidden
+        assert book.active['A3'].value=='Interne Zeile' and book.active.row_dimensions[3].hidden
+        assert not book.active.column_dimensions['B'].hidden and not book.active.row_dimensions[2].hidden
+        ods=load(str(root/f'visibility-{kind}.ods'))
+        overview,internal=ods.spreadsheet.getElementsByType(Table)
+        assert [x.getAttribute('name') for x in (overview,internal)]==['Übersicht','Intern']
+        assert teletype.extractText(internal)=='Interner Wert'
+        hidden_style,=[s for s in ods.automaticstyles.getElementsByType(Style) if s.getAttribute('name')==internal.getAttribute('stylename')]
+        assert hidden_style.getElementsByType(TableProperties)[0].getAttribute('display')=='false'
+        for node in [TableColumn,TableRow]:
+            assert [n.getAttribute('visibility') for n in overview.getElementsByType(node)]==[None,None,'collapse']
+        values=[teletype.extractText(n) for n in overview.getElementsByType(TableCell)]
+        assert (values[0],values[2],values[6])==('Geprüft','Interne Spalte','Interne Zeile')
+        visible=load_workbook(root/f'unhidden-{kind}.xlsx')
+        assert visible['Intern'].sheet_state=='visible' and visible['Intern']['A1'].value=='Interner Wert'
+        assert not visible.active.column_dimensions['C'].hidden and not visible.active.row_dimensions[3].hidden
+        assert visible.active['C1'].value=='Interne Spalte' and visible.active['A3'].value=='Interne Zeile'
+    reordered=load_workbook(root/'visibility-reordered.xlsx')
+    assert reordered.sheetnames==['Intern','Übersicht'] and reordered.active.title=='Übersicht'
+    assert reordered['Intern'].sheet_state=='veryHidden'
+    assert reordered.active.column_dimensions['C'].hidden and reordered.active.row_dimensions[3].hidden
+    print('PASS XLSX and ODS sheet visibility, shifted rows and columns, literal values and veryHidden state')
     book=load_workbook(root/'search-result.xlsx')
     tables=load(str(root/'search-result.ods')).spreadsheet.getElementsByType(Table)
     assert book.sheetnames==[table.getAttribute('name') for table in tables]==['Wien','Graz']
