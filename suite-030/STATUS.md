@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Writer-Labor – Rückgängig am Dokumentende
+
+Nach dem Leeren eines Entwurfs setzte bereits der Versuch einer Cursorbewegung den Schutz des Dokumenttexts zurück. Im Chromium-Test griff die virtuelle Rückgängig-Taste nach Strg+Ende am Dokumentende auf den ODT-Verlauf zu. Writer behält den Schutz jetzt bis zum bestätigten Positionswechsel und berücksichtigt zwischenzeitliche Eingaben.
+
+Der Test in `libreoffice-lab/virtual-keyboard.mjs` kombiniert Strg+Ende, sofortiges Strg+A und einen abgewiesenen Schritt nach rechts. Die Rücktaste lässt den Dokumenttext stehen. Strg+Z holt den Entwurf zurück. Der anschließende ODT-Download stimmt bytegenau mit dem Ausgangsstand überein. Das virtuelle Ereignis ist simuliert. Ein Gerätetest steht aus.
+
 ### Slides – geschützte Textbereiche in PPTX
 
 Verweist eine Animation auf feste Zeichenpositionen, lässt der Dialog die Texte des gesamten Zielobjekts unverändert. Damit bleiben auch Bereiche über zwei Textabschnitte erhalten. Bei alternativen Darstellungen schützt Slides beide Zweige. Die Sperrwerte für Auswahl und Textbearbeitung berücksichtigen umgebenden Leerraum, auch bei Sprechernotizen.

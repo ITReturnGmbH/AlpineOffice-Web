@@ -201,7 +201,7 @@ const selectedText=document.createElement('p');
 selectedText.id='caret-selection';selectedText.hidden=true;selectedText.tabIndex=0;
 selectedText.setAttribute('role','status');
 $('caret-text').before(selectedText);
-let pendingCaret=null,caretBatch=false,draftEdited=false;
+let pendingCaret=null,caretBatch=false,draftEdits=0;
 let submittedDraft=null;
 // An empty textarea can still have local undo history after deleting a draft.
 let requestedDraft=null;
@@ -234,7 +234,7 @@ async function finishComposition(field){
 const pendingMoves=[],maxPendingMoves=8;
 let movesBlocked=false;
 $('caret-text').addEventListener('input',()=>{
- draftEdited=true;
+ draftEdits++;
  if(requestedDraft!==null)requestNext(null);
 });
 const pendingNote=document.createElement('p');
@@ -464,7 +464,7 @@ function beginCaret(position){
  copyButton.hidden=!across&&!formatOnly;
  caretSubmit.textContent=position.selection?'Auswahl ersetzen':'Einfügen';
  for(const id of ['caret-backspace','caret-delete'])$(id).hidden=!!position.selection;
- if(!caretBatch){$('caret-text').value='';draftEdited=false;}
+ if(!caretBatch){$('caret-text').value='';draftEdits=0;}
  caretForm.hidden=false;caretMarker.hidden=false;
  layoutCaret();
 }
@@ -491,8 +491,13 @@ async function caretTask(snapshot,submitted,action){
  submittedDraft=submitted?{point:snapshot,text:submitted}:null;
  manualRescue=false;
  if(!exportingPending)rescueProgress.hidden=true;
- caretBatch=true;draftEdited=false;pendingNote.hidden=false;
- field.value='';field.focus({preventScroll:true});
+ // A rejected move or a jump to the current edge leaves the draft's
+ // undo history attached to the same caret. Do not reset the textarea
+ // during navigation, even when it is already empty.
+ const editsBeforeMove=draftEdits;
+ caretBatch=true;pendingNote.hidden=false;
+ if(submitted){field.value='';draftEdits=0;}
+ field.focus({preventScroll:true});
  if(submittedDraft)recovery.changed();
  try{
   let verified=await task(action,caretForm);
@@ -520,8 +525,11 @@ async function caretTask(snapshot,submitted,action){
    const {selectionStart,selectionEnd,selectionDirection}=field;
    field.value=submitted+field.value;
    field.setSelectionRange(submitted.length+selectionStart,submitted.length+selectionEnd,selectionDirection);
-   draftEdited=true;
+   draftEdits++;
   }
+  // Only release the old undo guard after a verified move. New input
+  // during the worker round trip has its own history even if cleared.
+  if(!submitted&&pendingCaret!==snapshot&&draftEdits===editsBeforeMove)draftEdits=0;
   pendingMoves.length=0;movesBlocked=false;
   manualRescue=false;
   submittedDraft=null;caretBatch=false;recovery.changed();pendingNote.hidden=true;requestNext(null);controls();
@@ -980,7 +988,7 @@ function caretCommand(event){
 // A held key can generate several independently cancelable deletions.
 // Keep the empty draft's undo history until the user moves the caret.
 function protectClearedDraft(){
- if(!draftEdited)return false;
+ if(!draftEdits)return false;
  status('Entwurf geleert. Mit Strg+Z wiederherstellen oder vor dem Bearbeiten im Dokument die Einfügemarke neu setzen.');
  return true;
 }
@@ -996,7 +1004,7 @@ $('caret-text').addEventListener('beforeinput',event=>{
   // An empty textarea can still have undoable edits after clearing a draft.
   // Leave those to the browser just as for Ctrl+Z and Ctrl+Y.
   const redo=type==='historyRedo';
-  if(draftEdited||pendingCaret.source!==state.bytes||!historyStacks(redo)[0].length)return;
+  if(draftEdits||pendingCaret.source!==state.bytes||!historyStacks(redo)[0].length)return;
   event.preventDefault();
   historyShortcut(redo);
   return;
@@ -1395,7 +1403,7 @@ function restoreTarget(){
  const ready=()=>point&&!copyOnlyRange(point)&&!point.selection?.formatOnly&&point.source===state.bytes&&state.engine&&!state.busy&&
   !caretBatch&&!composingDraft&&!composingWord&&!pendingMoves.length&&
   (word?pendingPoint===point&&state.page===point.point[0]&&!point.edited&&!inline.hidden&&field.value===point.word:
-   pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdited&&!field.value&&!caretForm.hidden);
+   pendingCaret===point&&state.page===point.point[0]&&!point.compositionStarted&&!draftEdits&&!field.value&&!caretForm.hidden);
  if(!ready())return null;
  return record=>{
   if(!ready())return 'Die Eingabe hat sich geändert. Entwurf nicht geladen.';
@@ -1413,7 +1421,7 @@ function restoreTarget(){
   if(!confirm(prompt+' Das Dokument bleibt zunächst unverändert.'))return 'Laden abgebrochen.';
   field.value=record.text;
   if(word)point.edited=true;
-  else draftEdited=true;
+  else draftEdits++;
   field.focus();
   field.setSelectionRange(field.value.length,field.value.length);
   updateRescue();
@@ -1932,7 +1940,7 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(key==='z'||key==='y'){
-  if(caret&&(draftEdited||e.target.value))return;
+  if(caret&&(draftEdits||e.target.value))return;
   e.preventDefault();
   if(!e.repeat)historyShortcut(key==='y'||e.shiftKey);
  }

@@ -84,6 +84,24 @@ try{
  assert.equal(await field.inputValue(),'Entwurf');
  await field.press('Control+a');
  await field.press('Backspace');
+ // A jump to the current document end does not move the caret.
+ // It must not turn a draft undo into an undo of the last ODT edit.
+ await field.evaluate(el=>{
+  for(const key of ['End','a'])
+   el.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:true,bubbles:true,cancelable:true}));
+ });
+ await status('Einfügemarke am Dokumentende');
+ assert.ok(await page.locator('#caret-selection').isHidden());
+ await field.press('ArrowRight');
+ await status('Fehler: Absatzgrenze erreicht');
+ assert.equal(await input(undo),true,'No-op navigation must preserve draft history');
+ await field.press('Backspace');
+ assert.match(await page.locator('#status').innerText(),/^Entwurf geleert/);
+ await field.press('Control+z');
+ assert.equal(await field.inputValue(),'Entwurf');
+ await field.press('Control+a');
+ await field.press('Backspace');
+ console.log('PASS cleared draft survives unchanged edge, rapid select-all and rejected navigation');
  await field.press('ArrowLeft');
  await status('Einfügemarke');
  await field.press('ArrowRight');

@@ -115,6 +115,8 @@ Nach der Übernahme setzt Writer den Fokus bei eindeutiger Position wieder ins l
 
 Prüft Writer noch einen Pfeiltastenschritt, merkt er die Gesamtauswahl in der Reihenfolge der Tasten vor. Mit Esc kannst du die wartenden Schritte abbrechen. Wenn du bereits während der Prüfung Ersatztext eingegeben und mit Strg+Enter bestätigt hast, bleibt der Text im Feld. Prüfe die hervorgehobene Auswahl und bestätige das Ersetzen erneut mit Strg+Enter.
 
+**Geleerten Entwurf zurückholen**. Wenn du im Eingabefeld alles gelöscht hast, stellt Strg+Z den Entwurf wieder her. Auch wenn du am Dokumentende erneut Strg+Ende drückst oder ein Pfeilschritt scheitert, bleibt die Rücktaste für den Dokumenttext gesperrt. Setze die Einfügemarke neu, um im Dokument weiterzuarbeiten.
+
 **Dokumentanfang und Dokumentende**. Strg+Pos1 und Strg+Ende bewegen die bestätigte Einfügemarke im leeren Eingabefeld. Mit Umschalt markierst du bis zum jeweiligen Rand. Erneutes Markieren zum selben Rand lässt die Auswahl bestehen. Ohne Umschalt wird die Auswahl dort aufgehoben. Enthält das Feld einen Entwurf, gelten die Tasten weiterhin für diesen Entwurf.
 
 Ohne Umschalt springt Writer direkt auf die erste oder letzte Seite. Auf einer temporären Kopie prüft Writer die Position anhand des vollständigen Textes und der Dokumentstruktur. Scheitert diese Prüfung, bleibt die bisherige Position erhalten. Für das Markieren gilt weiterhin eine Grenze von 500 UTF-16-Codeeinheiten je Schritt und Auswahl. Du kannst dann mit Strg+↑ oder Strg+↓ absatzweise weitergehen oder ins Dokument klicken.
