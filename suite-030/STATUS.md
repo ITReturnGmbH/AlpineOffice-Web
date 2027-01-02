@@ -24,6 +24,8 @@ Die Browserprüfung liest eine XLSX-Datei mit den vier modernen Excel-Namen, spe
 
 ### Writer-Labor – gesamten einfachen Text markieren
 
+Bei verzögerter Antwort des Workers konnte Strg+A während einer Cursorbewegung verloren gehen. Eine bereits bestätigte Folgeeingabe wurde dann an der Zwischenposition eingefügt. Strg+A und ⌘A warten nun gemeinsam mit den Pfeiltasten auf den geprüften Ausgangspunkt. Bei einer Auswahl verbleibt der Ersatztext bis zur erneuten Bestätigung im Entwurf. Der Test hält eine Worker-Nachricht gezielt zurück und prüft Auswahl, Übernahme und bytegenaue Rücknahme in ODT und DOCX.
+
 Bei leerem Eingabefeld markiert Strg+A oder ⌘A den einfachen Dokumenttext bis 500 UTF-16-Einheiten. Writer prüft beide Textgrenzen in Arbeitskopien. Die Tastenkombination gilt bei gefülltem Feld nur für den Entwurf. Nach dem Leeren bleibt dessen lokale Rücknahme geschützt.
 
 Der Chromium-Test markierte ein ODT aus einer Teilmarkierung heraus, ersetzte den Text und prüfte Rücknahme und Wiederholung bytegenau. Über der Grenze blieb die Datei ohne Teilmarkierung erhalten. Der DOCX-Test prüfte die Befehlstaste als Meta-Ereignis unter Linux. Offline übernahm die Zwischenablage drei Absätze einschließlich der Leerzeile. Strukturen wie Tabellen und eingebettete Objekte, freie native Auswahl in langen Dokumenten und eine reale Apple-Tastatur sind damit nicht abgenommen.

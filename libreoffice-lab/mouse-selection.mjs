@@ -214,11 +214,35 @@ with ZipFile(BytesIO(sys.stdin.buffer.read())) as archive:
     };
    });
   }
+  // Select all while the first move is still resolving. An early submit
+  // must not insert the replacement at the intermediate cursor.
+  for(const key of ['Control+a','Meta+a']){
+   await page.mouse.click(line.x,line.y);
+   await holdWorker();
+   await field.press('ArrowRight');
+   await page.waitForFunction(()=>!!window.continueEdit);
+   await field.press(key);
+   await field.fill('Ersatz');await field.press('Control+Enter');
+   await page.evaluate(()=>window.continueEdit());
+   await ready();
+   assert.match(await status.innerText(),/Ersetzen mit Strg\+Enter bestätigen/);
+   assert.equal(await field.inputValue(),'Ersatz');
+   assert.equal(await page.locator('#caret-selection').textContent(),'Auswahl „Österreich – Grüße“');
+   assert.ok(await page.locator('#undo').isDisabled());
+   await field.press('Control+Enter');await ready();
+   assert.equal(exportedText(await save()),'Ersatz');
+   await field.press('Control+z');await ready();
+   assert.ok((await save()).equals(baseline));
+   await field.press('Escape');
+   await page.evaluate(()=>window.scrollTo(0,0));line=await bounds();
+  }
+  console.log('PASS queued select all, explicit replacement and exact undo',ext);
   for(const [keys,expected] of [
    [['ArrowRight','ArrowRight'],'ÖstXerreich – Grüße'],
    [['ArrowLeft','ArrowLeft'],'boundary'],
    [['ArrowRight','Delete'],'blocked'],
    [Array(9).fill('ArrowRight'),'blocked'],
+   [['Control+a','Escape'],'ÖXsterreich – Grüße'],
    [['ArrowRight','Escape'],'ÖXsterreich – Grüße']
   ]){
    await page.mouse.click(line.x,line.y);
