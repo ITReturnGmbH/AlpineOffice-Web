@@ -42,6 +42,21 @@ if argv[1]=='generate':
     from odf.opendocument import OpenDocumentSpreadsheet
     from odf.table import Table, TableRow, TableCell
     from odf.text import P
+    # Use an intentionally stale cached value to prove that import evaluates both endpoints.
+    repeated=OpenDocumentSpreadsheet()
+    report=Table(name='Bilanz')
+    for area in ["$'O''Brien & Co'.$A1:$'O''Brien & Co'.A$2","$'O''Brien & Co'.A2:$'O''Brien & Co'.A1"]:
+        row=TableRow()
+        row.addElement(TableCell(valuetype='float',value=999,formula=f'of:=SUM([{area}])'))
+        report.addElement(row)
+    repeated.spreadsheet.addElement(report)
+    amounts=Table(name="O'Brien & Co")
+    for number in [3,5]:
+        row=TableRow()
+        row.addElement(TableCell(valuetype='float',value=number))
+        amounts.addElement(row)
+    repeated.spreadsheet.addElement(amounts)
+    repeated.save(str(root/'repeated-scope.ods'))
     sample=OpenDocumentSpreadsheet()
     tab=Table(name='Artikel')
     row=TableRow(numberrowsrepeated=2)
@@ -1070,6 +1085,14 @@ elif argv[1]=='verify':
     assert via['Mengen']['C1'].value=='=SUM(A1:B1)'
     assert via['Mengen']['A1'].value==7 and via['Büro']['A1'].value=='Graz'
     print('PASS ODS via odfpy, roundtrip to XLSX with formulas and values')
+    report=load_workbook(root/'scope-move.xlsx')['Bilanz']
+    values=load_workbook(root/'scope-move.xlsx',data_only=True)['Bilanz']
+    assert [report[key].value for key in ['A1','A2']]==["=SUM('O''Brien & Co'!$B3:B$4)","=SUM('O''Brien & Co'!B4:B3)"]
+    assert [values[key].value for key in ['A1','A2']]==[10,10]
+    cells=load(str(root/'scope-move.ods')).spreadsheet.getElementsByType(TableCell)
+    assert [(c.getAttribute('formula'),float(c.getAttribute('value'))) for c in cells if c.getAttribute('formula')]==[
+        ("of:=SUM([$'O''Brien & Co'.$B3:.B$4])",10),("of:=SUM([$'O''Brien & Co'.B4:.B3])",10)]
+    print('PASS ODS repeated sheet name, moved mixed and reversed references and refreshed XLSX and ODS values')
     for name,col,end,sep in [('scoped-shift.xlsx','B',3,' : '),('scoped-back.xlsx','A',2,':')]:
         report=load_workbook(root/name)['Bilanz']
         assert report['A1'].value==f"=SUM('O''Brien & Co'!${col}1{sep}{col}${end})"

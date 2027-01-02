@@ -11,7 +11,23 @@ const unsupported=()=>Error('Diese Formel kann nicht sicher zwischen Calc und OD
 // Match only a complete reference at the current position. Never fold case
 // inside a sheet name. OpenFormula uses a dot before each cell address.
 const calc=/(?:(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_.]*))!)?(\$?[A-Z]\$?[1-9]\d*)(?:\s*:\s*(\$?[A-Z]\$?[1-9]\d*))?/iuy;
-const ods=/\[(?:\$?(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{M}\p{N}_]*)))?\.(\$?[A-Z]\$?[1-9]\d*)(?::\.(\$?[A-Z]\$?[1-9]\d*))?\]/iuy;
+const odsSheet=/\$?(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{M}\p{N}_]*)/u;
+const odsPoint='('+odsSheet.source+')?'+/\.(\$?[A-Z]\$?[1-9]\d*)/.source;
+const ods=new RegExp('\\['+odsPoint+'(?::'+odsPoint+')?\\]','iuy');
+
+function odsSheetName(scope){
+ const name=scope?.replace(/^\$/,'');
+ return name?.startsWith("'")?name.slice(1,-1).replaceAll("''","'"):name;
+}
+function odsReference([,scope,first,endScope,last]){
+ // A repeated sheet must identify the same sheet with the same anchoring.
+ // Do not turn a 3D range into an ordinary range on the first sheet.
+ const name=odsSheetName(scope);
+ if(endScope&&(!scope||scope.startsWith('$')!==endScope.startsWith('$')||
+    name!==odsSheetName(endScope)))throw unsupported();
+ return reference(name,first,last,false);
+}
+
 // Attribute whitespace is normalised by XML. Reject line breaks and tabs
 // instead of silently changing a criterion when saving to content.xml.
 const literal=/"(?:[^"\x00-\x1f]|"")*"/y;
@@ -19,8 +35,7 @@ const literal=/"(?:[^"\x00-\x1f]|"")*"/y;
 // Otherwise 1E3 would become 1[.E3] even though Calc evaluated it as 1000.
 const other=/(?:COM\.MICROSOFT\.(?:XLOOKUP|(?:VAR|STDEV)\.[SP])|[A-ZÄÖÜß]+)(?=\s*\()|\d+(?:[.,]\d+)?(?:E[+-]?\d+)?|[\s()+*/;=<>-]/iy;
 
-function reference([,quoted,bare,first,last],writing){
- const name=quoted?.replaceAll("''","'")??bare;
+function reference(name,first,last,writing){
  if(name&&(name.length>31||/[\x00-\x1f\\/?*\[\]:]/.test(name)))throw unsupported();
  const sheet=name?"'"+name.replaceAll("'","''")+"'":'';
  const refs=last?[first,last]:[first];
@@ -47,7 +62,10 @@ export function formula(value,writing){
   cell.lastIndex=i;
   const ref=cell.exec(value);
   if(ref){
-   result+=reference(ref,writing);
+   if(writing){
+    const [,quoted,bare,first,last]=ref;
+    result+=reference(quoted?.replaceAll("''","'")??bare,first,last,true);
+   }else result+=odsReference(ref);
    i=cell.lastIndex;
    continue;
   }

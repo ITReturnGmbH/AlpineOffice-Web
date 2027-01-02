@@ -980,6 +980,35 @@ try{
  await click('Bericht');
  await checkLookups();
  console.log('PASS binary lookup gaps, ODS protection, XLSX reload and repair');
+ phase='Calc ODS repeated endpoints';
+ {
+  await open('repeated-scope.ods');
+  const sums=async value=>{
+   for(const key of ['A1','A2'])assert.equal(await label(key).inputValue(),value);
+  };
+  await sums('8');
+  await click("O'Brien & Co");
+  await label('A2').click();await label('A1').click({modifiers:['Shift']});
+  await click('Bearbeiten');await click('Bereich ausschneiden');
+  await label('B3').click();await click('Hierher verschieben');await click('Bestätigen');
+  assert.equal(await label('B4').inputValue(),'5');
+  await click('Rückgängig');
+  assert.equal(await label('A2').inputValue(),'5');
+  assert.equal(await label('B4').inputValue(),'');
+  await click('Wiederholen');
+  assert.equal(await label('A1').inputValue(),'');
+  await label('B4').fill('7');await label('B4').press('Tab');
+  await click('Bilanz');await sums('10');
+  await click('Datei');await save(/Excel-Arbeitsmappe/,'scope-move.xlsx');
+  await save(/OpenDocument-Tabelle/,'scope-move.ods');
+  for(const name of ['scope-move.xlsx','scope-move.ods']){
+   await open(name);await sums('10');
+   await click("O'Brien & Co");
+   assert.equal(await label('B3').inputValue(),'3');
+   assert.equal(await label('B4').inputValue(),'7');
+  }
+  console.log('PASS ODS repeated sheet endpoints, move, undo, redo, recalculate and reload');
+ }
  phase='Calc ranges with repeated sheet names';
  {
   await open('scoped.xlsx');

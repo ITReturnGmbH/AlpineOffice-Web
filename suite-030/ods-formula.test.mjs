@@ -124,3 +124,17 @@ test('OpenFormula compacts spaced range separators without altering literal crit
   "of:=COUNTIF([$'X'.$A1:.B$2];\"A1 : B2\")");
  assert.throws(()=>formula('=SUMME(A1 : X!A2)',true));
 });
+test('ODS accepts a repeated sheet at the far endpoint without dropping anchors',()=>{
+ for(const [area,expected] of [
+  ["$'O''Brien & Co'.$B1:$'O''Brien & Co'.B$3","'O''Brien & Co'!$B1:B$3"],
+  ["Büro.A2:'Büro'.$A$1","'Büro'!A2:$A$1"],
+  ["$'A.B'.A1:$'A.B'.Z200","'A.B'!A1:Z200"]
+ ]){
+  assert.equal(formula('of:=SUM(['+area+'])',false),'=SUMME('+expected+')');
+ }
+ assert.equal(formula('of:="[Nord.A1:Nord.B2]"',false),'="[Nord.A1:Nord.B2]"');
+ for(const area of ['.A1:Nord.B2','Nord.A1:Süd.B2','$Nord.A1:Nord.B2','Nord.A1:$Nord.B2',
+  '$Nord.A1:$Nord.B201','Nord.A1:Nord.A0','Nord.A1:Nord.B2:Nord.C3',"'a'.A1:'a''b'.B2",
+  "Nord.A1:'file:///book.ods'#$Nord.B2"])
+  assert.throws(()=>formula('of:=SUM(['+area+'])',false),/nicht sicher/);
+});

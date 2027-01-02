@@ -4,6 +4,12 @@
 
 ## Aktueller Prüfstand
 
+### Calc – wiederholte Blattnamen beim ODS-Import
+
+AlpineCalc akzeptiert jetzt auch in ODS einen Bereich mit demselben Blattnamen an beiden Enden. Schreibweise und Verankerung des Blatts müssen übereinstimmen. Einfache und in Apostrophe gesetzte Namen lassen sich kombinieren. Bezüge über verschiedene Blätter hinweg innerhalb eines Bereichs und externe Arbeitsmappen bleiben gesperrt.
+
+Die [Browserprobe](qa.mjs) öffnet zwei Summen mit dem absichtlich falschen gespeicherten Wert 999. Die Bereiche auf „O’Brien & Co“ enthalten gemischte absolute und relative Zellbezüge sowie eine umgekehrte Reihenfolge. Beide Summen ergeben 8. Nach dem Verschieben von A1 bis A2 nach B3 bis B4, Rücknahme, Wiederholung und Änderung von B4 auf 7 ergeben beide 10. Die [Dateiprüfung](formats.py) vergleicht die Zellbezüge und Ergebnisse in XLSX und ODS.
+
 ### Writer-Labor – Bildschirmzeilen bei laufender Cursorprüfung
 
 Nach zwei schnellen Pfeiltasten nach rechts, einer simulierten Löschung zum sichtbaren Zeilenanfang und der Bestätigung von „X“ enthielten ODT und DOCX zuvor „ÖsXterreich – Grüße“. Die Löschung hatte keine Wirkung und Writer verwendete die zweite Cursorposition. Jetzt verwirft Writer bei leerem Eingabefeld die wartenden Schritte und die automatische Übernahme. Der erste laufende Schritt wird noch geprüft. Das „X“ bleibt im Entwurf. Nach erneuter Bestätigung an der ersten Position ist „ÖXsterreich – Grüße“ zu erwarten.
